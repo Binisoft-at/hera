@@ -12,8 +12,9 @@ public enum HeraFileFormat {
 
     /// Limits that no honest file reaches; they keep a broken one from filling the phone.
     public enum Limit {
-        public static let characters = 3_000_000
-        public static let rows = 20_000
+        public static let bytes = 12_000_000
+        /// Nine years of a journal with thirty answers a day. Everything Hera writes, she has to be able to read.
+        public static let rows = 100_000
         public static let programs = 40
         public static let itemsPerProgram = 400
         public static let stepsPerSession = 120

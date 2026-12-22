@@ -11,6 +11,8 @@ struct EraseSettingsView: View {
     @State private var takesKeys = false
     @State private var isWorking = false
     @State private var done: String?
+    /// What is still there after deleting.
+    @State private var left: [String] = []
 
     var body: some View {
         SettingsForm(title: tr("Delete", "Löschen")) {
@@ -20,7 +22,13 @@ struct EraseSettingsView: View {
                               message: tr("This is a demo. Its made-up data disappear when you close it.", "Das ist eine Demo. Ihre erfundenen Daten verschwinden, wenn du sie schließt."))
                 }
             } else {
-                if let done {
+                if !left.isEmpty {
+                    let list = left.joined(separator: ", ")
+                    Section {
+                        SettingsLabel(title: tr("Not everything could be deleted", "Nicht alles ließ sich löschen"), symbol: "exclamationmark.triangle.fill", tint: Palette.danger,
+                                      note: tr("Still there: \(list). Try again.", "Noch da: \(list). Versuch es noch einmal."))
+                    }
+                } else if let done {
                     Section { SettingsLabel(title: done, symbol: "checkmark.circle.fill", tint: Palette.better) }
                 }
                 keepFirst
@@ -62,6 +70,8 @@ struct EraseSettingsView: View {
             NavigationLink { ExportSettingsView() } label: {
                 SettingsLabel(title: tr("Export first", "Vorher exportieren"), symbol: "square.and.arrow.up", tint: Palette.info, note: tr("A copy of your entries and lab values", "Eine Kopie deiner Einträge und Laborwerte"))
             }
+        } footer: {
+            SettingsFooter(DataPlacesView.notInFiles)
         }
     }
 
@@ -92,7 +102,7 @@ struct EraseSettingsView: View {
         isWorking = true
         done = nil
         Task {
-            await app.health.eraseHealthData()
+            left = await app.health.eraseHealthData() ? [] : [Self.healthName]
             isWorking = false
             done = tr("The health data on this device are deleted", "Die Gesundheitsdaten auf diesem Gerät sind gelöscht")
         }
@@ -126,20 +136,25 @@ struct EraseSettingsView: View {
         }
     }
 
+    private static var healthName: String { tr("health data", "Gesundheitsdaten") }
+
     private func eraseAll() {
         isWorking = true
         done = nil
         Task {
             // The health data go first: deleting the entries starts a calculation, and it must not find anything any more.
-            await app.health.eraseHealthData()
-            await app.health.eraseAppFiles()
+            var left: [String] = []
+            if !(await app.health.eraseHealthData()) { left.append(Self.healthName) }
+            if !(await app.health.eraseAppFiles()) { left.append(tr("values from your other apps", "Werte deiner anderen Apps")) }
             app.buddy.clearChat()
             SessionShelf.clearAll()
             app.buddy.turnCloudOff(deletesKey: takesKeys)
             if takesKeys { VoiceCenter.shared.deleteKey() }
             await VoiceCenter.shared.deleteFiles()
             await ReminderList.removeAll()
-            app.store.eraseEverything()
+            if !app.store.eraseEverything() { left.append(tr("your entries", "deine Einträge")) }
+            OpenedFiles.removeAll()
+            self.left = left
             isWorking = false
             isSure = false
             takesKeys = false

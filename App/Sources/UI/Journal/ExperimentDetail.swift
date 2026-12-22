@@ -163,7 +163,7 @@ struct ExperimentDetail: View {
         if let ended {
             let store = app.store, before = item.stored.content
             store.saveExperiment(ended, startingOn: nil)
-            app.toasts.show(tr("Experiment ended", "Experiment beendet"), symbol: "flag.checkered") { store.saveExperiment(before, startingOn: nil) }
+            app.store.tell(tr("Experiment ended", "Experiment beendet"), symbol: "flag.checkered") { store.saveExperiment(before, startingOn: nil) }
         } else {
             file(true)
         }
@@ -172,7 +172,7 @@ struct ExperimentDetail: View {
     private func file(_ isFiled: Bool) {
         let store = app.store, id = item.stored.id
         store.setFinished(isFiled, plan: id, showsMessage: false)
-        app.toasts.show(isFiled ? tr("Experiment filed", "Experiment abgelegt") : tr("Back in the overview", "Wieder in der Übersicht"), symbol: "archivebox.fill") {
+        app.store.tell(isFiled ? tr("Experiment filed", "Experiment abgelegt") : tr("Back in the overview", "Wieder in der Übersicht"), symbol: "archivebox.fill") {
             store.setFinished(!isFiled, plan: id, showsMessage: false)
         }
         if isFiled { dismiss() }

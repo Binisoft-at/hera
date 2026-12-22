@@ -86,6 +86,9 @@ public struct JournalAnswer: Codable, Hashable, Identifiable, Sendable {
     /// One measured and one personal answer per day and factor can exist next to each other, so an override can be undone.
     public var id: String { "\(day.text)|\(factorID)|\(source == .automatic ? "auto" : "own")" }
 
+    /// Of two answers to the same question the stronger source counts, then the newer one (two devices, a repeated import).
+    public func beats(_ other: JournalAnswer) -> Bool { (other.source.rank, other.changedAt) <= (source.rank, changedAt) }
+
     /// The person has seen a copied answer and left it as it is.
     public func confirmed(at date: Date) -> JournalAnswer {
         guard source == .copied else { return self }
@@ -178,13 +181,12 @@ public struct JournalBook: Sendable {
         for answer in answers { insert(answer) }
     }
 
-    /// Of two answers of the same kind the stronger source counts, then the newer one (two devices, a repeated import).
     public mutating func insert(_ answer: JournalAnswer) {
         var entry = entries[answer.factorID]?[answer.day] ?? Entry()
         if answer.source == .automatic {
             if entry.automatic.map({ $0.changedAt <= answer.changedAt }) ?? true { entry.automatic = answer }
         } else if let own = entry.own {
-            if (own.source.rank, own.changedAt) <= (answer.source.rank, answer.changedAt) { entry.own = answer }
+            if answer.beats(own) { entry.own = answer }
         } else {
             entry.own = answer
         }

@@ -10,32 +10,38 @@ struct FactorChoice: Equatable {
     var order: Double
 }
 
-/// Morning check-in and kind of day.
-struct DayNoteValue: Equatable {
-    var checkIn = CheckIn()
-    var mode = DayMode.normal
-    var text = ""
-    var changedAt = Date.distantPast
+private extension DayNote {
+    var value: DayNoteValue {
+        DayNoteValue(checkIn: CheckIn(energy: energy, body: bodyFeeling, mood: mood), mode: DayMode(rawValue: modeRaw) ?? .normal, text: text, changedAt: modifiedAt)
+    }
+
+    func take(_ value: DayNoteValue) {
+        energy = value.checkIn.energy
+        bodyFeeling = value.checkIn.body
+        mood = value.checkIn.mood
+        modeRaw = value.mode.rawValue
+        text = value.text
+        touch()
+    }
 }
 
 extension HeraStore {
     func loadJournal() {
-        let records: [JournalFactorRecord] = fetch(#Predicate { $0.deletedAt == nil }, sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)])
-        var custom: [JournalFactor] = [], seen: Set<String> = [], choices: [String: FactorChoice] = [:]
-        for record in records {
-            if let data = record.definition, seen.insert(record.factorID).inserted, let factor = try? JSONDecoder().decode(JournalFactor.self, from: data) {
-                custom.append(factor)
-            }
-            choices[record.factorID] = FactorChoice(isOn: !record.isHidden, isFavourite: record.isFavourite, order: record.sortOrder)
+        guard !isCollecting else { return }
+        // Two devices can each have a record of the same question: the newer choice counts, and a definition is never lost.
+        var newest: [String: JournalFactorRecord] = [:], definitions: [String: JournalFactor] = [:]
+        for record in fetch(#Predicate<JournalFactorRecord> { $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)]) {
+            if newest[record.factorID] == nil { newest[record.factorID] = record }
+            if definitions[record.factorID] == nil, let data = record.definition { definitions[record.factorID] = try? JSONDecoder().decode(JournalFactor.self, from: data) }
         }
-        factors = FactorBook(custom: custom)
-        factorChoices = choices
+        let ordered = newest.values.sorted { ($0.sortOrder, $0.createdAt) < ($1.sortOrder, $1.createdAt) }
+        factors = FactorBook(custom: ordered.compactMap { definitions[$0.factorID] })
+        factorChoices = newest.mapValues { FactorChoice(isOn: !$0.isHidden, isFavourite: $0.isFavourite, order: $0.sortOrder) }
 
         var notes: [DayKey: DayNoteValue] = [:]
-        for note in fetch(#Predicate<DayNote> { $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt)]) {
+        for note in fetch(#Predicate<DayNote> { $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)]) {
             guard let day = DayKey(note.day) else { continue }
-            notes[day] = DayNoteValue(checkIn: CheckIn(energy: note.energy, body: note.bodyFeeling, mood: note.mood),
-                                      mode: DayMode(rawValue: note.modeRaw) ?? .normal, text: note.text, changedAt: note.modifiedAt)
+            notes[day] = notes[day]?.merged(with: note.value) ?? note.value
         }
         self.notes = notes
 
@@ -85,7 +91,12 @@ extension HeraStore {
     var patternFactors: [JournalFactor] { activeFactors + JournalCatalog.checkIn + automaticFactors }
 
     private func record(for factorID: String) -> JournalFactorRecord {
-        if let known = fetch(#Predicate<JournalFactorRecord> { $0.factorID == factorID && $0.deletedAt == nil }).first { return known }
+        let known = fetch(#Predicate<JournalFactorRecord> { $0.factorID == factorID && $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)])
+        if let record = known.first {
+            record.definition = record.definition ?? known.lazy.compactMap(\.definition).first
+            known.dropFirst().forEach { $0.moveToTrash() }
+            return record
+        }
         let record = JournalFactorRecord(factorID: factorID)
         let index = factors.all.firstIndex { $0.id == factorID } ?? factors.all.count
         record.sortOrder = Double(index)
@@ -141,7 +152,7 @@ extension HeraStore {
         records.forEach { $0.moveToTrash() }
         loadJournal()
         save(.patterns)
-        toasts.show(tr("“\(factor.title.text)” deleted", "„\(factor.title.text)“ gelöscht"), symbol: "trash") { [weak self] in
+        tell(tr("“\(factor.title.text)” deleted", "„\(factor.title.text)“ gelöscht"), symbol: "trash") { [weak self] in
             records.forEach { $0.restoreFromTrash() }
             self?.loadJournal()
             self?.save(.patterns)
@@ -166,18 +177,23 @@ extension HeraStore {
     private func write(_ factor: JournalFactor, _ value: JournalValue?, on day: DayKey, source: JournalSource, at date: Date) {
         let id = factor.id, text = day.text
         let known = fetch(#Predicate<JournalEntry> { $0.factorID == id && $0.day == text && $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)])
-        guard let value, let number = factor.stored(value) else {
+        put(value.flatMap { factor.stored($0) }, factorID: id, on: day, source: source.rawValue, at: date, over: known)
+    }
+
+    /// `known` are the entries of this day and question, the newest one first. nil takes the answer back.
+    private func put(_ number: Double?, factorID: String, on day: DayKey, source: String, at date: Date, over known: [JournalEntry]) {
+        guard let number else {
             known.forEach { $0.moveToTrash(now: date) }
             return
         }
         if let entry = known.first {
             entry.value = number
-            entry.sourceRaw = source.rawValue
+            entry.sourceRaw = source
             entry.touch(now: date)
             // Two devices can have answered at the same time.
             known.dropFirst().forEach { $0.moveToTrash(now: date) }
         } else {
-            let entry = JournalEntry(day: day, factorID: id, value: number, source: source.rawValue)
+            let entry = JournalEntry(day: day, factorID: factorID, value: number, source: source)
             entry.modifiedAt = date
             context.insert(entry)
         }
@@ -192,7 +208,7 @@ extension HeraStore {
         for copy in copies { if let factor = factors[copy.factorID] { write(factor, copy.value, on: day, source: .copied, at: copy.changedAt) } }
         loadJournal()
         save(.patterns)
-        toasts.show(tr("\(copies.count) answers copied from yesterday", "\(copies.count) Antworten von gestern übernommen"), symbol: "doc.on.doc.fill") { [weak self] in
+        tell(tr("\(copies.count) answers copied from yesterday", "\(copies.count) Antworten von gestern übernommen"), symbol: "doc.on.doc.fill") { [weak self] in
             guard let self else { return }
             for copy in copies { if let factor = factors[copy.factorID] { write(factor, nil, on: day, source: .copied, at: Date()) } }
             loadJournal()
@@ -200,20 +216,44 @@ extension HeraStore {
         }
     }
 
-    /// Several answers at once, from an import. Returns how to take them back.
+    /// All entries that count, read once for a change of many. The newest one of a day and question comes first.
+    private func entries() -> [String: [JournalEntry]] {
+        Dictionary(grouping: fetch(#Predicate<JournalEntry> { $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)])) { "\($0.day)|\($0.factorID)" }
+    }
+
+    /// Several answers at once, from an import, one per day and question. Returns how to take them back.
     func write(_ imported: [JournalAnswer]) -> () -> Void {
-        var before: [(JournalFactor, DayKey, JournalAnswer?)] = []
+        guard !imported.isEmpty else { return {} }
+        let known = entries()
+        // The numbers as they were stored: the file may have changed how the question is asked.
+        var before: [(id: String, day: DayKey, number: Double?, source: String)] = []
         for answer in imported {
-            guard let factor = factors[answer.factorID] else { continue }
-            before.append((factor, answer.day, journal.ownAnswer(answer.factorID, on: answer.day)))
-            write(factor, answer.value, on: answer.day, source: .imported, at: answer.changedAt)
+            guard let number = factors[answer.factorID]?.stored(answer.value) else { continue }
+            let same = known["\(answer.day.text)|\(answer.factorID)"] ?? []
+            before.append((answer.factorID, answer.day, same.first?.value, same.first?.sourceRaw ?? ""))
+            put(number, factorID: answer.factorID, on: answer.day, source: JournalSource.imported.rawValue, at: answer.changedAt, over: same)
         }
         loadJournal()
         return { [weak self] in
             guard let self else { return }
-            for (factor, day, old) in before { write(factor, old?.value, on: day, source: old?.source ?? .manual, at: Date()) }
+            let known = entries()
+            for old in before { put(old.number, factorID: old.id, on: old.day, source: old.source, at: Date(), over: known["\(old.day.text)|\(old.id)"] ?? []) }
             loadJournal()
         }
+    }
+
+    /// Check-ins, kinds of day and notes of several days at once. Returns how to take them back.
+    func write(_ days: [DayKey: DayNoteValue]) -> () -> Void {
+        guard !days.isEmpty else { return {} }
+        let before = days.keys.map { ($0, notes[$0] ?? DayNoteValue()) }
+        put(days)
+        return { [weak self] in self?.put(Dictionary(uniqueKeysWithValues: before)) }
+    }
+
+    private func put(_ days: [DayKey: DayNoteValue]) {
+        let known = Dictionary(grouping: fetch(#Predicate<DayNote> { $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)]), by: \.day)
+        for (day, value) in days { note(for: day, of: known[day.text] ?? []).take(value) }
+        loadJournal()
     }
 
     /// Only a few answers are part of a score; the rest is for the patterns.
@@ -228,11 +268,20 @@ extension HeraStore {
 
     private func note(for day: DayKey) -> DayNote {
         let text = day.text
-        let known = fetch(#Predicate<DayNote> { $0.day == text && $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)])
-        known.dropFirst().forEach { $0.moveToTrash() }
-        if let note = known.first { return note }
-        let note = DayNote(day: day)
-        context.insert(note)
+        return note(for: day, of: fetch(#Predicate<DayNote> { $0.day == text && $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)]))
+    }
+
+    /// `known` are the notes of this day, the newest one first. Two devices can each have started one; together they become one.
+    private func note(for day: DayKey, of known: [DayNote]) -> DayNote {
+        guard let note = known.first else {
+            let note = DayNote(day: day)
+            context.insert(note)
+            return note
+        }
+        if known.count > 1 {
+            note.take(known.dropFirst().reduce(note.value) { $0.merged(with: $1.value) })
+            known.dropFirst().forEach { $0.moveToTrash() }
+        }
         return note
     }
 
@@ -251,11 +300,12 @@ extension HeraStore {
     func setMode(_ mode: DayMode, on day: DayKey) {
         let before = notes[day]?.mode ?? .normal
         guard before != mode else { return }
-        note(for: day).modeRaw = mode.rawValue
-        note(for: day).touch()
+        let note = note(for: day)
+        note.modeRaw = mode.rawValue
+        note.touch()
         loadJournal()
         save(.scores(from: day))
-        toasts.show(tr("Day set to “\(mode.title)”", "Tag auf „\(mode.title)“ gestellt"), symbol: mode.symbol) { [weak self] in self?.setMode(before, on: day) }
+        tell(tr("Day set to “\(mode.title)”", "Tag auf „\(mode.title)“ gestellt"), symbol: mode.symbol) { [weak self] in self?.setMode(before, on: day) }
     }
 
     func setText(_ text: String, on day: DayKey) {

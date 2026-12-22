@@ -1,0 +1,62 @@
+import Foundation
+import Testing
+@testable import HeraCore
+
+/// iCloud keeps no value unique, so two devices can each have made a record for the same day or setting.
+@Suite("What two devices entered comes together")
+struct TwoDevicesTests {
+    private let day = DayKey(year: 2026, month: 12, day: 22)
+    private let earlier = Date(timeIntervalSince1970: 1_790_000_000), later = Date(timeIntervalSince1970: 1_790_000_600)
+
+    @Test("A day's note keeps what only one device knows")
+    func notes() {
+        let phone = DayNoteValue(checkIn: CheckIn(energy: 4, mood: 2), mode: .sick, text: "Slept badly.", changedAt: earlier)
+        let tablet = DayNoteValue(checkIn: CheckIn(body: 3, mood: 5), text: "Rain.", changedAt: later)
+        let both = DayNoteValue(checkIn: CheckIn(energy: 4, body: 3, mood: 5), mode: .sick, text: "Slept badly.\nRain.", changedAt: later)
+        #expect(phone.merged(with: tablet) == both && tablet.merged(with: phone) == both)
+        // Doing it again adds nothing.
+        #expect(both.merged(with: phone) == both)
+        #expect(tablet.merged(with: DayNoteValue(changedAt: earlier)) == tablet)
+        #expect(DayNoteValue(changedAt: later).merged(with: phone).text == "Slept badly.")
+    }
+
+    @Test("The first day that another device changed")
+    func firstDay() {
+        let coffee = JournalAnswer(day: day, factorID: "caffeine", value: .amount(1), changedAt: earlier)
+        var changed = coffee
+        changed.value = .amount(2)
+        let old = JournalAnswer(day: day - 400, factorID: "alcohol", value: .no, changedAt: earlier)
+        let note = [day - 3: DayNoteValue(text: "Rain.", changedAt: earlier)]
+        #expect(JournalChange.firstDay([coffee, old], [old, coffee], notes: note, note) == nil)
+        #expect(JournalChange.firstDay([coffee], [changed], notes: [:], [:]) == day)
+        #expect(JournalChange.firstDay([coffee, old], [coffee], notes: [:], [:]) == day - 400)
+        #expect(JournalChange.firstDay([coffee], [changed], notes: note, [:]) == day - 3)
+    }
+
+    @Test("A new device's first change doesn't replace the arranged home page")
+    func layout() {
+        let group = OwnGroup(title: "Heart", metrics: [.hrv])
+        var old = HomeLayout()
+        old.cards = Array(old.cards.reversed())
+        old.hidden = [.timeline]
+        old.favourites = [.hrv, .weight, .timeAsleep]
+        old.groups = [group]
+        old.labUnits = ["ldl": "mg/dl", "crp": "mg/l"]
+        var new = HomeLayout()
+        #expect(new.merged(withOlder: old) == old && old.merged(withOlder: new) == old)
+        new.favourites = [.hrv, .steps, .vo2Max, .restingHeartRate]
+        new.labUnits = ["ldl": "mmol/l"]
+        let both = new.merged(withOlder: old)
+        #expect(both.cards == old.cards && both.hidden == [.timeline] && both.groups == [group])
+        // Sleep was removed on the new one, resting heart rate added.
+        #expect(both.favourites == [.hrv, .weight, .restingHeartRate])
+        #expect(both.labUnits == ["ldl": "mmol/l", "crp": "mg/l"])
+    }
+
+    @Test("A layout from a newer version is read as far as it is known")
+    func unknownCards() throws {
+        let layout = try JSONDecoder().decode(HomeLayout.self, from: Data(#"{"cards":["tonight","somethingNew","plan"],"hidden":["plan","x"],"favourites":["hrv","nope"]}"#.utf8))
+        #expect(layout.cards.prefix(2) == [.tonight, .plan] && layout.cards.count == HomeCard.allCases.count)
+        #expect(layout.hidden == [.plan] && layout.favourites == [.hrv] && layout.groups.isEmpty)
+    }
+}

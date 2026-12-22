@@ -169,7 +169,7 @@ struct ArrangeHomeView: View {
                     layout.cards = HomeCard.allCases
                     layout.hidden = []
                 }
-                app.toasts.show(tr("Home is back to its original order", "Die Startseite ist wieder wie am Anfang"), symbol: "arrow.uturn.backward") {
+                app.store.tell(tr("Home is back to its original order", "Die Startseite ist wieder wie am Anfang"), symbol: "arrow.uturn.backward") {
                     store.updateLayout { layout in
                         layout.cards = before.cards
                         layout.hidden = before.hidden

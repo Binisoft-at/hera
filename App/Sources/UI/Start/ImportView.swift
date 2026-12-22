@@ -35,7 +35,6 @@ struct ImportChoosePage: View {
         .inlineNavigationTitle()
         .importFlow(reader)
         .onAppear(perform: begin)
-        .onDisappear { if app.sheet == nil { ImportDrop.cleanUp() } }
     }
 
     /// Opened with a file from Files, Mail or the share menu: read it at once.

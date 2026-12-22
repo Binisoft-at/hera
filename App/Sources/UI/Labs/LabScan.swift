@@ -22,13 +22,31 @@ final class LabScan {
     var index = 0
     private(set) var skipped: [LabCSV.Skipped] = []
     private(set) var hasMorePages = false
+    /// Names of files that couldn't be read. The others are on the page all the same.
+    private(set) var unread: [String] = []
+    /// The PDF that asks for its password.
+    private(set) var lockedName: String?
 
     private var pictures: [UUID: [Int: CGImage]] = [:]
     private var fragments: [UUID: [LabFragment]] = [:]
-    /// A pasted text, to read another sample from it.
-    private var lines: [String] = []
-    private var waiting: [LabFile] = []
+    /// The text a draft was read from, to read another sample from it.
+    private var lines: [UUID: [String]] = [:]
+    /// What is read so far, until every file had its turn.
+    private var parts: [Part] = []
+    private var locked: [LabFile] = []
+    /// Why nothing could be read.
+    private var reason: String?
     @ObservationIgnored private var task: Task<Void, Never>?
+
+    /// What one PDF, one text or all photos together brought.
+    private struct Part: Sendable {
+        var name: String?
+        var drafts: [LabDraft]
+        var reading = LabReader.Reading()
+        var skipped: [LabCSV.Skipped] = []
+        /// Empty for pages, which have places instead.
+        var lines: [String] = []
+    }
 
     /// Everything the reader needs, taken from the store before the work leaves the main thread.
     struct Context: Sendable {
@@ -40,65 +58,63 @@ final class LabScan {
 
     // MARK: Reading
 
-    /// Every PDF is a report of its own; photos together are the pages of one.
-    func read(_ files: [LabFile], password: String? = nil, context: Context) {
-        guard !files.isEmpty else { return }
+    /// Every PDF and every table is a report of its own; photos together are the pages of one. One that can't be read doesn't stop the others.
+    func read(_ files: [LabFile], unread: [String] = [], context: Context) {
         guard files.reduce(0, { $0 + $1.data.count }) <= LabReader.maxBytes else {
             problem = tr("These files are too large. Take one report at a time.", "Diese Dateien sind zu groß. Nimm einen Befund nach dem anderen.")
             return
         }
+        reset()
+        self.unread = unread
+        guard !files.isEmpty else { problem = unread.isEmpty ? nil : LabReader.Problem.unreadable.text; return }
         let photos = files.filter { $0.kind == .image }
-        let groups = files.filter { $0.kind == .pdf }.map { [$0] } + (photos.isEmpty ? [] : [photos])
+        read(files.filter { $0.kind != .image }.map { [$0] } + (photos.isEmpty ? [] : [photos]), password: nil, context: context)
+    }
+
+    /// A pasted text.
+    func read(text: String, context: Context) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        read([LabFile(kind: .text, data: Data(text.utf8))], context: context)
+    }
+
+    private func read(_ groups: [[LabFile]], password: String?, context: Context) {
         start()
         task = Task { [weak self] in
-            do {
-                var results: [(LabDraft, LabReader.Reading)] = []
-                for (number, group) in groups.enumerated() {
-                    let result = try await LabScan.work(group, password: password, context: context) { [weak self] value in
+            for (number, group) in groups.enumerated() {
+                do {
+                    let part = try await LabScan.work(group, password: password, context: context) { [weak self] value in
                         let total = (Double(number) + value) / Double(groups.count)
                         Task { @MainActor [weak self] in self?.advance(total) }
                     }
-                    results.append(result)
+                    guard !Task.isCancelled else { return }
+                    self?.take(part)
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    self?.leave(group, error)
                 }
-                try Task.checkCancellation()
-                self?.finish(results)
-            } catch is CancellationError {
-                return
-            } catch {
-                self?.fail(error, files: files, wasTried: password != nil)
             }
+            self?.finish(wasTried: password != nil)
         }
     }
 
-    private nonisolated static func work(_ files: [LabFile], password: String?, context: Context,
-                                         progress: @escaping @Sendable (Double) -> Void) async throws -> (LabDraft, LabReader.Reading) {
-        let job = Task.detached(priority: .userInitiated) { () throws -> (LabDraft, LabReader.Reading) in
-            let reading = try LabReader.read(files, password: password, progress: progress)
-            return (context.parser.draft(fragments: reading.fragments, existing: context.reports, fileHash: reading.hash), reading)
+    private nonisolated static func work(_ files: [LabFile], password: String?, context: Context, progress: @escaping @Sendable (Double) -> Void) async throws -> Part {
+        let job = Task.detached(priority: .userInitiated) { () throws -> Part in
+            if let file = files.first, file.kind == .text {
+                let text = CSV.decode(file.data)
+                let table = LabCSV.readAny(text, file: file.name, parser: context.parser, existing: context.reports, fileHash: LabReader.hash(text))
+                return Part(name: file.name, drafts: table.drafts, skipped: table.skipped, lines: text.split(whereSeparator: \.isNewline).map(String.init))
+            }
+            let reading = try LabReader.read(files, password: password, hasValues: { !context.parser.draft(fragments: $0).rows.isEmpty }, progress: progress)
+            return Part(name: LabScan.name(files), drafts: [context.parser.draft(fragments: reading.fragments, existing: context.reports, fileHash: reading.hash)], reading: reading)
         }
         return try await withTaskCancellationHandler { try await job.value } onCancel: { job.cancel() }
     }
 
-    /// A table with a header is read exactly; anything else line by line, like the text of a report.
-    func read(text: String, context: Context) {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        start()
-        let lines = text.split(whereSeparator: \.isNewline).map(String.init)
-        task = Task { [weak self] in
-            let job = Task.detached(priority: .userInitiated) { () -> LabCSV.Import in
-                let table = LabCSV.read(text, parser: context.parser, existing: context.reports)
-                guard table.drafts.isEmpty, table.skipped.first?.reason == .noHeader else { return table }
-                var plain = table
-                plain.drafts = [context.parser.draft(lines: lines, existing: context.reports, fileHash: LabReader.hash(text))]
-                plain.skipped = []
-                return plain
-            }
-            let result = await job.value
-            guard !Task.isCancelled, let self else { return }
-            self.lines = lines
-            self.show(result.drafts, skipped: result.skipped)
-        }
+    /// How a file is called when it couldn't be read.
+    private nonisolated static func name(_ group: [LabFile]) -> String? {
+        guard group.first?.kind == .image else { return group.first?.name }
+        return group.count == 1 ? tr("the photo", "das Foto") : tr("the photos", "die Fotos")
     }
 
     private func start() {
@@ -114,48 +130,72 @@ final class LabScan {
         withAnimation(.snappy) { progress = min(1, value) }
     }
 
-    private func finish(_ results: [(LabDraft, LabReader.Reading)]) {
-        for (draft, reading) in results {
-            pictures[draft.id] = reading.pictures
-            fragments[draft.id] = reading.fragments
-        }
-        hasMorePages = results.contains { $0.1.hasMorePages }
-        show(results.map(\.0), skipped: [])
+    private func take(_ part: Part) {
+        parts.append(part)
+        unread += part.reading.unread.map { tr("photo \($0)", "Foto \($0)") }
     }
 
-    private func show(_ found: [LabDraft], skipped: [LabCSV.Skipped]) {
-        let useful = found.filter { !$0.rows.isEmpty }
+    private func leave(_ files: [LabFile], _ error: Error) {
+        AppLog.error("Reading a report failed: \(String(describing: error))", category: "labs")
+        if case LabReader.Problem.locked = error { locked += files; return }
+        reason = (error as? LabReader.Problem)?.text ?? LabReader.Problem.unreadable.text
+        if let name = Self.name(files) { unread.append(name) }
+    }
+
+    /// Asks for a password that is still missing, otherwise shows everything.
+    private func finish(wasTried: Bool) {
+        guard let file = locked.first else { show(); return }
+        lockedName = file.name
+        problem = wasTried ? LabReader.Problem.locked.text : nil
+        withAnimation(.snappy) { step = .choose }
+        // The first question may still be closing.
+        task = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(wasTried ? 700 : 100))
+            guard !Task.isCancelled else { return }
+            self?.isAskingPassword = true
+        }
+    }
+
+    /// Reports of one laboratory often share their password, so it is tried on all of them.
+    func unlock(_ password: String, context: Context) {
+        let files = locked
+        locked = []
+        read(files.map { [$0] }, password: password, context: context)
+    }
+
+    /// Without the password: what could be read is still there.
+    func leaveLocked() {
+        guard !parts.isEmpty else { reset(); return }
+        problem = nil
+        unread += locked.compactMap(\.name)
+        locked = []
+        show()
+    }
+
+    private func show() {
+        for part in parts {
+            for draft in part.drafts {
+                pictures[draft.id] = part.reading.pictures
+                if part.lines.isEmpty { fragments[draft.id] = part.reading.fragments } else { lines[draft.id] = part.lines }
+            }
+        }
+        hasMorePages = parts.contains { $0.reading.hasMorePages }
+        skipped = parts.flatMap(\.skipped)
+        // With a single file it is clear which one is meant.
+        if parts.count == 1 { for row in skipped.indices { skipped[row].file = nil } }
+        let useful = parts.flatMap(\.drafts).filter { !$0.rows.isEmpty }
+        unread += parts.filter { $0.drafts.allSatisfy(\.rows.isEmpty) }.compactMap(\.name)
+        parts = []
         guard !useful.isEmpty else {
-            problem = skipped.first?.text ?? LabDraftIssue.nothingFound.text + " " + tr("Check that the page shows the table with the results.", "Prüf, ob die Seite die Tabelle mit den Ergebnissen zeigt.")
+            problem = reason ?? skipped.first?.text ?? LabDraftIssue.nothingFound.text + " " + tr("Check that the page shows the table with the results.", "Prüf, ob die Seite die Tabelle mit den Ergebnissen zeigt.")
             withAnimation(.snappy) { step = .choose }
             return
         }
         // The newest first, like everywhere else.
         drafts = useful.sorted { ($0.day ?? DayKey(Date())) > ($1.day ?? DayKey(Date())) }
-        self.skipped = skipped
         index = 0
-        waiting = []
         withAnimation(.snappy) { step = .review }
     }
-
-    private func fail(_ error: Error, files: [LabFile], wasTried: Bool) {
-        AppLog.error("Reading a report failed: \(String(describing: error))", category: "labs")
-        withAnimation(.snappy) { step = .choose }
-        if case LabReader.Problem.locked = error {
-            waiting = files
-            problem = wasTried ? LabReader.Problem.locked.text : nil
-            // The first question may still be closing.
-            task = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(wasTried ? 700 : 100))
-                guard !Task.isCancelled else { return }
-                self?.isAskingPassword = true
-            }
-            return
-        }
-        problem = (error as? LabReader.Problem)?.text ?? LabReader.Problem.unreadable.text
-    }
-
-    func unlock(_ password: String, context: Context) { read(waiting, password: password, context: context) }
 
     /// Stops reading, or throws the reading away and starts again.
     func reset() {
@@ -163,8 +203,12 @@ final class LabScan {
         drafts = []
         pictures = [:]
         fragments = [:]
-        lines = []
-        waiting = []
+        lines = [:]
+        parts = []
+        locked = []
+        lockedName = nil
+        unread = []
+        reason = nil
         skipped = []
         problem = nil
         hasMorePages = false
@@ -195,7 +239,7 @@ final class LabScan {
         guard let current = draft else { return }
         let pieces = fragments[current.id]
         var new = pieces.map { context.parser.draft(fragments: $0, sampleDay: day, existing: context.reports, fileHash: current.sourceFileHash) }
-            ?? context.parser.draft(lines: lines, sampleDay: day, existing: context.reports, fileHash: current.sourceFileHash)
+            ?? context.parser.draft(lines: lines[current.id] ?? [], sampleDay: day, existing: context.reports, fileHash: current.sourceFileHash)
         guard !new.rows.isEmpty else { return }
         // Whether the person was fasting then is a question of its own.
         new.lab = new.lab ?? current.lab
@@ -204,6 +248,7 @@ final class LabScan {
         new.otherDays.removeAll { days.contains($0) }
         pictures[new.id] = pictures[current.id]
         fragments[new.id] = pieces
+        lines[new.id] = lines[current.id]
         withAnimation(.snappy) {
             for position in drafts.indices { drafts[position].otherDays.removeAll { $0 == day } }
             drafts.append(new)
@@ -234,30 +279,29 @@ extension AppModel {
     var labContext: LabScan.Context { LabScan.Context(parser: labParser, reports: store.labReports) }
 }
 
-/// Loads files the person chose or dropped. Only the bytes are taken; the file stays where it is.
+/// Loads files the person chose or dropped. Only the bytes are taken; the file stays where it is, unless it is a copy made for Hera.
 enum LabFileLoader {
     static let types: [UTType] = [.pdf, .image, .commaSeparatedText, .tabSeparatedText, .plainText]
 
-    enum Content: Sendable {
-        case files([LabFile])
-        case text(String)
-        case nothing
+    /// The files with their bytes, and the names of those that can't be opened.
+    static func load(_ urls: [URL]) async -> (files: [LabFile], unread: [String]) {
+        await Task.detached(priority: .userInitiated) { () -> (files: [LabFile], unread: [String]) in
+            var files: [LabFile] = [], unread: [String] = []
+            for url in urls {
+                if let file = read(url) { files.append(file) } else { unread.append(url.lastPathComponent) }
+                OpenedFiles.done(url)
+            }
+            return (files, unread)
+        }.value
     }
 
-    static func load(_ urls: [URL]) async -> Content {
-        await Task.detached(priority: .userInitiated) {
-            var files: [LabFile] = [], texts: [String] = []
-            for url in urls {
-                let hasAccess = url.startAccessingSecurityScopedResource()
-                defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
-                guard let data = try? Data(contentsOf: url) else { continue }
-                let type = UTType(filenameExtension: url.pathExtension) ?? .data
-                if type.conforms(to: .pdf) || data.starts(with: Data("%PDF".utf8)) { files.append(LabFile(kind: .pdf, data: data)) }
-                else if type.conforms(to: .image) { files.append(LabFile(kind: .image, data: data)) }
-                else if type.conforms(to: .text) { texts.append(CSV.decode(data)) }
-            }
-            if !files.isEmpty { return Content.files(files) }
-            return texts.isEmpty ? Content.nothing : Content.text(texts.joined(separator: "\n"))
-        }.value
+    private static func read(_ url: URL) -> LabFile? {
+        let hasAccess = url.startAccessingSecurityScopedResource()
+        defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        let type = UTType(filenameExtension: url.pathExtension) ?? .data, name = url.lastPathComponent
+        if type.conforms(to: .pdf) || data.starts(with: Data("%PDF".utf8)) { return LabFile(kind: .pdf, data: data, name: name) }
+        if type.conforms(to: .image) { return LabFile(kind: .image, data: data, name: name) }
+        return type.conforms(to: .text) ? LabFile(kind: .text, data: data, name: name) : nil
     }
 }

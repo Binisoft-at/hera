@@ -141,6 +141,7 @@ final class HealthSync {
         wanted = max(wanted, moment)
         if newest == nil, begun < wanted {
             newest = Task {
+                await checkArchive()
                 while begun < wanted, !Task.isCancelled {
                     begun = Date()
                     guard await readNew() else { begun = .distantPast; break }
@@ -150,6 +151,18 @@ final class HealthSync {
         }
         await newest?.value
         continueHistory()
+    }
+
+    /// A restored iPhone knows how far Hera has read, but the archive is in no backup. Then everything is read again.
+    private func checkArchive() async {
+        guard oldestRead != nil else { return }
+        do {
+            guard try await archive.healthSpan() == nil else { return }
+            AppLog.notice("Health: the archive is empty, reading everything again", category: "health")
+            forgetProgress()
+        } catch {
+            AppLog.warning("Health: the archive couldn't be checked: \(error.localizedDescription)", category: "health")
+        }
     }
 
     private var reader: HealthReader { HealthReader(store: store) }

@@ -6,16 +6,27 @@ import HeraPrograms
 
 /// The journal in the words of a Hera file, to compare it with a new file and to take it along.
 public enum JournalFile {
-    /// Own answers and notes, oldest first. What Hera measured is left out: it is measured again.
-    public static func entries(_ answers: [JournalAnswer], notes: [DayKey: String] = [:]) -> [PlanJournalEntry] {
-        var newest: [String: JournalAnswer] = [:]
+    /// The `factor` of a row that says which kind of day it was: rest, sick or travel.
+    public static let modeKey = "kind-of-day"
+
+    /// Own answers, notes and kinds of day, oldest first. What Hera measured is left out: it is measured again.
+    public static func entries(_ answers: [JournalAnswer], notes: [DayKey: String] = [:], modes: [DayKey: DayMode] = [:]) -> [PlanJournalEntry] {
+        // The same answer that counts in Hera.
+        var valid: [String: JournalAnswer] = [:]
         for answer in answers where answer.source != .automatic {
-            if let known = newest[answer.id], known.changedAt > answer.changedAt { continue }
-            newest[answer.id] = answer
+            if let known = valid[answer.id], !answer.beats(known) { continue }
+            valid[answer.id] = answer
         }
-        let rows = newest.values.map { PlanJournalEntry(day: $0.day, factor: $0.factorID, answer: PlanAnswer($0.value)) }
+        let rows = valid.values.map { PlanJournalEntry(day: $0.day, factor: $0.factorID, answer: PlanAnswer($0.value)) }
         let texts = notes.filter { !$0.value.isEmpty }.map { PlanJournalEntry(day: $0.key, text: $0.value) }
-        return (rows + texts).sorted { ($0.day, $0.factor) < ($1.day, $1.factor) }
+        let kinds = modes.filter { $0.value != .normal }.map { PlanJournalEntry(day: $0.key, factor: modeKey, answer: .word($0.value.rawValue)) }
+        return (rows + texts + kinds).sorted { ($0.day, $0.factor) < ($1.day, $1.factor) }
+    }
+
+    /// The kind of day such a row says. nil for every other row.
+    public static func mode(_ entry: PlanJournalEntry) -> DayMode? {
+        guard entry.factor == modeKey, case .word(let word)? = entry.answer else { return nil }
+        return DayMode(rawValue: word.lowercased())
     }
 }
 

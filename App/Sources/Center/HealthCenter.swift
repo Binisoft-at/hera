@@ -412,7 +412,7 @@ final class HealthCenter {
     /// Reads what the other apps wrote into the shared folder since the last look.
     func scanApps() async {
         guard !isDemo, let realArchive, let root = AppsState.folder else { return }
-        let known = apps.seen
+        let known = (try? await realArchive.hasFiles()) == false ? [:] : apps.seen
         let scan = await Task.detached(priority: .utility) { ExchangeFolders.scan(root: root, known: known, ownFolder: AppInfo.name) }.value
         guard !scan.files.isEmpty else { return apps.take(scan) }
         do {
@@ -427,12 +427,14 @@ final class HealthCenter {
     }
 
     /// Forgets what the other apps wrote. Their own data aren't touched, so the files that are still there come back with the next look.
-    func eraseAppFiles() async {
+    func eraseAppFiles() async -> Bool {
         do {
             try await realArchive?.eraseAppFiles()
             apps.reset()
+            return true
         } catch {
             AppLog.error("Deleting the copies of the other apps failed: \(error.localizedDescription)", category: "store")
+            return false
         }
     }
 
@@ -442,8 +444,8 @@ final class HealthCenter {
     func recalculateEverything() { recalculate(from: nil) }
 
     /// Deletes everything read from Apple Health and calculated from it. Apple Health itself isn't touched. Hera doesn't read it again
-    /// until the person asks her to.
-    func eraseHealthData() async {
+    /// until the person asks her to. False when that failed.
+    func eraseHealthData() async -> Bool {
         // Whatever is still reading or calculating would bring it back.
         #if os(iOS)
         await sync?.forget()
@@ -465,16 +467,14 @@ final class HealthCenter {
             setChangedScores(nil)
             version += 1
             WidgetBridge.erase()
-            #if os(iOS)
-            MacLink.startNewEpoch()
-            #else
-            MacLink.forgetTransfers()
-            #endif
+            MacLink.startOver()
             // The buddy and the watch know these numbers too.
             onResult?()
             AppLog.notice("Calculated data was deleted by the person", category: "store")
+            return true
         } catch {
             AppLog.error("Deleting failed: \(error.localizedDescription)", category: "store")
+            return false
         }
     }
 }

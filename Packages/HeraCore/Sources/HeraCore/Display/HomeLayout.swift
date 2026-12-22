@@ -1,0 +1,100 @@
+import Foundation
+import HeraBase
+
+/// A group of metrics the person put together, for "All metrics" and as a card on Home.
+public struct OwnGroup: Codable, Equatable, Identifiable, Sendable {
+    public var id: UUID
+    public var title: String
+    public var symbol: String
+    public var metrics: [MetricID]
+    public var isOnHome: Bool
+
+    public init(id: UUID = UUID(), title: String, symbol: String = "square.grid.2x2.fill", metrics: [MetricID] = [], isOnHome: Bool = false) {
+        self.id = id
+        self.title = title
+        self.symbol = symbol
+        self.metrics = metrics
+        self.isOnHome = isOnHome
+    }
+}
+
+/// Cards of the Home page.
+public enum HomeCard: String, Codable, CaseIterable, Identifiable, Sendable {
+    case insight, stressEnergy, plan, nutrition, monitor, favourites, timeline, tonight
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .insight: tr("Insight of the day", "Einblick des Tages")
+        case .stressEnergy: tr("Stress and Energy", "Stress und Energie")
+        case .plan: tr("Today's plan", "Plan für heute")
+        case .nutrition: tr("Nutrition", "Ernährung")
+        case .monitor: tr("Health Monitor", "Health Monitor")
+        case .favourites: tr("Favourites", "Favoriten")
+        case .timeline: tr("Timeline", "Zeitachse")
+        case .tonight: tr("Tonight", "Heute Abend")
+        }
+    }
+
+    public var symbol: String {
+        switch self {
+        case .insight: "sparkles"
+        case .stressEnergy: "waveform.path.ecg"
+        case .plan: "checklist"
+        case .nutrition: "fork.knife"
+        case .monitor: "heart.text.square"
+        case .favourites: "star.fill"
+        case .timeline: "clock"
+        case .tonight: "moon.stars.fill"
+        }
+    }
+}
+
+/// How the person arranged the app. Follows them to every device; holds no health values.
+public struct HomeLayout: Codable, Equatable, Sendable {
+    public var cards: [HomeCard] = HomeCard.allCases
+    public var hidden: Set<HomeCard> = []
+    public var favourites: [MetricID] = [.hrv, .steps, .vo2Max, .timeAsleep]
+    public var groups: [OwnGroup] = []
+    /// Lab values with a star, and the unit the person prefers for one (marker id → unit).
+    public var labFavourites: [String] = []
+    public var labUnits: [String: String] = [:]
+
+    public init() {}
+
+    private enum Keys: String, CodingKey { case cards, hidden, favourites, groups, labFavourites, labUnits }
+
+    public init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: Keys.self)
+        // Texts instead of cases, so a card from a newer version doesn't break an older one.
+        let known = (try? box.decode([String].self, forKey: .cards))?.compactMap(HomeCard.init(rawValue:)) ?? []
+        cards = known + HomeCard.allCases.filter { !known.contains($0) }
+        hidden = Set((try? box.decode([String].self, forKey: .hidden))?.compactMap(HomeCard.init(rawValue:)) ?? [])
+        favourites = (try? box.decode([String].self, forKey: .favourites))?.compactMap(MetricID.init(rawValue:)) ?? favourites
+        groups = (try? box.decode([OwnGroup].self, forKey: .groups)) ?? []
+        labFavourites = (try? box.decode([String].self, forKey: .labFavourites)) ?? []
+        labUnits = (try? box.decode([String: String].self, forKey: .labUnits)) ?? [:]
+    }
+
+    public var visibleCards: [HomeCard] { cards.filter { !hidden.contains($0) } }
+
+    /// A new device starts with the standard layout before the old one has arrived from iCloud, and its first change makes a second
+    /// record. Both are changes of the standard layout, so both are kept; where they disagree, the newer one counts.
+    public func merged(withOlder old: HomeLayout) -> HomeLayout {
+        let standard = HomeLayout()
+        func list<Value: Equatable>(_ path: KeyPath<HomeLayout, [Value]>) -> [Value] {
+            let start = standard[keyPath: path], new = self[keyPath: path], known = old[keyPath: path]
+            guard known != start else { return new }
+            return known.filter { new.contains($0) || !start.contains($0) } + new.filter { !known.contains($0) && !start.contains($0) }
+        }
+        var result = self
+        if cards == standard.cards { result.cards = old.cards }
+        result.hidden.formUnion(old.hidden)
+        result.favourites = list(\.favourites)
+        result.groups += old.groups.filter { group in !groups.contains { $0.id == group.id } }
+        result.labFavourites = list(\.labFavourites)
+        result.labUnits.merge(old.labUnits) { new, _ in new }
+        return result
+    }
+}

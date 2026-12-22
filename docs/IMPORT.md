@@ -18,7 +18,8 @@ habit,no-screen,Handy weglegen,,,,daily,bed-30,,,,,
 - UTF-8, comma or semicolon, quotes around text with commas. Only the columns a file needs.
 - `say` is what the voice speaks: the system voice, or ElevenLabs with your own key.
 - `rule` rows let a plan adapt to the day ("if recovery < 34, then easier").
-- Limits: 40 programs, 400 items per program, 120 steps per session, 20,000 rows.
+- Limits: 40 programs, 400 items per program, 120 steps per session, 100,000 rows.
+- A `journal` row with the factor `kind-of-day` says rest, sick or travel. Hera writes it when you take your entries along.
 - The full prompt lists the metric ids. It comes from the same tables as the importer (`HeraFileFormat.swift`), so they can't
   drift apart. This page is made from them too.
 
@@ -56,7 +57,7 @@ habit,no-screen,Handy weglegen,,,,daily,bed-30,,,,,
 | `title` | Short name shown in the app. For an experiment: the question. |
 | `text` | What I read: summary, instruction, article. For a rule: the sentence I see when it applies. |
 | `say` | What the voice says. On a session: the introduction. Markup see below. |
-| `kind` | session: breathing, meditation, audio, routine, sauna, cold, reading, measurement, strength, functionalStrength, core, hiit, mixedCardio, stretching, yoga, pilates, mobility, walking, hiking, running, cycling, swimming, rowing, stairs, elliptical, crossCountrySkiing, downhillSkiing, tennis, racket, football, basketball, volleyball, climbing, dance, martialArts, golf, mindAndBody, other. step: instruction, timer, count, breathe, measure, question, check, rest, audio. week: normal, easy, test. factor: toggle, number, scale. experiment: before_after, alternate. |
+| `kind` | session: breathing, meditation, audio, routine, sauna, cold, reading, measurement, strength, functionalStrength, core, hiit, mixedCardio, stretching, yoga, pilates, mobility, walking, hiking, running, cycling, swimming, rowing, stairs, elliptical, crossCountrySkiing, downhillSkiing, tennis, racket, football, basketball, volleyball, climbing, dance, martialArts, golf, mindAndBody, other. step: instruction, timer, count, breathe, measure, question, check, rest, audio. week: normal, easy, test. factor: toggle, number, scale, time. experiment: before_after, alternate. |
 | `phase` | Key of a phase: the row counts only in the weeks of that phase. |
 | `week` | Program weeks: 3, 1-4 or 2/4/6. Empty = every week. |
 | `days` | daily, mon;wed;fri, weekdays, weekend, every 3 days, day 1-7 (program days, 1 = first day), a date, or on demand (only when a rule adds it or I start it). Empty = daily; a card or test without days comes once, in its week. |

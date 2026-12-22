@@ -82,9 +82,10 @@ struct StrengthFileTests {
 struct ImportReviewTests {
     static let today = DayKey(year: 2026, month: 6, day: 15)
 
-    static func context(known: HeraFile = HeraFile(), answers: [JournalAnswer] = [], notes: [DayKey: String] = [:], reports: [LabReport] = [], strength: [StrengthSession] = []) -> ImportContext {
-        ImportContext(known: known, factors: FactorBook(), answers: answers, notes: notes, parser: LabReportParser(person: LabPerson(DemoHealth.profile), today: today),
-                      reports: reports, strength: strength, timeZone: StrengthFileTests.zone)
+    static func context(known: HeraFile = HeraFile(), answers: [JournalAnswer] = [], notes: [DayKey: String] = [:], modes: [DayKey: DayMode] = [:], reports: [LabReport] = [], strength: [StrengthSession] = []) -> ImportContext {
+        ImportContext(known: known, factors: FactorBook(), answers: answers, notes: notes, modes: modes,
+                      parser: LabReportParser(person: LabPerson(DemoHealth.profile), today: today), reports: reports, strength: strength,
+                      timeZone: StrengthFileTests.zone)
     }
 
     static let file = """
@@ -184,7 +185,47 @@ struct ImportReviewTests {
         let answers = [JournalAnswer(day: day, factorID: "alcohol", value: .amount(1), changedAt: now), JournalAnswer(day: day, factorID: "steps", value: .yes, source: .automatic, changedAt: now),
                        JournalAnswer(day: day, factorID: "alcohol", value: .amount(2), source: .imported, changedAt: now.addingTimeInterval(60))]
         let entries = JournalFile.entries(answers, notes: [day - 1: "Rain", day: ""])
-        #expect(entries == [PlanJournalEntry(day: day - 1, text: "Rain"), PlanJournalEntry(day: day, factor: "alcohol", answer: .number(2))])
+        #expect(entries == [PlanJournalEntry(day: day - 1, text: "Rain"), PlanJournalEntry(day: day, factor: "alcohol", answer: .number(1))])
+    }
+
+    @Test("Own questions, goals and kinds of day are the same after a way through a file")
+    func ownThings() throws {
+        let day = Self.today, now = Date(timeIntervalSince1970: 1_780_000_000)
+        let factors = [FactorPlan(key: "last-tea", title: "Last tea", kind: .time), FactorPlan(key: "tea", title: "Tea", kind: .number, unit: "cups", high: 12),
+                       FactorPlan(key: "calm", title: "Calm", kind: .scale, low: 1, high: 7, isNight: true)].map(\.journalFactor)
+        #expect(factors[0].answer == .time && FactorPlan(factors[1]).journalFactor == factors[1])
+        let answers = [JournalAnswer(day: day, factorID: factors[0].id, value: .time(ClockTime(minutes: 870)), changedAt: now)]
+        var known = HeraFile()
+        known.factors = factors.map { FactorPlan($0) }
+        // The start value of a goal comes from Apple Health and is never stored.
+        known.goals = [GoalPlan(key: "w", metric: .weight, goal: ValueGoal(.atMost, 78), by: day + 90)]
+        var file = known
+        file.goals[0].from = 82.4
+        file.journal = JournalFile.entries(answers, modes: [day: .travel, day - 1: .sick])
+        #expect(file.journal.count == 3)
+        var context = Self.context(known: known, answers: answers, modes: [day: .travel])
+        context.factors = FactorBook(custom: factors)
+        let review = ImportReview.read(file.csv(), context: context)
+        #expect(review.problems.isEmpty, "\(review.problems.map(\.text))")
+        #expect(review.count(.same) == 6 && review.count(.new) == 1, "\(review.items.map { "\($0.title) \($0.change)" })")
+        let chosen = review.chosenFile
+        #expect(chosen.journal.compactMap(JournalFile.mode) == [.sick] && chosen.journal.count == 1)
+        #expect(ImportReview.read(file.csv(), context: Self.context()).chosenFile.goals.first?.from == nil)
+    }
+
+    @Test("A file that asks a question in another way brings answers of that kind")
+    func otherKind() throws {
+        let day = Self.today, old = FactorPlan(key: "walk", title: "Walk", kind: .toggle)
+        var known = HeraFile()
+        known.factors = [old]
+        var context = Self.context(known: known, answers: [JournalAnswer(day: day, factorID: old.journalFactor.id, value: .yes, changedAt: Date(timeIntervalSince1970: 1_780_000_000))])
+        context.factors = FactorBook(custom: [old.journalFactor])
+        var file = HeraFile()
+        file.factors = [FactorPlan(key: "walk", title: "Walk", kind: .number, unit: "km", low: 1, high: 20)]
+        file.journal = [PlanJournalEntry(day: day, factor: "walk", answer: .number(5))]
+        let review = ImportReview.read(file.csv(), context: context)
+        #expect(review.count(.changed) == 2, "\(review.items.map { "\($0.title) \($0.change)" })")
+        #expect(review.chosenFile.journal.map(\.answer) == [.number(5)])
     }
 }
 

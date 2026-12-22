@@ -50,6 +50,7 @@ extension HeraStore {
     // MARK: Measurements
 
     func loadBody() {
+        guard !isCollecting else { return }
         measurements = fetch(#Predicate<MeasurementRow> { $0.deletedAt == nil }).compactMap { row in
             guard let metric = MetricID(rawValue: row.metric), let day = DayKey(row.day) else { return nil }
             return BodyMeasurement(id: row.uuid, metric: metric, day: day, value: row.value, changedAt: row.modifiedAt)
@@ -64,7 +65,7 @@ extension HeraStore {
         let undo = write([MeasurementEntry(metric: metric, day: day, value: value)])
         save(.scores(from: day))
         guard message else { return }
-        toasts.show(tr("\(metric.title) saved", "\(metric.title) gespeichert"), symbol: metric.symbol) { [weak self] in
+        tell(tr("\(metric.title) saved", "\(metric.title) gespeichert"), symbol: metric.symbol) { [weak self] in
             undo()
             self?.save(.scores(from: day))
         }
@@ -75,7 +76,7 @@ extension HeraStore {
         row.moveToTrash()
         loadBody()
         save(.scores(from: day))
-        toasts.show(tr("Entry deleted", "Eintrag gelöscht"), symbol: "trash") { [weak self] in
+        tell(tr("Entry deleted", "Eintrag gelöscht"), symbol: "trash") { [weak self] in
             row.restoreFromTrash()
             self?.loadBody()
             self?.save(.scores(from: day))
@@ -83,20 +84,24 @@ extension HeraStore {
     }
 
     func write(_ entries: [MeasurementEntry]) -> () -> Void {
+        guard !entries.isEmpty else { return {} }
+        var known = Dictionary(grouping: fetch(#Predicate<MeasurementRow> { $0.deletedAt == nil })) { $0.metric + "|" + $0.day }
         var added: [MeasurementRow] = [], replaced: [MeasurementRow] = []
         for entry in entries where entry.value.isFinite {
-            let metric = entry.metric.rawValue, day = entry.day.text
-            let known = fetch(#Predicate<MeasurementRow> { $0.metric == metric && $0.day == day && $0.deletedAt == nil })
-            known.forEach { $0.moveToTrash() }
-            replaced += known
+            let key = entry.metric.rawValue + "|" + entry.day.text
+            let old = known[key] ?? []
+            old.forEach { $0.moveToTrash() }
+            replaced += old
             let row = MeasurementRow(metric: entry.metric, day: entry.day, value: entry.value)
             context.insert(row)
             added.append(row)
+            known[key] = [row]
         }
         loadBody()
         return { [weak self] in
-            added.forEach { $0.moveToTrash() }
+            // In this order: a day that is in the file twice has replaced its own first value.
             replaced.forEach { $0.restoreFromTrash() }
+            added.forEach { $0.moveToTrash() }
             self?.loadBody()
         }
     }
@@ -149,7 +154,7 @@ extension HeraStore {
         row.moveToTrash()
         loadBody()
         save(.scores(from: DayKey(Date())))
-        toasts.show(tr("Report deleted", "Befund gelöscht"), symbol: "trash") { [weak self] in
+        tell(tr("Report deleted", "Befund gelöscht"), symbol: "trash") { [weak self] in
             row.restoreFromTrash()
             self?.loadBody()
             self?.save(.scores(from: DayKey(Date())))

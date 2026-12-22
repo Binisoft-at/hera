@@ -79,7 +79,10 @@ final class AppModel {
         guard !isSandbox else { return }
         followTheClock()
         applyLaunchOptions()
-        if !launch.isDemo { store.purgeExpired() }
+        if !launch.isDemo {
+            store.purgeExpired()
+            OpenedFiles.tidy()
+        }
     }
 
     /// Reads what is stored and brings it up to date. Called once per launch.

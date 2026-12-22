@@ -89,6 +89,15 @@ final class MacLink {
         #endif
     }
 
+    /// The next transfer brings everything once more, and the Mac forgets what it has before that.
+    static func startOver() {
+        #if os(iOS)
+        UserDefaults.standard.set(UUID().uuidString, forKey: epochKey)
+        #else
+        for key in [epochKey, throughKey] { UserDefaults.standard.removeObject(forKey: key) }
+        #endif
+    }
+
     func stop() {
         timer?.cancel()
         listener?.cancel()
@@ -178,12 +187,6 @@ final class MacLink {
             guard !Task.isCancelled else { return }
             self?.start()
         }
-    }
-
-    /// The next transfer brings everything again, not only what is new.
-    static func forgetTransfers() {
-        UserDefaults.standard.removeObject(forKey: epochKey)
-        UserDefaults.standard.removeObject(forKey: throughKey)
     }
 
     private func accept(_ connection: NWConnection) {
@@ -343,15 +346,8 @@ final class MacLink {
 
     /// A new value makes the Mac forget everything before it saves new rows.
     static var epoch: String {
-        if let known = UserDefaults.standard.string(forKey: epochKey) { return known }
-        return startNewEpoch()
-    }
-
-    @discardableResult
-    static func startNewEpoch() -> String {
-        let new = UUID().uuidString
-        UserDefaults.standard.set(new, forKey: epochKey)
-        return new
+        if UserDefaults.standard.string(forKey: epochKey) == nil { startOver() }
+        return UserDefaults.standard.string(forKey: epochKey) ?? ""
     }
     #endif
 }

@@ -321,11 +321,11 @@ struct ImporterTests {
         let cell = read("type,key,title,text", "program,p,P,\(long)")
         #expect(cell.file.programs.first?.summary.count == 20_000)
         #expect(codes(cell.problems) == [.textTooLong, .nothingToDo])
-        let rows = HeraFileImporter.read("type,key,title\nprogram,p,P\n" + (0..<25_000).map { "habit,h\($0),H" }.joined(separator: "\n"))
+        let rows = HeraFileImporter.read("type,key,title\nprogram,p,P\n" + (0..<(HeraFileFormat.Limit.rows + 5)).map { "habit,h\($0),H" }.joined(separator: "\n"))
         #expect(rows.file.programs.first?.items.count == 400)
         #expect(codes(rows.problems).contains(.tooManyRows))
         #expect(codes(rows.problems).contains(.tooMany))
-        #expect(codes(HeraFileImporter.read(String(repeating: "x,", count: 2_000_000)).problems) == [.tooLong])
+        #expect(codes(HeraFileImporter.read(String(repeating: "x,", count: HeraFileFormat.Limit.bytes / 2 + 1)).problems) == [.tooLong])
         let numbers = read("type,key,title,duration,count,rounds,length", "program,p,P,,,,999999999999999999999 days", "session,s,S,1e99,,,", "step,,A,NaN,-5,9999,", "step,,B,infinity,99999999999999999999,0,")
         #expect(!numbers.problems.isEmpty)
     }

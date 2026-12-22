@@ -446,12 +446,15 @@ public enum WeekKind: String, Codable, CaseIterable, Sendable, PlanVocabulary {
 
 public enum FactorKind: String, Codable, CaseIterable, Sendable, PlanVocabulary {
     case toggle, number, scale
+    /// A clock time, for example of the last coffee.
+    case time
 
     var aliases: [String] {
         switch self {
         case .toggle: ["yesno", "bool", "boolean", "check", "janein"]
         case .number: ["amount", "count", "zahl", "menge"]
         case .scale: ["rating", "skala", "bewertung"]
+        case .time: ["clock", "clocktime", "uhrzeit", "zeit"]
         }
     }
 }

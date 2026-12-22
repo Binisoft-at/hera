@@ -5,8 +5,8 @@ import HeraCore
 
 /// Reads a lab report: photo, PDF, picture, text or a table. Everything stays on this device, and the person checks every row before saving.
 struct LabScanView: View {
-    /// A file or a text that another page already has.
-    var file: URL?
+    /// Files or a text that another page already has.
+    var files: [URL] = []
     var text: String?
 
     @Environment(AppModel.self) private var app
@@ -26,13 +26,16 @@ struct LabScanView: View {
         .background(Palette.background.ignoresSafeArea())
         .navigationTitle(scan.step == .review ? tr("Check the values", "Werte prüfen") : tr("Read a report", "Befund einlesen"))
         .inlineNavigationTitle()
-        .alert(tr("This PDF has a password", "Dieses PDF hat ein Passwort"), isPresented: $scan.isAskingPassword) {
+        .alert(scan.lockedName.map { tr("“\($0)” has a password", "„\($0)“ hat ein Passwort") } ?? tr("This PDF has a password", "Dieses PDF hat ein Passwort"), isPresented: $scan.isAskingPassword) {
             SecureField(tr("Password", "Passwort"), text: $password)
             Button(tr("Open", "Öffnen")) {
                 scan.unlock(password, context: app.labContext)
                 password = ""
             }
-            Button(tr("Cancel", "Abbrechen"), role: .cancel) { password = "" }
+            Button(tr("Cancel", "Abbrechen"), role: .cancel) {
+                scan.leaveLocked()
+                password = ""
+            }
         } message: {
             Text(scan.problem ?? tr("Many laboratories use your date of birth or your insurance number. Hera doesn't keep it.",
                                     "Viele Labore nehmen dein Geburtsdatum oder deine Versicherungsnummer. Hera merkt sich das Passwort nicht."))
@@ -42,7 +45,7 @@ struct LabScanView: View {
         .task {
             guard !isStarted else { return }
             isStarted = true
-            if let file { await LabInput.take([file], into: scan, app) } else if let text { scan.read(text: text, context: app.labContext) }
+            if !files.isEmpty { await LabInput.take(files, into: scan, app) } else if let text { scan.read(text: text, context: app.labContext) }
         }
     }
 }
@@ -51,11 +54,8 @@ struct LabScanView: View {
 @MainActor
 enum LabInput {
     static func take(_ urls: [URL], into scan: LabScan, _ app: AppModel) async {
-        switch await LabFileLoader.load(urls) {
-        case .files(let files): scan.read(files, context: app.labContext)
-        case .text(let text): scan.read(text: text, context: app.labContext)
-        case .nothing: scan.problem = LabReader.Problem.unreadable.text
-        }
+        let (files, unread) = await LabFileLoader.load(urls)
+        scan.read(files, unread: unread, context: app.labContext)
     }
 }
 
@@ -216,16 +216,17 @@ private struct LabSourcePage: View {
     private func readTaken() {
         let pages = taken
         taken = []
-        scan.read(pages.map { LabFile(kind: .image, data: $0) }, context: app.labContext)
+        if !pages.isEmpty { scan.read(pages.map { LabFile(kind: .image, data: $0) }, context: app.labContext) }
     }
 
     private func take(_ items: [PhotosPickerItem]) async {
-        var files: [LabFile] = []
-        for item in items {
-            if let data = try? await item.loadTransferable(type: Data.self) { files.append(LabFile(kind: .image, data: data)) }
+        var files: [LabFile] = [], unread: [String] = []
+        for (index, item) in items.enumerated() {
+            if let data = try? await item.loadTransferable(type: Data.self) { files.append(LabFile(kind: .image, data: data)) } else {
+                unread.append(tr("photo \(index + 1)", "Foto \(index + 1)"))
+            }
         }
-        guard !files.isEmpty else { scan.problem = LabReader.Problem.unreadable.text; return }
-        scan.read(files, context: app.labContext)
+        scan.read(files, unread: unread, context: app.labContext)
     }
     #endif
 }

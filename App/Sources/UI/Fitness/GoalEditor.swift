@@ -149,11 +149,8 @@ struct GoalEditor: View {
 
     private func save() {
         guard let draft, draft.isValid else { return }
-        // Where the way begins: today's value, unless the goal already has a start for this number.
-        let old = stored?.content
-        let from = old?.metric == draft.metric ? old?.from : current(draft.metric)
-        app.store.saveGoal(draft.plan(key: key, from: from))
-        app.toasts.show(tr("Goal saved", "Ziel gespeichert"), symbol: "target")
+        app.store.saveGoal(draft.plan(key: key))
+        app.store.tell(tr("Goal saved", "Ziel gespeichert"), symbol: "target")
         dismiss()
     }
 }
@@ -204,10 +201,10 @@ struct GoalDraft: Equatable {
     var goal: ValueGoal { ValueGoal(comparison, value, upper: comparison == .between ? upper : nil) }
     var isValid: Bool { value.isFinite && (comparison != .between || upper > value) }
 
-    func plan(key: String?, from: Double?) -> GoalPlan {
+    func plan(key: String?) -> GoalPlan {
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let key = key ?? "goal-\(metric.rawValue)-\(UUID().uuidString.prefix(8).lowercased())"
-        return GoalPlan(key: key, title: name.isEmpty ? metric.title : name, text: text.trimmingCharacters(in: .whitespacesAndNewlines), metric: metric, from: from,
+        return GoalPlan(key: key, title: name.isEmpty ? metric.title : name, text: text.trimmingCharacters(in: .whitespacesAndNewlines), metric: metric,
                         goal: goal, by: hasDate ? day : nil, program: program)
     }
 }

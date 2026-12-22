@@ -8,14 +8,14 @@ import HeraCore
 extension HeraStore {
     /// Everything a new file is compared with, as plain values for the background.
     var importContext: ImportContext {
-        ImportContext(known: asFile, factors: factors, answers: answers, notes: notes.mapValues(\.text),
+        ImportContext(known: asFile, factors: factors, answers: answers, notes: notes.mapValues(\.text), modes: notes.mapValues(\.mode),
                       parser: LabReportParser(library: labLibrary, person: labPerson, today: DayKey(Date())), reports: labReports, strength: strength)
     }
 
     /// All own entries in one Hera file: plans, questions, measurements, the journal and lab values.
     var everythingAsFile: HeraFile {
         var file = asFile
-        file.journal = JournalFile.entries(answers, notes: notes.mapValues(\.text))
+        file.journal = JournalFile.entries(answers, notes: notes.mapValues(\.text), modes: notes.mapValues(\.mode))
         file.labs = HeraFile.labRows(labReports, library: labLibrary)
         return file
     }

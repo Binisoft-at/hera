@@ -80,8 +80,9 @@ struct ImportExportPage: View {
             } else {
                 ProgressView(tr("Making the files", "Dateien werden erstellt")).frame(maxWidth: .infinity).padding(.vertical, Space.section)
             }
-            Text(tr("Values from Apple Health aren't in here: a new device reads them again. As a table for a spreadsheet you find them in Settings under Export.",
-                    "Werte aus Apple Health fehlen hier, ein neues Gerät liest sie wieder ein. Als Tabelle für Numbers oder Excel findest du sie in den Einstellungen unter „Exportieren“."))
+            Text([tr("Values from Apple Health aren't in here: a new device reads them again. As a table for a spreadsheet you find them in Settings under Export.",
+                     "Werte aus Apple Health fehlen hier, ein neues Gerät liest sie wieder ein. Als Tabelle für Numbers oder Excel findest du sie in den Einstellungen unter „Exportieren“."),
+                  DataPlacesView.notInFiles, DataPlacesView.noBackup].joined(separator: "\n\n"))
                 .font(.footnote).foregroundStyle(Palette.label).padding(.horizontal, 4)
         }
         .navigationTitle(tr("Take my data with me", "Meine Daten mitnehmen"))

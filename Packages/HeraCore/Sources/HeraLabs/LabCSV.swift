@@ -61,8 +61,10 @@ public enum LabCSV {
         /// As a spreadsheet counts, the header is row 1.
         public var row: Int
         public var reason: SkipReason
+        /// Set when several files are read together.
+        public var file: String?
 
-        public var text: String { tr("Row \(row): ", "Zeile \(row): ") + reason.text }
+        public var text: String { (file.map { $0 + ", " } ?? "") + tr("Row \(row): ", "Zeile \(row): ") + reason.text }
     }
 
     public struct Import: Equatable, Sendable {
@@ -146,6 +148,18 @@ public enum LabCSV {
             return draft
         }
         return Import(drafts: drafts, skipped: skipped)
+    }
+
+    /// One file or pasted text: a table with a header is read exactly, anything else line by line, like the text of a report. Every file has
+    /// columns of its own, so several are never joined before they are read.
+    public static func readAny(_ text: String, file: String? = nil, parser: LabReportParser, existing: [LabReport] = [], fileHash: String? = nil) -> Import {
+        var found = read(text, parser: parser, existing: existing)
+        if found.drafts.isEmpty, found.skipped.first?.reason == .noHeader {
+            let lines = text.split(whereSeparator: \.isNewline).map(String.init)
+            found = Import(drafts: [parser.draft(lines: lines, existing: existing, fileHash: fileHash)], skipped: [])
+        }
+        for index in found.skipped.indices { found.skipped[index].file = file }
+        return found
     }
 
     private static func cells(_ record: [Column: String]) -> LabCells {

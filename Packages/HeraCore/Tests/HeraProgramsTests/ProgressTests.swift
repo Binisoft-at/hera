@@ -151,6 +151,9 @@ struct ProgressTests {
         #expect(progress(run(done: []), [.sixMinuteWalk: [monday + 13: 550]], today: monday + 14).milestones.first?.state == .measured(monday + 13, value: 550))
         #expect(progress(run(done: []), today: monday + 20).milestones.first?.state == .missed)
         var done = run(done: [])
+        // The value stays on the device where it was measured. Another one only knows that the test is done.
+        done.set(DoneMark(item: "walk", day: monday + 13))
+        #expect(progress(done, today: monday + 20).milestones.first?.state == .planned)
         done.set(DoneMark(item: "walk", day: monday + 13, value: 640))
         done.set(DoneMark(item: "end", day: monday + 27))
         #expect(progress(done, today: monday + 28).milestones.map(\.state) == [.reached(monday + 13, value: 640), .reached(monday + 27, value: nil)])

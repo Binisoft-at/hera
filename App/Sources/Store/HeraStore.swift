@@ -31,7 +31,10 @@ final class HeraStore {
     @ObservationIgnored let trashPolicy = TrashPolicy(keepDays: 30)
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var pendingReload: Task<Void, Never>?
-    @ObservationIgnored private var fingerprint = ""
+    /// False after a save that failed, until one works again.
+    @ObservationIgnored private(set) var isSaved = true
+    /// True inside `together`: loading and saving wait for its end.
+    @ObservationIgnored private(set) var isCollecting = false
 
     // Journal
     var journal = JournalBook()
@@ -60,7 +63,6 @@ final class HeraStore {
         person = Person(startedOn: DayKey(Date()))
         loadPerson()
         reload()
-        fingerprint = makeFingerprint()
         // Another device's changes arrive in the store without anybody telling this object.
         let remote = NotificationCenter.default.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reloadSoon() }
@@ -83,21 +85,17 @@ final class HeraStore {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, let self else { return }
             // Own saves send the same notification; only a real difference counts.
-            let before = fingerprint
+            let old = (answers: self.answers, notes: self.notes, questions: self.factors.custom, choices: self.factorChoices)
+            let shown = (self.programs, self.goals, self.experiments, self.sessions, self.ownSessions, self.layout)
             reload()
-            fingerprint = makeFingerprint()
-            guard before != fingerprint else { return }
-            let oldest = DayKey(Date()) - 30
-            onChange?(.scores(from: oldest))
+            if let day = JournalChange.firstDay(old.answers, answers, notes: old.notes, notes) {
+                onChange?(.scores(from: day))
+            } else if old.questions != factors.custom || old.choices != factorChoices {
+                onChange?(.patterns)
+            } else if shown != (programs, goals, experiments, sessions, ownSessions, layout) {
+                onChange?(.display)
+            }
         }
-    }
-
-    /// Changes when any answer, note or plan changed.
-    private func makeFingerprint() -> String {
-        let latest = answers.map(\.changedAt).max()?.timeIntervalSince1970 ?? 0
-        let noted = notes.values.map(\.changedAt).max()?.timeIntervalSince1970 ?? 0
-        let marks = programs.reduce(0) { $0 + ($1.run?.marks.count ?? 0) }
-        return "\(answers.count)|\(latest)|\(notes.count)|\(noted)|\(programs.count)|\(marks)|\(goals.count)|\(experiments.count)|\(sessions.count)"
     }
 
     func fetch<Model: PersistentModel>(_ predicate: Predicate<Model>? = nil, sortBy: [SortDescriptor<Model>] = []) -> [Model] {
@@ -110,54 +108,92 @@ final class HeraStore {
     // MARK: Saving
 
     func save(_ change: DataChange) {
+        guard !isCollecting else { return }
         do {
             try context.save()
+            isSaved = true
         } catch {
+            isSaved = false
             AppLog.error("Saving failed: \(error.localizedDescription)", category: "store")
             toasts.show(tr("That couldn't be saved", "Das ließ sich nicht speichern"), symbol: "exclamationmark.triangle.fill")
         }
-        fingerprint = makeFingerprint()
         onChange?(change)
+    }
+
+    /// The message after a change that was saved. When saving failed, the warning stays on the screen instead.
+    func tell(_ message: String, symbol: String = "checkmark.circle.fill", undo: (() -> Void)? = nil) {
+        guard isSaved else { return }
+        toasts.show(message, symbol: symbol, undo: undo)
+    }
+
+    /// Many changes as one: a file can bring years of entries, and loading and saving after each of them would take minutes.
+    func together(_ change: DataChange, _ changes: () -> Void) {
+        isCollecting = true
+        changes()
+        isCollecting = false
+        reload()
+        save(change)
     }
 
     /// Things deleted more than 30 days ago go for good. Called once per launch.
     func purgeExpired() {
-        func purge<Model: PersistentModel & SoftDeletable>(_ type: Model.Type) {
-            for model in fetch(nil as Predicate<Model>?) where trashPolicy.isExpired(deletedAt: model.deletedAt) { context.delete(model) }
+        func expired<Model: PersistentModel & SoftDeletable>(_ type: Model.Type) -> [Model] {
+            fetch(nil as Predicate<Model>?).filter { trashPolicy.isExpired(deletedAt: $0.deletedAt) }
         }
+        func purge<Model: PersistentModel & SoftDeletable>(_ type: Model.Type) { expired(type).forEach { context.delete($0) } }
         purge(JournalEntry.self)
-        purge(JournalFactorRecord.self)
+        eraseQuestions(expired(JournalFactorRecord.self))
         purge(DayNote.self)
         purge(ProgramRecord.self)
         purge(ProgramMark.self)
         purge(PlanRecord.self)
         purge(SettingRecord.self)
-        purge(LabReportRow.self)
-        purge(MeasurementRow.self)
-        try? context.save()
+        expired(LabReportRow.self).forEach { context.delete($0) }
+        expired(MeasurementRow.self).forEach { context.delete($0) }
+        do { try context.save() } catch {
+            AppLog.error("Emptying the trash failed: \(error.localizedDescription)", category: "store")
+        }
     }
 
-    /// Settings → "Delete all my entries". On all devices, because entries sync.
-    func eraseEverything() {
-        do {
-            try context.delete(model: JournalEntry.self)
-            try context.delete(model: JournalFactorRecord.self)
-            try context.delete(model: DayNote.self)
-            try context.delete(model: ProgramRecord.self)
-            try context.delete(model: ProgramMark.self)
-            try context.delete(model: PlanRecord.self)
-            try context.delete(model: SettingRecord.self)
-            try context.delete(model: LabReportRow.self)
-            try context.delete(model: MeasurementRow.self)
-            try context.delete(model: StrengthRow.self)
-            try context.delete(model: ChatRow.self)
-            try context.delete(model: ProfileRow.self)
-        } catch {
-            AppLog.error("Deleting everything failed: \(error.localizedDescription)", category: "store")
+    /// Removes questions for good. Answers to an own one, which nobody could see any more, go with it.
+    func eraseQuestions(_ records: [JournalFactorRecord]) {
+        for record in records {
+            let id = record.factorID
+            context.delete(record)
+            guard JournalCatalog.factor(id) == nil, fetch(#Predicate<JournalFactorRecord> { $0.factorID == id }).isEmpty else { continue }
+            fetch(#Predicate<JournalEntry> { $0.factorID == id }).forEach { context.delete($0) }
         }
+    }
+
+    /// Settings → "Delete all my entries". On all devices, because entries sync. False when something is still there.
+    func eraseEverything() -> Bool {
+        // Its Undo would write to entries that don't exist any more.
+        toasts.dismiss()
+        var isComplete = true
+        func erase<Model: PersistentModel>(_ type: Model.Type) {
+            do { try context.delete(model: type) } catch {
+                isComplete = false
+                AppLog.error("Deleting \(type) failed: \(error.localizedDescription)", category: "store")
+            }
+        }
+        erase(JournalEntry.self)
+        erase(JournalFactorRecord.self)
+        erase(DayNote.self)
+        erase(ProgramRecord.self)
+        erase(ProgramMark.self)
+        erase(PlanRecord.self)
+        erase(SettingRecord.self)
+        erase(LabReportRow.self)
+        erase(MeasurementRow.self)
+        erase(StrengthRow.self)
+        erase(ChatRow.self)
+        erase(ProfileRow.self)
+        // The rows are gone without a mark, so a Mac has to forget its copies.
+        MacLink.startOver()
         person = Person(startedOn: DayKey(Date()))
         reload()
         save(.everything)
+        return isComplete && isSaved
     }
 
     /// What the calculation needs, copied so that it can run in the background.

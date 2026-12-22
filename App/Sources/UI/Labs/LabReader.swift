@@ -6,11 +6,13 @@ import PDFKit
 import Vision
 import HeraCore
 
-/// A file or photo of a report, in memory only.
+/// A file, a photo or the text of a report, in memory only.
 struct LabFile: Sendable {
-    enum Kind: Sendable { case pdf, image }
+    enum Kind: Sendable { case pdf, image, text }
     var kind: Kind
     var data: Data
+    /// To say which one couldn't be read. nil for something without a name, like a photo.
+    var name: String?
 }
 
 /// Turns PDFs and photos into pieces of text with their places. PDFKit and Vision do it on this device: nothing is sent anywhere,
@@ -24,6 +26,8 @@ enum LabReader {
         var hash: String?
         var pageCount = 0
         var hasMorePages = false
+        /// Photos that couldn't be opened, 1 = the first one.
+        var unread: [Int] = []
 
         /// A long file doesn't need all its pictures in memory.
         mutating func keep(_ picture: @autoclosure () -> CGImage?, page: Int) {
@@ -47,18 +51,19 @@ enum LabReader {
     static let maxPages = 30
     static let maxBytes = 80_000_000
 
-    /// All files together are one report. `progress` goes from 0 to 1.
-    static func read(_ files: [LabFile], password: String?, progress: @Sendable (Double) -> Void) throws -> Reading {
+    /// All files together are one report. `hasValues` says whether pieces of text hold a result, `progress` goes from 0 to 1.
+    static func read(_ files: [LabFile], password: String?, hasValues: ([LabFragment]) -> Bool, progress: @Sendable (Double) -> Void) throws -> Reading {
         var reading = Reading()
         var digest = SHA256()
         for (index, file) in files.enumerated() {
             digest.update(data: file.data)
             let share = 1 / Double(files.count), start = Double(index) * share
             switch file.kind {
-            case .pdf: try read(pdf: file.data, password: password, into: &reading) { progress(start + $0 * share) }
+            case .text: break
+            case .pdf: try read(pdf: file.data, password: password, hasValues: hasValues, into: &reading) { progress(start + $0 * share) }
             case .image:
                 try Task.checkCancellation()
-                guard let image = photo(from: file.data) else { throw Problem.unreadable }
+                guard let image = photo(from: file.data) else { reading.unread.append(index + 1); continue }
                 let page = reading.pageCount
                 reading.pageCount += 1
                 reading.fragments += try recognise(image, page: page)
@@ -67,6 +72,7 @@ enum LabReader {
             }
         }
         reading.hash = digest.finalize().map { String(format: "%02x", $0) }.joined()
+        guard reading.pageCount > 0 else { throw Problem.unreadable }
         guard !reading.fragments.isEmpty else { throw Problem.noText }
         return reading
     }
@@ -75,7 +81,7 @@ enum LabReader {
 
     // MARK: PDF
 
-    private static func read(pdf data: Data, password: String?, into reading: inout Reading, progress: (Double) -> Void) throws {
+    private static func read(pdf data: Data, password: String?, hasValues: ([LabFragment]) -> Bool, into reading: inout Reading, progress: (Double) -> Void) throws {
         guard let document = PDFDocument(data: data) else { throw Problem.unreadable }
         if document.isLocked, !document.unlock(withPassword: password ?? "") { throw Problem.locked }
         let count = min(document.pageCount, maxPages)
@@ -88,8 +94,15 @@ enum LabReader {
             // A scan has no text of its own, or only a stamp of the scanner.
             if let words = placedWords(of: page) {
                 let size = shownSize(page)
-                reading.fragments += LabPage.fragments(words, page: number, width: size.width, height: size.height)
-                reading.keep(render(page, longSide: 1_500), page: number)
+                let own = LabPage.fragments(words, page: number, width: size.width, height: size.height)
+                // A long stamp or cover line looks like a page of text, but the values are only in the picture.
+                if !hasValues(own), let image = render(page, longSide: 3_200), let seen = try? recognise(image, page: number), hasValues(seen) {
+                    reading.fragments += seen
+                    reading.keep(small(image), page: number)
+                } else {
+                    reading.fragments += own
+                    reading.keep(render(page, longSide: 1_500), page: number)
+                }
             } else if let image = render(page, longSide: 3_200) {
                 reading.fragments += try recognise(image, page: number)
                 reading.keep(small(image), page: number)

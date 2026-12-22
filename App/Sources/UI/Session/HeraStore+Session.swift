@@ -46,7 +46,7 @@ extension HeraStore {
         row.moveToTrash()
         loadPlans()
         save(.display)
-        toasts.show(tr("Entry deleted", "Eintrag gelöscht"), symbol: "trash") { [weak self] in
+        tell(tr("Entry deleted", "Eintrag gelöscht"), symbol: "trash") { [weak self] in
             row.restoreFromTrash()
             self?.loadPlans()
             self?.save(.display)

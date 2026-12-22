@@ -60,11 +60,11 @@ final class LabReportRow: SoftDeletable {
     var collectedOn: String = ""
     var lab: String = ""
     var payload: Data?
+    /// On the Mac: came from the iPhone and is replaced by what the iPhone sends. What was entered on the Mac exists nowhere else and stays.
+    var isCopy: Bool = false
     var createdAt: Date = Date()
     var modifiedAt: Date = Date()
     var deletedAt: Date?
-    /// Mac: came from the iPhone. A report that was read on the Mac exists nowhere else, so only copies are replaced.
-    var isCopy: Bool = false
 
     init(uuid: UUID, collectedOn: DayKey, lab: String, payload: Data) {
         self.uuid = uuid
@@ -81,11 +81,11 @@ final class MeasurementRow: SoftDeletable {
     var metric: String = ""
     var day: String = ""
     var value: Double = 0
+    /// Like in `LabReportRow`.
+    var isCopy: Bool = false
     var createdAt: Date = Date()
     var modifiedAt: Date = Date()
     var deletedAt: Date?
-    /// Mac: came from the iPhone, see `LabReportRow.isCopy`.
-    var isCopy: Bool = false
 
     init(metric: MetricID, day: DayKey, value: Double) {
         self.metric = metric.rawValue
@@ -111,6 +111,8 @@ final class BioAgeRow {
 @Model
 final class ProfileRow {
     var payload: Data?
+    /// Like in `LabReportRow`.
+    var isCopy: Bool = false
     var updatedAt: Date = Date()
 
     init(payload: Data) { self.payload = payload }

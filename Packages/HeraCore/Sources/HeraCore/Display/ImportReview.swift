@@ -12,17 +12,19 @@ public struct ImportContext: Sendable {
     public var factors: FactorBook
     public var answers: [JournalAnswer]
     public var notes: [DayKey: String]
+    public var modes: [DayKey: DayMode]
     public var parser: LabReportParser
     public var reports: [LabReport]
     public var strength: [StrengthSession]
     public var timeZone: TimeZone
 
-    public init(known: HeraFile, factors: FactorBook, answers: [JournalAnswer], notes: [DayKey: String], parser: LabReportParser, reports: [LabReport],
-                strength: [StrengthSession], timeZone: TimeZone = .current) {
+    public init(known: HeraFile, factors: FactorBook, answers: [JournalAnswer], notes: [DayKey: String], modes: [DayKey: DayMode] = [:],
+                parser: LabReportParser, reports: [LabReport], strength: [StrengthSession], timeZone: TimeZone = .current) {
         self.known = known
         self.factors = factors
         self.answers = answers
         self.notes = notes
+        self.modes = modes
         self.parser = parser
         self.reports = reports
         self.strength = strength
@@ -184,9 +186,9 @@ public extension ImportReview {
         review.problems = reading.problems
         review.repairMessage = reading.repairMessage
         var file = reading.file, known = context.known
-        let book = FactorBook(custom: context.factors.custom + file.factors.map(\.journalFactor))
+        let book = context.factors.adding(file.factors.map(\.journalFactor))
         review.useOwnWords(&file, book: book)
-        known.journal = JournalFile.entries(context.answers)
+        known.journal = JournalFile.entries(context.answers, modes: context.modes)
         let plan = HeraFilePlan(file, existing: known)
         for kind in HeraFilePlan.Kind.allCases {
             for entry in plan.entries(kind) {
@@ -202,6 +204,8 @@ public extension ImportReview {
                 case .journal(let note) where note.factor.isEmpty:
                     title = tr("Note", "Notiz")
                     if (context.notes[note.day] ?? "").contains(note.text) { change = .same }
+                case .journal(let answer) where answer.factor == JournalFile.modeKey:
+                    title = tr("Kind of day", "Art des Tages")
                 case .journal(let answer):
                     title = book[answer.factor]?.title.text ?? answer.factor
                 case .measurement(let measurement):
@@ -215,11 +219,16 @@ public extension ImportReview {
         return review
     }
 
-    /// Journal rows with the ids Hera uses, measurements without the time Hera doesn't keep. Otherwise the same file would look new every time.
+    /// Journal rows with the ids Hera uses, questions as she asks them, measurements without the time she doesn't keep. Otherwise the
+    /// same file would look new every time.
     private mutating func useOwnWords(_ file: inout HeraFile, book: FactorBook) {
         var unknown: [String] = [], unfit = 0
         file.journal = file.journal.compactMap { entry in
             guard !entry.factor.isEmpty else { return entry.text.isEmpty ? nil : entry }
+            if entry.factor == JournalFile.modeKey {
+                guard let mode = JournalFile.mode(entry) else { unfit += 1; return nil }
+                return PlanJournalEntry(day: entry.day, factor: entry.factor, answer: .word(mode.rawValue))
+            }
             guard let factor = book.factor(named: entry.factor) else {
                 if !unknown.contains(entry.factor) { unknown.append(entry.factor) }
                 return nil
@@ -227,6 +236,9 @@ public extension ImportReview {
             guard let value = entry.answer?.value(for: factor) else { unfit += 1; return nil }
             return PlanJournalEntry(day: entry.day, factor: factor.id, answer: PlanAnswer(value))
         }
+        file.factors = file.factors.map { FactorPlan($0.journalFactor) }
+        // Where a goal began is a health value. Hera finds it again in the history and never stores it with the goal, because goals are in iCloud.
+        for index in file.goals.indices { file.goals[index].from = nil }
         file.measurements = file.measurements.map { MeasurementEntry(metric: $0.metric, day: $0.day, value: $0.value) }
         if !unknown.isEmpty {
             let names = unknown.prefix(6).joined(separator: ", ")
@@ -336,11 +348,13 @@ public extension ImportReview {
             case .toggle: tr("Yes or no", "Ja oder Nein")
             case .number: factor.unit.isEmpty ? tr("A number", "Eine Zahl") : tr("A number, in \(factor.unit)", "Eine Zahl, in \(factor.unit)")
             case .scale: tr("A scale", "Eine Skala")
+            case .time: tr("A time", "Eine Uhrzeit")
             }
         case .measurement(let entry): return "\(entry.metric.text(entry.value)) · \(HeraFormat.day(entry.day, withYear: true))"
         case .journal(let entry):
             let day = HeraFormat.day(entry.day, withYear: true)
             if entry.factor.isEmpty { return day + " · " + entry.text }
+            if let mode = JournalFile.mode(entry) { return mode.title + " · " + day }
             guard let factor = book[entry.factor] else { return day }
             return factor.text(entry.answer?.value(for: factor)) + " · " + day
         case .lab, .unknown: return ""

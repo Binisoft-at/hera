@@ -72,7 +72,7 @@ struct SessionTests {
         #expect(run.activeSeconds == 0)
     }
 
-    @Test("Repetitions, answers, checks and measured values end in the mark")
+    @Test("Repetitions, answers and checks end in the mark, measured values stay on the device")
     func input() throws {
         let session = item("step,,Squats,count,,10,a,2", "step,rate,How hard?,question,,,,,,,easy; ok; hard", "step,,Weigh,measure,,,,,,weight", "step,,Bag packed,check")
         var run = SessionRun(item: session, language: .english)
@@ -94,7 +94,7 @@ struct SessionTests {
         #expect(run.measurements(on: day("2027-01-04")).map(\.value) == [81.5])
         let planned = PlannedItem(item: session, program: "p", day: day("2027-01-04"), slot: 0, time: .anytime, minute: nil, waitsForWorkout: false, state: .open)
         let mark = try #require(run.mark(for: planned))
-        #expect(mark.answers == ["s1": "9", "s1#2": "10", "rate": "ok", "s3": "81.5"])
+        #expect(mark.answers == ["s1": "9", "s1#2": "10", "rate": "ok"] && mark.value == nil)
         #expect(mark.seconds == 90)
     }
 

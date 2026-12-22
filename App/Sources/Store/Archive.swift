@@ -224,6 +224,9 @@ actor Archive: DayStore {
             .compactMap { Packed.unpack($0.payload, as: ExchangeDayFile.self) }
     }
 
+    /// False on a restored iPhone and after everything was deleted. Then the files have to be read once more.
+    func hasFiles() throws -> Bool { try modelContext.fetchCount(FetchDescriptor<FactRow>()) > 0 }
+
     func fileDays() throws -> [FileDay] {
         try modelContext.fetch(FetchDescriptor<FactRow>()).map { FileDay(source: $0.source, day: $0.day) }
     }
@@ -235,13 +238,16 @@ actor Archive: DayStore {
 
     // MARK: Everything
 
+    static let chatKey = "local.chat"
+
     /// Settings → "Delete health data". Apple Health itself isn't touched, and the chat isn't health data.
     func eraseHealthData() throws {
         try modelContext.delete(model: HealthDayRow.self)
         try modelContext.delete(model: DayRow.self)
         try modelContext.delete(model: SeriesRow.self)
         try modelContext.delete(model: BioAgeRow.self)
-        try modelContext.delete(model: CacheRow.self, where: #Predicate { !$0.key.starts(with: "local.") })
+        let chat = Self.chatKey
+        try modelContext.delete(model: CacheRow.self, where: #Predicate { $0.key != chat })
         try modelContext.save()
     }
 }

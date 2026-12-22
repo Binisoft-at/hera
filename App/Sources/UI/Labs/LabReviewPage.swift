@@ -17,6 +17,7 @@ struct LabReviewPage: View {
 
     var body: some View {
         HeraPage {
+            if !scan.unread.isEmpty { unread }
             if scan.drafts.count > 1 { samples }
             if let draft = scan.draft {
                 LabDraftHead(draft: draft, hasMorePages: scan.hasMorePages, change: { edit in scan.change(reports, edit) }, readDay: { scan.readDay($0, context: app.labContext) })
@@ -39,6 +40,17 @@ struct LabReviewPage: View {
     }
 
     // MARK: Parts
+
+    /// Files that couldn't be read, so nobody believes everything is here.
+    private var unread: some View {
+        HeraCard {
+            HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.worse).accessibilityHidden(true)
+                Text(tr("Not read: \(scan.unread.joined(separator: ", ")). Try again on its own.", "Nicht gelesen: \(scan.unread.joined(separator: ", ")). Versuch es noch einmal einzeln."))
+                    .font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
 
     private var samples: some View {
         ChipRow(items: Array(scan.drafts.indices), selection: Binding { scan.index } set: { scan.index = $0 }, title: { position in

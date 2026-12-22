@@ -218,13 +218,12 @@ public struct SessionRun: Codable, Hashable, Sendable {
         }
     }
 
-    /// The mark for the plan, with all answers; nil when too little was done.
+    /// The mark for the plan, with all answers; nil when too little was done. Without measured values: marks are in iCloud, and a value can
+    /// have come from Apple Health with one tap. `measurements(on:)` keeps them on the device.
     public func mark(for planned: PlannedItem) -> DoneMark? {
         guard let result else { return nil }
         var all = answers
         for (key, count) in counts where all[key] == nil { all[key] = "\(count)" }
-        for (key, value) in values where all[key] == nil { all[key] = PlanNumber.code(value) }
-        let value = planned.item.metric.flatMap { metric in steps.last { $0.step.metric == metric && values[$0.answerKey] != nil }.flatMap { values[$0.answerKey] } }
-        return planned.mark(result, value: value, seconds: activeSeconds.rounded(), answers: all, at: endedAt)
+        return planned.mark(result, seconds: activeSeconds.rounded(), answers: all, at: endedAt)
     }
 }

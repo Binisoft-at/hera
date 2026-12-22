@@ -230,7 +230,9 @@ public struct ProgramProgress: Sendable {
             if case .moved = planned.state { continue }
             if planned.state == .leftOut { continue }
             let item = planned.item
-            var state = planned.day < today ? MilestoneProgress.State.missed : .planned
+            let isDone = planned.state == .done || planned.state == .partly
+            // Done on another device, and the value stayed there: not missed.
+            var state = planned.day < today && !isDone ? MilestoneProgress.State.missed : .planned
             if let metric = item.metric, let goal = item.goal {
                 // The value counts whenever it comes from the program's time, not only on the day of the test.
                 let first = values[metric]?.filter { $0.key >= run.start && $0.key <= min(planned.day, today) && goal.isMet(by: $0.value) }.min { $0.key < $1.key }
@@ -241,7 +243,7 @@ public struct ProgramProgress: Sendable {
                 } else if planned.day <= today, let value = values[metric]?[planned.day] {
                     state = .measured(planned.day, value: value)
                 }
-            } else if planned.state == .done || planned.state == .partly {
+            } else if isDone {
                 state = .reached(planned.day, value: planned.mark?.value)
             }
             result.append(MilestoneProgress(item: item, day: planned.day, state: state))

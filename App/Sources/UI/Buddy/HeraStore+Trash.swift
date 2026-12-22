@@ -102,22 +102,35 @@ extension HeraStore {
         }
         reload()
         save(change)
-        toasts.show(tr("“\(entry.title)” is back", "„\(entry.title)“ ist wieder da"), symbol: "arrow.uturn.backward.circle.fill")
+        tell(tr("“\(entry.title)” is back", "„\(entry.title)“ ist wieder da"), symbol: "arrow.uturn.backward.circle.fill")
     }
 
+    /// Older versions of the same thing are in the trash too, and would show up in its place, so they go with it.
     func deleteForGood(_ entries: [TrashEntry]) {
+        // Its Undo would write to something that doesn't exist any more.
+        toasts.dismiss()
         for entry in entries {
             let id = entry.id
             switch entry.kind {
             case .program:
-                for record in fetch(#Predicate<ProgramRecord> { $0.uuid == id }) {
+                guard let key = fetch(#Predicate<ProgramRecord> { $0.uuid == id }).first?.key else { continue }
+                for record in fetch(#Predicate<ProgramRecord> { $0.key == key && $0.deletedAt != nil }) {
                     marks(deletedWith: record).forEach { context.delete($0) }
                     context.delete(record)
                 }
-            case .goal, .experiment, .session: fetch(#Predicate<PlanRecord> { $0.uuid == id }).forEach { context.delete($0) }
-            case .question: fetch(#Predicate<JournalFactorRecord> { $0.uuid == id }).forEach { context.delete($0) }
-            case .report: fetch(#Predicate<LabReportRow> { $0.uuid == id }).forEach { context.delete($0) }
-            case .measurement: fetch(#Predicate<MeasurementRow> { $0.uuid == id }).forEach { context.delete($0) }
+            case .goal, .experiment, .session:
+                guard let record = fetch(#Predicate<PlanRecord> { $0.uuid == id }).first else { continue }
+                let kind = record.kindRaw, key = record.key
+                fetch(#Predicate<PlanRecord> { $0.kindRaw == kind && $0.key == key && $0.deletedAt != nil }).forEach { context.delete($0) }
+            case .question:
+                guard let factorID = fetch(#Predicate<JournalFactorRecord> { $0.uuid == id }).first?.factorID else { continue }
+                eraseQuestions(fetch(#Predicate<JournalFactorRecord> { $0.factorID == factorID && $0.deletedAt != nil }))
+            case .report:
+                fetch(#Predicate<LabReportRow> { $0.uuid == id }).forEach { context.delete($0) }
+            case .measurement:
+                guard let row = fetch(#Predicate<MeasurementRow> { $0.uuid == id }).first else { continue }
+                let metric = row.metric, day = row.day
+                fetch(#Predicate<MeasurementRow> { $0.metric == metric && $0.day == day && $0.deletedAt != nil }).forEach { context.delete($0) }
             }
         }
         save(.display)

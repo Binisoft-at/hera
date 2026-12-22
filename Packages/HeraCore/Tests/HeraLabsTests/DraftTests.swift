@@ -213,6 +213,16 @@ import TestClock
         #expect(LabCSV.read(file, parser: parser(), existing: stored).drafts.allSatisfy { !$0.canSave })
     }
 
+    /// Two tables with different columns, and a text without any: each is read on its own.
+    @Test func everyFileHasItsOwnColumns() {
+        let first = "date,marker,value,unit\n2031-03-14,Potassium,4.2,mmol/l\n", second = "Datum;Einheit;Analyse;Ergebnis\n15.03.2031;mg/dl;LDL-Cholesterin;128\n;mg/dl;CRP;1\n"
+        let found = [LabCSV.readAny(first, file: "a.csv", parser: parser()), LabCSV.readAny(second, file: "b.csv", parser: parser())]
+        #expect(found.flatMap(\.drafts).map { $0.rows.map(\.result.markerId) } == [["potassium"], ["ldl"]])
+        #expect(found.flatMap(\.skipped).map(\.text) == ["b.csv, Row 3: no readable date"], "\(found.flatMap(\.skipped).map(\.text))")
+        let plain = LabCSV.readAny("Kalium 4,2 mmol/l 3,5 - 5,1\nNatrium 140 mmol/l 135 - 145", parser: parser())
+        #expect(plain.skipped.isEmpty && plain.drafts.first?.rows.count == 2)
+    }
+
     @Test func calculatedValuesAreNotExported() {
         let source = report([result("total_cholesterol", 200, "mg/dl"), LabResult(markerId: "non_hdl", printedName: "", value: 3, unit: "mmol/L", canonical: 3, origin: .computed("non_hdl"))])
         #expect(CSV.parse(LabCSV.export([source])).count == 2)

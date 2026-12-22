@@ -29,9 +29,10 @@ struct StoredPlan<Content: Codable & Equatable>: Identifiable, Equatable {
 }
 
 extension HeraStore {
-    private enum PlanKind { static let goal = "goal", experiment = "experiment", session = "session" }
+    enum PlanKind { static let goal = "goal", experiment = "experiment", session = "session" }
 
     func loadPlans() {
+        guard !isCollecting else { return }
         var marks: [String: [DoneMark]] = [:]
         for mark in fetch(#Predicate<ProgramMark> { $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt)]) {
             guard let data = mark.answers, let done = try? JSONDecoder().decode(DoneMark.self, from: data) else { continue }
@@ -40,13 +41,18 @@ extension HeraStore {
         ownSessions = (marks[Self.ownSessionsKey] ?? []).filter { $0.state != .skipped }.sorted { ($0.day, $0.at ?? .distantPast) > ($1.day, $1.at ?? .distantPast) }
         var stored: [StoredProgram] = [], seen: Set<String> = []
         let builtIn = Set(BuiltInProgram.allCases.map(\.rawValue))
-        for record in fetch(#Predicate<ProgramRecord> { $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)]) {
-            guard seen.insert(record.key).inserted, let data = record.content,
+        let records = fetch(#Predicate<ProgramRecord> { $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)])
+        let sameKey = Dictionary(grouping: records, by: \.key)
+        for record in records {
+            let all = sameKey[record.key] ?? []
+            guard record === Self.main(all) else { continue }
+            seen.insert(record.key)
+            guard let data = record.content,
                   let program = try? PlanArchive.decode(Program.self, from: data).content else { continue }
             var run = record.pauses.flatMap { try? JSONDecoder().decode(ProgramRun.self, from: $0) }
             if run == nil, let start = record.startDay.flatMap({ DayKey($0) }) { run = ProgramRun(program: record.key, start: start) }
             for mark in marks[record.key] ?? [] { run?.set(mark) }
-            stored.append(StoredProgram(program: program, run: run, state: .init(rawValue: record.stateRaw) ?? .library, isFavourite: record.isFavourite,
+            stored.append(StoredProgram(program: program, run: run, state: .init(rawValue: record.stateRaw) ?? .library, isFavourite: all.contains(where: \.isFavourite),
                                         order: record.sortOrder, isBuiltIn: builtIn.contains(record.category)))
         }
         for item in BuiltInProgram.allCases {
@@ -65,11 +71,11 @@ extension HeraStore {
     }
 
     private func plans<Content: Codable & Equatable>(_ kind: String) -> [StoredPlan<Content>] {
-        let order: [SortDescriptor<PlanRecord>] = [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)]
-        let records: [PlanRecord] = fetch(#Predicate<PlanRecord> { $0.kindRaw == kind && $0.deletedAt == nil }, sortBy: order)
+        let records = fetch(#Predicate<PlanRecord> { $0.kindRaw == kind && $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)])
         var seen: Set<String> = [], result: [StoredPlan<Content>] = []
-        for record in records {
-            guard seen.insert(record.key).inserted, let data = record.content,
+        // The newest version of each, in the order of the list.
+        for record in records.filter({ seen.insert($0.key).inserted }).sorted(by: { ($0.sortOrder, $0.createdAt) < ($1.sortOrder, $1.createdAt) }) {
+            guard let data = record.content,
                   let content = try? PlanArchive.decode(Content.self, from: data).content else { continue }
             let start: DayKey? = record.startDay.flatMap { DayKey($0) }
             result.append(StoredPlan<Content>(id: record.uuid, key: record.key, content: content, startDay: start, isFinished: record.isFinished))
@@ -83,8 +89,17 @@ extension HeraStore {
 
     // MARK: Programs
 
+    /// Two devices can each have made a record of the same program, for example with a star. The one that was started counts, then the newer one.
+    private static func main(_ records: [ProgramRecord]) -> ProgramRecord? { records.first { $0.startDay != nil } ?? records.first }
+
     private func record(program key: String) -> ProgramRecord? {
-        fetch(#Predicate<ProgramRecord> { $0.key == key && $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)]).first
+        let known = fetch(#Predicate<ProgramRecord> { $0.key == key && $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)])
+        guard let record = Self.main(known) else { return nil }
+        for other in known where other !== record {
+            record.isFavourite = record.isFavourite || other.isFavourite
+            other.moveToTrash()
+        }
+        return record
     }
 
     private func recordOrNew(_ program: Program) -> ProgramRecord {
@@ -123,7 +138,7 @@ extension HeraStore {
         record.touch()
         loadPlans()
         save(.display)
-        toasts.show(tr("“\(program.title)” started", "„\(program.title)“ gestartet"), symbol: "flag.fill") { [weak self] in
+        tell(tr("“\(program.title)” started", "„\(program.title)“ gestartet"), symbol: "flag.fill") { [weak self] in
             (record.stateRaw, record.startDay, record.pauses) = before
             record.touch()
             old.forEach { $0.restoreFromTrash() }
@@ -145,7 +160,7 @@ extension HeraStore {
         loadPlans()
         save(.display)
         guard let message else { return }
-        toasts.show(message, symbol: symbol) { [weak self] in
+        tell(message, symbol: symbol) { [weak self] in
             (record.pauses, record.stateRaw) = before
             record.touch()
             self?.loadPlans()
@@ -168,7 +183,7 @@ extension HeraStore {
         marks.forEach { $0.moveToTrash() }
         loadPlans()
         save(.display)
-        toasts.show(tr("“\(record.title)” deleted", "„\(record.title)“ gelöscht"), symbol: "trash") { [weak self] in
+        tell(tr("“\(record.title)” deleted", "„\(record.title)“ gelöscht"), symbol: "trash") { [weak self] in
             record.restoreFromTrash()
             marks.forEach { $0.restoreFromTrash() }
             self?.loadPlans()
@@ -205,7 +220,9 @@ extension HeraStore {
     // MARK: Goals, experiments, own sessions
 
     private func plan(_ kind: String, _ key: String) -> PlanRecord? {
-        fetch(#Predicate<PlanRecord> { $0.kindRaw == kind && $0.key == key && $0.deletedAt == nil }).first
+        let known = fetch(#Predicate<PlanRecord> { $0.kindRaw == kind && $0.key == key && $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)])
+        known.dropFirst().forEach { $0.moveToTrash() }
+        return known.first
     }
 
     private func savePlan(_ kind: String, key: String, title: String, content: Data?, startDay: DayKey?) {
@@ -224,6 +241,9 @@ extension HeraStore {
     }
 
     func saveGoal(_ goal: GoalPlan, startingOn day: DayKey = DayKey(Date())) {
+        // Goals are in iCloud, and the value at the start can come from Apple Health. The history has it whenever it is needed.
+        var goal = goal
+        goal.from = nil
         savePlan(PlanKind.goal, key: goal.key, title: goal.title, content: try? PlanArchive.encode(goal), startDay: plan(PlanKind.goal, goal.key) == nil ? day : nil)
     }
 
@@ -242,7 +262,7 @@ extension HeraStore {
         loadPlans()
         save(.display)
         guard showsMessage else { return }
-        toasts.show(isFinished ? tr("Marked as finished", "Als erledigt markiert") : tr("Active again", "Wieder aktiv"),
+        tell(isFinished ? tr("Marked as finished", "Als erledigt markiert") : tr("Active again", "Wieder aktiv"),
                     symbol: isFinished ? "checkmark.circle.fill" : "arrow.uturn.backward") { [weak self] in
             record.isFinished = !isFinished
             record.touch()
@@ -252,11 +272,11 @@ extension HeraStore {
     }
 
     func deletePlan(_ id: UUID) {
-        guard let record = fetch(#Predicate<PlanRecord> { $0.uuid == id }).first else { return }
+        guard let found = fetch(#Predicate<PlanRecord> { $0.uuid == id }).first, let record = plan(found.kindRaw, found.key) else { return }
         record.moveToTrash()
         loadPlans()
         save(.display)
-        toasts.show(tr("“\(record.title)” deleted", "„\(record.title)“ gelöscht"), symbol: "trash") { [weak self] in
+        tell(tr("“\(record.title)” deleted", "„\(record.title)“ gelöscht"), symbol: "trash") { [weak self] in
             record.restoreFromTrash()
             self?.loadPlans()
             self?.save(.display)

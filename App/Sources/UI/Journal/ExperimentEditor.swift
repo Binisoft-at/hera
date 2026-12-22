@@ -279,7 +279,7 @@ struct ExperimentForm: View {
         let isCheckIn = JournalCatalog.checkIn.contains { $0.id == factor.id }
         if !factor.isAutomatic, !isCheckIn, !store.isOn(factor) { store.setOn(true, factor: factor) }
         store.saveExperiment(plan, startingOn: draft.firstDay)
-        app.toasts.show(isStarted ? tr("Experiment saved", "Experiment gespeichert") : tr("Experiment planned", "Experiment geplant"), symbol: "flask.fill")
+        app.store.tell(isStarted ? tr("Experiment saved", "Experiment gespeichert") : tr("Experiment planned", "Experiment geplant"), symbol: "flask.fill")
         dismiss()
     }
 }

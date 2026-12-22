@@ -30,7 +30,7 @@ struct HeraTable {
 
     init(_ raw: String) {
         guard !raw.allSatisfy(\.isWhitespace) else { problems.append(FileProblem(.error, .empty)); return }
-        guard raw.utf8.count <= HeraFileFormat.Limit.characters else {
+        guard raw.utf8.count <= HeraFileFormat.Limit.bytes else {
             problems.append(FileProblem(.error, .tooLong, value: "\(raw.utf8.count)"))
             return
         }

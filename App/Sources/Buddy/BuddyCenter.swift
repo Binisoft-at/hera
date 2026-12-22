@@ -70,7 +70,7 @@ final class BuddyCenter {
     @ObservationIgnored private let monitor = NWPathMonitor()
 
     /// Never travels to the Mac (see `Archive.copies`).
-    private static let chatKey = "local.chat"
+    private static let chatKey = Archive.chatKey
 
     init(isDemo: Bool) {
         self.isDemo = isDemo

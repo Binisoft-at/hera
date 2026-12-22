@@ -19,7 +19,7 @@ struct ImportResult: Identifiable, Hashable {
 
 /// A PDF, a photo or the text of a report. The page for lab reports reads it and shows every row next to the paper.
 enum ImportReport: Hashable {
-    case file(URL)
+    case files([URL])
     case text(String)
 }
 
@@ -39,8 +39,8 @@ final class ImportReader {
     @ObservationIgnored private var task: Task<Void, Never>?
 
     static let types: [UTType] = [.commaSeparatedText, .tabSeparatedText, .plainText, .pdf, .image]
-    /// A Hera file holds at most three million characters. More is a wrong file.
-    private nonisolated static let maxBytes = 12_000_000
+    /// Some programs write two bytes per letter. More is a wrong file.
+    private nonisolated static let maxBytes = HeraFileFormat.Limit.bytes * 2
 
     private enum Loaded: Sendable {
         case text(String, ImportReview)
@@ -60,21 +60,42 @@ final class ImportReader {
     func read(_ url: URL, store: HeraStore) {
         let context = store.importContext
         run {
-            let hasAccess = url.startAccessingSecurityScopedResource()
-            defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
-            let type = UTType(filenameExtension: url.pathExtension) ?? .data
-            if type.conforms(to: .pdf) || type.conforms(to: .image) { return .report }
-            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-            guard size <= Self.maxBytes else { return .tooLarge }
-            guard let data = try? Data(contentsOf: url) else { return .unreadable }
-            if data.starts(with: Data("%PDF".utf8)) { return .report }
-            // Zip files are what Numbers and Excel write. They would look like letters by chance.
-            guard !data.starts(with: Data([0x50, 0x4B, 0x03, 0x04])) else { return .unreadable }
-            let text = CSV.decode(data)
-            return .text(text, ImportReview.read(text, context: context))
+            let loaded = Self.load(url, context: context)
+            // The page for lab reports still needs the file.
+            if case .report = loaded {} else { OpenedFiles.done(url) }
+            return loaded
         } then: { [weak self] loaded in
             self?.show(loaded, name: url.deletingPathExtension().lastPathComponent, url: url)
         }
+    }
+
+    /// Several files at once. Reports are read together, a table needs its own preview.
+    func read(_ urls: [URL], store: HeraStore) {
+        guard let first = urls.first else { return }
+        if urls.count > 1, urls.allSatisfy(Self.isReport) { report = .files(urls); return }
+        read(first, store: store)
+        guard urls.count > 1 else { return }
+        urls.dropFirst().forEach(OpenedFiles.done)
+        store.toasts.show(tr("One file at a time: this is the first one", "Eine Datei nach der anderen: Das ist die erste"), symbol: "doc.on.doc")
+    }
+
+    private nonisolated static func isReport(_ url: URL) -> Bool {
+        let type = UTType(filenameExtension: url.pathExtension) ?? .data
+        return type.conforms(to: .pdf) || type.conforms(to: .image)
+    }
+
+    private nonisolated static func load(_ url: URL, context: ImportContext) -> Loaded {
+        let hasAccess = url.startAccessingSecurityScopedResource()
+        defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
+        if isReport(url) { return .report }
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        guard size <= maxBytes else { return .tooLarge }
+        guard let data = try? Data(contentsOf: url) else { return .unreadable }
+        if data.starts(with: Data("%PDF".utf8)) { return .report }
+        // Zip files are what Numbers and Excel write. They would look like letters by chance.
+        guard !data.starts(with: Data([0x50, 0x4B, 0x03, 0x04])) else { return .unreadable }
+        let text = CSV.decode(data)
+        return .text(text, ImportReview.read(text, context: context))
     }
 
     func take(_ chosen: Result<URL, any Error>, store: HeraStore) {
@@ -109,7 +130,7 @@ final class ImportReader {
         case .text(let text, let review):
             AppLog.info("Import read: \(review.items.count) entries, \(review.problems.count) notes", category: "import")
             result = ImportResult(review: review, name: name, text: text)
-        case .report: report = url.map(ImportReport.file)
+        case .report: report = url.map { .files([$0]) }
         case .unreadable: problem = Self.unreadable
         case .tooLarge: problem = tr("This file is too large for Hera. Split it into several files.", "Diese Datei ist zu groß für Hera. Teile sie auf mehrere Dateien auf.")
         }
@@ -133,16 +154,13 @@ struct ImportDrop: Transferable {
         FileRepresentation(importedContentType: .image) { received in try ImportDrop(copying: received.file) }
     }
 
-    private static var folder: URL { FileManager.default.temporaryDirectory.appending(path: "Dropped", directoryHint: .isDirectory) }
-
+    /// Every file gets a folder of its own: several can arrive at once, even with the same name.
     init(copying file: URL) throws {
-        Self.cleanUp()
-        try FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
-        url = Self.folder.appending(path: file.lastPathComponent, directoryHint: .notDirectory)
+        let folder = OpenedFiles.dropped.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        url = folder.appending(path: file.lastPathComponent, directoryHint: .notDirectory)
         try FileManager.default.copyItem(at: file, to: url)
     }
-
-    static func cleanUp() { try? FileManager.default.removeItem(at: folder) }
 }
 
 // MARK: - The same on every import page
@@ -163,15 +181,15 @@ private struct ImportFlow: ViewModifier {
             .overlay { if isTargeted { target.transition(.opacity) } }
             .animation(.snappy, value: isTargeted)
             .dropDestination(for: ImportDrop.self) { files, _ in
-                guard let file = files.first else { return false }
-                reader.read(file.url, store: app.store)
+                guard !files.isEmpty else { return false }
+                reader.read(files.map(\.url), store: app.store)
                 return true
             } isTargeted: { isTargeted = $0 }
             .fileImporter(isPresented: $reader.isChoosingFile, allowedContentTypes: ImportReader.types) { reader.take($0, store: app.store) }
             .navigationDestination(item: $reader.result) { result in ImportPreview(result: result) }
             .navigationDestination(item: $reader.report) { report in
                 switch report {
-                case .file(let url): LabScanView(file: url)
+                case .files(let urls): LabScanView(files: urls)
                 case .text(let text): LabScanView(text: text)
                 }
             }

@@ -90,13 +90,15 @@ extension Archive {
                       let day = copy.fields["day"].flatMap({ DayKey($0) }), let value = copy.fields["value"].flatMap(Double.init) else { continue }
                 let row = MeasurementRow(metric: metric, day: day, value: value)
                 row.uuid = id
-                row.modifiedAt = copy.changedAt
                 row.isCopy = true
+                row.modifiedAt = copy.changedAt
                 modelContext.insert(row)
             case "person":
                 try modelContext.delete(model: ProfileRow.self)
                 guard let payload = copy.payload else { continue }
-                modelContext.insert(ProfileRow(payload: payload))
+                let row = ProfileRow(payload: payload)
+                row.isCopy = true
+                modelContext.insert(row)
             case "cache":
                 try modelContext.delete(model: CacheRow.self, where: #Predicate { $0.key == key })
                 guard let payload = copy.payload else { continue }
@@ -134,7 +136,7 @@ extension Archive {
         try modelContext.delete(model: BioAgeRow.self)
         try modelContext.delete(model: LabReportRow.self, where: #Predicate { $0.isCopy })
         try modelContext.delete(model: MeasurementRow.self, where: #Predicate { $0.isCopy })
-        try modelContext.delete(model: ProfileRow.self)
+        try modelContext.delete(model: ProfileRow.self, where: #Predicate { $0.isCopy })
         try modelContext.delete(model: CacheRow.self, where: #Predicate { !$0.key.starts(with: "local.") })
         try modelContext.save()
     }

@@ -27,6 +27,11 @@ public struct FactorBook: Sendable {
         self.names = names
     }
 
+    /// With the questions of a file. A question that was already here is asked as the file says, and so are its answers in the file.
+    public func adding(_ questions: [JournalFactor]) -> FactorBook {
+        FactorBook(custom: custom.filter { own in !questions.contains { $0.id == own.id } } + questions)
+    }
+
     public subscript(id: String) -> JournalFactor? { byID[id] }
 
     /// "alcohol", "Alkohol", "gruener-tee" → the factor.
@@ -42,6 +47,7 @@ public extension FactorPlan {
         let answer: JournalAnswerType
         switch kind {
         case .toggle: answer = .yesNo
+        case .time: answer = .time
         case .number:
             let word = unit.isEmpty ? tr("times", "Mal") : unit
             let top = high ?? 10_000
@@ -53,6 +59,19 @@ public extension FactorPlan {
         factor.title = LocalText(title.isEmpty ? key : title, title.isEmpty ? key : title)
         if !text.isEmpty { factor.note = LocalText(text, text) }
         return factor
+    }
+
+    /// An own question in the words of the file format, to take it along and to compare it with a new file.
+    init(_ factor: JournalFactor) {
+        var kind = FactorKind.toggle, unit = "", low: Double?, high: Double?
+        switch factor.answer {
+        case .yesNo: break
+        case .time: kind = .time
+        case .amount(let word, _, let start, let maximum, _): (kind, unit, low, high) = (.number, word.plural.text, start, maximum)
+        case .scale(let from, let to): (kind, low, high) = (.scale, Double(from), Double(to))
+        }
+        self.init(key: FactorBook.key(of: factor.id), title: factor.title.text, text: factor.note?.text ?? "", kind: kind, unit: unit, low: low, high: high,
+                  isNight: factor.slot == .nighttime)
     }
 }
 

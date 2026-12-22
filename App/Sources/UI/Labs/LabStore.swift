@@ -16,7 +16,7 @@ extension HeraStore {
         guard !reports.isEmpty || !newNames.isEmpty else { return }
         if !newNames.isEmpty { updatePerson { $0.labNames.merge(newNames) { _, new in new } } }
         for report in reports { saveReport(report) }
-        toasts.show(message) { [weak self] in
+        tell(message) { [weak self] in
             guard let self else { return }
             if !newNames.isEmpty { self.updatePerson { $0.labNames = oldNames } }
             for report in reports {
@@ -125,7 +125,8 @@ struct LabExport: Transferable {
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .commaSeparatedText) { file in
-            Data(LabCSV.export(file.reports, library: file.library).utf8)
+            // The mark at the start tells Excel that the umlauts are UTF-8.
+            Data(("\u{FEFF}" + LabCSV.export(file.reports, library: file.library)).utf8)
         }
         .suggestedFileName(tr("Lab values.csv", "Laborwerte.csv"))
     }

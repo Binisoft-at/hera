@@ -34,8 +34,9 @@ enum Persistence {
         ModelStore.inMemory(name: "\(AppInfo.name)Tour", models: synced + deviceOnly, seed: DemoSeed.seed)
     }
 
-    /// Keeps the device-only store out of iCloud and computer backups. Apple Health has its own encrypted backup, and Hera
-    /// can read everything again from there. The files stay readable after the first unlock, so background updates work.
+    /// Keeps the device-only store out of iCloud and computer backups. Apple Health has its own encrypted backup, and Hera can read
+    /// everything again from there. Lab values, measurements and the questionnaire are in no backup: the export page and "Where your data
+    /// are" say so. The files stay readable after the first unlock, so background updates work.
     private static func protectDeviceStore(_ container: ModelContainer) {
         for configuration in container.configurations where configuration.name == "\(AppInfo.name)Device" {
             for ending in ["", "-wal", "-shm"] {

@@ -142,7 +142,7 @@ struct MetricGroupEditor: View {
         app.store.updateLayout { layout in
             if let index = layout.groups.firstIndex(where: { $0.id == group.id }) { layout.groups[index] = group } else { layout.groups.append(group) }
         }
-        app.toasts.show(tr("Group saved", "Gruppe gesichert"), symbol: group.symbol)
+        app.store.tell(tr("Group saved", "Gruppe gesichert"), symbol: group.symbol)
         dismiss()
     }
 
@@ -150,7 +150,7 @@ struct MetricGroupEditor: View {
         guard let known else { return }
         let store = app.store, index = store.layout.groups.firstIndex { $0.id == known.id } ?? 0
         store.updateLayout { layout in layout.groups.removeAll { $0.id == known.id } }
-        app.toasts.show(tr("“\(known.title)” deleted", "„\(known.title)“ gelöscht"), symbol: "trash") {
+        app.store.tell(tr("“\(known.title)” deleted", "„\(known.title)“ gelöscht"), symbol: "trash") {
             store.updateLayout { layout in layout.groups.insert(known, at: min(index, layout.groups.count)) }
         }
         dismiss()

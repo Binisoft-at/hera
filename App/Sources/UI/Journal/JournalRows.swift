@@ -71,6 +71,9 @@ struct JournalQuestionRow: View {
 struct JournalMeasuredRow: View {
     let row: JournalRow
 
+    /// Nothing is saved yet: the journal is in iCloud, and a value from Apple Health may not get there just by a tap on the menu.
+    @State private var isTakingOver = false
+
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -93,10 +96,13 @@ struct JournalMeasuredRow: View {
     }
 
     /// Amounts and times get their full control once the person has taken over.
-    private var usesControl: Bool { row.own != nil && !row.factor.answer.isYesNo }
+    private var usesControl: Bool { (row.own != nil || isTakingOver) && !row.factor.answer.isYesNo }
 
     private func set(_ value: JournalValue?) {
-        withAnimation(.snappy) { app.store.answer(row.factor, value, on: row.day) }
+        withAnimation(.snappy) {
+            isTakingOver = false
+            app.store.answer(row.factor, value, on: row.day)
+        }
     }
 
     private var title: some View {
@@ -131,7 +137,7 @@ struct JournalMeasuredRow: View {
                 Button(tr("Yes", "Ja"), systemImage: "checkmark") { set(.yes) }
                 Button(tr("No", "Nein"), systemImage: "xmark") { set(.no) }
             } else {
-                Button(tr("Enter it myself", "Selbst eintragen"), systemImage: "hand.tap") { set(ownStart) }
+                Button(tr("Enter it myself", "Selbst eintragen"), systemImage: "hand.tap") { withAnimation(.snappy) { isTakingOver = true } }
             }
             if row.own != nil {
                 Button(tr("Use the measured value", "Messung verwenden"), systemImage: "wand.and.stars") { set(nil) }
@@ -158,13 +164,6 @@ struct JournalMeasuredRow: View {
         case nil: "minus.circle"
         default: row.origin == .person ? "hand.tap.fill" : "checkmark.circle.fill"
         }
-    }
-
-    /// What the control starts with when the person takes over.
-    private var ownStart: JournalValue {
-        if let value = row.value { return value }
-        if case .time = row.factor.answer { return .time(row.factor.suggestedTime) }
-        return row.factor.stepped(nil, up: true) ?? .amount(0)
     }
 }
 
@@ -233,7 +232,7 @@ struct JournalRowMenu: View {
     private func hide() {
         let factor = self.factor, store = app.store
         withAnimation(.snappy) { store.setOn(false, factor: factor) }
-        app.toasts.show(tr("“\(factor.title.text)” is no longer asked", "„\(factor.title.text)“ wird nicht mehr gefragt"), symbol: "eye.slash") {
+        app.store.tell(tr("“\(factor.title.text)” is no longer asked", "„\(factor.title.text)“ wird nicht mehr gefragt"), symbol: "eye.slash") {
             store.setOn(true, factor: factor)
         }
     }

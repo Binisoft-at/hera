@@ -3,12 +3,12 @@ import UniformTypeIdentifiers
 import BinisoftKit
 import HeraCore
 
-/// Settings → Export: three files to keep, open in a spreadsheet or show to a doctor. They are made on this device.
+/// Settings → Export: files to keep, open in a spreadsheet or show to a doctor. They are made on this device.
 struct ExportSettingsView: View {
     @Environment(AppModel.self) private var app
 
     fileprivate enum Part: String, CaseIterable, Identifiable {
-        case entries, labs, values
+        case entries, labs, strength, values
         var id: String { rawValue }
     }
 
@@ -21,9 +21,12 @@ struct ExportSettingsView: View {
                                          "Journal, Notizen, Programme, Ziele, Experimente, eigene Fragen und Messwerte. Hera kann diese Datei wieder einlesen."))
             section(.labs, footer: tr("All values from your lab reports with their ranges. Hera can read this file again.",
                                       "Alle Werte aus deinen Laborbefunden mit ihren Bereichen. Hera kann diese Datei wieder einlesen."))
+            section(.strength, footer: tr("Your gym sessions with every set. Hera can read this file again.", "Deine Krafttrainings mit jedem Satz. Hera kann diese Datei wieder einlesen."))
             section(.values, footer: tr("One row per day with all scores and measured values, for Numbers or Excel. In Hera they come from Apple Health again.",
                                         "Eine Zeile pro Tag mit allen Scores und Messwerten, für Numbers oder Excel. In Hera kommen sie wieder aus Apple Health."))
             Section {} footer: {
+                SettingsFooter(DataPlacesView.notInFiles)
+                SettingsFooter(DataPlacesView.noBackup)
                 SettingsFooter(tr("These files hold health data and aren't encrypted. Only give them to people you trust.", "Diese Dateien enthalten Gesundheitsdaten und sind nicht verschlüsselt. Gib sie nur Menschen, denen du vertraust."))
             }
         }
@@ -52,6 +55,7 @@ struct ExportSettingsView: View {
         switch part {
         case .entries: SettingsLabel(title: tr("Your entries", "Deine Einträge"), symbol: "book.fill", tint: ScoreKind.recovery.ink, note: note)
         case .labs: SettingsLabel(title: tr("Lab values", "Laborwerte"), symbol: "testtube.2", tint: ScoreKind.stress.ink, note: note)
+        case .strength: SettingsLabel(title: ImportReview.Kind.strength.title, symbol: "dumbbell.fill", tint: ScoreKind.strain.ink, note: note)
         case .values: SettingsLabel(title: tr("Daily values", "Tageswerte"), symbol: "tablecells", tint: ScoreKind.energy.ink, note: note)
         }
     }
@@ -60,15 +64,18 @@ struct ExportSettingsView: View {
 
     private func make() async {
         ExportFile.cleanUp()
-        var entries = app.store.asFile
-        entries.journal = DataExport.journal(app.store.answers, texts: app.store.notes.mapValues(\.text))
-        take(.entries, entries.isEmpty ? nil : entries.csv(), name: tr("Hera entries", "Hera Einträge"))
-
         let reports = app.store.labReports
         take(.labs, reports.isEmpty ? nil : LabCSV.export(reports, library: app.store.labLibrary), name: tr("Hera lab values", "Hera Laborwerte"))
+        let strength = app.store.strength
+        take(.strength, strength.isEmpty ? nil : StrengthFile.write(strength), name: tr("Hera gym sessions", "Hera Krafttrainings"))
 
-        // Years of days and a hundred columns take a moment.
-        let series = app.health.series
+        // Years of entries, and of days with a hundred columns, take a moment.
+        var everything = app.store.everythingAsFile
+        everything.labs = []
+        let entries = everything, series = app.health.series
+        let text = await Task.detached(priority: .userInitiated) { entries.isEmpty ? nil : entries.csv() }.value
+        guard !Task.isCancelled else { return }
+        take(.entries, text, name: tr("Hera entries", "Hera Einträge"))
         let table = await Task.detached(priority: .userInitiated) { series.isEmpty ? nil : DataExport.daily(series) }.value
         guard !Task.isCancelled else { return }
         take(.values, table, name: tr("Hera daily values", "Hera Tageswerte"))
