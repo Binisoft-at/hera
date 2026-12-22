@@ -64,7 +64,7 @@ struct LabTrendCard: View {
                     if let symbol = change.symbol { Pill(text: change.word, symbol: symbol, tint: Palette.info) }
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(HeraFormat.signed(change.percent) + " %").font(.title.weight(.semibold)).foregroundStyle(Palette.text).contentTransition(.numericText())
+                    Text(Self.percent(change.percent)).font(.title.weight(.semibold)).foregroundStyle(Palette.text).contentTransition(.numericText())
                     Text(tr("from \(marker.text(change.old, in: unit))", "von \(marker.text(change.old, in: unit))")).font(.subheadline).foregroundStyle(Palette.label)
                 }
                 .monospacedDigit()
@@ -74,13 +74,15 @@ struct LabTrendCard: View {
         }
     }
 
+    private static func percent(_ value: Double) -> String { HeraFormat.signed(value) + tr("%", "\u{00A0}%") }
+
     private func fluctuation(_ rise: Double, _ fall: Double) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             GeometryReader { box in zone(rise, fall, width: box.size.width) }
                 .frame(height: 20)
                 .accessibilityHidden(true)
-            Text(tr("Normal fluctuation: \(HeraFormat.signed(fall)) % to \(HeraFormat.signed(rise)) %",
-                    "Normale Schwankung: \(HeraFormat.signed(fall)) % bis \(HeraFormat.signed(rise)) %"))
+            Text(tr("Normal fluctuation: \(Self.percent(fall)) to \(Self.percent(rise))",
+                    "Normale Schwankung: \(Self.percent(fall)) bis \(Self.percent(rise))"))
                 .font(.caption)
                 .foregroundStyle(Palette.label)
                 .monospacedDigit()
@@ -174,7 +176,7 @@ struct BiomarkerAboutCard: View {
                     Text(tr("What is \(marker.name)?", "Was ist \(marker.name)?")).font(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
                     if !about.isEmpty { Text(about).foregroundStyle(Palette.body) }
                     if !importance.isEmpty {
-                        Text(tr("Why it matters", "Warum er zählt")).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).padding(.top, 4)
+                        Text(tr("Why it matters", "Warum der Wert zählt")).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).padding(.top, 4)
                         Text(importance).foregroundStyle(Palette.body)
                     }
                 }
@@ -201,6 +203,7 @@ struct BiomarkerTipsCard: View {
                                 Text(tip.title.text).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                                 Text(tip.text.text).font(.subheadline).foregroundStyle(Palette.body)
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .fixedSize(horizontal: false, vertical: true)
                         }
                         .accessibilityElement(children: .combine)
@@ -229,7 +232,7 @@ struct BiomarkerInfluenceCard: View {
         if !facts.isEmpty {
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.medium) {
-                    Text(tr("What influences it", "Was ihn beeinflusst")).font(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
+                    Text(tr("What influences it", "Was den Wert beeinflusst")).font(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
                     ForEach(facts) { fact in
                         HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
                             Image(systemName: fact.symbol).foregroundStyle(ScoreKind.stress.ink).frame(width: 24).accessibilityHidden(true)
@@ -237,8 +240,15 @@ struct BiomarkerInfluenceCard: View {
                         }
                         .font(.subheadline)
                     }
-                    if marker.variation != nil {
-                        Text(LabWording.variationCredit).font(.caption2).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+                    if marker.variation != nil, let url = LabWording.variationSource {
+                        Link(destination: url) {
+                            Label(LabWording.variationCredit, systemImage: "arrow.up.right.square")
+                                .font(.footnote)
+                                .foregroundStyle(Palette.accent)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(.rect)
+                        }
                     }
                 }
             }
@@ -250,26 +260,26 @@ struct BiomarkerInfluenceCard: View {
         var facts: [Fact] = []
         if let variation = marker.variation, variation.cvi > 0 {
             let amount = HeraFormat.number(variation.cvi, decimals: variation.cvi < 3 ? 1 : 0)
-            facts.append(Fact(symbol: "waveform.path", text: tr("Your body alone moves it by about \(amount) % from test to test.",
-                                                                "Schon von selbst schwankt er um etwa \(amount) % von Abnahme zu Abnahme.")))
+            facts.append(Fact(symbol: "waveform.path", text: tr("Your body alone moves it by about \(amount)% from test to test.",
+                                                                "Schon von selbst schwankt der Wert um etwa \(amount)\u{00A0}% von Abnahme zu Abnahme.")))
         }
         if marker.fastingRecommended {
             facts.append(Fact(symbol: "fork.knife", text: tr("Food changes it. Go fasting so that your tests can be compared.",
-                                                             "Essen verändert ihn. Geh nüchtern hin, dann sind deine Werte vergleichbar.")))
+                                                             "Essen verändert den Wert. Geh nüchtern hin, dann kannst du deine Werte vergleichen.")))
         }
         if marker.id == "ck" {
-            facts.append(Fact(symbol: "figure.strengthtraining.traditional", text: tr("Hard training alone can raise it for days.", "Hartes Training allein kann ihn tagelang erhöhen.")))
+            facts.append(Fact(symbol: "figure.strengthtraining.traditional", text: tr("Hard training alone can raise it for days.", "Hartes Training allein kann den Wert tagelang erhöhen.")))
         }
         if marker.id == "ferritin" {
-            facts.append(Fact(symbol: "flame.fill", text: tr("Inflammation raises it. Look at CRP from the same sample.", "Entzündungen erhöhen ihn. Schau auf CRP aus derselben Probe.")))
+            facts.append(Fact(symbol: "flame.fill", text: tr("Inflammation raises it. Look at CRP from the same sample.", "Entzündungen erhöhen den Wert. Schau auf CRP aus derselben Probe.")))
         }
         if marker.id == "hba1c" {
-            facts.append(Fact(symbol: "drop.fill", text: tr("With a low hemoglobin it is less reliable.", "Bei niedrigem Hämoglobin ist er weniger verlässlich.")))
+            facts.append(Fact(symbol: "drop.fill", text: tr("With a low hemoglobin it is less reliable.", "Bei niedrigem Hämoglobin ist der Wert weniger verlässlich.")))
         }
         let parts = marker.related.compactMap { library[$0]?.name }
         if marker.kind == .derived, !parts.isEmpty {
             facts.append(Fact(symbol: "function", text: tr("It is calculated, so it moves with: \(parts.joined(separator: ", ")).",
-                                                           "Er ist berechnet und bewegt sich deshalb mit: \(parts.joined(separator: ", ")).")))
+                                                           "Der Wert ist berechnet und bewegt sich deshalb mit: \(parts.joined(separator: ", ")).")))
         } else {
             facts.append(Fact(symbol: "building.2.fill", text: tr("Laboratories measure differently. Compare values from the same laboratory.",
                                                                   "Labore messen unterschiedlich. Vergleich am besten Werte aus demselben Labor.")))

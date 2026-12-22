@@ -192,7 +192,8 @@ struct LabRow: View {
             Sparkline(values: measured.glance.line, colors: measured.glance.metric.gradient, size: CGSize(width: 60, height: 26))
         } else {
             HStack(spacing: Space.small) {
-                if let symbol = item.change?.symbol {
+                // Only a real change gets an arrow. "Stable" on nearly every row would be noise.
+                if let change = item.change, let symbol = change.symbol, change.verdict != .withinFluctuation {
                     Image(systemName: symbol).font(.footnote.weight(.semibold)).foregroundStyle(Palette.label)
                 }
                 LabBandMark(band: LabBand(item.latest))
@@ -219,6 +220,25 @@ struct LabRow: View {
 
 extension Biomarker {
     var question: String { tr("What does my \(name) tell me?", "Was sagt mir mein Wert bei \(name)?") }
+}
+
+/// The heading of a topic in the list and in a report. The symbol has a fixed place, so the titles stand in one line.
+struct LabSectionHeader: View {
+    let title: String
+    var symbol: String?
+    var count: Int?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let symbol { Image(systemName: symbol).foregroundStyle(Palette.accent).frame(width: 24).accessibilityHidden(true) }
+            Text(title).foregroundStyle(Palette.body)
+            if let count { Text(verbatim: "\(count)").foregroundStyle(Palette.label).monospacedDigit().accessibilityHidden(true) }
+        }
+        .font(.subheadline.weight(.semibold))
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
 }
 
 /// Rows of a card with a line between them.

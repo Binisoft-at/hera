@@ -70,12 +70,13 @@ struct BloodPressureTile: View {
                     .foregroundStyle(MetricID.systolic.tint)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(pressure?.latestText ?? "–").font(.title2.weight(.semibold)).foregroundStyle(pressure == nil ? Palette.label : Palette.text).monospacedDigit()
-                    if pressure != nil { Text(verbatim: "mmHg").font(.caption).foregroundStyle(Palette.label) }
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                // Number and unit in one size, like in the tiles next to it.
+                Text(pressure.map { $0.latestText + "\u{00A0}mmHg" } ?? "–")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(pressure == nil ? Palette.label : Palette.text)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 Text(note(pressure?.latest.day)).font(.caption).foregroundStyle(Palette.label).lineLimit(1).minimumScaleFactor(0.8)
                 if let level = pressure?.level, let text = pressure?.levelText {
                     PressureLevelLabel(level: level, text: text).font(.caption).multilineTextAlignment(.leading)

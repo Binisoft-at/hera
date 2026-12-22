@@ -91,15 +91,19 @@ struct PaceCard: View {
     var body: some View {
         HeraCard {
             VStack(alignment: .leading, spacing: Space.medium) {
-                HStack(alignment: .firstTextBaseline) {
+                HStack {
                     Label(tr("Pace of ageing", "Tempo des Alterns"), systemImage: "speedometer")
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Palette.label)
                     Spacer(minLength: Space.small)
                     Button { withAnimation(.snappy) { isOpen.toggle() } } label: {
-                        Image(systemName: isOpen ? "info.circle.fill" : "info.circle").foregroundStyle(Palette.label).frame(width: 44, height: 30).contentShape(.rect)
+                        Image(systemName: isOpen ? "info.circle.fill" : "info.circle").foregroundStyle(Palette.label)
+                            .frame(width: 44, height: 44, alignment: .trailing)
+                            .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    // As large as a finger without pushing the card apart.
+                    .padding(.vertical, -12)
                     .accessibilityLabel(tr("What is the pace?", "Was ist das Tempo?"))
                 }
                 if let pace = result.pace { value(pace) } else { waiting }

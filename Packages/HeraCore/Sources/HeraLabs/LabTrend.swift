@@ -27,14 +27,14 @@ public struct LabChange: Codable, Equatable, Sendable {
     public var needsFall: Double?
     public var verdict: Verdict
 
-    /// "Up 15 % since 3 March 2026. That is within normal fluctuation."
+    /// "Up 15% since 3 March 2026. That is within normal fluctuation."
     public var sentence: String {
         let amount = HeraFormat.number(abs(percent), decimals: 0)
         let from = earlierCount > 1
             ? tr("compared with the middle of your \(earlierCount) earlier results", "gegenüber der Mitte deiner \(earlierCount) früheren Werte")
             : tr("since \(HeraFormat.day(since, withYear: true))", "seit \(HeraFormat.day(since, withYear: true))")
         let change = amount == "0" ? tr("Unchanged \(from).", "Unverändert \(from).")
-            : percent > 0 ? tr("Up \(amount) % \(from).", "Plus \(amount) % \(from).") : tr("Down \(amount) % \(from).", "Minus \(amount) % \(from).")
+            : percent > 0 ? tr("Up \(amount)% \(from).", "Plus \(amount)\u{00A0}% \(from).") : tr("Down \(amount)% \(from).", "Minus \(amount)\u{00A0}% \(from).")
         return change + " " + explanation
     }
 

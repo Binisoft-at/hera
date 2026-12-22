@@ -142,9 +142,18 @@ struct BiomarkerChart: View {
     private func point(_ dot: LabChart.Dot) -> some ChartContent {
         PointMark(x: .value("Day", dot.day.start()), y: .value(marker.name, dot.value))
             .symbol { symbol(dot) }
+            .annotation(position: .top, spacing: 7) {
+                if showsNumbers { Text(number(dot)).font(.caption2.weight(.semibold)).foregroundStyle(Palette.body).monospacedDigit() }
+            }
             .accessibilityLabel(HeraFormat.day(dot.day, withYear: true))
             .accessibilityValue(dot.text)
     }
+
+    /// With a handful of tests every point says its number, so nobody has to touch the chart to read it.
+    private var showsNumbers: Bool { chart.dots.count <= 4 }
+
+    /// The value without its unit, which stands next to the large number above.
+    private func number(_ dot: LabChart.Dot) -> String { dot.text.split(separator: "\u{00A0}").first.map { String($0) } ?? dot.text }
 
     /// Glows a little in the dark. Hollow when the laboratory only gave a limit.
     private func symbol(_ dot: LabChart.Dot) -> some View {
@@ -201,7 +210,7 @@ struct BiomarkerChart: View {
         AxisMarks(position: .trailing, values: chart.labels) { value in
             AxisValueLabel {
                 if let number = value.as(Double.self) {
-                    Text(marker.number(unit.toCanonical(number), in: unit)).font(.caption2.weight(.medium)).foregroundStyle(Palette.axis).monospacedDigit()
+                    Text(marker.limit(unit.toCanonical(number), in: unit)).font(.caption2.weight(.medium)).foregroundStyle(Palette.axis).monospacedDigit()
                 }
             }
         }

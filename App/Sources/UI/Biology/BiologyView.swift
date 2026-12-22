@@ -70,8 +70,12 @@ struct BiologyView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(tr("Shows history and reasons", "Zeigt Verlauf und Gründe"))
-                Hairline()
-                more
+                VStack(spacing: Space.small) {
+                    Hairline()
+                    more
+                }
+                // The row is as high as a finger, so it brings its own air below.
+                .padding(.bottom, -Space.small)
             }
         }
         .animation(.snappy, value: app.health.version)
@@ -102,7 +106,7 @@ struct BiologyView: View {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold))
             }
             .foregroundStyle(Palette.accent)
-            .frame(minHeight: 32)
+            .frame(minHeight: 44)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -194,7 +198,7 @@ struct BiologyView: View {
         Menu {
             if !app.health.isMirror {
                 Button(tr("Add measurement", "Messung eintragen"), systemImage: "ruler") { app.open(.newMeasurement(nil)) }
-                Button(tr("Add lab report", "Befund hinzufügen"), systemImage: "doc.text.viewfinder") { app.open(.labScan) }
+                Button(tr("Read a lab report", "Befund einlesen"), systemImage: "doc.text.viewfinder") { app.open(.labScan) }
                 Button(tr("My answers", "Meine Antworten"), systemImage: "checklist") { app.open(.questionnaire) }
                 Divider()
             }

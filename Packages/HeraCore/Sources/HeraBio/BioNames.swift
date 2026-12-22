@@ -190,7 +190,7 @@ public extension BioDataStatus {
         switch self {
         case .upToDate: tr("Up to date", "Aktuell")
         case .stillGood: tr("Still good", "Noch gut")
-        case .calibrating: tr("Calibrating", "Wird eingestellt")
+        case .calibrating: tr("Calibrating", "Lernt noch")
         case .refreshSuggested: tr("Refresh suggested", "Auffrischen empfohlen")
         case .missing: tr("Missing", "Fehlt")
         case .notCounted: tr("Not counted", "Zählt nicht mit")

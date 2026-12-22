@@ -76,7 +76,8 @@ public struct DemoWorld: Sendable {
         reports = Self.reports(today: today)
         var measured: [MeasurementEntry] = []
         for age in [90, 60, 32, 4] {
-            let waist: Double = 84 - Double(90 - age) / 30
+            // In half centimetres, as a tape is read.
+            let waist: Double = ((84 - Double(90 - age) / 30) * 2).rounded() / 2
             measured.append(MeasurementEntry(metric: .waist, day: today - age, value: waist))
         }
         for age in [45, 24, 10, 3] {
@@ -150,9 +151,11 @@ public struct DemoWorld: Sendable {
                     let digits = pow(10, Double(marker.decimals))
                     return (unit.fromCanonical(canonical) * digits).rounded() / digits
                 }
+                // Laboratories print the round limit of the guideline: 150 for triglycerides and not 151.
+                func limit(_ canonical: Double) -> Double { printed(unit.toCanonical(marker.limitValue(canonical, in: unit))) }
                 return LabResult(id: UUID(uuidString: "DE300000-0000-4000-9000-" + hex) ?? UUID(), markerId: entry.0, printedName: marker.names.text,
                                  printedValue: marker.number(entry.1[index]), value: printed(entry.1[index]), unit: unit.unit, canonical: entry.1[index],
-                                 low: range?.low.map(printed), high: entry.0 == "ldl" ? 100 : range?.high.map(printed))
+                                 low: range?.low.map(limit), high: entry.0 == "ldl" ? 100 : range?.high.map(limit))
             }
             return LabReport(id: UUID(uuidString: "DE300000-0000-4000-A000-00000000000\(index)") ?? UUID(), day: today - age, lab: "Labor Beispiel",
                              fasting: true, results: results)

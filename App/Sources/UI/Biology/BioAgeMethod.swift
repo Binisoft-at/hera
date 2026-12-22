@@ -19,7 +19,10 @@ struct BioAgeMethod: View {
                     }
                 }
             }
-            Text(BioTexts.limits).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+            Text(BioTexts.limits).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
+                // The page goes on below with a new heading.
+                .padding(.bottom, Space.medium)
         }
     }
 
@@ -41,9 +44,10 @@ struct BioAgeMethod: View {
                 Text(number.map { "\($0). \(tip.title.text)" } ?? tip.title.text).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                 Text(tip.text.text).font(.subheadline).foregroundStyle(Palette.body)
             }
+            // The full width first: a text as narrow as its own lines can lose the last one to rounding.
+            .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 

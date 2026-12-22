@@ -162,7 +162,12 @@ struct BioRun {
         if let sample = samples.first {
             if sample.hasInfectionSign { result.insert(.possibleInfection) }
             if sample.crpWasBelowLimit { result.insert(.crpBelowLimit) }
-            if !sample.estimate.filled.isEmpty { result.insert(.markersFilled) }
+            // "Missing" is only right for a value that no other note explains.
+            var missing = Set(sample.estimate.filled)
+            if result.contains(.creatineAndCreatinine) { missing.remove(.creatinine) }
+            if result.contains(.cortisoneAndBlood) { missing.subtract([.glucose, .leukocytes]) }
+            if result.contains(.glucoseNotFasting) { missing.remove(.glucose) }
+            if !missing.isEmpty { result.insert(.markersFilled) }
         }
         if people.count > 1 { result.insert(.sexUnknown) }
         guard let readings = readings.first else { return BioNote.allCases.filter(result.contains) }
@@ -191,10 +196,24 @@ struct BioRun {
             let gain = item.points * ((isHalved ? 0.5 : 1) - reading.rating.quality)
             guard gain >= Self.minimumGain else { continue }
             let (action, markers) = self.action(for: item.id, reading)
+            // The blood test is complete except for values that can't count for this person. The notes say why.
+            if action == .completeBloodTest, markers.isEmpty { continue }
             result.append(BioGap(item: item.id, gain: gain, action: action, markers: markers))
         }
         // Equal gains keep the order of the items, so the list never flickers.
         return result.enumerated().sorted { ($1.element.gain, $0.offset) < ($0.element.gain, $1.offset) }.map(\.element)
+    }
+
+    /// Without the values that don't count because of a supplement or a medicine. Asking for creatinine again wouldn't help somebody who takes creatine.
+    private func useful(_ missing: [PhenoMarker]) -> [PhenoMarker] {
+        let answers = reader.inputs.answers
+        return missing.filter { marker in
+            switch marker {
+            case .creatinine: !answers.takesCreatine
+            case .glucose, .leukocytes: !answers.takes(.cortisone)
+            default: true
+            }
+        }
     }
 
     private func action(for id: BioItemID, _ reading: BioReading) -> (BioGap.Action, [PhenoMarker]) {
@@ -210,10 +229,10 @@ struct BioRun {
         case .phenoAge:
             if reading.value != nil {
                 let isIncomplete = samples.first?.estimate.filled.isEmpty == false && reading.rating.status == .upToDate
-                return isIncomplete ? (.completeBloodTest, samples.first?.estimate.filled ?? []) : (.repeatBloodTest, [])
+                return isIncomplete ? (.completeBloodTest, useful(samples.first?.estimate.filled ?? [])) : (.repeatBloodTest, [])
             }
             let missing = reader.blood.missingMarkers()
-            return missing.count == PhenoMarker.allCases.count ? (.addBloodTest, missing) : (.completeBloodTest, missing)
+            return missing.count == PhenoMarker.allCases.count ? (.addBloodTest, missing) : (.completeBloodTest, useful(missing))
         case .smoking, .alcohol, .grip, .psychosocial, .hba1c, .lpa, .history, .family:
             return (reading.value == nil ? .answerQuestions : .confirmAnswers, [])
         }

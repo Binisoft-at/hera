@@ -76,7 +76,7 @@ struct LabTicks: View {
             ForEach(0..<count.compared, id: \.self) { index in
                 Capsule()
                     .fill(index < count.inRange ? Palette.better : Palette.worse)
-                    .frame(maxWidth: 9)
+                    .frame(maxWidth: 12)
                     .frame(height: index < count.inRange ? 22 : 30)
             }
         }

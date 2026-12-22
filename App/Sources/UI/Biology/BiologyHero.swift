@@ -63,7 +63,7 @@ struct BioAgeHeadline: View {
 
     private var words: some View {
         VStack(spacing: 6) {
-            if let comparison = BioTexts.comparison(result) {
+            if let comparison = BioTexts.shortComparison(result) {
                 Text(comparison).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
             }
             if let range = BioTexts.range(result) {

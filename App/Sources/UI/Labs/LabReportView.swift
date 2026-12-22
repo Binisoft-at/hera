@@ -133,11 +133,7 @@ private struct LabReportPage: View {
 
     private func section(_ topic: Topic) -> some View {
         VStack(alignment: .leading, spacing: Space.small) {
-            Label(topic.title, systemImage: topic.symbol)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Palette.body)
-                .padding(.horizontal, 4)
-                .accessibilityAddTraits(.isHeader)
+            LabSectionHeader(title: topic.title, symbol: topic.symbol)
             HeraCard(padding: 0) {
                 VStack(spacing: 0) {
                     ForEach(topic.points) { point in

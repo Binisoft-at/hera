@@ -136,7 +136,7 @@ struct BioReasonDetail: View {
             }
             if !isOwnPage {
                 Button { app.open(row.place(in: result)) } label: {
-                    Label(tr("Open this value", "Diesen Wert öffnen"), systemImage: "arrow.up.right").font(.subheadline.weight(.medium)).frame(minHeight: 36)
+                    Label(tr("Open this value", "Diesen Wert öffnen"), systemImage: "arrow.up.right").font(.subheadline.weight(.medium)).frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Palette.accent)

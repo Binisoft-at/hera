@@ -55,9 +55,9 @@ struct BiomarkerRangeCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.footnote).foregroundStyle(Palette.label)
                 Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
-                if let note { Text(note).font(.footnote).foregroundStyle(Palette.body) }
+                if let note { Text(LabDisplay.unbroken(note)).font(.footnote).foregroundStyle(Palette.body) }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .fixedSize(horizontal: false, vertical: true)
     }

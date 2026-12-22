@@ -36,7 +36,7 @@ struct LabSummary: View {
         if app.health.isMirror || labs.reports.isEmpty {
             SectionTitle(tr("Lab values", "Laborwerte"))
         } else {
-            SectionTitle(tr("Lab values", "Laborwerte"), actionTitle: tr("Add report", "Befund hinzufügen")) { app.open(.labScan) }
+            SectionTitle(tr("Lab values", "Laborwerte"), actionTitle: tr("Read a report", "Befund einlesen")) { app.open(.labScan) }
         }
     }
 
@@ -46,7 +46,7 @@ struct LabSummary: View {
                       title: tr("No blood test yet", "Noch kein Blutbefund"),
                       message: tr("Nine common blood values make your Biological Age much surer. Take a photo of your report or choose the PDF.",
                                   "Neun übliche Blutwerte machen dein biologisches Alter viel sicherer. Fotografier deinen Befund oder nimm das PDF."),
-                      actionTitle: app.health.isMirror ? nil : tr("Add report", "Befund hinzufügen"),
+                      actionTitle: app.health.isMirror ? nil : tr("Read a report", "Befund einlesen"),
                       action: app.health.isMirror ? nil : { app.open(.labScan) })
         }
     }
@@ -71,7 +71,7 @@ struct LabSummary: View {
         let count = labs.count
         return Button { app.open(.biomarkers) } label: {
             HStack(spacing: Space.medium) {
-                SymbolBadge(symbol: "drop.fill", size: 40)
+                SymbolBadge(symbol: "drop.fill")
                 VStack(alignment: .leading, spacing: 5) {
                     Text(headline(count)).font(.headline).foregroundStyle(Palette.text)
                     if count.compared > 0 {
@@ -79,7 +79,8 @@ struct LabSummary: View {
                     }
                     Text(note(count)).font(.footnote).foregroundStyle(Palette.label)
                 }
-                Spacer(minLength: Space.small)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.label)
             }
             .multilineTextAlignment(.leading)
@@ -97,7 +98,7 @@ struct LabSummary: View {
     }
 
     private func note(_ count: LabHistory.Count) -> String {
-        count.compared > 0 ? tr("The newest value of each test, compared with the range of your lab", "Der neueste Wert jedes Tests, verglichen mit dem Bereich deines Labors")
+        count.compared > 0 ? tr("The newest value of each test, by the ranges on your reports", "Der neueste Wert jedes Tests, nach den Bereichen in deinen Befunden")
             : tr("Your reports print no ranges to compare with", "Auf deinen Befunden stehen keine Bereiche zum Vergleichen")
     }
 
@@ -109,7 +110,8 @@ struct LabSummary: View {
                     Text(tr("Last report", "Letzter Befund")).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                     Text(subtitle(report)).font(.footnote).foregroundStyle(Palette.label)
                 }
-                Spacer(minLength: Space.small)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.label)
             }
             .multilineTextAlignment(.leading)
@@ -123,7 +125,7 @@ struct LabSummary: View {
     private func subtitle(_ report: LabReport) -> String {
         let count = report.results.count
         let day = HeraFormat.day(report.day, withYear: true)
-        let values = count == 1 ? tr("1 value", "1 Wert") : tr("\(count) values", "\(count) Werte")
+        let values = count == 1 ? tr("1\u{00A0}value", "1\u{00A0}Wert") : tr("\(count)\u{00A0}values", "\(count)\u{00A0}Werte")
         return [day, report.lab ?? "", values].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 

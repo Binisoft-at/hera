@@ -67,6 +67,7 @@ public struct BioAgeHistory: Sendable {
     }
 
     /// Adds what is missing up to today: every Monday since the first data, at most `weeks` back, and today's own result.
+    /// This week's Monday comes first too, so a number that hasn't changed since then carries its date and not today's.
     public func update(_ history: [BioAgeResult], today: DayKey, weeks: Int = 104) -> [BioAgeResult] {
         var history = history.filter { $0.algorithm == BioAgeEngine.algorithm }
         guard let firstDay else {
@@ -75,7 +76,7 @@ public struct BioAgeHistory: Sendable {
         let thisWeek = BioWeek.update(for: today)
         var week = max(BioWeek.update(for: firstDay + BioAgeEngine.minimumDays + 6), thisWeek - 7 * weeks)
         let known = Set(history.filter(\.hasNumber).map(\.week))
-        while week < thisWeek {
+        while week <= thisWeek {
             if !known.contains(week) {
                 let earlier = history.filter { $0.week < week }
                 history = history.storing(BioAgeEngine.evaluate(inputs(for: week), on: week, history: earlier))

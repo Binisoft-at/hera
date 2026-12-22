@@ -29,13 +29,13 @@ public enum LipidGoal: String, Codable, CaseIterable, Sendable, Identifiable {
         }
     }
 
-    /// "Goal used: high risk." Shown on the card of the three markers it changes.
+    /// For whom the best zone is made. Shown on the card of the three markers it changes. nil for the usual goal: the note of the zone names it.
     public func sentence(for markerId: String) -> String? {
         guard ["ldl", "non_hdl", "apob"].contains(markerId) else { return nil }
         return switch self {
-        case .standard: tr("Goal used: no known high risk.", "Verwendetes Ziel: kein bekanntes hohes Risiko.")
-        case .highRisk: tr("Goal used: high risk.", "Verwendetes Ziel: hohes Risiko.")
-        case .veryHighRisk: tr("Goal used: very high risk.", "Verwendetes Ziel: sehr hohes Risiko.")
+        case .standard: nil
+        case .highRisk: tr("The best zone here is the goal for a high heart risk.", "Die beste Zone ist hier das Ziel bei hohem Herzrisiko.")
+        case .veryHighRisk: tr("The best zone here is the goal for a very high heart risk.", "Die beste Zone ist hier das Ziel bei sehr hohem Herzrisiko.")
         }
     }
 }

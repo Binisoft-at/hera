@@ -20,15 +20,21 @@ public enum BioTexts {
         comparison(result, age: tr("your age", "dein Alter"), realAge: tr("your real age", "dein echtes Alter"))
     }
 
+    /// "About 7 years younger", for the place under the dial, where the own age is written already.
+    public static func shortComparison(_ result: BioAgeResult) -> String? {
+        guard let years = result.wholeYearsApart, let delta = result.delta, years > 0 else { return comparison(result) }
+        let amount = years == 1 ? tr("1 year", "1 Jahr") : tr("\(years) years", "\(years) Jahre")
+        return delta < 0 ? tr("About \(amount) younger", "Ungefähr \(amount) jünger") : tr("About \(amount) older", "Ungefähr \(amount) älter")
+    }
+
     /// The same sentence for a picture the person shows to others: "About 7 years younger than my age".
     public static func ownComparison(_ result: BioAgeResult) -> String? {
         comparison(result, age: tr("my age", "mein Alter"), realAge: tr("my real age", "mein echtes Alter"))
     }
 
     private static func comparison(_ result: BioAgeResult, age word: String, realAge: String) -> String? {
-        guard let age = result.calendarAge, let heraAge = result.heraAge, let delta = result.delta else { return nil }
-        if age + delta < BioAgeEngine.minimumAge { return tr("18 is the lowest value Hera shows", "18 ist der niedrigste Wert, den Hera zeigt") }
-        let years = Int(abs(heraAge - age).rounded())
+        guard result.calendarAge != nil, result.heraAge != nil, let delta = result.delta else { return nil }
+        guard let years = result.wholeYearsApart else { return tr("18 is the lowest value Hera shows", "18 ist der niedrigste Wert, den Hera zeigt") }
         if years == 0 { return tr("About \(realAge)", "Ungefähr \(realAge)") }
         if years == 1 {
             return delta < 0 ? tr("About 1 year younger than \(word)", "Ungefähr 1 Jahr jünger als \(word)")
@@ -130,16 +136,19 @@ public enum BioTexts {
         case .moreStrength: return tr("40 minutes of strength training a week", "40 Minuten Krafttraining pro Woche")
         case .regularSleep: return tr("Go to bed and get up at steadier times", "Geh regelmäßiger ins Bett und steh regelmäßiger auf")
         case .smallerWaist: return tr("3 cm less around the waist", "3 cm weniger Taillenumfang")
-        case .lowerBloodPressure: return tr("Blood pressure from \(from) to \(to)", "Blutdruck von \(from) auf \(to)")
+        // Not "from 120 to 115": the average that counts here isn't the last reading people know.
+        case .lowerBloodPressure:
+            let less = HeraFormat.number(improvement.from - improvement.to)
+            return tr("Upper blood pressure \(less)\u{00A0}mmHg lower", "Oberer Blutdruckwert \(less)\u{00A0}mmHg niedriger")
         case .lessAlcohol: return tr("Less alcohol: \(to) instead of \(from) g a day", "Weniger Alkohol: \(to) statt \(from) g am Tag")
         case .smokeFree: return tr("One year without cigarettes", "Ein Jahr ohne Zigaretten")
         }
     }
 
-    /// "Linked with about 0.5 years less". A comparison, never a promise.
+    /// "About 0.5 years less". Short, because the page says above the list that it is a comparison and never a promise.
     public static func effect(_ improvement: BioImprovement) -> String {
         let years = HeraFormat.number(abs(improvement.years), decimals: 1)
-        return tr("Linked with about \(years) years less", "Hängt mit ungefähr \(years) Jahren weniger zusammen")
+        return tr("About \(years) years less", "Ungefähr \(years) Jahre weniger")
     }
 
     // MARK: Why only this weight
@@ -188,5 +197,13 @@ public enum BioTexts {
         case .outOfRange:
             return tr("\(name) \(number) can’t be right. Please check the value and its unit.", "\(name) \(number) kann nicht stimmen. Bitte prüf den Wert und die Einheit.")
         }
+    }
+}
+
+private extension BioAgeResult {
+    /// Whole years between the two ages. nil without a number, and where only the lowest value is shown.
+    var wholeYearsApart: Int? {
+        guard let age = calendarAge, let heraAge, let delta, age + delta >= BioAgeEngine.minimumAge else { return nil }
+        return Int(abs(heraAge - age).rounded())
     }
 }

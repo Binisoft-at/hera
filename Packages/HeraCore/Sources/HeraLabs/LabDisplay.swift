@@ -34,14 +34,29 @@ extension Biomarker {
         return LabDisplay.withUnit(number(canonical, in: unit), unit.unit)
     }
 
-    /// "3.5 to 5.1 mmol/L", "up to 5 mg/L", "from 60 mL/min/1.73m²". nil without limits.
+    /// A limit as a number, see `limitValue`.
+    public func limit(_ canonical: Double, in unit: LabUnit? = nil) -> String {
+        let unit = unit ?? shownUnit
+        return HeraFormat.number(limitValue(canonical, in: unit), decimals: decimals(in: unit))
+    }
+
+    /// Guidelines for fats and sugar print a round number in both units: 2.6 mmol/L of LDL is 100 mg/dL and not 101,
+    /// 3.4 of non-HDL is 130 and not 131, as the notes of the library say. Other markers have no such pairs and are only converted.
+    /// A limit that was printed in the shown unit stays exactly as it is.
+    public func limitValue(_ canonical: Double, in unit: LabUnit? = nil) -> Double {
+        let unit = unit ?? shownUnit, exact = unit.fromCanonical(canonical), steps = exact * pow(10, Double(decimals(in: unit)))
+        guard category == .lipids || category == .metabolic, !unit.isCanonical, exact > 0, exact.isFinite, abs(steps - steps.rounded()) > 0.01 else { return exact }
+        let size = pow(10, log10(exact).rounded(.down) - 1), round = (exact / size).rounded() * size
+        return abs(round - exact) <= 0.012 * exact ? round : exact
+    }
+
+    /// "3.5 to 5.1 mmol/L", "up to 5 mg/L", "from 60 mL/min/1.73 m²". nil without limits.
     public func rangeText(low: Double?, high: Double?, in unit: LabUnit? = nil) -> String? {
         let unit = unit ?? shownUnit
         let text: String? = switch (low, high) {
-        case (let low?, let high?): tr("\(number(low, in: unit)) to \(number(high, in: unit))",
-                                       "\(number(low, in: unit)) bis \(number(high, in: unit))")
-        case (nil, let high?): tr("up to \(number(high, in: unit))", "bis \(number(high, in: unit))")
-        case (let low?, nil): tr("from \(number(low, in: unit))", "ab \(number(low, in: unit))")
+        case (let low?, let high?): tr("\(limit(low, in: unit)) to \(limit(high, in: unit))", "\(limit(low, in: unit)) bis \(limit(high, in: unit))")
+        case (nil, let high?): tr("up to \(limit(high, in: unit))", "bis \(limit(high, in: unit))")
+        case (let low?, nil): tr("from \(limit(low, in: unit))", "ab \(limit(low, in: unit))")
         case (nil, nil): nil
         }
         return text.map { LabDisplay.withUnit($0, unit.unit) }
@@ -82,7 +97,18 @@ private extension LabResult {
 
 public enum LabDisplay {
     static func withUnit(_ text: String, _ unit: String) -> String {
-        unit.isEmpty || LabUnitText.key(unit) == "ratio" ? text : "\(text) \(unit)"
+        unit.isEmpty || LabUnitText.key(unit) == "ratio" ? text : text + "\u{00A0}" + unitText(unit)
+    }
+
+    /// The unit as people read it: "mL/min/1,73 m²" in German. Everything else stays as the report prints it.
+    public static func unitText(_ unit: String) -> String {
+        unit.replacingOccurrences(of: "1.73m²", with: tr("1.73\u{00A0}m²", "1,73\u{00A0}m²"))
+    }
+
+    /// Keeps a number and its unit on one line in a longer text: no break in "2.6 mmol/L", not even behind the slash.
+    public static func unbroken(_ text: String) -> String {
+        text.replacingOccurrences(of: "(?<=[0-9]) (?=[^ ]+/[^ ])", with: "\u{00A0}", options: .regularExpression)
+            .replacingOccurrences(of: "(?<=[a-zµ])/(?=[A-Za-zµ])", with: "/\u{2060}", options: .regularExpression)
     }
 
     /// Decimals the lab printed: 2 in "1,02". nil for three digits after the mark, which can be a thousands separator.

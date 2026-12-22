@@ -243,7 +243,7 @@ extension LabPoint {
     public func headline(_ marker: Biomarker?, in unit: LabUnit? = nil) -> (value: String, unit: String) {
         let text = result.shownValue(of: marker, in: unit)
         let name = result.canonical != nil ? (unit ?? marker?.shownUnit)?.unit : result.unit
-        guard let name, !name.isEmpty, text.hasSuffix(" " + name) else { return (text, "") }
-        return (String(text.dropLast(name.count + 1)), name)
+        guard let shown = name.map(LabDisplay.unitText), !shown.isEmpty, text.hasSuffix("\u{00A0}" + shown) else { return (text, "") }
+        return (String(text.dropLast(shown.count + 1)), shown)
     }
 }

@@ -30,7 +30,7 @@ import TestClock
         let change = try #require(history([3.0, 3.6, 3.2, 2.0]).change("ldl"))
         #expect(change.old == 3.2 && change.earlierCount == 3 && change.verdict == .fall)
         #expect(change.since == sampleDay + 180)
-        #expect(change.sentence == "Down 38 % compared with the middle of your 3 earlier results. That is more than normal fluctuation.")
+        #expect(change.sentence == "Down 38% compared with the middle of your 3 earlier results. That is more than normal fluctuation.")
         #expect(history([3.0]).change("ldl") == nil)
         #expect(history([]).change("ldl") == nil)
         #expect(try #require(history([3.0, 3.0]).change("ldl")).sentence == "Unchanged since 14 March 2031. That is within normal fluctuation.")
@@ -64,7 +64,7 @@ import TestClock
     @Test func germanSentence() throws {
         try HeraLanguage.$forced.withValue(true) {
             let change = try #require(history([3.0, 2.9]).change("ldl"))
-            #expect(change.sentence == "Minus 3 % seit 14. März 2031. Das liegt in der normalen Schwankung.")
+            #expect(change.sentence == "Minus 3\u{00A0}% seit 14. März 2031. Das liegt in der normalen Schwankung.")
         }
     }
 }
@@ -102,7 +102,8 @@ import TestClock
         let history = LabHistory(reports: [source], engine: engine())
         #expect(history.notes(for: try #require(history.latest("homa_ir"))) == ["Calculated by Hera.", LabWording.assumesFasting])
         #expect(history.notes(for: try #require(history.latest("hba1c"))) == [LabWording.hba1cUnreliable])
-        #expect(history.notes(for: try #require(history.latest("ldl"))) == ["Goal used: no known high risk."])
+        #expect(history.notes(for: try #require(history.latest("ldl"))).isEmpty)
+        #expect(LipidGoal.highRisk.sentence(for: "ldl") != nil && LipidGoal.standard.sentence(for: "ldl") == nil && LipidGoal.highRisk.sentence(for: "hdl") == nil)
         #expect(history.notes(for: try #require(history.latest("glucose"))).isEmpty)
     }
 
@@ -188,17 +189,17 @@ import TestClock
         let ldl = try #require(LabLibrary.shared["ldl"]), mmol = try #require(ldl.unit("mmol/L"))
         var printed = result("ldl", 128, "mg/dl")
         printed.printedValue = "128"
-        #expect(printed.shownValue(of: ldl) == "128 mg/dL")
+        #expect(printed.shownValue(of: ldl) == "128\u{00A0}mg/dL")
         #expect(printed.printedForm(of: ldl) == nil)
-        #expect(printed.shownValue(of: ldl, in: mmol) == "3.31 mmol/L")
-        #expect(printed.printedForm(of: ldl, in: mmol) == "On the report: 128 mg/dl")
+        #expect(printed.shownValue(of: ldl, in: mmol) == "3.31\u{00A0}mmol/L")
+        #expect(printed.printedForm(of: ldl, in: mmol) == "On the report: 128\u{00A0}mg/dl")
         // Urea nitrogen on the card of urea: the unit reads the same, the number doesn't.
         let urea = try #require(LabLibrary.shared["urea"])
         var nitrogen = result("bun", 15, "mg/dl")
         nitrogen.printedValue = "15"
-        #expect(nitrogen.shownValue(of: urea) == "32 mg/dL")
-        #expect(nitrogen.printedForm(of: urea) == "On the report: 15 mg/dl")
-        #expect(ldl.rangeText(low: nil, high: 3, in: mmol) == "up to 3.00 mmol/L")
+        #expect(nitrogen.shownValue(of: urea) == "32\u{00A0}mg/dL")
+        #expect(nitrogen.printedForm(of: urea) == "On the report: 15\u{00A0}mg/dl")
+        #expect(ldl.rangeText(low: nil, high: 3, in: mmol) == "up to 3.00\u{00A0}mmol/L")
         #expect(ldl.rangeText(low: nil, high: nil) == nil)
         var limit = result("crp", 0.5, "mg/dl", .less)
         limit.printedValue = "<0,5"
@@ -206,7 +207,27 @@ import TestClock
         #expect(LabResult(markerId: nil, printedName: "ANA", textResult: "negativ").shownValue(of: nil) == "negativ")
         // Every marker keeps between zero and four decimals in every unit.
         for marker in LabLibrary.shared.markers { for unit in marker.units { #expect((0...4).contains(marker.decimals(in: unit)), "\(marker.id) \(unit.unit)") } }
-        HeraLanguage.$forced.withValue(true) { #expect(printed.shownValue(of: ldl, in: mmol) == "3,31 mmol/L") }
+        HeraLanguage.$forced.withValue(true) { #expect(printed.shownValue(of: ldl, in: mmol) == "3,31\u{00A0}mmol/L") }
+    }
+
+    /// The best zone ends at 2.6 mmol/L and its note says 100 mg/dL. The page must not say 101 next to it.
+    @Test func limitsAreTheNumbersOfTheGuidelines() throws {
+        let library = LabLibrary.shared
+        let ldl = try #require(library["ldl"]), fats = try #require(library["triglycerides"]), mgdl = try #require(ldl.unit("mg/dL"))
+        #expect(ldl.limit(2.6) == "100" && ldl.limit(3) == "116" && ldl.limit(1.8) == "70" && ldl.limit(2.6, in: ldl.unit("mmol/L")) == "2.60")
+        #expect(fats.limit(1.7) == "150" && library["non_hdl"]?.limit(3.4) == "130" && library["glucose"]?.limit(5.6) == "100")
+        // A report that prints 101, 115 or 201 keeps its own number.
+        for printed in [101.0, 115, 199, 201, 130] { #expect(ldl.limit(mgdl.toCanonical(printed)) == HeraFormat.number(printed)) }
+        #expect(ldl.rangeText(low: nil, high: 2.6) == "up to 100\u{00A0}mg/dL")
+        // A laboratory's own limit is no guideline number: 29 nmol/L stays 8.36 ng/mL.
+        #expect(library["testosterone_total"]?.limit(29) == "8.36")
+    }
+
+    @Test func unitsAsPeopleReadThem() throws {
+        let egfr = try #require(LabLibrary.shared["egfr"])
+        #expect(egfr.text(96).hasSuffix("mL/min/1.73\u{00A0}m²") && LabDisplay.unitText("mg/dL") == "mg/dL")
+        HeraLanguage.$forced.withValue(true) { #expect(egfr.text(96).hasSuffix("mL/min/1,73\u{00A0}m²")) }
+        #expect(LabDisplay.unbroken("below 2.6 mmol/L (100 mg/dL). See 1/2.") == "below 2.6\u{00A0}mmol/\u{2060}L (100\u{00A0}mg/\u{2060}dL). See 1/2.")
     }
 
     @Test func bandPositions() {

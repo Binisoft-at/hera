@@ -71,7 +71,7 @@ struct ConfidenceView: View {
 
     private func best(_ result: BioAgeResult) -> some View {
         VStack(alignment: .leading, spacing: Space.medium) {
-            SectionTitle(tr("What makes it surer", "Was sie sicherer macht"))
+            SectionTitle(tr("What makes the number surer", "Was die Zahl sicherer macht"))
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.medium) {
                     ForEach(result.gaps.prefix(3)) { gap in GapRow(gap: gap) }

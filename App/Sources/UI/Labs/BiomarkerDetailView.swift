@@ -274,13 +274,14 @@ private struct BiomarkerHead: View {
         }
     }
 
-    private func title(_ unit: LabUnit) -> String { unit.unit == "ratio" ? tr("Ratio", "Verhältnis") : unit.unit }
+    private func title(_ unit: LabUnit) -> String { unit.unit == "ratio" ? tr("Ratio", "Verhältnis") : LabDisplay.unitText(unit.unit) }
 
     private func words(_ alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 6) {
             if let status = latest.status {
                 Pill(text: status.source == .report ? status.word : tr("No range", "Kein Bereich"), symbol: status.symbol, tint: status.tint)
-                if let word = status.optimalWord {
+                // Outside the range and outside the best zone is one message, and the range says it already.
+                if let word = status.optimalWord, status.tone != .outside || status.isOptimal == true {
                     HStack(spacing: 3) {
                         Image(systemName: status.isOptimal == true ? "sparkles" : "scope").imageScale(.small).accessibilityHidden(true)
                         Text(word)

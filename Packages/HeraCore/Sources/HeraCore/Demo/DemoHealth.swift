@@ -264,7 +264,7 @@ public struct DemoHealth: Sendable {
             health.totals[.walkingHeartRate] = dice.around(97 + 2 * burden(day), 2).rounded()
             health.totals[.walkingSteadiness] = dice.around(91, 1)
             health.totals[.walkingSpeed] = dice.around(5.2, 0.1)
-            if day.number % 6 == 0 { health.totals[.vo2Max] = 46.4 - 0.006 * Double(today - day) + dice.between(-0.3, 0.3) }
+            if day.number % 6 == 0 { health.totals[.vo2Max] = 46.4 - 0.003 * Double(today - day) + dice.between(-0.3, 0.3) }
             if day.number % 3 == 0 { health.totals[.weight] = ((77.2 + 0.006 * Double(today - day) + dice.between(-0.5, 0.5)) * 10).rounded() / 10 }
             if day.number % 7 == 0 { health.totals[.bodyFat] = 15.4 + 0.004 * Double(today - day) + dice.between(-0.4, 0.4) }
             if day.number % 5 == 0 { health.totals[.heartRateRecovery] = dice.around(33, 3).rounded() }

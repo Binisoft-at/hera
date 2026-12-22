@@ -177,6 +177,8 @@ import HeraBase
             #expect(BioTexts.range(result) == "Wahrscheinlich zwischen 20 und 26" && BioTexts.comparison(result) == "Ungefähr 7 Jahre jünger als dein Alter")
             #expect(BioTexts.confidence(result) == "Sicherheit 100\u{00A0}%: stark")
         }
+        #expect(BioTexts.shortComparison(result) == "About 7 years younger" && BioTexts.shortComparison(Make.result(BioInputs())) == nil)
+        HeraLanguage.$forced.withValue(true) { #expect(BioTexts.shortComparison(result) == "Ungefähr 7 Jahre jünger") }
         // The picture for others says "my".
         #expect(BioTexts.ownComparison(result) == "About 7 years younger than my age")
         HeraLanguage.$forced.withValue(true) { #expect(BioTexts.ownComparison(result) == "Ungefähr 7 Jahre jünger als mein Alter") }

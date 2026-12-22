@@ -59,6 +59,7 @@ struct QuestionnaireStart: View {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                 Text(text).font(.footnote).foregroundStyle(Palette.label)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
@@ -178,7 +179,7 @@ struct QuestionnaireResult: View {
 
     private func surer(_ result: BioAgeResult) -> some View {
         VStack(alignment: .leading, spacing: Space.medium) {
-            SectionTitle(tr("What makes it surer", "Was sie sicherer macht"))
+            SectionTitle(tr("What makes the number surer", "Was die Zahl sicherer macht"))
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.medium) {
                     ForEach(result.gaps.prefix(3)) { gap in GapRow(gap: gap) }

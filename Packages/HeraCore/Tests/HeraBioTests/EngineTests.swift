@@ -295,6 +295,13 @@ import HeraBase
         let filled = Make.result(inputs)
         #expect(filled.phenoFilled == [.alp] && close(filled.item(.phenoAge)?.quality, 0.9, 1e-9) && filled.notes == [.markersFilled])
         #expect(filled.gaps.first { $0.item == .phenoAge }.map { $0.action == .completeBloodTest && $0.markers == [.alp] } == true)
+        // Creatinine doesn't count for somebody who takes creatine, so Hera doesn't ask for it.
+        var lifter = inputs
+        lifter.answers[.supplements] = .choices(["creatine"], on: monday - 5)
+        #expect(Make.result(lifter).gaps.first { $0.item == .phenoAge }?.markers == [.alp])
+        lifter.blood = Make.bloodA()
+        let complete = Make.result(lifter)
+        #expect(complete.phenoFilled == [.creatinine] && complete.notes == [.creatineAndCreatinine] && !complete.gaps.contains { $0.item == .phenoAge })
         inputs.blood = [BioBloodValue(marker: "creatinine", value: 0.9, day: monday - 4)]
         #expect(Make.result(inputs).rejected.map(\.reason) == [.otherUnit])
         inputs.blood = Make.bloodA(on: monday - 250)

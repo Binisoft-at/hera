@@ -48,7 +48,7 @@ extension MeasurementKind {
     func text(_ values: [Double?]) -> String {
         let known = zip(fields, values).compactMap { field, value in value.map { (field: field, value: $0) } }
         guard known.count > 1 else { return known.first.map { $0.field.text($0.value) } ?? "–" }
-        return known.map { $0.field.scale.text($0.value * $0.field.metric.shownFactor) }.joined(separator: "/") + "\u{00A0}" + metric.shownUnit
+        return known.map { $0.field.metric.text($0.value, withUnit: false) }.joined(separator: "/") + "\u{00A0}" + metric.shownUnit
     }
 }
 
@@ -59,7 +59,9 @@ private struct MeasurementChooser: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var columns: [GridItem] { [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 280 : 150), spacing: Space.medium)] }
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 280 : 150), spacing: Space.medium, alignment: .top)]
+    }
 
     var body: some View {
         HeraPage(spacing: Space.large) {
@@ -78,12 +80,17 @@ private struct MeasurementChooser: View {
             VStack(alignment: .leading, spacing: 5) {
                 SymbolBadge(symbol: kind.symbol, tint: kind.metric.tint)
                 Text(kind.title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
-                Text(latest.map { kind.text($0.values) } ?? tr("No value yet", "Noch kein Wert")).font(.footnote).foregroundStyle(Palette.body).monospacedDigit()
-                if let latest { Text(HeraFormat.relativeDay(latest.day, today: DayKey(Date()))).font(.caption).foregroundStyle(Palette.label) }
+                if let latest {
+                    Text(kind.text(latest.values)).font(.footnote.weight(.medium)).foregroundStyle(Palette.body).monospacedDigit()
+                    Text(HeraFormat.relativeDay(latest.day, today: DayKey(Date()))).font(.caption).foregroundStyle(Palette.label)
+                } else {
+                    Text(tr("No value yet", "Noch kein Wert")).font(.footnote).foregroundStyle(Palette.label)
+                }
             }
             .multilineTextAlignment(.leading)
             .padding(Space.medium)
-            .frame(maxWidth: .infinity, minHeight: 116, alignment: .topLeading)
+            // As high as its neighbour, with or without a last value.
+            .frame(maxWidth: .infinity, minHeight: 126, maxHeight: .infinity, alignment: .topLeading)
             .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
         }
         .pressable()

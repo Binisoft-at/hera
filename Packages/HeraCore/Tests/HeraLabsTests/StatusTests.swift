@@ -104,7 +104,8 @@ import Testing
             for id in ["ldl", "non_hdl", "apob"] {
                 let marker = try #require(LabLibrary.shared[id]), high = try #require(engine(.male, age: 35, LabSettings(lipidGoal: goal)).optimalBounds(of: marker, on: sampleDay)?.high)
                 #expect(goal == .standard || high == goal.upperLimit(id))
-                #expect(goal.sentence(for: id) != nil)
+                // The usual goal needs no sentence: the note of the best zone names it.
+                #expect((goal.sentence(for: id) == nil) == (goal == .standard))
             }
             #expect(goal.sentence(for: "hdl") == nil)
         }

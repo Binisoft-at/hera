@@ -65,10 +65,28 @@ struct MeasurementForm: View {
                 }
                 if let problem = pairProblem {
                     Label(problem, systemImage: "info.circle").font(.footnote).foregroundStyle(Palette.body)
+                } else {
+                    // Keeps its line while it is empty, so nothing jumps under the finger.
+                    Text(note ?? " ").font(.footnote).foregroundStyle(Palette.label).multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .opacity(note == nil ? 0 : 1)
+                        .accessibilityHidden(note == nil)
                 }
             }
             .padding(.vertical, Space.small)
         }
+    }
+
+    /// First that the grey number isn't set yet, because Save stays off until then. Afterwards how far it is from the last one.
+    private var note: String? {
+        guard focus == nil else { return nil }
+        if values.allSatisfy({ $0 == nil }) { return tr("Not set yet. Tap the number.", "Noch nicht eingestellt. Tippe auf die Zahl.") }
+        guard kind.fields.count == 1, values.count == 1, let value = values[0], let latest = latestValue(kind.fields[0]) else { return nil }
+        let field = kind.fields[0]
+        guard field.scale.text(value) != field.scale.text(latest) else { return tr("The same as last time", "Gleich wie beim letzten Mal") }
+        let amount = field.text(field.kept(abs(value - latest)))
+        return value > latest ? tr("\(amount) more than last time", "\(amount) mehr als beim letzten Mal")
+            : tr("\(amount) less than last time", "\(amount) weniger als beim letzten Mal")
     }
 
     private func value(_ index: Int) -> Binding<Double?> {

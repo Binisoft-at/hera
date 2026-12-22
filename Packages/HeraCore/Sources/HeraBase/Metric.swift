@@ -244,7 +244,7 @@ public enum MetricCatalog {
         m(.bodyFat, .body, "Body fat", "Körperfett", "%", "figure.arms.open", .number(decimals: 1), .latest, .neutral, span: 4, 5...50),
         m(.leanMass, .body, "Lean mass", "Fettfreie Masse", "kg", "figure.strengthtraining.functional", .number(decimals: 1), .latest, .higherIsBetter, span: 3, 30...110),
         m(.bodyMassIndex, .body, "BMI", "BMI", "", "ruler.fill", .number(decimals: 1), .latest, .neutral, span: 2, 15...45),
-        m(.waist, .body, "Waist", "Taille", "cm", "circle.dashed", .number(decimals: 0), .latest, .lowerIsBetter, span: 6, 55...140),
+        m(.waist, .body, "Waist", "Taille", "cm", "circle.dashed", .number(decimals: 1), .latest, .lowerIsBetter, span: 6, 55...140),
         m(.gripStrength, .body, "Grip strength", "Griffkraft", "kg", "hand.raised.fill", .number(decimals: 1), .latest, .higherIsBetter, span: 6, 5...80),
         m(.systolic, .body, "Blood pressure, upper", "Blutdruck, oberer Wert", "mmHg", "heart.text.clipboard", .number(decimals: 0), .average, .lowerIsBetter, span: 20, 90...180),
         m(.diastolic, .body, "Blood pressure, lower", "Blutdruck, unterer Wert", "mmHg", "heart.text.clipboard.fill", .number(decimals: 0), .average, .lowerIsBetter, span: 20, 50...120),

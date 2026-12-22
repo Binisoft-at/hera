@@ -21,12 +21,8 @@ public struct MeasurementKind: Equatable, Identifiable, Sendable {
         /// What was typed, in the unit Hera keeps.
         public func kept(_ typed: Double) -> Double { typed / metric.shownFactor }
 
-        /// "86.5 cm". The metric's own format would round a waist to whole numbers.
-        public func text(_ value: Double) -> String {
-            let unit = metric.shownUnit, number = scale.text(value * metric.shownFactor)
-            guard !unit.isEmpty else { return number }
-            return number + (unit == "%" && !HeraLanguage.isGerman ? "" : "\u{00A0}") + unit
-        }
+        /// "86.5 cm", written like on every other page.
+        public func text(_ value: Double) -> String { metric.text(value) }
     }
 
     public var id: String

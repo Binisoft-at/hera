@@ -128,7 +128,7 @@ private struct BiomarkersPage: View {
         }
         ForEach(sections) { section in
             VStack(alignment: .leading, spacing: Space.small) {
-                LabSectionHeader(section: section)
+                LabSectionHeader(title: section.title, symbol: section.symbol, count: section.items.count)
                 LabRows(items: section.items, favourites: favourites)
             }
             .padding(.top, 6)
@@ -193,22 +193,6 @@ private struct LabSearch: ViewModifier {
         #else
         content.searchable(text: $text, prompt: prompt)
         #endif
-    }
-}
-
-private struct LabSectionHeader: View {
-    let section: LabListSection
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if let symbol = section.symbol { Image(systemName: symbol).foregroundStyle(Palette.accent).accessibilityHidden(true) }
-            Text(section.title).foregroundStyle(Palette.body)
-            Text(verbatim: "\(section.items.count)").foregroundStyle(Palette.label).monospacedDigit().accessibilityHidden(true)
-        }
-        .font(.subheadline.weight(.semibold))
-        .padding(.horizontal, 4)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 }
 

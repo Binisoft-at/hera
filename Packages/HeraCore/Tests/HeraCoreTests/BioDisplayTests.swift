@@ -150,6 +150,12 @@ struct BioDisplayTests {
         #expect(MeasurementKind.kind(for: .bodyMassIndex)?.id == "weight" && MeasurementKind.kind(for: .steps) == nil && MeasurementKind.kind(for: nil) == nil)
         let waist = try #require(MeasurementKind.kind(for: .waist))
         HeraLanguage.$forced.withValue(true) { #expect(waist.fields[0].text(86.5) == "86,5\u{00A0}cm") }
+        // The page where a value is typed in and every other page write it the same way, down to the step it can be typed in.
+        for field in MeasurementKind.all.flatMap(\.fields) {
+            #expect(field.text(field.scale.start) == field.metric.text(field.scale.start))
+            let typed = field.scale.start + field.scale.step
+            #expect(field.text(typed) != field.text(field.scale.start), "\(field.id)")
+        }
     }
 
     @Test("The questionnaire knows where to go on, and taps give the right answers")

@@ -213,7 +213,7 @@ private struct BloodMarkerList: View {
                         }
                         .font(.footnote)
                     } else {
-                        Text(tr("Missing, a typical value stands in", "Fehlt, ein typischer Wert springt ein")).font(.footnote).foregroundStyle(Palette.label)
+                        Text(standIn(marker.marker)).font(.footnote).foregroundStyle(Palette.label)
                     }
                 }
                 Spacer(minLength: Space.small)
@@ -228,6 +228,12 @@ private struct BloodMarkerList: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// A value that is on the report but can't count, like creatinine with creatine, isn't missing.
+    private func standIn(_ marker: PhenoMarker) -> String {
+        self.point(marker) == nil ? tr("Missing, a typical value stands in", "Fehlt, ein typischer Wert springt ein")
+            : tr("Doesn’t count, a typical value stands in", "Zählt nicht mit, ein typischer Wert springt ein")
     }
 
     private func point(_ marker: PhenoMarker) -> LabPoint? { labs.latest(marker.labMarker) ?? labs.latest(marker.rawValue) }

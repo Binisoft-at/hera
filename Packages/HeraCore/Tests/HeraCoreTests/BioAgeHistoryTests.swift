@@ -31,6 +31,8 @@ struct BioAgeHistoryTests {
         let age = try #require(latest.heraAge), calendar = try #require(DemoHealth.profile.exactAge(on: today))
         #expect(abs(age - calendar) < 15)
         #expect(history.update(weeks, today: today) == weeks)
+        // Nothing new since Monday, so this week's number is from Monday, whenever Hera is opened first.
+        #expect(latest.computedOn == today.weekStart && latest.updates.isEmpty)
         #expect(weeks.series[latest.week].map { abs($0 - age) < 0.01 } == true)
     }
 

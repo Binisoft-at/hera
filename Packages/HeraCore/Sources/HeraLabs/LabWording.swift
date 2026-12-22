@@ -91,9 +91,11 @@ public enum LabWording {
         tr("Assumes the sample was taken fasting.", "Setzt voraus, dass du bei der Abnahme nüchtern warst.")
     }
 
-    /// Licences screen: required by CC BY 4.0 for the variation data.
-    public static let variationCredit =
-        "Biological variation data: \"Meaningful change\" v1.0.0, CC BY 4.0, https://github.com/caraulani/biological-variation"
+    /// Name, version and licence of the variation data, required by CC BY 4.0. Always a link to `variationSource`.
+    public static var variationCredit: String {
+        tr("Data on normal fluctuation: “Meaningful change” 1.0.0, CC BY 4.0", "Daten zur normalen Schwankung: „Meaningful change“ 1.0.0, CC BY 4.0")
+    }
+    public static let variationSource = URL(string: "https://github.com/caraulani/biological-variation")
 }
 
 /// The banner for a value that a doctor should see. Shown on the lab screen and on the review screen of an import, never as a push message.

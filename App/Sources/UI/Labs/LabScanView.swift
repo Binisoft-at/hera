@@ -128,13 +128,13 @@ private struct LabSourcePage: View {
                     #endif
                     way("doc.fill", tr("Choose a file", "Datei wählen"), tr("PDF, picture or CSV", "PDF, Bild oder CSV")) { isChoosingFile = true }
                     divider
-                    way("doc.on.clipboard", tr("Paste text", "Text einfügen"), tr("From a patient portal or an e-mail", "Aus einem Patientenportal oder einer E-Mail")) { isTyping = true }
+                    way("doc.on.clipboard", tr("Paste text", "Text einfügen"), tr("From a patient portal or an e-mail", "Aus Patientenportal oder E-Mail")) { isTyping = true }
                     divider
                     way("square.and.pencil", tr("Enter by hand", "Von Hand eintragen"), tr("One value after the other", "Einen Wert nach dem anderen")) { isEntering = true }
                 }
             }
             HeraCard(padding: 0) {
-                way("sparkles", tr("Let another AI read it", "Von einer anderen KI lesen lassen"),
+                way("sparkles", tr("Let another AI read it", "Eine andere KI lesen lassen"),
                     tr("Copy an instruction, paste the table", "Anleitung kopieren, Tabelle einfügen")) { isAskingAI = true }
             }
             if PlatformInfo.isMac { macNote }
@@ -198,7 +198,7 @@ private struct LabSourcePage: View {
             .padding(.horizontal, 4)
     }
 
-    private var divider: some View { Hairline().padding(.leading, 64) }
+    private var divider: some View { Hairline().padding(.leading, 64).padding(.trailing, Space.large) }
 
     private func way(_ symbol: String, _ title: String, _ detail: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { LabWayLabel(symbol: symbol, title: title, detail: detail) }.buttonStyle(.plain)
