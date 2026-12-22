@@ -7,7 +7,8 @@ struct SleepDetailsCard: View {
 
     var body: some View {
         MetricPanel(tr("In detail", "Im Detail")) {
-            ValueRow(title: tr("Longest stretch without waking", "Längste Zeit ohne Aufwachen"), value: HeraFormat.duration(minutes: night.longestStretchMinutes),
+            ValueRow(title: tr("Longest stretch without waking", "Längste Zeit ohne Aufwachen"),
+                     value: night.longestStretchMinutes.map { HeraFormat.duration(minutes: $0) } ?? tr("Not measured", "Nicht gemessen"),
                      symbol: "arrow.left.and.right", tint: ScoreKind.sleep.ink)
             if let dip = night.heartRateDip {
                 Hairline()
@@ -19,8 +20,8 @@ struct SleepDetailsCard: View {
             }
             if !night.otherSourceNames.isEmpty {
                 let names = night.otherSourceNames.joined(separator: ", ")
-                MetricNote(tr("Also recorded by \(names). Hera uses one source per night and never adds them up.",
-                              "Auch aufgezeichnet von \(names). Hera nimmt eine Quelle pro Nacht und zählt nie zusammen."))
+                MetricNote(tr("Also recorded by \(names). Hera uses one source for the same sleep and never adds them up.",
+                              "Auch aufgezeichnet von \(names). Hera nimmt für denselben Schlaf nur eine Quelle und zählt nie zusammen."))
             }
         }
     }

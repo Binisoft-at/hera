@@ -10,34 +10,6 @@ struct SleepSerenaTests {
     typealias F = SleepFixture
     let evening = F.at(F.last, "20:00")
 
-    private func compare(_ hera: [DayKey: SleepNight], _ serena: SleepAnalysis, _ comment: Comment? = nil,
-                         location: SourceLocation = #_sourceLocation) throws {
-        #expect(Set(hera.keys.map(\.text)) == Set(serena.days), comment, sourceLocation: location)
-        for (day, night) in hera {
-            let other = try #require(serena.nights[day.text], sourceLocation: location)
-            let metrics = try #require(other.metrics), score = try #require(other.score), need = try #require(other.need)
-            #expect(night.score.rounded == score.score, "\(day)", sourceLocation: location)
-            #expect(night.score.drivers.filter(\.isAvailable).map(\.id) == score.contributors.map(\.id), sourceLocation: location)
-            for part in score.contributors {
-                let driver = try #require(SleepDriver(rawValue: part.id))
-                #expect(abs((night.quality(driver) ?? -1) - Double(part.score)) < 1e-6, sourceLocation: location)
-            }
-            #expect(night.need.totalMinutes == need.totalMinutes, sourceLocation: location)
-            #expect(night.need.parts.map(\.minutes) == need.parts.map(\.minutes), sourceLocation: location)
-            #expect(night.bank.debtMinutes == other.debt?.minutes, sourceLocation: location)
-            #expect(night.bank.balanceMinutes == SleepTrends.bank(other), sourceLocation: location)
-            #expect(night.asleepMinutes == metrics.asleepMinutes, sourceLocation: location)
-            #expect(night.latencyMinutes == metrics.latencyMinutes, sourceLocation: location)
-            #expect(night.efficiency == metrics.efficiency * 100, sourceLocation: location)
-            #expect(night.awakeMinutes == metrics.wasoMinutes, sourceLocation: location)
-            #expect(night.awakenings == metrics.awakenings, sourceLocation: location)
-            #expect(night.fellAsleep == metrics.sleepOnset && night.wokeUp == metrics.finalWake, sourceLocation: location)
-        }
-        if let latest = hera.values.max(by: { $0.day < $1.day }) {
-            #expect(latest.regularity.index == serena.regularity.sri, sourceLocation: location)
-        }
-    }
-
     @Test func demoNights() throws {
         let demo = F.demo()
         // Serena's own way: her demo records go straight into her analysis.
@@ -45,7 +17,7 @@ struct SleepSerenaTests {
                                                            clock: F.clock, now: evening))
         let hera = SleepEngine.analyse(days: F.days(demo.records, strain: demo.strain), profile: Profile(), timeZone: F.vienna)
         #expect(hera.count == 45)
-        try compare(hera, serena)
+        try F.compare(hera, serena)
         // The demo has good and bad nights, otherwise equal scores would prove little.
         let scores = Set(hera.values.compactMap(\.score.rounded))
         #expect(scores.count > 15 && (scores.max() ?? 0) - (scores.min() ?? 0) > 25)
@@ -61,7 +33,7 @@ struct SleepSerenaTests {
         })
         let hera = SleepEngine.analyse(days: F.days(demo.records, strain: demo.strain), notes: notes, profile: Profile(),
                                        timeZone: F.vienna)
-        try compare(hera, serena)
+        try F.compare(hera, serena)
         #expect(hera[F.last]?.latencyMinutes != nil && hera[F.last]?.usesNote == true)
         #expect(hera[F.last - 40]?.latencyMinutes == nil && hera[F.last - 40]?.usesNote == false)
     }
@@ -79,7 +51,7 @@ struct SleepSerenaTests {
         let serena = F.serena(demo.records, strain: demo.strain, settings: settings, now: evening)
         let hera = SleepEngine.analyse(days: F.days(demo.records, strain: demo.strain), profile: Profile(sleepGoalMinutes: 450),
                                        settings: mine, timeZone: F.vienna)
-        try compare(hera, serena)
+        try F.compare(hera, serena)
     }
 
     @Test func aHalfYearOfUntidyNights() throws {
@@ -113,7 +85,7 @@ struct SleepSerenaTests {
         let serena = F.serena(records, strain: strain, now: evening)
         let hera = SleepEngine.analyse(days: F.days(records, strain: strain), profile: Profile(), timeZone: F.vienna)
         #expect(hera.count > 150)
-        try compare(hera, serena)
+        try F.compare(hera, serena)
         #expect(hera.values.contains { !$0.napsBefore.isEmpty } && hera.values.contains { $0.stages == nil })
 
         // Asking for a few nights only gives the same nights.

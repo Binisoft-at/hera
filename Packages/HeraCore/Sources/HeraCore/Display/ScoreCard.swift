@@ -155,7 +155,8 @@ public extension DayRecord {
     private var sleepCard: ScoreCard {
         guard let night else {
             let missing = result(.sleep)
-            return ScoreCard(result: missing, word: "", summary: tr("No sleep was recorded last night.", "Für letzte Nacht wurde kein Schlaf aufgezeichnet."), rows: [])
+            let summary = inBedOnly?.explanation ?? tr("No sleep was recorded last night.", "Für letzte Nacht wurde kein Schlaf aufgezeichnet.")
+            return ScoreCard(result: missing, word: "", summary: summary, rows: [])
         }
         let rows = night.score.drivers.compactMap { driver -> ScoreCard.Row? in
             guard let id = SleepDriver(rawValue: driver.id) else { return nil }

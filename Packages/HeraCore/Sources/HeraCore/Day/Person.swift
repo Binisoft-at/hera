@@ -71,6 +71,14 @@ public struct Person: Codable, Equatable, Sendable {
     /// The person as the lab values see them.
     public var labPerson: LabPerson { LabPerson(profile, settings: labs, isPregnant: isPregnant) }
 
+    /// The sleep settings a calculation works with. Serena takes this year minus the birth year, whether the birthday has passed or not,
+    /// and Hera has to use the same age: with another one deep and REM sleep would be judged by other ranges.
+    public func sleepSettings(on today: DayKey) -> SleepSettings {
+        var settings = sleep
+        if settings.ageForStageRanges != nil { settings.ageForStageRanges = profile.birthDay.map { today.year - $0.year } }
+        return settings
+    }
+
     /// Changes that move the scores of all days. The rest only touches a page or the days ahead.
     public func changesHistory(from other: Person) -> Bool {
         profile != other.profile || sleep != other.sleep || nutrition != other.nutrition || switchedOffNutrition != other.switchedOffNutrition

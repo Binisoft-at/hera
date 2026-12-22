@@ -66,14 +66,14 @@ public struct DayFactors: Codable, Equatable, Sendable, Identifiable {
     public static let lateCaffeineHours: Double = 8
 
     /// Ended a workout less than 3 h before `bedtime` (minutes after midnight, the evening of this day),
-    /// or the diary says "Hard workout in the evening".
+    /// or the diary says "Intensives Training am Abend" (`late_workout`).
     public func lateWorkout(bedtime: Int, clock: DayClock) -> Bool {
         if tags.contains("late_workout") { return true }
         guard let end = lastWorkoutEnd, let bed = bedtimeDate(bedtime, clock: clock) else { return false }
         return end >= bed.addingTimeInterval(-Self.lateWorkoutHours * 3600)
     }
 
-    /// Caffeine less than 8 h before `bedtime`, or the diary says "Caffeine after 2 pm".
+    /// Caffeine less than 8 h before `bedtime`, or the diary says "Koffein nach 14 Uhr" (`caffeine_late`).
     public func lateCaffeine(bedtime: Int, clock: DayClock) -> Bool {
         if tags.contains("caffeine_late") { return true }
         guard let last = lastCaffeineAt, (value(.caffeineMg) ?? 1) > 0, let bed = bedtimeDate(bedtime, clock: clock) else {
@@ -82,13 +82,13 @@ public struct DayFactors: Codable, Equatable, Sendable, Identifiable {
         return last >= bed.addingTimeInterval(-Self.lateCaffeineHours * 3600)
     }
 
-    /// At least one drink logged, or the "Alcohol" tag.
+    /// At least one drink logged, or the "Alkohol" tag.
     public var hadAlcohol: Bool { (value(.alcoholDrinks) ?? 0) >= 1 || tags.contains("alcohol") }
 
-    /// A daytime nap of at least 10 minutes, or the "Napped during the day" tag.
+    /// A daytime nap of at least 10 minutes, or the "Nickerchen am Tag" tag.
     public var napped: Bool { (value(.napMinutes) ?? 0) >= 10 || tags.contains("nap") }
 
-    /// Some mindful minutes, or the "Meditated / breathing" tag.
+    /// Some mindful minutes, or the "Meditiert / Atemübung" tag.
     public var meditated: Bool { (value(.mindfulMinutes) ?? 0) >= 1 || tags.contains("meditated") }
 
     /// Any workout or exercise minutes today.
@@ -201,7 +201,7 @@ public struct DayFactors: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
-/// A measured day quantity that insights can split ("more than 100 mg caffeine").
+/// A measured day quantity that insights can split ("mehr als 100 mg Koffein").
 public enum FactorQuantity: String, Codable, CaseIterable, Sendable, Identifiable {
     case caffeineMg, alcoholDrinks, exerciseMinutes, activeEnergyKcal, steps, daylightMinutes, mindfulMinutes, napMinutes
 
@@ -209,44 +209,53 @@ public enum FactorQuantity: String, Codable, CaseIterable, Sendable, Identifiabl
 
     public var title: String {
         switch self {
-        case .caffeineMg: "Caffeine"
-        case .alcoholDrinks: "Alcohol"
-        case .exerciseMinutes: "Exercise"
-        case .activeEnergyKcal: "Active energy"
-        case .steps: "Steps"
-        case .daylightMinutes: "Time in daylight"
-        case .mindfulMinutes: "Mindful minutes"
-        case .napMinutes: "Naps"
+        case .caffeineMg: "Koffein"
+        case .alcoholDrinks: "Alkohol"
+        case .exerciseMinutes: "Training"
+        case .activeEnergyKcal: "Aktive Energie"
+        case .steps: "Schritte"
+        case .daylightMinutes: "Zeit im Tageslicht"
+        case .mindfulMinutes: "Achtsamkeitsminuten"
+        case .napMinutes: "Nickerchen"
         }
     }
 
-    /// "120 mg", "10,000 steps", "30 min".
-    public func formatted(_ value: Double) -> String {
+    /// "120 mg", "10.000 Schritte", "30 min", "1 Getränk", "1,5 Getränke".
+    public func formatted(_ value: Double) -> String { formatted(value, dative: false) }
+
+    /// `formatted`, with the plural nouns in the dative after "mit": "10.000 Schritten", "2 Getränken".
+    func formatted(_ value: Double, dative: Bool) -> String {
         switch self {
         case .caffeineMg: "\(InsightText.number(value)) mg"
         case .alcoholDrinks:
-            InsightText.number(value, decimals: 1) == "1" ? "1 drink" : "\(InsightText.number(value, decimals: 1)) drinks"
+            InsightText.number(value, decimals: 1) == "1" ? "1 Getränk"
+                : "\(InsightText.number(value, decimals: 1)) \(dative ? "Getränken" : "Getränke")"
         case .exerciseMinutes, .daylightMinutes, .mindfulMinutes, .napMinutes: "\(InsightText.number(value)) min"
         case .activeEnergyKcal: "\(InsightText.number(value)) kcal"
-        case .steps: "\(InsightText.number(value)) steps"
+        case .steps:
+            InsightText.number(value) == "1" ? "1 Schritt"
+                : "\(InsightText.number(value)) \(dative ? "Schritten" : "Schritte")"
         }
     }
 
-    /// What follows an amount in a sentence: "30 min" + " in daylight".
-    var noun: String {
+    /// What follows an amount in a sentence: "30 min" + " Tageslicht" (dative after "mit": " aktiver Energie").
+    func noun(dative: Bool) -> String {
         switch self {
-        case .caffeineMg: " of caffeine"
-        case .exerciseMinutes: " of exercise"
-        case .activeEnergyKcal: " of active energy"
-        case .daylightMinutes: " in daylight"
-        case .mindfulMinutes: " of mindfulness"
-        case .napMinutes: " of naps"
+        case .caffeineMg: " Koffein"
+        case .exerciseMinutes: " Training"
+        case .activeEnergyKcal: dative ? " aktiver Energie" : " aktive Energie"
+        case .daylightMinutes: " Tageslicht"
+        case .mindfulMinutes: " Achtsamkeit"
+        case .napMinutes: " Nickerchen"
         case .alcoholDrinks, .steps: ""
         }
     }
 
-    /// "52 min in daylight", "11,200 steps".
-    func described(_ value: Double) -> String { formatted(value) + noun }
+    /// "52 min Tageslicht", "11.200 Schritte" (nominative and accusative, the same for all of these);
+    /// `dative` for the phrase after "mit": "mit mehr als 10.000 Schritten", "mit 400 kcal aktiver Energie".
+    func described(_ value: Double, dative: Bool = false) -> String {
+        formatted(value, dative: dative) + noun(dative: dative)
+    }
 }
 
 /// A derived yes/no factor of a day (measured or from the diary).
@@ -257,12 +266,12 @@ public enum FactorFlag: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var title: String {
         switch self {
-        case .lateWorkout: "Late workout"
-        case .lateCaffeine: "Late caffeine"
-        case .alcohol: "Alcohol"
-        case .nap: "Nap"
+        case .lateWorkout: "Spätes Training"
+        case .lateCaffeine: "Koffein am Nachmittag"
+        case .alcohol: "Alkohol"
+        case .nap: "Nickerchen"
         case .meditation: "Meditation"
-        case .workout: "Workout"
+        case .workout: "Training"
         }
     }
 
@@ -301,8 +310,6 @@ public struct DayOutcome: Codable, Equatable, Sendable, Identifiable {
     /// Mean heart rate while asleep, bpm – reacts to alcohol and late meals more directly than the daily
     /// resting value (Pietilä et al. 2018).
     public var sleepingHR: Double?
-    /// Recovery 0…100.
-    public var recovery: Double?
     /// Diary rating of the night, 1…5.
     public var quality: Int?
     /// Morning energy, 1…5.
@@ -319,7 +326,7 @@ public struct DayOutcome: Codable, Equatable, Sendable, Identifiable {
 
     public init(wakeDay: String, sleepScore: Double? = nil, asleepMinutes: Double? = nil, latencyMinutes: Double? = nil,
                 efficiency: Double? = nil, deepShare: Double? = nil, remShare: Double? = nil, hrv: Double? = nil,
-                restingHR: Double? = nil, sleepingHR: Double? = nil, recovery: Double? = nil, quality: Int? = nil,
+                restingHR: Double? = nil, sleepingHR: Double? = nil, quality: Int? = nil,
                 energy: Int? = nil, bedtime: Int? = nil, wakeTime: Int? = nil, tags: [String] = [],
                 source: String? = nil) {
         self.wakeDay = wakeDay
@@ -332,7 +339,6 @@ public struct DayOutcome: Codable, Equatable, Sendable, Identifiable {
         self.hrv = hrv
         self.restingHR = restingHR
         self.sleepingHR = sleepingHR
-        self.recovery = recovery
         self.quality = quality
         self.energy = energy
         self.bedtime = bedtime
@@ -344,13 +350,13 @@ public struct DayOutcome: Codable, Equatable, Sendable, Identifiable {
     /// From the analysis: measured figures win, the diary fills what they don't know (a night entered by
     /// hand has only its times, rating and tags).
     public init(wakeDay: String, metrics: NightMetrics?, vitals: NightVitals? = nil, diary: NightLog? = nil,
-                sleepScore: Double? = nil, recovery: Double? = nil, source: String? = nil, clock: DayClock) {
+                sleepScore: Double? = nil, source: String? = nil, clock: DayClock) {
         let onset = metrics?.sleepOnset ?? diary?.sleepStart
         let wake = metrics?.finalWake ?? diary?.sleepEnd
         self.init(wakeDay: wakeDay, sleepScore: sleepScore, asleepMinutes: metrics?.asleepMinutes ?? diary?.sleepMinutes,
                   latencyMinutes: metrics?.latencyMinutes, efficiency: metrics?.efficiency,
                   deepShare: metrics?.share(of: .deep), remShare: metrics?.share(of: .rem), hrv: vitals?.hrv,
-                  restingHR: vitals?.restingHeartRate, sleepingHR: vitals?.heartRate, recovery: recovery, quality: diary?.qualityValue,
+                  restingHR: vitals?.restingHeartRate, sleepingHR: vitals?.heartRate, quality: diary?.qualityValue,
                   energy: diary?.energy.flatMap { $0 > 0 ? min(5, $0) : nil },
                   bedtime: onset.map(clock.minutesAfterMidnight), wakeTime: wake.map(clock.minutesAfterMidnight),
                   tags: diary?.tags ?? [], source: source ?? (metrics == nil && diary != nil ? "serena" : nil))
@@ -361,7 +367,7 @@ public struct DayOutcome: Codable, Equatable, Sendable, Identifiable {
 
     private enum CodingKeys: String, CodingKey {
         case wakeDay, sleepScore, asleepMinutes, latencyMinutes, efficiency, deepShare, remShare, hrv, restingHR, sleepingHR,
-             recovery, quality, energy, bedtime, wakeTime, tags, source
+             quality, energy, bedtime, wakeTime, tags, source
     }
 
     public init(from decoder: Decoder) throws {
@@ -383,7 +389,6 @@ public struct DayOutcome: Codable, Equatable, Sendable, Identifiable {
         hrv = number(.hrv)
         restingHR = number(.restingHR)
         sleepingHR = number(.sleepingHR)
-        recovery = number(.recovery)
         quality = whole(.quality).flatMap { $0 > 0 ? min(5, $0) : nil }
         energy = whole(.energy).flatMap { $0 > 0 ? min(5, $0) : nil }
         bedtime = clock(.bedtime)
@@ -395,33 +400,45 @@ public struct DayOutcome: Codable, Equatable, Sendable, Identifiable {
 
 /// The per-night figures insights and trends work with.
 public enum OutcomeMetric: String, Codable, CaseIterable, Sendable, Identifiable {
-    case sleepScore, asleepMinutes, latency, efficiency, deepShare, remShare, hrv, restingHR, sleepingHR, recovery, quality,
-         energy
+    case sleepScore, asleepMinutes, latency, efficiency, deepShare, remShare, hrv, restingHR, sleepingHR, quality, energy
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
-        case .sleepScore: "Sleep score"
-        case .asleepMinutes: "Time asleep"
-        case .latency: "Time to fall asleep"
-        case .efficiency: "Sleep efficiency"
-        case .deepShare: "Deep sleep"
-        case .remShare: "REM sleep"
+        case .sleepScore: "Schlafwert"
+        case .asleepMinutes: "Schlafdauer"
+        case .latency: "Einschlafzeit"
+        case .efficiency: "Schlafeffizienz"
+        case .deepShare: "Tiefschlaf"
+        case .remShare: "REM-Schlaf"
         case .hrv: "HRV"
-        case .restingHR: "Resting heart rate"
-        case .sleepingHR: "Sleeping heart rate"
-        case .recovery: "Recovery"
-        case .quality: "Sleep rating"
-        case .energy: "Morning energy"
+        case .restingHR: "Ruhepuls"
+        case .sleepingHR: "Schlafpuls"
+        case .quality: "Schlafbewertung"
+        case .energy: "Energie am Morgen"
         }
     }
 
-    /// The title inside a sentence: "sleep score", "HRV", "REM sleep" (abbreviations keep their case).
-    public var inlineTitle: String {
+    /// The title inside a sentence. German nouns keep their capital, so this is `title` ("Schlafwert",
+    /// "HRV", "REM-Schlaf").
+    public var inlineTitle: String { title }
+
+    /// The metric as the subject of a sentence, with "dein"/"deine" in the right gender: "dein Schlafwert",
+    /// "deine HRV". Lowercase; `InsightText.capitalized` for the start of a sentence.
+    var yours: String {
         switch self {
-        case .hrv, .remShare: title
-        default: title.lowercased()
+        case .sleepScore: "dein Schlafwert"
+        case .asleepMinutes: "deine Schlafdauer"
+        case .latency: "deine Einschlafzeit"
+        case .efficiency: "deine Schlafeffizienz"
+        case .deepShare: "dein Tiefschlaf"
+        case .remShare: "dein REM-Schlaf"
+        case .hrv: "deine HRV"
+        case .restingHR: "dein Ruhepuls"
+        case .sleepingHR: "dein Schlafpuls"
+        case .quality: "deine Schlafbewertung"
+        case .energy: "deine Energie am Morgen"
         }
     }
 
@@ -441,7 +458,6 @@ public enum OutcomeMetric: String, Codable, CaseIterable, Sendable, Identifiable
         case .hrv: outcome.hrv
         case .restingHR: outcome.restingHR
         case .sleepingHR: outcome.sleepingHR
-        case .recovery: outcome.recovery
         case .quality: outcome.quality.map(Double.init)
         case .energy: outcome.energy.map(Double.init)
         }
@@ -453,16 +469,16 @@ public enum OutcomeMetric: String, Codable, CaseIterable, Sendable, Identifiable
         }
     }
 
-    /// A value for display: "7 h 12 min", "82", "14%", "48 ms", "3.8" ("–" for NaN or infinity).
+    /// A value for display: "7 h 12 min", "82", "14 %", "48 ms", "58 S/min", "3,8" ("–" for NaN or infinity).
     public func formatted(_ value: Double) -> String {
         guard value.isFinite else { return "–" }
         return switch self {
         case .asleepMinutes: InsightText.duration(value)
         case .latency: "\(InsightText.whole(value)) min"
-        case .sleepScore, .recovery: "\(InsightText.whole(value))"
-        case .efficiency, .deepShare, .remShare: "\(InsightText.whole(value * 100))%"
+        case .sleepScore: "\(InsightText.whole(value))"
+        case .efficiency, .deepShare, .remShare: InsightText.percent(value)
         case .hrv: "\(InsightText.whole(value)) ms"
-        case .restingHR, .sleepingHR: "\(InsightText.whole(value)) bpm"
+        case .restingHR, .sleepingHR: "\(InsightText.whole(value)) S/min"
         case .quality, .energy: InsightText.number(value, decimals: 1)
         }
     }
@@ -482,7 +498,6 @@ public enum OutcomeMetric: String, Codable, CaseIterable, Sendable, Identifiable
         case .deepShare, .remShare: 0.015
         case .hrv: 0.05
         case .restingHR, .sleepingHR: 1.5
-        case .recovery: 4
         case .quality, .energy: 0.3
         }
     }
@@ -492,7 +507,7 @@ public enum OutcomeMetric: String, Codable, CaseIterable, Sendable, Identifiable
     var weight: Double {
         switch self {
         case .sleepScore, .asleepMinutes: 1
-        case .hrv, .recovery: 0.9
+        case .hrv: 0.9
         case .quality, .energy: 0.8
         case .efficiency, .latency, .restingHR, .sleepingHR: 0.7
         case .deepShare, .remShare: 0.5

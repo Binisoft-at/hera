@@ -15,6 +15,8 @@ public struct DayRecord: Codable, Equatable, Identifiable, Sendable {
     public var target: StrainTarget
     public var night: SleepNight?
     public var naps: [SleepNap]
+    /// Only without a `night`: a source wrote the time in bed and no sleep.
+    public var inBedOnly: SleepInBed?
     public var signals: NightSignals?
     public var recovery: RecoveryDay
     public var stress: StressDay
@@ -51,7 +53,7 @@ public struct DayRecord: Codable, Equatable, Identifiable, Sendable {
     public subscript(metric: MetricID) -> Double? { values[metric] }
 
     /// Nothing at all was recorded.
-    public var isEmpty: Bool { values.isEmpty && workouts.isEmpty && night == nil }
+    public var isEmpty: Bool { values.isEmpty && workouts.isEmpty && night == nil && inBedOnly == nil }
 }
 
 /// What later days need to know about a day. Small, so that a year of them loads quickly.

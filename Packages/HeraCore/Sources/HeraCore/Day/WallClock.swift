@@ -114,6 +114,10 @@ struct WallClock {
         return SleepNap(start: real(nap.start, on: day), end: real(nap.end, on: day), asleepMinutes: nap.asleepMinutes)
     }
 
+    func real(_ inBed: SleepInBed, on day: DayKey) -> SleepInBed {
+        SleepInBed(start: real(inBed.start, on: day), end: real(inBed.end, on: day), sourceName: inBed.sourceName)
+    }
+
     func real(_ night: SleepNight) -> SleepNight {
         guard !moves.isEmpty else { return night }
         var result = night

@@ -52,7 +52,7 @@ public struct FileDay: Hashable, Sendable {
 public actor MemoryDayStore: DayStore {
     private var days: [DayKey: HealthDay]
     private var results: [DayKey: DayResult] = [:]
-    private var engines: Set<String> = []
+    private var engines: [DayKey: String] = [:]
     private var series: [MetricID: MetricSeries] = [:]
     private var exchange: [ExchangeDayFile]
     private var bioResults: [BioAgeResult] = []
@@ -77,10 +77,12 @@ public actor MemoryDayStore: DayStore {
     public func records(from first: DayKey, to last: DayKey) -> [DayRecord] { list(results, first, last).map(\.record) }
     public func memories(from first: DayKey, to last: DayKey) -> [DayMemory] { list(results, first, last).map(\.memory) }
     public func store(_ results: [DayResult], engines: String) {
-        for result in results { self.results[result.record.day] = result }
-        self.engines.insert(engines)
+        for result in results {
+            self.results[result.record.day] = result
+            self.engines[result.record.day] = engines
+        }
     }
-    public func storedEngines() -> Set<String> { engines }
+    public func storedEngines() -> Set<String> { Set(engines.values) }
     public func allSeries() -> [MetricID: MetricSeries] { series }
     public func store(series: [MetricID: MetricSeries]) { self.series = series }
     public func files(from first: DayKey, to last: DayKey) -> [ExchangeDayFile] {

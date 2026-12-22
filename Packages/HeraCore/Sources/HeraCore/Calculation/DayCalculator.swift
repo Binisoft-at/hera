@@ -239,7 +239,8 @@ public actor DayCalculator {
         var notes: [DayKey: SleepNote] = [:]
         for (text, note) in person.sleepNotes { if let day = DayKey(text) { notes[day] = note } }
         let local = WallClock(days: slim, notes: notes, timeZone: inputs.timeZone)
-        guard let bedtime = SleepEngine.tonight(days: local.days, notes: local.notes, profile: person.profile, settings: person.sleep, now: inputs.now,
+        guard let bedtime = SleepEngine.tonight(days: local.days, notes: local.notes, profile: person.profile,
+                                                settings: person.sleepSettings(on: inputs.today), now: inputs.now,
                                                 timeZone: inputs.timeZone) else { return TonightPlan() }
         let doses = slim.filter { $0.day >= inputs.today - 1 }.flatMap(\.caffeine)
         let caffeine = person.caffeine.day(doses: doses, now: inputs.now, bedtime: bedtime.lightsOut, timeZone: inputs.timeZone)

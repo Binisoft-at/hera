@@ -25,6 +25,19 @@ struct TextTests {
         nights += SleepEngine.analyse(days: F.days(F.nights(9) { _ in 9.5 }), profile: Profile(), timeZone: F.vienna).values
         nights += SleepEngine.analyse(days: F.days(F.night(F.last, stages: false)), profile: Profile(), timeZone: F.vienna).values
         nights += SleepEngine.analyse(days: F.days(F.night(F.last, asleep: 1)), profile: Profile(), timeZone: F.vienna).values
+        // Nights nobody saw breaks in, some with the time in bed, one with entered minutes awake; early, late and shifted ones.
+        let blocks = (0..<8).flatMap { offset -> [SleepSegmentRecord] in
+            let night = F.night(F.last - offset), start = night[0].start, end = night[night.count - 1].end
+            return [F.record(start, end, .unspecified, F.app)] + (offset % 2 == 0 ? [F.record(start - Double(offset) * 1_200, end, .inBed, F.app)] : [])
+        }
+        nights += SleepEngine.analyse(days: F.days(blocks), profile: Profile(), timeZone: F.vienna).values
+        let entered = SleepNote(lightsOut: F.at(F.last - 1, "22:45"), wokeUp: F.at(F.last, "06:30"), awakeMinutes: 45)
+        nights += SleepEngine.analyse(days: [], notes: [F.last: entered], profile: Profile(), timeZone: F.vienna).values
+        for (wake, asleep) in [("06:45", 9.5), ("08:30", 9.25), ("05:00", 7.5), ("09:30", 7.5), ("05:15", 6)] {
+            let records = F.nights(5, endingOn: F.last - 1) + F.night(F.last, wake: wake, asleep: asleep)
+            nights += [SleepEngine.analyse(days: F.days(records), profile: Profile(), timeZone: F.vienna)[F.last]].compactMap { $0 }
+        }
+        texts.append(SleepInBed(start: F.at(F.last - 1, "22:45"), end: F.at(F.last, "06:30"), sourceName: "iPhone").explanation)
         for night in nights.sorted(by: { $0.wokeUp < $1.wokeUp }) {
             texts += [night.headline, night.need.summary, night.bank.title, night.bank.explanation, night.regularity.explanation]
             texts += SleepNeedParts.Kind.allCases.map(night.need.explanation)

@@ -4,12 +4,7 @@ import HeraCore
 /// Goal, week and wind-down. The target bedtime and part of the Sleep score come from here.
 struct SleepSettingsView: View {
     @Environment(AppModel.self) private var app
-    @State private var sources: [SleepSource] = []
-
-    fileprivate struct SleepSource: Identifiable, Hashable {
-        let id: String
-        let name: String
-    }
+    @State private var sources: [SleepRecorder] = []
 
     var body: some View {
         PersonForm(title: tr("Sleep plan", "Schlafplan")) { person in
@@ -159,8 +154,8 @@ struct SleepSettingsView: View {
             Toggle(isOn: ageRanges(person)) { SettingsTitle(tr("Deep and REM sleep for my age", "Tief- und REM-Schlaf nach meinem Alter")) }
                 .disabled(age(person) == nil)
         } footer: {
-            SettingsFooter(tr("The wind-down begins this long before lights out. With ranges for your age your Sleep score can differ from Serena's.",
-                              "So lange vor dem Lichtausmachen beginnt der Ausklang. Mit Bereichen für dein Alter kann dein Schlafwert von Serenas abweichen."))
+            SettingsFooter(tr("The wind-down begins this long before lights out. If you use Serena, turn on the age here when your birth year is set there. Then both show the same Sleep score.",
+                              "So lange vor dem Lichtausmachen beginnt der Ausklang. Wenn du Serena nutzt, schalte das Alter hier ein, sobald dort dein Geburtsjahr steht. Dann zeigen beide denselben Schlafwert."))
         }
     }
 
@@ -186,8 +181,8 @@ struct SleepSettingsView: View {
         } header: {
             SettingsHeader(tr("Where your nights come from", "Woher deine Nächte kommen"))
         } footer: {
-            SettingsFooter(tr("When several devices record the same night, only one counts. Automatic takes your Apple Watch first.",
-                              "Wenn mehrere Geräte dieselbe Nacht aufzeichnen, zählt nur eines. Automatisch nimmt zuerst deine Apple Watch."))
+            SettingsFooter(tr("When several devices record the same sleep, only one counts: your first choice, or else your Apple Watch. If it recorded much less than another device, for example because its battery was empty, the other one counts.",
+                              "Wenn mehrere Geräte denselben Schlaf aufzeichnen, zählt nur eines: deine erste Wahl, sonst deine Apple Watch. Hat sie viel weniger aufgezeichnet als ein anderes Gerät, etwa weil der Akku leer war, zählt das andere."))
         }
     }
 
@@ -195,7 +190,7 @@ struct SleepSettingsView: View {
         Binding { person.wrappedValue.sleep.sourcePriority.first } set: { person.wrappedValue.sleep.sourcePriority = [$0].compactMap { $0 } }
     }
 
-    private func isUsed(_ source: SleepSource, _ person: Binding<Person>) -> Binding<Bool> {
+    private func isUsed(_ source: SleepRecorder, _ person: Binding<Person>) -> Binding<Bool> {
         Binding { !person.wrappedValue.sleep.ignoredSources.contains(source.id) } set: { isOn in
             var ignored = person.wrappedValue.sleep.ignoredSources
             if isOn { ignored.remove(source.id) } else { ignored.insert(source.id) }
@@ -204,13 +199,12 @@ struct SleepSettingsView: View {
     }
 
     /// Everything that recorded sleep in the last two weeks.
-    private func knownSources() async -> [SleepSource] {
-        var names: [String: String] = [:]
+    private func knownSources() async -> [SleepRecorder] {
+        var days: [HealthDay] = []
         let today = DayKey(Date())
         for offset in 0..<14 {
-            guard let day = await app.health.healthDay(today - offset) else { continue }
-            for segment in day.sleep where names[segment.sourceID] == nil { names[segment.sourceID] = segment.sourceName }
+            if let day = await app.health.healthDay(today - offset) { days.append(day) }
         }
-        return names.map { SleepSource(id: $0.key, name: $0.value.isEmpty ? $0.key : $0.value) }.sorted { $0.name < $1.name }
+        return SleepRecorder.all(in: days)
     }
 }

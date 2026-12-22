@@ -6,8 +6,8 @@ internal import SerenaCore
 /// apps show one sleep score and not two. This file only translates between Hera's days and that engine.
 ///
 /// Left out on purpose, because Serena's engine decides (ideas of the sleep research, sections 4 to 6):
-/// - the score with nine parts (separate parts for regularity, heart rate dip and wake time, a cap for short nights,
-///   stages judged against the person's own median);
+/// - the score with nine parts (separate parts for regularity and heart rate dip, a cap for short nights, stages judged
+///   against the person's own median). The time of waking up is part of the timing;
 /// - the need from the 70th percentile of all nights, the training part from Hera's strain, the bank with a daily
 ///   factor of 0.87 and its limits;
 /// - a bedtime at most one hour before the usual one, and time in bed stretched by the usual efficiency;
@@ -15,11 +15,12 @@ internal import SerenaCore
 /// - no score with less than two hours of sleep: such a night gets a hint and low confidence instead;
 /// - keeping a nap or a doze between 18:00 and noon apart from the night. `SleepNight.mainSleepStart` tells when the night
 ///   itself began;
-/// - leaving out the iPhone's time in bed that only follows the sleep schedule.
+/// - leaving out the iPhone's time in bed that only follows the sleep schedule. It counts when nothing else knows the time in
+///   bed: no sleep app, no ring and no entered time, and never when it began more than three hours before the sleep.
 /// The regularity index and the heart rate dip are still shown, each with its own chart, but don't enter the score.
 public enum SleepEngine {
     /// Goes into `ScoreResult.engine`.
-    public static let version = "sleep.serena.v1"
+    public static let version = "sleep.serena.v2"
     /// A night needs this many days before it to be judged like in Serena.
     public static let historyDays = SleepHistory.lookBackDays
     /// Nights before the usual middle of the night is known. Until then the score says it is still learning.
@@ -47,13 +48,6 @@ public enum SleepEngine {
             result[day] = night(entry, in: history)
         }
         return result
-    }
-
-    /// Naps by the day they were taken on.
-    public static func naps(days: [HealthDay], settings: SleepSettings = SleepSettings(),
-                            timeZone: TimeZone) -> [DayKey: [SleepNap]] {
-        let history = SleepHistory(days: days, notes: [:], profile: Profile(), settings: settings, timeZone: timeZone, from: nil)
-        return Dictionary(grouping: history.naps, by: { DayKey(number: $0.number) }).mapValues { $0.map { SleepNap($0.nap) } }
     }
 
     /// Tonight: the need, and when to wind down and turn off the lights for the planned wake-up. Before five in the
@@ -89,31 +83,36 @@ public enum SleepEngine {
         guard let bank = SleepBank(debt, day: day) else { return nil }
 
         let before = history.entries(from: entry.number - usualDays, to: entry.number - 1)
-        let usualMiddle = SleepScore.regularMidpoint(
-            midpoints: Dictionary(uniqueKeysWithValues: before.map { (DayKey(number: $0.number).text, $0.middle) }),
-            before: day.text, days: usualDays, minimumNights: calibrationNights)
+        func usual(_ time: KeyPath<SleepHistory.Entry, Int>) -> Int? {
+            SleepScore.regularClockTime(Dictionary(uniqueKeysWithValues: before.map { (DayKey(number: $0.number).text, $0[keyPath: time]) }),
+                                        before: day.text, days: usualDays, minimumNights: calibrationNights)
+        }
+        let usualMiddle = usual(\.middle), usualWake = usual(\.wake)
         let plan = history.settings.plan(wakeDay: day.text, clock: clock)
         let score = SleepScore.compute(metrics: metrics, needMinutes: Double(need.totalMinutes), regularMidpoint: usualMiddle,
-                                       targetBedtime: plan.bedtime, age: history.age, clock: clock)
+                                       regularWake: usualWake, targetBedtime: plan.bedtime, age: history.age, clock: clock)
 
         func onClock(_ date: Date) -> Int {
             clock.minutesAfterMidnight(date) + (DayKey(date, timeZone: history.timeZone) - day) * 1_440
         }
         let timing = SleepTiming(lightsOut: onClock(metrics.inBedStart), fellAsleep: onClock(metrics.sleepOnset),
                                  wokeUp: onClock(metrics.finalWake), middle: onClock(metrics.midpoint),
-                                 usualMiddle: usualMiddle, targetBedtime: plan.bedtime)
+                                 usualMiddle: usualMiddle, usualWake: usualWake, targetBedtime: plan.bedtime)
         let recorded = history.healthNights[entry.number]
+        // Who enters the time awake knows how long it was, but not how often. The engine counts it as one break.
+        let seesBreaks = metrics.interruptionsMeasured, countsBreaks = seesBreaks && recorded != nil
         let fortnight = history.regularity(endingOn: entry.number, days: 14)
         let month = history.regularity(endingOn: entry.number, days: 28)
         return SleepNight(
-            day: day, timeZoneID: history.timeZone.identifier, sourceName: recorded?.source.name,
-            otherSourceNames: recorded?.otherSources.map(\.name) ?? [], usesNote: entry.usesNote,
+            day: day, timeZoneID: history.timeZone.identifier, sourceName: recorded?.source.displayName,
+            otherSourceNames: recorded?.otherSources.map(\.displayName) ?? [], usesNote: entry.usesNote,
             spans: spans(recorded, history.logs[entry.number], metrics), inBedStart: metrics.inBedStart,
             inBedEnd: metrics.inBedEnd, fellAsleep: metrics.sleepOnset, wokeUp: metrics.finalWake,
             asleepMinutes: metrics.asleepMinutes, inBedMinutes: metrics.inBedMinutes, efficiency: metrics.efficiency * 100,
-            latencyMinutes: metrics.latencyMinutes, awakeMinutes: metrics.wasoMinutes, awakenings: metrics.awakenings,
-            longestStretchMinutes: metrics.longestBoutMinutes, stages: stages(metrics, age: history.age),
-            heartRateDip: history.heartRateDip(entry.number), napsBefore: history.napsBefore(entry.number).map(SleepNap.init),
+            latencyMinutes: metrics.latencyMinutes, awakeMinutes: seesBreaks ? metrics.wasoMinutes : nil,
+            awakenings: countsBreaks ? metrics.awakenings : nil, longestStretchMinutes: countsBreaks ? metrics.longestBoutMinutes : nil,
+            stages: stages(metrics, age: history.age), heartRateDip: history.heartRateDip(entry.number),
+            napsBefore: history.napsBefore(entry.number).map(SleepNap.init),
             need: SleepNeedParts(need), bank: bank,
             regularity: SleepRhythm(index: fortnight.sri, monthIndex: month.sri, dayPairs: fortnight.dayPairs, monthPairs: month.dayPairs,
                                     bedtimeSpread: fortnight.onsetSpread, wakeSpread: fortnight.wakeSpread),
@@ -225,12 +224,14 @@ public extension SleepNight {
     /// The night's values for the daily history, in the units of `MetricID.info`. Unknown values are left out.
     var metrics: [MetricID: Double] {
         var result: [MetricID: Double] = [
-            .timeAsleep: asleepMinutes, .timeInBed: inBedMinutes, .awakeMinutes: awakeMinutes, .awakenings: Double(awakenings),
-            .sleepEfficiency: efficiency, .bedtime: Double(timing.fellAsleep), .wakeTime: Double(timing.wokeUp),
+            .timeAsleep: asleepMinutes, .timeInBed: inBedMinutes, .sleepEfficiency: efficiency,
+            .bedtime: Double(timing.fellAsleep), .wakeTime: Double(timing.wokeUp),
             .sleepNeed: Double(need.totalMinutes), .sleepBank: bank.balanceHours,
         ]
         result[.sleepScore] = score.value
         result[.sleepLatency] = latencyMinutes
+        result[.awakeMinutes] = awakeMinutes
+        result[.awakenings] = awakenings.map(Double.init)
         result[.remMinutes] = stages?.remMinutes
         result[.deepMinutes] = stages?.deepMinutes
         result[.coreMinutes] = stages?.coreMinutes

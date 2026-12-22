@@ -16,7 +16,7 @@ struct SleepEngineTests {
     @Test func nothingInNothingOut() {
         #expect(SleepEngine.analyse(days: [], profile: Profile(), timeZone: F.vienna).isEmpty)
         #expect(SleepEngine.analyse(days: [HealthDay(day: F.last)], profile: Profile(), timeZone: F.vienna).isEmpty)
-        #expect(SleepEngine.naps(days: [], timeZone: F.vienna).isEmpty)
+        #expect(SleepEngine.aside(days: [], timeZone: F.vienna) == SleepAside(naps: [:], inBedOnly: [:]))
         #expect(SleepEngine.metrics(naps: []).isEmpty)
         #expect(SleepEngine.missing.value == nil && SleepEngine.missing.state == .noData(.noSleep))
     }
@@ -57,7 +57,7 @@ struct SleepEngineTests {
         #expect(night.stages == nil && night.score.state == .partial(missing: ["depth"]))
         #expect(night.score.confidence == .medium && night.metrics[.deepMinutes] == nil)
         #expect(night.text(for: .depth).value == "–")
-        #expect(abs((night.driver(.duration)?.weight ?? 0) - 40.0 / 85) < 1e-9)
+        #expect(abs((night.driver(.duration)?.weight ?? 0) - 40.0 / 90) < 1e-9)
     }
 
     @Test func anEnteredBedtimeGivesTheTimeToFallAsleep() throws {
@@ -129,7 +129,7 @@ struct SleepEngineTests {
         #expect(nights[F.last]?.napsBefore == [SleepNap(start: nap.start, end: nap.end, asleepMinutes: 40)])
         #expect(nights[F.last]?.need.napMinutes == 40 && nights[F.last - 1]?.need.napMinutes == 0)
         #expect(nights[F.last]?.need.parts.last?.minutes == -40)
-        let naps = SleepEngine.naps(days: F.days(records), timeZone: F.vienna)
+        let naps = SleepEngine.aside(days: F.days(records), timeZone: F.vienna).naps
         #expect(naps.keys.map(\.text) == [(F.last - 1).text])
         #expect(SleepEngine.metrics(naps: naps[F.last - 1] ?? [])[.napMinutes] == 40)
     }

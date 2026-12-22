@@ -152,8 +152,8 @@ public struct GlossaryEntry: Hashable, Sendable, Identifiable {
           "Langzeitzucker: Er zeigt deinen durchschnittlichen Blutzucker der letzten zwei bis drei Monate.", aliases: ["long-term glucose", "Langzeitblutzucker"], [.biologicalAge, .glucoseAverage]),
         g("ldl", "LDL and ApoB", "LDL und ApoB", "Values for the particles that carry cholesterol to your vessels. Lower goes along with fewer heart problems.",
           "Werte für die Teilchen, die Cholesterin zu deinen Gefäßen bringen. Niedriger geht mit weniger Herzproblemen einher.", aliases: ["cholesterol", "Cholesterin", "apolipoprotein"], [.biologicalAge, .saturatedFat]),
-        g("engineVersion", "Version of a score", "Version eines Werts", "When Hera changes how a score is calculated, its version changes too. Finished days keep the version they were made with.",
-          "Ändert Hera die Berechnung eines Werts, ändert sich auch seine Version. Abgeschlossene Tage behalten die Version, mit der sie berechnet wurden."),
+        g("engineVersion", "Version of a score", "Version eines Werts", "When Hera changes how a score is calculated, its version changes too. Earlier days are then calculated again, so that you can compare them.",
+          "Ändert Hera die Berechnung eines Werts, ändert sich auch seine Version. Frühere Tage werden dann neu berechnet, damit du sie vergleichen kannst."),
         g("powerHour", "Power hour", "Power-Hour", "Theo's unit for focused work: 50 minutes on one thing.", "Theos Einheit für konzentriertes Arbeiten: 50 Minuten an einer Sache.", [.focusUnits]),
     ]
 }

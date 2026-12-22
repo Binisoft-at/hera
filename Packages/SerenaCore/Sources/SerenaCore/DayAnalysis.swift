@@ -1,7 +1,7 @@
 import Foundation
 
 /// One night, fully analysed: Apple Health's night (device only) and/or Serena's diary night, with its
-/// metrics, vitals, score, need, debt and the next morning's recovery.
+/// metrics, vitals, score, need and debt.
 ///
 /// Stored per wake day in the device-only cache (`HealthDay`) – never synced, because it is derived from
 /// Apple Health (App Store guideline 5.1.3(ii)).
@@ -18,8 +18,6 @@ public struct NightAnalysis: Codable, Equatable, Sendable, Identifiable {
     public var need: SleepNeed?
     /// The sleep debt after this night (the morning's debt).
     public var debt: SleepDebt?
-    /// The morning's readiness.
-    public var recovery: Recovery?
     /// Lights-out or out-of-bed came from the diary (Apple Watch no longer writes "in bed").
     public var usesDiaryTimes: Bool
     /// Naps of the day before (minutes asleep).
@@ -27,13 +25,14 @@ public struct NightAnalysis: Codable, Equatable, Sendable, Identifiable {
 
     public var id: String { wakeDay }
     public var asleepMinutes: Double? { metrics?.asleepMinutes }
-    /// Where the night's figures come from, for the UI ("Apple Watch", "Diary").
-    public var sourceName: String { night?.source.name ?? "Diary" }
+    /// Where the night's figures come from, for the UI ("Apple Watch", "Sleep Cycle", "Schlaftagebuch"):
+    /// `SleepSource.displayName`, so an Apple device never shows its owner's name.
+    public var sourceName: String { night?.source.displayName ?? "Schlaftagebuch" }
     public var isDiaryOnly: Bool { night == nil }
 
     public init(wakeDay: String, night: HealthNight? = nil, diaryID: UUID? = nil, metrics: NightMetrics? = nil,
                 vitals: NightVitals? = nil, score: SleepScore? = nil, need: SleepNeed? = nil, debt: SleepDebt? = nil,
-                recovery: Recovery? = nil, usesDiaryTimes: Bool = false, napMinutes: Double = 0) {
+                usesDiaryTimes: Bool = false, napMinutes: Double = 0) {
         self.wakeDay = wakeDay
         self.night = night
         self.diaryID = diaryID
@@ -42,13 +41,12 @@ public struct NightAnalysis: Codable, Equatable, Sendable, Identifiable {
         self.score = score
         self.need = need
         self.debt = debt
-        self.recovery = recovery
         self.usesDiaryTimes = usesDiaryTimes
         self.napMinutes = napMinutes
     }
 
     private enum CodingKeys: String, CodingKey {
-        case wakeDay, night, diaryID, metrics, vitals, score, need, debt, recovery, usesDiaryTimes, napMinutes
+        case wakeDay, night, diaryID, metrics, vitals, score, need, debt, usesDiaryTimes, napMinutes
     }
 
     public init(from decoder: Decoder) throws {
@@ -61,7 +59,6 @@ public struct NightAnalysis: Codable, Equatable, Sendable, Identifiable {
         score = try? c.decodeIfPresent(SleepScore.self, forKey: .score)
         need = try? c.decodeIfPresent(SleepNeed.self, forKey: .need)
         debt = try? c.decodeIfPresent(SleepDebt.self, forKey: .debt)
-        recovery = try? c.decodeIfPresent(Recovery.self, forKey: .recovery)
         usesDiaryTimes = (try? c.decodeIfPresent(Bool.self, forKey: .usesDiaryTimes)) ?? false
         napMinutes = (try? c.decodeIfPresent(Double.self, forKey: .napMinutes)) ?? 0
     }
@@ -79,10 +76,12 @@ public struct AnalysisInput: Sendable {
     public var settings: SerenaSettings
     public var clock: DayClock
     public var now: Date
+    /// Nights for which a source wrote only "in bed" (`NightBuilder.Result.inBedOnly`).
+    public var inBedOnly: [InBedOnlyNight]
 
     public init(nights: [HealthNight] = [], naps: [Nap] = [], vitals: [String: NightVitals] = [:],
                 strain: [DayStrain] = [], logs: [NightLog] = [], settings: SerenaSettings = SerenaSettings(),
-                clock: DayClock = .current, now: Date = Date()) {
+                clock: DayClock = .current, now: Date = Date(), inBedOnly: [InBedOnlyNight] = []) {
         self.nights = nights
         self.naps = naps
         self.vitals = vitals
@@ -91,6 +90,7 @@ public struct AnalysisInput: Sendable {
         self.settings = settings
         self.clock = clock
         self.now = now
+        self.inBedOnly = inBedOnly
     }
 
     /// Age from the birth year in the settings (for age-adjusted ranges).
@@ -136,13 +136,27 @@ public struct SleepAnalysis: Sendable {
     public var bestSchedule: BestSchedule
     public var scheduleCheck: [ScheduleCheck]
     public var typicalLatencyMinutes: Double
+    /// Wake days without an analysed night (Health or diary) for which a source wrote only "in bed":
+    /// shown as incomplete, never scored.
+    public var inBedOnly: [String: InBedOnlyNight]
 
     /// The most recent analysed night (last night, usually).
     public var latest: NightAnalysis? { days.first.flatMap { nights[$0] } }
 
+    /// The most recent in-bed-only night when it is newer than every analysed night – e.g. this morning's,
+    /// when the only source wrote "in bed" and no sleep. Show it as incomplete (`InBedOnlyNight.message`),
+    /// never with a score; nil otherwise. A `NightAnalysis` itself is never in-bed-only: those days are
+    /// only in `inBedOnly`.
+    public var latestInBedOnly: InBedOnlyNight? {
+        let newest = inBedOnly.values.max { $0.wakeDay < $1.wakeDay }
+        guard let newest else { return nil }
+        if let latestDay = days.first, latestDay >= newest.wakeDay { return nil }
+        return newest
+    }
+
     public init(nights: [String: NightAnalysis], days: [String], rhythmNights: [RhythmNight], regularity: SleepRegularity,
                 chronotype: Chronotype?, tonight: TonightOutlook, energy: EnergyForecast?, bestSchedule: BestSchedule,
-                scheduleCheck: [ScheduleCheck], typicalLatencyMinutes: Double) {
+                scheduleCheck: [ScheduleCheck], typicalLatencyMinutes: Double, inBedOnly: [String: InBedOnlyNight] = [:]) {
         self.nights = nights
         self.days = days
         self.rhythmNights = rhythmNights
@@ -153,15 +167,15 @@ public struct SleepAnalysis: Sendable {
         self.bestSchedule = bestSchedule
         self.scheduleCheck = scheduleCheck
         self.typicalLatencyMinutes = typicalLatencyMinutes
+        self.inBedOnly = inBedOnly
     }
 }
 
-/// The analysis pipeline: Apple Health nights and the diary → metrics → need and debt → score → recovery,
+/// The analysis pipeline: Apple Health nights and the diary → metrics → need and debt → score,
 /// then rhythm (regularity, chronotype), tonight's bedtime and today's energy.
 ///
-/// The order matters: the score needs the night's need, the need needs the debt of the nights before,
-/// and the recovery needs the score and the morning's debt. Everything is deterministic and runs off the
-/// main thread in the app.
+/// The order matters: the score needs the night's need, and the need needs the debt of the nights before.
+/// Everything is deterministic and runs off the main thread in the app.
 public enum DayAnalysis {
     /// Diary times only count when they are this close to what the watch measured.
     public static let diaryTolerance: TimeInterval = 3 * 3600
@@ -191,6 +205,7 @@ public enum DayAnalysis {
             napsByNight[clock.day(nap.day, adding: 1), default: 0] += max(0, nap.asleepMinutes)
         }
         let midpoints = metricsByDay.mapValues { SleepScore.midpointMinutes($0.metrics, clock: clock) }
+        let wakes = metricsByDay.mapValues { clock.minutesAfterMidnight($0.metrics.finalWake) }
         let age = input.age
 
         // 3. Each night.
@@ -203,12 +218,11 @@ public enum DayAnalysis {
             let plan = settings.plan(wakeDay: day, clock: clock)
             let score = SleepScore.compute(metrics: entry.metrics, needMinutes: Double(need.totalMinutes),
                                            regularMidpoint: SleepScore.regularMidpoint(midpoints: midpoints, before: day),
+                                           regularWake: SleepScore.regularClockTime(wakes, before: day),
                                            targetBedtime: plan.bedtime, age: age, clock: clock)
             let vitals = input.vitals[day]
-            let recovery = Recovery.compute(wakeDay: day, vitals: vitals, history: input.vitals, sleepScore: score.score,
-                                            debtMinutes: debt.hasData ? debt.minutes : nil)
             nights[day] = NightAnalysis(wakeDay: day, night: health[day], diaryID: logs[day]?.id, metrics: entry.metrics,
-                                        vitals: vitals, score: score, need: need, debt: debt, recovery: recovery,
+                                        vitals: vitals, score: score, need: need, debt: debt,
                                         usesDiaryTimes: entry.usesDiary, napMinutes: naps)
         }
         let days = nights.keys.sorted(by: >)
@@ -245,9 +259,11 @@ public enum DayAnalysis {
                                                latencyMinutes: latency, settings: settings)
         let check = BedtimeAdvisor.checkSchedule(settings: settings, needMinutes: baseNeed, latencyMinutes: latency)
 
+        let inBedOnly = Dictionary(input.inBedOnly.filter { nights[$0.wakeDay] == nil }.map { ($0.wakeDay, $0) },
+                                   uniquingKeysWith: { first, _ in first })
         return SleepAnalysis(nights: nights, days: days, rhythmNights: rhythm, regularity: regularity,
                              chronotype: chronotype, tonight: tonight, energy: energy, bestSchedule: best,
-                             scheduleCheck: check, typicalLatencyMinutes: latency)
+                             scheduleCheck: check, typicalLatencyMinutes: latency, inBedOnly: inBedOnly)
     }
 
     /// The wake day "tonight" ends on: the open night's while one runs, else before 05:00 the current
@@ -258,20 +274,24 @@ public enum DayAnalysis {
         return clock.hour(now) < 5 ? today : clock.day(today, adding: 1)
     }
 
-    /// A Health night's metrics, with lights-out and out-of-bed from the diary when they fit: Apple Watch
-    /// has not written "in bed" since watchOS 11, so latency and efficiency need the diary's times.
+    /// A Health night's metrics with one in-bed window, never a mix of sources: the window a tracking
+    /// source measured (`InBedOrigin.primary` or `.tracker`) comes first; else the diary's lights-out and
+    /// out-of-bed when they fit (Apple Watch has not written "in bed" since watchOS 11, so latency and
+    /// efficiency often need them); else an Apple device's "in bed" (the iPhone's bedtime).
     public static func metrics(for night: HealthNight, log: NightLog?) -> (metrics: NightMetrics, usesDiary: Bool)? {
+        let tracked = night.inBedOrigin == .primary || night.inBedOrigin == .tracker
         var inBedStart = night.inBedStart
         var inBedEnd = night.inBedEnd
         var usesDiary = false
         if let log, let firstAsleep = night.firstAsleep, let lastAsleep = night.lastAsleep {
-            if let lightsOut = log.inBedAt ?? log.asleepAt, lightsOut <= firstAsleep,
-               firstAsleep.timeIntervalSince(lightsOut) <= diaryTolerance {
-                inBedStart = min(inBedStart ?? lightsOut, lightsOut)
+            if !(tracked && night.inBedStart != nil), let lightsOut = log.inBedAt ?? log.asleepAt,
+               lightsOut <= firstAsleep, firstAsleep.timeIntervalSince(lightsOut) <= diaryTolerance {
+                inBedStart = lightsOut
                 usesDiary = true
             }
-            if let up = log.outOfBedAt ?? log.wokeAt, up >= lastAsleep, up.timeIntervalSince(lastAsleep) <= diaryTolerance {
-                inBedEnd = max(inBedEnd ?? up, up)
+            if !(tracked && night.inBedEnd != nil), let up = log.outOfBedAt ?? log.wokeAt, up >= lastAsleep,
+               up.timeIntervalSince(lastAsleep) <= diaryTolerance {
+                inBedEnd = up
                 usesDiary = true
             }
         }

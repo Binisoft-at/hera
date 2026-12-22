@@ -31,6 +31,8 @@ final class HealthCenter {
     /// Why earlier scores have changed, until the person has seen it.
     private(set) var changedScores: FullRunReason?
     private static let changedScoresKey = "calculation.changedScores"
+    /// The same before everything has been calculated again. Until then nothing has changed yet.
+    @ObservationIgnored private var changesScores: FullRunReason?
     /// Counts up with every new result, so pages can animate and caches notice.
     private(set) var version = 0
 
@@ -117,9 +119,11 @@ final class HealthCenter {
         guard !isDemo else { return recalculate(from: nil) }
         let today = DayKey(Date())
         if let reason = try? await calculator.fullRunReason(store.inputs(sources: apps.sources)) {
-            if reason.notice != nil { setChangedScores(reason) }
+            changesScores = reason
             try? await calculator.postpone(from: nil)
         }
+        // The newest days first would put new numbers next to old ones that were calculated differently.
+        if changesScores == .update, canCalculateAll { return recalculate(from: nil) }
         // Together with what was changed while the stored values were still being read.
         recalculate(from: min(wanted?.from ?? today, today - 1))
         await makeUp()
@@ -261,11 +265,16 @@ final class HealthCenter {
     private func makeUp() async {
         // Perhaps it is just being done.
         if running != nil { await worker?.value }
-        #if os(iOS)
-        if let sync, sync.hasOpenHistory || !sync.hasTime { return }
-        #endif
-        guard let open = await calculator.openWork() else { return }
+        guard canCalculateAll, let open = await calculator.openWork() else { return }
         recalculate(from: open.from)
+    }
+
+    /// The whole past takes minutes, and it only makes sense once all of it has been read.
+    private var canCalculateAll: Bool {
+        #if os(iOS)
+        if let sync { return !sync.hasOpenHistory && sync.hasTime }
+        #endif
+        return true
     }
 
     // MARK: Reading
@@ -366,9 +375,14 @@ final class HealthCenter {
             version += 1
             let seconds = Date().timeIntervalSince(started)
             AppLog.info("Calculated \(result.range.upperBound - result.range.lowerBound + 1) days in \(String(format: "%.1f", seconds)) s", category: "scores")
+            if job.isFull, let reason = changesScores {
+                changesScores = nil
+                if reason.notice != nil { setChangedScores(reason) }
+            }
             onResult?()
             saveDemo()
-            if insights?.today != inputs.today { searchPatterns(after: .seconds(2)) }
+            // Patterns found with the earlier scores don't fit to the new ones.
+            if job.isFull || insights?.today != inputs.today { searchPatterns(after: .seconds(2)) }
         } catch is CancellationError {
             AppLog.notice("A calculation was interrupted", category: "scores")
         } catch {
@@ -465,6 +479,7 @@ final class HealthCenter {
             insights = nil
             tonight = TonightPlan()
             span = nil
+            changesScores = nil
             setChangedScores(nil)
             version += 1
             WidgetBridge.erase()

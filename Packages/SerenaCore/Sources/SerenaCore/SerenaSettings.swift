@@ -15,8 +15,8 @@ public enum AlarmDevices: String, Codable, CaseIterable, Sendable {
         switch self {
         case .watch: "Apple Watch"
         case .phone: "iPhone"
-        case .watchWithPhoneBackup: "Watch, iPhone as backup"
-        case .both: "Watch and iPhone"
+        case .watchWithPhoneBackup: "Watch, iPhone als Reserve"
+        case .both: "Watch und iPhone"
         }
     }
 
@@ -50,8 +50,8 @@ public struct ScheduleDay: Codable, Equatable, Sendable, Identifiable {
         self.alarmOn = alarmOn
     }
 
-    public static let weekdayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-    public static let shortNames = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+    public static let weekdayNames = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+    public static let shortNames = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
     public var name: String { Self.weekdayNames[max(0, min(6, weekday - 1))] }
     public var shortName: String { Self.shortNames[max(0, min(6, weekday - 1))] }
@@ -86,7 +86,8 @@ public struct SerenaSettings: Codable, Equatable, Sendable {
     // Alarm
     public var alarmDevices: AlarmDevices = .watchWithPhoneBackup
     public var smartWake: Bool = true
-    /// Smart wake looks for light sleep this long before the wake time (the wake time is the latest).
+    /// Smart wake watches for movement or a rising heart rate this long before the wake time (the wake time is
+    /// the latest).
     public var smartWindowMinutes: Int = 30
     /// No smart wake before this much sleep (protects short nights).
     public var smartMinimumSleepMinutes: Int = 300
@@ -128,6 +129,16 @@ public struct SerenaSettings: Codable, Equatable, Sendable {
     /// "An Thalia liefern" – on by default, one switch for all devices.
     public var thaliaDeliver: Bool = true
 
+    // Hera (sleep file on this device)
+    /// "An Hera liefern" – on by default, one switch for all devices. Off: the app deletes the Hera file
+    /// (`HeraWriter.remove`). The switch is a preference, not Health data, so it may sync; the file never does.
+    public var heraDeliver: Bool = true
+
+    // Buddy
+    /// "Buddy-Hinweise": how present the Buddy is ("Kompakt" by default; "Leise" hides the figure and its
+    /// comments, every function stays).
+    public var buddyPresence: BuddyPresence = .compact
+
     public var modifiedAt: Date = Date(timeIntervalSince1970: 0)
 
     public init() {}
@@ -142,7 +153,7 @@ public struct SerenaSettings: Codable, Equatable, Sendable {
         case sleepGoalMinutes, schedule, overrides, alarmDevices, smartWake, smartWindowMinutes, smartMinimumSleepMinutes,
              phoneBackupDelayMinutes, snoozeMinutes, gentleRampSeconds, alarmSound, windDownReminder, windDownMinutes,
              bedtimeGraceMinutes, morningCheckIn, enabledHabits, workdays, sourcePriority, ignoredSources, birthYear,
-             recordSnoring, keepClips, clipKeepDays, thaliaDeliver, modifiedAt
+             recordSnoring, keepClips, clipKeepDays, thaliaDeliver, heraDeliver, buddyPresence, modifiedAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -175,6 +186,8 @@ public struct SerenaSettings: Codable, Equatable, Sendable {
         keepClips = v(.keepClips, d.keepClips)
         clipKeepDays = v(.clipKeepDays, d.clipKeepDays)
         thaliaDeliver = v(.thaliaDeliver, d.thaliaDeliver)
+        heraDeliver = v(.heraDeliver, d.heraDeliver)
+        buddyPresence = v(.buddyPresence, d.buddyPresence)
         modifiedAt = v(.modifiedAt, d.modifiedAt)
     }
 

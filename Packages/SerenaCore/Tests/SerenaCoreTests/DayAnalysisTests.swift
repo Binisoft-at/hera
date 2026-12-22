@@ -73,7 +73,6 @@ struct DayAnalysisTests {
         #expect(analysis.days.first == "2026-11-21")
         let latest = try #require(analysis.latest)
         #expect(latest.score != nil)
-        #expect(latest.recovery != nil)
         #expect(latest.debt?.hasData == true)
         // Short nights score lower than long ones.
         let short = try #require(analysis.nights["2026-11-19"]?.score?.score)
@@ -108,7 +107,7 @@ struct DayAnalysisTests {
         let analysis = DayAnalysis.run(AnalysisInput(logs: [log], clock: daClock, now: now))
         let night = try #require(analysis.nights["2026-11-22"])
         #expect(night.isDiaryOnly)
-        #expect(night.sourceName == "Diary")
+        #expect(night.sourceName == "Schlaftagebuch")
         #expect(night.score != nil)
         #expect(analysis.tonight.wakeDay == "2026-11-23")
     }

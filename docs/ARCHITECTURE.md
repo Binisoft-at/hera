@@ -8,7 +8,7 @@ Packages/HeraCore     everything that can be calculated or decided, without Appl
   HeraLabs            reading and rating lab reports                 HeraJournal    questions, what helps, experiments
   HeraPrograms        plans, sessions, the Hera file                 HeraBuddy      what the buddy says and may do
   HeraGuide           explanations and sources                       HeraCore       the day, plan, demo person, link, tour
-Packages/SerenaCore   Serena's sleep engine, unchanged: both apps show the same sleep score
+Packages/SerenaCore   the files of Serena's engine that sleep needs, unchanged: both apps show the same sleep score
 Shared/               design, charts, faces, widget bridge (app, watch, widgets)
 App/Sources           iPhone, iPad and Mac, one source tree
   Health/             Apple Health: permissions, reading, background updates

@@ -73,7 +73,7 @@ Sources:
 
 *How good was this one night?*
 
-1. **Find your night** Hera joins the sleep pieces from Apple Health to one night. It belongs to the day you wake up.
+1. **Find your night** Hera joins the sleep pieces from Apple Health to one night. It belongs to the day you wake up. When several devices recorded the same sleep, only one of them counts.
 2. **Take your sleep need** Your goal or your sleep on free nights, a little more after active days and with sleep debt, less after naps.
 3. **Rate five parts** Each part gets 0 to 100 points for itself.
 4. **Put them together** The parts are weighed as listed below. If one can't be measured, the others share its weight.
@@ -81,9 +81,9 @@ Sources:
 | Part | Weight | How it counts |
 |---|---|---|
 | Duration | 40% | Full points from your sleep need up to two hours more. Every tenth that is missing costs 15 points of this part. |
-| Sleeping through | 25% | Efficiency from 85%, up to 20 minutes awake and at most one longer awakening are very good. |
-| Timing | 20% | How close the middle of the night is to your usual one. Half an hour off gives 88, an hour 61. If you planned a bedtime, it counts too. |
-| Deep and REM sleep | 10% | Whether their share fits your age. Only 10 points, because a watch can't measure them exactly. |
+| Sleeping through | 25% | Efficiency from 85%, up to 20 minutes awake and at most one longer awakening are very good. If nobody recorded your awakenings, only the efficiency counts. |
+| Timing | 25% | The middle of the night and your wake-up time against your usual ones, and your bedtime against the plan. The middle half an hour off gives 88, an hour 61. Waking up has 15 minutes for free. Earlier to bed costs nothing when you wake up as usual. |
+| Deep and REM sleep | 5% | Whether their shares are in the healthy range. Only 5 points, because a watch can't measure them exactly. |
 | Falling asleep | 5% | 5 to 20 minutes are ideal. With Apple Watch alone this is often unknown and then left out. |
 
 Not included, and why:
@@ -92,9 +92,9 @@ Not included, and why:
 - **Sleep regularity** It describes two weeks and not one night. You find it as a chart of its own.
 - **Older sleep debt** It raises tonight's need a little but takes no points off a good night.
 
-Example: 7 h 30 min of sleep with a need of 8 h, 15 minutes awake and the usual time give a score a little above 90.
+Example: 7 h 30 min of sleep with a need of 8 h, 15 minutes awake and everything else as it should be give about 95%.
 
-Engine: `sleep.serena.v1`
+Engine: `sleep.serena.v2`
 
 Sources:
 
