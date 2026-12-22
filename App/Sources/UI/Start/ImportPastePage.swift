@@ -25,6 +25,8 @@ struct ImportPastePage: View {
                 }
                 .buttonBorderShape(.hera)
                 .tint(Palette.accent)
+                // The system writes white on this button. The light accent of the dark mode would be too weak behind it.
+                .environment(\.colorScheme, .light)
                 Spacer(minLength: 0)
                 if !isEmpty {
                     Text(lineCount).font(.footnote).monospacedDigit().foregroundStyle(Palette.label)

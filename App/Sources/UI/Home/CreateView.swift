@@ -95,7 +95,7 @@ struct CreateView: View {
         [
             Entry(.programs, tr("Program", "Programm"), tr("Two to twelve weeks, day by day", "Zwei bis zwölf Wochen, Tag für Tag"), "flag.fill", ScoreKind.strain.ink),
             Entry(.goal(key: nil), tr("Goal", "Ziel"), tr("A number you want to reach", "Ein Wert, den du erreichen willst"), "target", ScoreKind.recovery.ink),
-            Entry(.experiment(key: nil), tr("Experiment", "Experiment"), tr("Find out what really helps you", "Finde heraus, was dir wirklich hilft"), "flask.fill", ScoreKind.stress.ink),
+            Entry(.experiment(key: nil), tr("Experiment", "Experiment"), tr("See what goes together with your good days", "Sieh, was mit deinen guten Tagen zusammenhängt"), "flask.fill", ScoreKind.stress.ink),
         ]
     }
 

@@ -535,7 +535,7 @@ struct HeraVoice {
         let main = tr("Your Biological Age is \(fact.valueText)\(range).", "Dein biologisches Alter ist \(fact.valueText)\(range).")
         return HeraInsight(topic: .biologicalAge, rank: 66, title: MetricID.biologicalAge.title,
                            line: BuddyLine(symbol: MetricID.biologicalAge.symbol,
-                                           text: join(main, comparison, tr("It's an estimate for motivation, not a medical result.", "Es ist eine Schätzung zur Motivation, kein medizinischer Befund.")),
+                                           text: join(main, comparison, tr("It's an estimate, not a medical result.", "Es ist eine Schätzung, kein medizinischer Befund.")),
                                            why: [fact.id, gap?.id].compactMap { $0 }, action: .openScreen(.biology)),
                            hint: join(main, comparison), screens: [.biology])
     }

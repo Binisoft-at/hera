@@ -34,6 +34,7 @@ struct FactorPage: View {
             FactorHistory(factor: factor)
         }
         .formStyle(.grouped)
+        .settingsRoom()
         // The symbol stands on the page itself, so the space a form keeps above its first card would only be a hole.
         .contentMargins(.top, Space.small, for: .scrollContent)
         .scrollContentBackground(.hidden)

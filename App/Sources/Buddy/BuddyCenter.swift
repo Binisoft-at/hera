@@ -91,7 +91,8 @@ final class BuddyCenter {
         settings = isDemo ? HeraCloud.standardSettings : Self.kept("buddy.settings") ?? HeraCloud.standardSettings
         tone = isDemo ? .calm : Self.kept("buddy.tone") ?? .calm
         policy = isDemo ? OverlayPolicy() : Self.kept("buddy.policy") ?? OverlayPolicy()
-        presence = isDemo ? .compact : Self.kept("buddy.presence") ?? .compact
+        // "-Demo -DemoPresence quiet" shows a page without her.
+        presence = isDemo ? UserDefaults.standard.string(forKey: "DemoPresence").flatMap(BuddyPresence.init(rawValue:)) ?? .compact : Self.kept("buddy.presence") ?? .compact
         history = isDemo ? [] : Self.kept("buddy.history") ?? []
         spending = Self.kept("buddy.spending") ?? ClaudeSpending(month: DayKey(Date()))
         guard !isDemo else { return }
@@ -402,7 +403,7 @@ final class BuddyCenter {
         (app?.store.activeFactors ?? []).compactMap { factor in
             switch factor.answer {
             case .yesNo: HeraJournalFactor(id: factor.id, name: factor.title, kind: .yesNo)
-            case .amount(let unit, _, _, let maximum, _): HeraJournalFactor(id: factor.id, name: factor.title, kind: .number(unit: unit.plural, max: maximum))
+            case .amount(let unit, _, _, let maximum, _): HeraJournalFactor(id: factor.id, name: factor.title, kind: .number(unit: unit.plural, max: maximum), one: unit.singular)
             case .scale(let low, let high): HeraJournalFactor(id: factor.id, name: factor.title, kind: .scale(low...high))
             case .time: nil
             }

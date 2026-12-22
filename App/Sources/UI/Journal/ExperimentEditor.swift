@@ -80,6 +80,7 @@ struct ExperimentForm: View {
             if let stored { deleteSection(stored) }
         }
         .formStyle(.grouped)
+        .settingsRoom()
         .scrollContentBackground(.hidden)
         .background(Palette.background.ignoresSafeArea())
         .navigationTitle(isStarted ? tr("Experiment", "Experiment") : tr("New experiment", "Neues Experiment"))

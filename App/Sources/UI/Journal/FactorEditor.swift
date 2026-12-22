@@ -69,6 +69,7 @@ private struct FactorForm: View {
             }
         }
         .formStyle(.grouped)
+        .settingsRoom()
         .scrollContentBackground(.hidden)
         .background(Palette.background.ignoresSafeArea())
         .navigationTitle(factor == nil ? tr("New question", "Neue Frage") : tr("Question", "Frage"))

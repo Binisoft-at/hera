@@ -156,6 +156,7 @@ struct SessionSoundPanel: View {
                 }
             }
             .formStyle(.grouped)
+            .settingsRoom()
             .scrollContentBackground(.hidden)
             .background(Palette.background.ignoresSafeArea())
             .navigationTitle(tr("Voice and sound", "Stimme und Klang"))

@@ -64,7 +64,7 @@ private struct LabTextBox: View {
             PasteButton(payloadType: String.self) { pieces in
                 Task { @MainActor in text = pieces.joined(separator: "\n") }
             }
-            .buttonBorderShape(.capsule)
+            .buttonBorderShape(.hera)
             .tint(Palette.accent)
             // The system writes white on this button. The light accent of the dark mode would be too weak behind it.
             .environment(\.colorScheme, .light)

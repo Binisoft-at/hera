@@ -243,6 +243,7 @@ struct LabHeadSheet: View {
                 }
             }
             .formStyle(.grouped)
+            .settingsRoom()
             .scrollContentBackground(.hidden)
             .background(Palette.background)
             .navigationTitle(tr("Edit report", "Befund bearbeiten"))

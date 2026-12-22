@@ -289,6 +289,7 @@ struct LabRowSheet: View {
                 if let row, let input = Binding($input) { fields(row, input).labRows() }
             }
             .formStyle(.grouped)
+            .settingsRoom()
             .scrollContentBackground(.hidden)
             .background(Palette.background)
             .navigationTitle(tr("Correct the row", "Zeile ändern"))

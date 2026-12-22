@@ -86,7 +86,8 @@ extension MetricGroup {
     /// Metrics take the colour of the score they belong to.
     var tint: Color {
         switch self {
-        case .scores: Palette.accent
+        // Only Biological Age has no colour of its own. It is an estimate, so it stays neutral; the accent is for what can be tapped.
+        case .scores: Palette.body
         case .activity, .load, .fitness: ScoreKind.strain.ink
         case .signals, .body: ScoreKind.recovery.ink
         case .sleep: ScoreKind.sleep.ink
@@ -98,7 +99,7 @@ extension MetricGroup {
 
     var gradient: [Color] {
         switch self {
-        case .scores: [Palette.accent, Palette.accent]
+        case .scores: [Palette.body, Palette.body]
         case .activity, .load, .fitness: ScoreKind.strain.gradient
         case .signals, .body: ScoreKind.recovery.gradient
         case .sleep: ScoreKind.sleep.gradient

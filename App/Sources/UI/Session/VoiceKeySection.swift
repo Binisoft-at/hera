@@ -232,6 +232,7 @@ private struct AccountVoicePage: View {
             #endif
         }
         .formStyle(.grouped)
+        .settingsRoom()
         .scrollContentBackground(.hidden)
         .background(Palette.background.ignoresSafeArea())
         .navigationTitle(title)

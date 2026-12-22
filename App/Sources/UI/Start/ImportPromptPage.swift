@@ -144,6 +144,8 @@ struct ImportPromptPage: View {
                     }
                     .buttonBorderShape(.hera)
                     .tint(Palette.accent)
+                    // The system writes white on this button. The light accent of the dark mode would be too weak behind it.
+                    .environment(\.colorScheme, .light)
                     .frame(minHeight: 44)
                     StartText(tr("Copy the whole answer in your AI, then tap here.", "Kopier in deiner KI die ganze Antwort und tipp dann hier."))
                     Hairline()

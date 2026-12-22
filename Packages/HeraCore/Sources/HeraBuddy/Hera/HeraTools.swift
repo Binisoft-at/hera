@@ -13,11 +13,14 @@ public struct HeraJournalFactor: Equatable, Identifiable, Sendable {
     public var id: String
     public var name: LocalText
     public var kind: Kind
+    /// The unit for exactly one: "1 Tasse", not "1 Tassen".
+    public var one: LocalText?
 
-    public init(id: String, name: LocalText, kind: Kind) {
+    public init(id: String, name: LocalText, kind: Kind, one: LocalText? = nil) {
         self.id = id
         self.name = name
         self.kind = kind
+        self.one = one
     }
 }
 
@@ -75,7 +78,7 @@ public enum HeraChange: Equatable, Sendable {
                 guard let factor = factors.first(where: { $0.id == answer.factor }) else { return "\(answer.factor): \(HeraFormat.number(answer.value))" }
                 let value = switch factor.kind {
                 case .yesNo: answer.value == 0 ? tr("no", "nein") : tr("yes", "ja")
-                case .number(let unit, _): BuddyFact.join(HeraFormat.number(answer.value, decimals: answer.value == answer.value.rounded() ? 0 : 1), unit.text)
+                case .number(let unit, _): BuddyFact.join(HeraFormat.number(answer.value, decimals: answer.value == answer.value.rounded() ? 0 : 1), (answer.value == 1 ? factor.one ?? unit : unit).text)
                 case .scale(let range): tr("\(HeraFormat.number(answer.value)) of \(range.upperBound)", "\(HeraFormat.number(answer.value)) von \(range.upperBound)")
                 }
                 return "\(factor.name.text): \(value)"

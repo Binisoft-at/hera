@@ -14,9 +14,13 @@ PHONE=${PHONE:-"home:6 journal:4 fitness:6 biology:4 strain:5 recovery:5 sleep:6
   metric/vo2Max:3 metric/restingHeartRate:3 metric/systolic:3 metric/sleepBank:3 metric/wakeTime:2 contributor/vo2max:2 smoking:3 biology/share:1 guide/bloodtest:3 bioage:6 confidence:3 metrics:4 biomarkers:4 biomarker/ldl:4 labreport:3 programs:4 program:4 newprogram:3 workouts:2 workout:3 insights:4 apps:2 guide:3
   create:1 session:1 session/training:1 goal:1 experiment:1 experiment/new:1 factor:1 factor/alcohol:1 journalsetup:1 buddy:1 buddy/why:1 import:2 import/training:1 questionnaire:1 welcome:1 checkin:1
   daypicker:1 arrange:1 measurement:1 measurement/weight:1 labscan:1 settings:1 settings/buddy:1 settings/claude:1 settings/voice:1 settings/health:1 settings/person:1
-  settings/sleep:1 settings/link:1 settings/export:1 settings/erase:1 settings/reminders:1 settings/devices:1 settings/places:1 settings/trash:1 widgets:2 tour:1 tour/journal:1"}
-WATCH=${WATCH:-"scores energy journal plan breathe"}
+  settings/sleep:1 settings/link:1 settings/export:1 settings/erase:1 settings/reminders:1 settings/devices:1 settings/places:1 settings/trash:1 widgets:4 widgets/older:2 widgets/empty:2 tour:1 tour/journal:1 tour/presence:1"}
+# The same pages with very large text, and without Hera ("Quiet").
+LARGE=${LARGE:-"home recovery biology journal program settings welcome buddy"}
+QUIET=${QUIET:-"home recovery biology journal buddy settings welcome import"}
+WATCH=${WATCH:-"scores energy journal plan breathe breathed older older:energy empty"}
 MAC=${MAC:-"home journal fitness biology sleep bioage programs settings buddy tour"}
+MAC_DARK=${MAC_DARK:-"home recovery settings"}
 
 arguments() {
   case "$1" in
@@ -75,6 +79,17 @@ phone() {
       done
     done
   done
+  xcrun simctl ui "$id" appearance light
+  for name in $QUIET; do
+    # shellcheck disable=SC2046
+    shoot "iphone-$(echo "$name" | tr '/' '-')-quiet" 6 $(arguments "$name") -DemoPresence quiet
+  done
+  xcrun simctl ui "$id" content_size accessibility-large
+  for name in $LARGE; do
+    # shellcheck disable=SC2046
+    shoot "iphone-$(echo "$name" | tr '/' '-')-large" 6 $(arguments "$name")
+  done
+  xcrun simctl ui "$id" content_size large
   xcrun simctl spawn "$id" log show --last 5m --predicate "process == \"$IOS_PRODUCT\"" --style compact > "$shots/iphone-log.txt" 2>&1
   xcrun simctl shutdown "$id"
 }
@@ -91,7 +106,7 @@ watch() {
     xcrun simctl terminate "$id" "$bundle" 2>/dev/null
     xcrun simctl launch "$id" "$bundle" -Demo -DemoScreen "$screen" > /dev/null
     sleep 10
-    xcrun simctl io "$id" screenshot "$shots/watch-$screen.png" > /dev/null 2>&1
+    xcrun simctl io "$id" screenshot "$shots/watch-$(echo "$screen" | tr ':' '-').png" > /dev/null 2>&1
   done
   xcrun simctl shutdown "$id"
 }
@@ -106,6 +121,13 @@ mac() {
     open "$app" --args $(arguments "$screen"); sleep 5
     open "$app"; sleep 4
     screencapture -x "$shots/mac-$(echo "$screen" | tr '/' '-').png"
+  done
+  for screen in $MAC_DARK; do
+    pkill -x "$MAC_PRODUCT"; sleep 1
+    # shellcheck disable=SC2046
+    open "$app" --args $(arguments "$screen") -AppleInterfaceStyle Dark; sleep 5
+    open "$app"; sleep 4
+    screencapture -x "$shots/mac-$(echo "$screen" | tr '/' '-')-dark.png"
   done
   pkill -x "$MAC_PRODUCT"
 }

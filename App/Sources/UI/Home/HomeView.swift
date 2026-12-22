@@ -95,7 +95,25 @@ struct HomeView: View {
             ToolbarItem(placement: .primaryAction) { ShareDayButton(record: record) }
         }
         ToolbarItem(placement: .primaryAction) {
-            Button(tr("Settings", "Einstellungen"), systemImage: "gearshape") { app.open(.settings) }
+            SettingsButton()
+        }
+    }
+}
+
+/// The gear. On the Mac it opens the settings window, the same as Command-comma; during the tour the practice page has its own settings.
+private struct SettingsButton: View {
+    @Environment(AppModel.self) private var app
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettings
+    #endif
+
+    var body: some View {
+        Button(tr("Settings", "Einstellungen"), systemImage: "gearshape") {
+            #if os(macOS)
+            if app.isSandbox { app.open(.settings) } else { openSettings() }
+            #else
+            app.open(.settings)
+            #endif
         }
     }
 }

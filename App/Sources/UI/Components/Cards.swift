@@ -273,6 +273,7 @@ struct HeraPage<Content: View>: View {
                 .frame(maxWidth: .infinity)
         }
         .modifier(DemoScroll())
+        .respectsReduceMotion()
         .background(Palette.background.ignoresSafeArea())
     }
 }

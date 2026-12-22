@@ -35,6 +35,7 @@ struct LabEntrySheet: View {
                 .labRows()
             }
             .formStyle(.grouped)
+            .settingsRoom()
             .scrollContentBackground(.hidden)
             .background(Palette.background)
             .respectsReduceMotion()
@@ -185,6 +186,7 @@ struct LabEditSheet: View {
                 }
             }
             .formStyle(.grouped)
+            .settingsRoom()
             .scrollContentBackground(.hidden)
             .background(Palette.background)
             .navigationTitle(tr("Edit value", "Wert bearbeiten"))

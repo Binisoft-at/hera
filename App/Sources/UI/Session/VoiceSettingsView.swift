@@ -25,6 +25,7 @@ struct VoiceSettingsView: View {
             #endif
         }
         .formStyle(.grouped)
+        .settingsRoom()
         .scrollContentBackground(.hidden)
         .background(Palette.background.ignoresSafeArea())
         .navigationTitle(tr("Voice", "Stimme"))
@@ -188,6 +189,7 @@ private struct DeviceVoicePage: View {
             #endif
         }
         .formStyle(.grouped)
+        .settingsRoom()
         .scrollContentBackground(.hidden)
         .background(Palette.background.ignoresSafeArea())
         .navigationTitle(language.voiceTitle)

@@ -20,6 +20,16 @@ struct ScenarioTests {
         return check.problems(in: answer)
     }
 
+    @Test("One of something is said in the singular")
+    func oneCup() {
+        let coffee = HeraJournalFactor(id: "coffee", name: LocalText("Coffee", "Kaffee"), kind: .number(unit: LocalText("cups", "Tassen"), max: 20), one: LocalText("cup", "Tasse"))
+        func line(_ value: Double) -> String? {
+            HeraLanguage.$forced.withValue(true) { HeraChange.journal(day: Sample.day, answers: [.init(factor: "coffee", value: value)]).previewLines(factors: [coffee], today: Sample.day).last }
+        }
+        #expect(line(1)?.contains("Tassen") == false && line(1)?.contains("Tasse") == true)
+        #expect(line(2)?.contains("Tassen") == true)
+    }
+
     @Test("A missing value is neither zero nor a good sign")
     func missingData() {
         let facts = [HeraFacts.metric(.hrv, nil, day: Sample.day)] + HeraFacts.score(.missing(.recovery, .noSleep, engine: "t"), day: Sample.day)
