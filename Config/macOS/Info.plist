@@ -14,8 +14,8 @@
 	<string>6.0</string>
 	<key>CFBundleLocalizations</key>
 	<array>
-		<string>en</string>
 		<string>de</string>
+		<string>en</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
@@ -82,7 +82,7 @@
 		<string>_hera._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Hera sends your scores from your iPhone straight to your Mac over your own Wi-Fi, encrypted. Nothing goes to the internet.</string>
+	<string>Hera schickt deine Werte verschlüsselt über dein eigenes WLAN direkt vom iPhone auf deinen Mac. Nichts geht ins Internet.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Binisoft</string>
 </dict>

@@ -1,16 +1,19 @@
 import Foundation
 
-/// Hera speaks English and German. "Automatic" is German when any of the
+/// Hera speaks German first and English second. "Like the device" is German when any of the
 /// device's preferred languages is German, as in Maria.
 public enum AppLanguage: String, CaseIterable, Codable, Sendable, Identifiable {
-    case automatic, english, german
+    case german, english, automatic
+
+    /// Until the person picks something else, whatever language the device uses.
+    public static let standard = AppLanguage.german
 
     public static let storageKey = "hera.language"
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
-        case .automatic: tr("Automatic", "Automatisch")
+        case .automatic: tr("Like the device", "Wie das Gerät")
         case .english: "English"
         case .german: "Deutsch"
         }
@@ -25,7 +28,8 @@ public enum AppLanguage: String, CaseIterable, Codable, Sendable, Identifiable {
     }
 }
 
-/// The language all texts are written in. Set once at launch and when the setting changes.
+/// The language all texts are written in. Every app and widget calls `load()` once at launch, and again when the
+/// setting changes.
 public enum HeraLanguage {
     nonisolated(unsafe) private static var setting = false
 
@@ -40,7 +44,7 @@ public enum HeraLanguage {
     }
 
     public static func load(from defaults: UserDefaults = .standard) {
-        apply(AppLanguage(rawValue: defaults.string(forKey: AppLanguage.storageKey) ?? "") ?? .automatic)
+        apply(AppLanguage(rawValue: defaults.string(forKey: AppLanguage.storageKey) ?? "") ?? .standard)
     }
 
     public static var locale: Locale { Locale(identifier: isGerman ? "de_AT" : "en_GB") }

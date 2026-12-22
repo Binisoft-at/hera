@@ -5,6 +5,9 @@ import HeraCore
 /// Home and Lock Screen widgets. They only show the snapshot the app wrote.
 @main
 struct HeraWidgets: WidgetBundle {
+    // The names in the widget gallery are needed before any timeline.
+    init() { _ = WidgetBridge.read() }
+
     var body: some Widget {
         TodayWidget()
         ScoreWidget()

@@ -133,4 +133,9 @@ struct MetricTests {
         #expect(!AppLanguage.usesGerman(.automatic, preferred: ["en-GB"]))
         #expect(!AppLanguage.usesGerman(.english, preferred: ["de-AT"]))
     }
+
+    @Test func germanIsTheFirstLanguage() {
+        #expect(AppLanguage.standard == .german && AppLanguage.allCases.first == .german)
+        #expect(AppLanguage.usesGerman(.standard, preferred: ["en-GB"]))
+    }
 }

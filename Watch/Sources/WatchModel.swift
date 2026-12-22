@@ -17,6 +17,7 @@ final class WatchModel {
     private let launch = LaunchOptions.current
 
     func start() {
+        HeraLanguage.load()
         if launch.isDemo {
             take(.sample())
             page = launch.screen.flatMap { WatchPage(rawValue: $0) } ?? .scores
@@ -48,6 +49,7 @@ final class WatchModel {
 
     private func take(_ new: HeraSnapshot) {
         UserDefaults.standard.set((new.isGerman ? AppLanguage.german : .english).rawValue, forKey: AppLanguage.storageKey)
+        HeraLanguage.load()
         snapshot = new
     }
 

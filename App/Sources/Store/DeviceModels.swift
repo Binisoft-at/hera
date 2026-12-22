@@ -11,7 +11,7 @@ import HeraCore
 @Model
 final class HealthDayRow {
     var day: String = ""
-    @Attribute(.externalStorage) var payload: Data?
+    var payload: Data?
     var readAt: Date = Date()
 
     init(day: DayKey, payload: Data, readAt: Date) {
@@ -25,7 +25,7 @@ final class HealthDayRow {
 @Model
 final class DayRow {
     var day: String = ""
-    @Attribute(.externalStorage) var payload: Data?
+    var payload: Data?
     /// Versions of the engines that made it, so an update never changes history silently.
     var engines: String = ""
     var updatedAt: Date = Date()
@@ -41,7 +41,7 @@ final class DayRow {
 @Model
 final class SeriesRow {
     var metric: String = ""
-    @Attribute(.externalStorage) var payload: Data?
+    var payload: Data?
     var updatedAt: Date = Date()
 
     init(metric: MetricID, payload: Data) {
@@ -56,7 +56,7 @@ final class LabReportRow: SoftDeletable {
     var uuid: UUID = UUID()
     var collectedOn: String = ""
     var lab: String = ""
-    @Attribute(.externalStorage) var payload: Data?
+    var payload: Data?
     var createdAt: Date = Date()
     var modifiedAt: Date = Date()
     var deletedAt: Date?
@@ -129,7 +129,7 @@ final class FactRow {
 final class StrengthRow {
     var uuid: UUID = UUID()
     var day: String = ""
-    @Attribute(.externalStorage) var payload: Data?
+    var payload: Data?
 
     init(uuid: UUID, day: DayKey, payload: Data) {
         self.uuid = uuid

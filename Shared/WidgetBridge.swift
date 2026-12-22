@@ -35,7 +35,13 @@ enum WidgetBridge {
         #endif
     }
 
-    static func read() -> HeraSnapshot? { file?.read() }
+    /// The snapshot to show. It brings the language chosen on the iPhone, because widgets and the watch have no setting
+    /// of their own.
+    static func read() -> HeraSnapshot? {
+        let snapshot = file?.read()
+        HeraLanguage.apply(snapshot.map { $0.isGerman ? .german : .english } ?? .standard)
+        return snapshot
+    }
 
     static func erase() {
         guard let file else { return }

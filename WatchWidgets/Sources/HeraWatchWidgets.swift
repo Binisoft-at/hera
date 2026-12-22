@@ -5,6 +5,9 @@ import HeraCore
 /// Complications for the watch face and the Smart Stack.
 @main
 struct HeraWatchWidgets: WidgetBundle {
+    // The names in the complication gallery are needed before any timeline.
+    init() { _ = WidgetBridge.read() }
+
     var body: some Widget {
         ScoreComplication()
         OverviewComplication()
