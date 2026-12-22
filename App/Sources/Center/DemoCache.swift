@@ -15,8 +15,8 @@ struct DemoCache: Codable {
 
     /// Another day, another version of the formulas or another build start from the beginning.
     static func stamp(today: DayKey) -> String {
-        let built = (try? FileManager.default.attributesOfItem(atPath: Bundle.main.executablePath ?? "")[.modificationDate]) as? Date
-        return [today.text, "\(DayRun.engines)", "\(built?.timeIntervalSince1970 ?? 0)", "\(HeraLanguage.isGerman)"].joined(separator: "|")
+        let size = (try? FileManager.default.attributesOfItem(atPath: Bundle.main.executablePath ?? "")[.size]) as? Int
+        return [today.text, "\(DayRun.engines)", "\(size ?? 0)", "\(HeraLanguage.isGerman)"].joined(separator: "|")
     }
 
     static func load(today: DayKey) -> DemoCache? {
