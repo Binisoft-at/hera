@@ -2,6 +2,7 @@ import BinisoftKitCore
 import Foundation
 import HeraBase
 import Testing
+import TestClock
 @testable import HeraLabs
 
 @Suite struct DraftTests {
@@ -247,7 +248,7 @@ import Testing
 
     @Test func aLongFileIsQuick() {
         let rows = (0..<3_000).map { "2030-\(String(format: "%02d", $0 % 12 + 1))-10,Potassium,\(4 + Double($0 % 10) / 10),mmol/l,3.5,5.1" }
-        let time = ContinuousClock().measure { #expect(LabCSV.read("date,marker,value,unit,ref_low,ref_high\n" + rows.joined(separator: "\n"), parser: parser()).drafts.count == 12) }
+        let time = WorkClock().measure { #expect(LabCSV.read("date,marker,value,unit,ref_low,ref_high\n" + rows.joined(separator: "\n"), parser: parser()).drafts.count == 12) }
         #expect(time < .seconds(8))
     }
 }

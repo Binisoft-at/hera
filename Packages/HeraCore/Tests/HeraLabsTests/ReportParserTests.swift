@@ -1,6 +1,7 @@
 import Foundation
 import HeraBase
 import Testing
+import TestClock
 @testable import HeraLabs
 
 @Suite struct HeaderTests {
@@ -138,7 +139,7 @@ import Testing
     @Test func aThickReportIsReadQuickly() {
         let lines = (0..<40).flatMap { _ in ["Blutbild", "Leukozyten 6,2 G/l 3,9 - 10,2", "Hämoglobin 14,1 g/dl 13,5 - 17,2", "Kreatinin 1,02 mg/dl 0,67 - 1,17",
                                              "Unbekannter Test 5 U/l <9", "Musterstraße 5, 1010 Wien", "Kommentar zu den Werten ohne Zahl"] }
-        let time = ContinuousClock().measure { #expect(parser().draft(lines: lines).rows.count == 160) }
+        let time = WorkClock().measure { #expect(parser().draft(lines: lines).rows.count == 160) }
         #expect(time < .seconds(5))
     }
 }
@@ -243,7 +244,7 @@ import Testing
         let fragments = (0..<20).flatMap { page([heading] + lines, columns: columns, tilt: 0.02, page: $0, top: 0.01).map { piece in
             LabFragment(piece.text, page: piece.page, x: piece.x, y: piece.y * 0.8, width: piece.width, height: piece.height * 0.8)
         } }
-        let time = ContinuousClock().measure { #expect(parser().draft(fragments: fragments).rows.count == 1_200) }
+        let time = WorkClock().measure { #expect(parser().draft(fragments: fragments).rows.count == 1_200) }
         #expect(time < .seconds(8))
     }
 }

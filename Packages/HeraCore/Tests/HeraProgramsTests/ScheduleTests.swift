@@ -1,6 +1,7 @@
 import Foundation
 import HeraBase
 import Testing
+import TestClock
 @testable import HeraPrograms
 
 /// 4 weeks from Monday, 4 January 2027.
@@ -340,7 +341,7 @@ struct ScheduleTests {
             values[monday + offset] = Double(offset * 37 % 100)
             for index in 0..<5 { run.marks.append(DoneMark(item: "s\(index)", day: monday + offset)) }
         }
-        let clock = ContinuousClock()
+        let clock = WorkClock()
         let time = clock.measure {
             let plan = ProgramSchedule(program: program, run: run, values: RuleValues(metrics: [.recovery: values]), clock: usual, today: monday + 727)
             #expect(ProgramProgress(plan, values: [.recovery: values]).weeks.count == 104)

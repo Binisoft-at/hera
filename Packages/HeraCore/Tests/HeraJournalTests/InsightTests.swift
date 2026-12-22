@@ -1,6 +1,7 @@
 import Foundation
 import HeraBase
 import Testing
+import TestClock
 @testable import HeraJournal
 
 @Suite("Insight engine")
@@ -390,7 +391,7 @@ struct InsightTests {
             values[metric] = Demo.series((0...90).map { _ in typical + 8 * noise.normal() })
         }
         let request = InsightRequest(today: Demo.monday + 90, factors: factors, answers: JournalBook(answers), values: values)
-        let clock = ContinuousClock()
+        let clock = WorkClock()
         var run: InsightRun?
         let time = clock.measure { run = InsightEngine.run(request) }
         #expect(run?.testCount == 204)

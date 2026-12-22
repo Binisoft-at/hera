@@ -1,6 +1,7 @@
 import Foundation
 import HeraBase
 import Testing
+import TestClock
 @testable import HeraSleep
 
 @Suite("Sleep engine")
@@ -229,7 +230,7 @@ struct SleepEngineTests {
 
     @Test func aYearIsFast() {
         let days = F.days(F.nights(400) { 6.5 + Double($0 % 5) * 0.5 })
-        let clock = ContinuousClock()
+        let clock = WorkClock()
         var nights: [DayKey: SleepNight] = [:]
         let all = clock.measure { nights = SleepEngine.analyse(days: days, profile: Profile(), timeZone: F.vienna) }
         #expect(nights.count == 400)

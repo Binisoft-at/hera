@@ -1,6 +1,7 @@
 import Foundation
 import HeraBase
 import Testing
+import TestClock
 @testable import HeraPrograms
 
 /// Builds files at random that use every field, so the round trip can't forget one.
@@ -204,7 +205,7 @@ struct FileTests {
     func speed() {
         let rows = (0..<19_990).map { "measurement,steps,\(DayKey(number: 1_000 + $0).text),\(5_000 + $0 % 7_000)" }
         let text = "type,metric,date,value\n" + rows.joined(separator: "\n")
-        let time = ContinuousClock().measure {
+        let time = WorkClock().measure {
             let file = HeraFileImporter.read(text).file
             #expect(file.measurements.count == 19_990)
             #expect(!HeraFilePlan(file, existing: file).hasChanges)

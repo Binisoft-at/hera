@@ -1,6 +1,7 @@
 import Foundation
 import HeraBase
 import Testing
+import TestClock
 @testable import HeraLabs
 
 @Suite struct LibraryTests {
@@ -147,7 +148,7 @@ import Testing
     }
 
     @Test func searchFeelsInstant() {
-        let clock = ContinuousClock()
+        let clock = WorkClock()
         _ = library.search("warm up")
         let time = clock.measure { for text in ["c", "ch", "cho", "chol", "ferittin", "vitamin d3", "zzzzzzzzzz", "blood pressure", ""] { _ = library.search(text) } }
         // Nine searches in a debug build. A keystroke on a phone in release is far below one frame.
@@ -202,7 +203,7 @@ import Testing
     }
 
     @Test func buildsItsIndexQuickly() {
-        let time = ContinuousClock().measure { _ = LabLibrary(markers: library.markers) }
+        let time = WorkClock().measure { _ = LabLibrary(markers: library.markers) }
         #expect(time < .milliseconds(1500))
     }
 }

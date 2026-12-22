@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TestClock
 @testable import HeraBase
 @testable import HeraLoad
 
@@ -437,7 +438,7 @@ struct StrainTests {
             if offset % 2 == 0 { sessions.append(Make.session(from: 1_020, minutes: 60, day: key, Make.sets(20))) }
             days.append(day)
         }
-        let clock = ContinuousClock(), start = clock.now
+        let clock = WorkClock(), start = clock.now
         let log = StrengthLog(sessions)
         let results = days.indices.map { index in
             let anchors = HeartAnchorEngine.anchors(on: days[index].day, restingHeartRates: [:], workouts: workouts, profile: Make.man, timeZone: Make.utc)

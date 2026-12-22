@@ -111,6 +111,26 @@ extension HeraStore {
     var labHistory: LabHistory { LabHistory(reports: labReports, engine: LabStatusEngine(library: labLibrary, person: labPerson)) }
 
     func saveReport(_ report: LabReport) {
+        put(report)
+        loadBody()
+        save(.scores(from: DayKey(Date())))
+    }
+
+    /// Writes several reports without a message of its own. Returns what takes them back.
+    func write(_ reports: [LabReport]) -> () -> Void {
+        guard !reports.isEmpty else { return {} }
+        let ids = Set(reports.map(\.id)), before = labReports.filter { ids.contains($0.id) }, known = Set(before.map(\.id))
+        reports.forEach(put)
+        loadBody()
+        return { [weak self] in
+            guard let self else { return }
+            before.forEach(put)
+            for id in ids.subtracting(known) { fetch(#Predicate<LabReportRow> { $0.uuid == id }).first?.moveToTrash() }
+            loadBody()
+        }
+    }
+
+    private func put(_ report: LabReport) {
         let id = report.id
         guard let payload = Packed.pack(report) else { return }
         if let row = fetch(#Predicate<LabReportRow> { $0.uuid == id }).first {
@@ -122,8 +142,6 @@ extension HeraStore {
         } else {
             context.insert(LabReportRow(uuid: id, collectedOn: report.day, lab: report.lab ?? "", payload: payload))
         }
-        loadBody()
-        save(.scores(from: DayKey(Date())))
     }
 
     func deleteReport(_ id: UUID) {

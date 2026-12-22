@@ -1,6 +1,7 @@
 import Foundation
 import HeraBase
 import Testing
+import TestClock
 @testable import HeraReadiness
 
 /// Everything together, the way the app calls it: a made-up year from minutes to scores.
@@ -39,7 +40,7 @@ struct YearTests {
             health[day] = data
         }
 
-        let clock = ContinuousClock(), began = clock.now
+        let clock = WorkClock(), began = clock.now
         var nights: [DayKey: NightSignals] = [:], recoveries: [DayKey: RecoveryDay] = [:], stress: [DayKey: StressDay] = [:]
         var energy: [EnergyInput] = []
         var scores: [DayKey: Double] = [:]

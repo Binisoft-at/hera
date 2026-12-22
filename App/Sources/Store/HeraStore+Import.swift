@@ -27,6 +27,9 @@ extension HeraStore {
         file.goals.forEach { saveGoal($0) }
         file.experiments.forEach { saveExperiment($0, startingOn: nil) }
         let undoMeasurements = write(file.measurements)
+        let labs = file.labImport(parser: LabReportParser(library: labLibrary, person: labPerson, today: DayKey(Date())), existing: labReports)
+        let known = Dictionary(labReports.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let undoLabs = write(labs?.apply(to: labReports).filter { known[$0.id] != $0 } ?? [])
         let now = Date()
         var imported: [JournalAnswer] = [], texts: [(DayKey, String)] = []
         for entry in file.journal {
@@ -41,15 +44,17 @@ extension HeraStore {
             let known = notes[day]?.text ?? ""
             if !known.contains(text) { setText(known.isEmpty ? text : known + "\n" + text, on: day) }
         }
-        let first = (file.measurements.map(\.day) + imported.map(\.day)).min()
+        let first = (file.measurements.map(\.day) + imported.map(\.day) + (labs == nil ? [] : [DayKey(Date())])).min()
         save(first.map { .scores(from: $0) } ?? .patterns)
 
         let count = file.programs.count + file.sessions.count + file.goals.count + file.experiments.count + file.factors.count + file.measurements.count + file.journal.count
+            + (labs.map { file.labs.count - $0.skipped.count } ?? 0)
         toasts.show(count == 1 ? tr("1 entry imported", "1 Eintrag importiert") : tr("\(count) entries imported", "\(count) Einträge importiert"),
                     symbol: "square.and.arrow.down.fill") { [weak self] in
             guard let self else { return }
             undoAnswers()
             undoMeasurements()
+            undoLabs()
             for (day, text) in oldTexts { setText(text, on: day) }
             remove(programs: programKeys, sessions: sessionKeys, goals: goalKeys, experiments: experimentKeys, factors: newFactors.map(\.id))
             oldPrograms.forEach(saveProgram)

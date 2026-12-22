@@ -1,6 +1,7 @@
 import Foundation
 import HeraBase
 import Testing
+import TestClock
 @testable import HeraLabs
 
 @Suite struct TrendTests {
@@ -150,7 +151,7 @@ import Testing
         let reports = (0..<120).map { month in
             report(ids.compactMap { id in LabLibrary.shared[id].map { result(id, 1 + Double(month % 7), $0.canonicalUnit, low: 0.5, high: 5) } }, day: sampleDay - month * 30)
         }
-        let time = ContinuousClock().measure {
+        let time = WorkClock().measure {
             let history = LabHistory(reports: reports, engine: engine())
             #expect(history.points(for: "potassium").count == 120)
             _ = history.banners(today: today)
