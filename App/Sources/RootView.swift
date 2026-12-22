@@ -157,6 +157,13 @@ private struct MacPages: View {
 struct AppChrome: ViewModifier {
     @Bindable var app: AppModel
 
+    /// On the iPhone above the tab bar and the "Ask Hera" bar on top of it.
+    #if os(macOS)
+    private static let messageDistance = Space.large
+    #else
+    private static let messageDistance: CGFloat = 118
+    #endif
+
     func body(content: Content) -> some View {
         content
             .sheet(item: $app.sheet) { place in
@@ -165,7 +172,7 @@ struct AppChrome: ViewModifier {
                     .tint(Palette.accent)
                     .appearanceFromSettings()
             }
-            .toasts(app.toasts)
+            .toasts(app.toasts, bottomPadding: Self.messageDistance)
             .undoableChanges(in: app.container.mainContext)
     }
 }

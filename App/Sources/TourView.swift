@@ -62,7 +62,7 @@ private struct PracticePage: View {
         snapshot.openMetrics = app.paths.values.joined().count { if case .metric = $0 { true } else { false } }
         snapshot.checkInAnswers = store.notes[today].map { note in [note.checkIn.energy, note.checkIn.body, note.checkIn.mood].compactMap { $0 }.count } ?? 0
         snapshot.journalAnswers = store.answers.count
-        snapshot.runningPrograms = store.programs.count(where: \.isRunning)
+        snapshot.runningPrograms = store.programs.count(where: \.isGoingOn)
         snapshot.favourites = store.layout.favourites.map(\.rawValue)
         switch app.sheet {
         case .create?: snapshot.isCreateOpen = true
