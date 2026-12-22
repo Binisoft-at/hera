@@ -40,6 +40,26 @@ public struct DayModeChoice: Hashable, Sendable {
         if mode == .normal || mode == .rest { return mode.title }
         return mode.title + (goesOn ? tr(", from this day on", ", ab diesem Tag") : tr(", only this day", ", nur dieser Tag"))
     }
+
+    /// Whether this answer to "Sick" on the same day says the opposite. `DayModes` lets the answer win, so whoever stores a newer
+    /// choice has to replace it.
+    public func isContradicted(by answer: JournalValue?) -> Bool {
+        switch mode {
+        case .sick: answer == .no
+        case .normal: answer == .yes
+        case .rest, .travel: false
+        }
+    }
+}
+
+extension JournalAnswer {
+    /// What the person said about being sick on this day. nil = nothing: it is another question, it only repeats the kind of day,
+    /// or it is a "no" copied from yesterday that nobody looked at.
+    var isSick: Bool? {
+        guard factorID == JournalCatalog.sickID, source != .automatic else { return nil }
+        if value == .yes { return true }
+        return value == .no && source != .copied ? false : nil
+    }
 }
 
 /// Which kind of day every day is. Everything that asks for the kind of day asks here, so the pill on Home, the scores, the
@@ -71,11 +91,13 @@ public struct DayModes: Equatable, Sendable {
     ///   - choices: what was chosen in the menu, by day. Days with only a check-in or a note have none.
     ///   - answers: the journal; only the answers to "Sick" matter.
     public init(choices: [DayKey: DayModeChoice], answers: [JournalAnswer] = []) {
-        var sick: [DayKey: Bool] = [:]
-        // A "no" copied from yesterday that nobody looked at ends nothing.
-        for answer in answers where answer.factorID == JournalCatalog.sickID && answer.source != .automatic {
-            if answer.value == .yes { sick[answer.day] = true } else if answer.value == .no, answer.source != .copied { sick[answer.day] = false }
+        // Two devices can each have an answer for the same day. The one that counts in the journal counts here.
+        var said: [DayKey: JournalAnswer] = [:]
+        for answer in answers where answer.isSick != nil {
+            if let known = said[answer.day], !answer.beats(known) { continue }
+            said[answer.day] = answer
         }
+        let sick = said.compactMapValues(\.isSick)
         for day in Set(choices.keys).union(sick.keys).sorted() {
             let choice = choices[day], isSick = sick[day]
             if let choice, choice.goesOn {

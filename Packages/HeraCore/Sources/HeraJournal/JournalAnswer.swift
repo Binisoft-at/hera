@@ -214,9 +214,10 @@ public struct JournalBook: Sendable {
 
     /// "Copy entries from yesterday": yes/no answers only, because amounts and moods change every day. Skips what already has
     /// an answer and everything that is measured. The new answers are marked as copied until the person has seen them.
+    /// "Sick" is never copied: it changes the plan and the scores, so nobody gets it without having said so.
     public func copyFromYesterday(to day: DayKey, factors: [JournalFactor], now: Date) -> [JournalAnswer] {
         factors.compactMap { factor in
-            guard factor.answer.isYesNo, !factor.isAutomatic, answer(factor.id, on: day) == nil,
+            guard factor.answer.isYesNo, !factor.isAutomatic, factor.id != JournalCatalog.sickID, answer(factor.id, on: day) == nil,
                   let yesterday = ownAnswer(factor.id, on: day - 1), factor.number(yesterday.value) != nil else { return nil }
             return JournalAnswer(day: day, factorID: factor.id, value: yesterday.value, source: .copied, changedAt: now)
         }

@@ -19,7 +19,8 @@ habit,no-screen,Handy weglegen,,,,daily,bed-30,,,,,
 - `say` is what the voice speaks: the system voice, or ElevenLabs with your own key.
 - `rule` rows let a plan adapt to the day ("if recovery < 34, then easier").
 - Limits: 40 programs, 400 items per program, 120 steps per session, 100,000 rows.
-- A `journal` row with the factor `kind-of-day` says rest, sick or travel. Hera writes it when you take your entries along.
+- A `journal` row with the factor `dayMode` says which kind of day it was: `sick`, `travel` or `rest` for that day alone, `sick onwards`
+  or `travel onwards` from that day until a row with `normal`. Hera writes it when you take your entries along.
 - The full prompt lists the metric ids. It comes from the same tables as the importer (`HeraFileFormat.swift`), so they can't
   drift apart. This page is made from them too.
 

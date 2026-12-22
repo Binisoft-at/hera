@@ -32,6 +32,11 @@ extension HeraStore {
             var day: DayNoteValue { get { days[entry.day] ?? notes[entry.day] ?? DayNoteValue() } set { days[entry.day] = newValue } }
             if let choice = entry.dayMode {
                 day.choice = choice
+                // As in `setMode`: an older answer that says the opposite would win. An answer in the file itself counts.
+                if choice.isContradicted(by: journal.ownAnswer(JournalCatalog.sickID, on: entry.day)?.value) {
+                    let answer = JournalAnswer(day: entry.day, factorID: JournalCatalog.sickID, value: choice.mode == .sick ? .yes : .no, source: .imported, changedAt: now)
+                    if imported[answer.id] == nil { imported[answer.id] = answer }
+                }
             } else if entry.factor.isEmpty {
                 if !entry.text.isEmpty, !day.text.contains(entry.text) { day.text += (day.text.isEmpty ? "" : "\n") + entry.text }
             } else if let factor = factors.factor(named: entry.factor), let value = entry.answer?.value(for: factor) {

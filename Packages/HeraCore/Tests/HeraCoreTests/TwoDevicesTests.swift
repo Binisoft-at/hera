@@ -20,6 +20,17 @@ struct TwoDevicesTests {
         #expect(DayNoteValue(changedAt: later).merged(with: phone).text == "Slept badly.")
     }
 
+    @Test("An old answer from the watch doesn't replace a kind of day chosen after it")
+    func lateAnswer() {
+        let sick = DayNoteValue(choice: DayModeChoice(.sick), changedAt: later), normal = DayNoteValue(choice: DayModeChoice(.normal), changedAt: later)
+        #expect(sick.overrules(.no, from: earlier) && normal.overrules(.yes, from: earlier))
+        // What says the same is kept, and so is taking an answer back.
+        #expect(!sick.overrules(.yes, from: earlier) && !normal.overrules(.no, from: earlier) && !sick.overrules(nil, from: earlier))
+        // Said after the choice, it is the newest word.
+        #expect(!sick.overrules(.no, from: later) && !sick.overrules(.no, from: later + 60))
+        #expect(!DayNoteValue(text: "Rain.", changedAt: later).overrules(.no, from: earlier), "a note alone is no choice")
+    }
+
     @Test("The first day that another device changed")
     func firstDay() {
         let coffee = JournalAnswer(day: day, factorID: "caffeine", value: .amount(1), changedAt: earlier)

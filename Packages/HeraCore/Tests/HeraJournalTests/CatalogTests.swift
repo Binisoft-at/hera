@@ -204,6 +204,14 @@ struct AnswerTests {
         #expect(JournalBook().copyFromYesterday(to: day, factors: JournalCatalog.all, now: Demo.now).isEmpty)
     }
 
+    @Test func beingSickIsNeverCopied() {
+        let sick = JournalCatalog.factor(JournalCatalog.sickID)!
+        for value in [JournalValue.yes, .no] {
+            let book = JournalBook([answer(sick, value, on: day - 1), answer(device, .no, on: day - 1)])
+            #expect(book.copyFromYesterday(to: day, factors: [sick, device], now: Demo.now) == [answer(device, .no, .copied)])
+        }
+    }
+
     @Test func progressCountsQuestionsOnly() {
         let factors = [alcohol, device, JournalCatalog.factor("steps10k")!]
         var book = JournalBook([answer(alcohol, .amount(0)), answer(factors[2], .yes, .automatic)])

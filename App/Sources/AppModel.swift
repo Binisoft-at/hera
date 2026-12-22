@@ -228,7 +228,10 @@ final class AppModel {
             guard let factor = store.factors[factor] else { return }
             // An answer given later on the iPhone is newer than one that took hours to arrive.
             if let known = store.journal.ownAnswer(factor.id, on: day), known.changedAt > date { return }
-            store.answer(factor, value.flatMap { factor.value(stored: $0) }, on: day, at: date)
+            let said = value.flatMap { factor.value(stored: $0) }
+            // So is a kind of day chosen on Home since then.
+            if factor.id == JournalCatalog.sickID, store.notes[day]?.overrules(said, from: date) == true { return }
+            store.answer(factor, said, on: day, at: date)
         case .mark(let day, let program, let item, let isDone, let date):
             guard health.phase == .ready else { waitingTicks.append(action); return }
             guard let planned = agenda(on: day).item(program: program, snapshotKey: item), planned.takesTick(isDone: isDone, at: date) else { return }

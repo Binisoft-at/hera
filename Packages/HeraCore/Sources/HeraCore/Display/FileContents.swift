@@ -11,6 +11,8 @@ public enum JournalFile {
         // The same answer that counts in Hera.
         var valid: [String: JournalAnswer] = [:]
         for answer in answers where answer.source != .automatic {
+            // A file doesn't say where an answer comes from, so one that counts for nothing here would count after reading it again.
+            if answer.factorID == JournalCatalog.sickID, answer.isSick == nil { continue }
             if let known = valid[answer.id], !answer.beats(known) { continue }
             valid[answer.id] = answer
         }

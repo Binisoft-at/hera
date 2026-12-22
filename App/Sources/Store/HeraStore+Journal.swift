@@ -207,13 +207,16 @@ extension HeraStore {
             return
         }
         for copy in copies { if let factor = factors[copy.factorID] { write(factor, copy.value, on: day, source: .copied, at: copy.changedAt) } }
+        let change = copies.map { self.change(for: $0.factorID, on: day) }.first { $0.from != nil } ?? .patterns
         loadJournal()
-        save(.patterns)
-        tell(tr("\(copies.count) answers copied from yesterday", "\(copies.count) Antworten von gestern übernommen"), symbol: "doc.on.doc.fill") { [weak self] in
+        save(change)
+        let message = copies.count == 1 ? tr("1 answer copied from yesterday", "1 Antwort von gestern übernommen")
+            : tr("\(copies.count) answers copied from yesterday", "\(copies.count) Antworten von gestern übernommen")
+        tell(message, symbol: "doc.on.doc.fill") { [weak self] in
             guard let self else { return }
             for copy in copies { if let factor = factors[copy.factorID] { write(factor, nil, on: day, source: .copied, at: Date()) } }
             loadJournal()
-            save(.patterns)
+            save(change)
         }
     }
 
@@ -259,10 +262,7 @@ extension HeraStore {
 
     /// Only a few answers are part of a score; the rest is for the patterns.
     private func change(for factorID: String, on day: DayKey) -> DataChange {
-        switch factorID {
-        case "alcohol", "caffeine", "vaccination", JournalCatalog.sickID: .scores(from: day)
-        default: .patterns
-        }
+        CalculationInputs.scoredAnswers.contains(factorID) ? .scores(from: day) : .patterns
     }
 
     // MARK: Check-in and kind of day
@@ -304,7 +304,7 @@ extension HeraStore {
     func setMode(_ choice: DayModeChoice, on day: DayKey) {
         let before = notes[day]?.choice, said = journal.ownAnswer(JournalCatalog.sickID, on: day)
         // An answer in the journal that says the opposite would win over the menu, so the newest word replaces it.
-        let isOpposite = said.map { choice.mode == .sick ? $0.value == .no : choice.mode == .normal && $0.value == .yes } ?? false
+        let isOpposite = choice.isContradicted(by: said?.value)
         guard before != choice || isOpposite else { return }
         write(choice, on: day)
         if isOpposite, let factor = factors[JournalCatalog.sickID] { write(factor, nil, on: day, source: .manual, at: Date()) }

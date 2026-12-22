@@ -31,6 +31,9 @@ final class HeraStore {
     @ObservationIgnored let trashPolicy = TrashPolicy(keepDays: 30)
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var pendingReload: Task<Void, Never>?
+    /// The journal as it was at the first sign of a change from another device. An own change before the reload already loads that
+    /// one too, and nobody would hear of it.
+    @ObservationIgnored private var beforeRemote: (answers: [JournalAnswer], notes: [DayKey: DayNoteValue], questions: [JournalFactor], choices: [String: FactorChoice])?
     /// False after a save that failed, until one works again.
     @ObservationIgnored private(set) var isSaved = true
     /// True inside `together`: loading and saving wait for its end.
@@ -82,12 +85,14 @@ final class HeraStore {
     }
 
     private func reloadSoon() {
+        if beforeRemote == nil { beforeRemote = (answers: answers, notes: notes, questions: factors.custom, choices: factorChoices) }
         pendingReload?.cancel()
         pendingReload = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled, let self else { return }
+            // Cancelled: the next one starts from the same state.
+            guard !Task.isCancelled, let self, let old = self.beforeRemote else { return }
+            self.beforeRemote = nil
             // Own saves send the same notification; only a real difference counts.
-            let old = (answers: self.answers, notes: self.notes, questions: self.factors.custom, choices: self.factorChoices)
             let shown = (self.programs, self.goals, self.experiments, self.sessions, self.ownSessions, self.layout)
             reload()
             if let day = JournalChange.firstDay(old.answers, answers, notes: old.notes, notes) {

@@ -56,6 +56,9 @@ public struct CalculationInputs: Sendable {
         }) { _, new in new }
     }
 
+    /// The answers that are part of a score or of Biological Age. All others are only for the patterns.
+    public static let scoredAnswers: Set<String> = ["alcohol", "caffeine", "cigarettes", "vaccination", JournalCatalog.sickID]
+
     /// Cigarettes per day. "Other nicotine" is counted in times and says nothing about smoking.
     var cigarettes: [DayKey: Double] { numbers("cigarettes") }
 

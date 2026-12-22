@@ -29,6 +29,14 @@ public struct DayNoteValue: Equatable, Sendable {
         }
         return result
     }
+
+    /// Whether a kind of day chosen after this answer to "Sick" says the opposite. An answer from the watch can take hours to
+    /// arrive; stored now, it would win over the newer choice. The time is the one of the whole note, so a later check-in counts
+    /// for the choice as well.
+    public func overrules(_ answer: JournalValue?, from date: Date) -> Bool {
+        guard changedAt > date, let choice else { return false }
+        return choice.isContradicted(by: answer)
+    }
 }
 
 /// What another device has changed, told from the loaded entries before and after.

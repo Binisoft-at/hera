@@ -31,7 +31,8 @@ are judged by the clock of the place where they were slept (`WallClock`), so the
 
 `DayModes` knows the kind of every day: sick and travelling can go on until the next choice (`sick onwards` in the store), a bare
 `sick` and a rest day are for one day. Everything that asks for the kind of a day reads it there. An empty `modeRaw` means that
-nothing was chosen on that day.
+nothing was chosen on that day. An answer to the journal question "Sick" wins over the choice of the same day, so whoever stores a newer
+choice replaces an answer that says the opposite (`DayModeChoice.isContradicted`).
 
 Values are kept in one unit. Only glucose is shown in two: `MetricID.shownFactor` and `shownUnit` follow the unit of the person.
 

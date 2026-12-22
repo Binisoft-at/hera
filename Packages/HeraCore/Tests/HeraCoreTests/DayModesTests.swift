@@ -88,6 +88,36 @@ struct DayModesTests {
         #expect(line(modes([1: DayModeChoice(.sick)], sick: [3: false], source: .automatic)) == "nssssss")
     }
 
+    @Test("An answer contradicts a choice exactly when it would win over it")
+    func contradiction() {
+        for choice in DayMode.allCases.flatMap({ [DayModeChoice($0), DayModeChoice($0, onlyThisDay: true)] }) {
+            #expect(!choice.isContradicted(by: nil))
+            for isSick in [true, false] {
+                let kinds = modes([1: choice], sick: [1: isSick])
+                #expect(choice.isContradicted(by: isSick ? .yes : .no) == (kinds.mode(on: monday + 1) != choice.mode), "\(choice) \(isSick)")
+            }
+        }
+        // The answer that says the same brings the choice back, for all its days.
+        #expect(line(modes([1: DayModeChoice(.sick)], sick: [1: true])) == "nssssss")
+        #expect(line(modes([0: DayModeChoice(.sick), 1: DayModeChoice(.normal)], sick: [1: false])) == "snnnnnn")
+    }
+
+    @Test("Of two answers from two devices the one that counts in the journal counts, whatever order they come in")
+    func twoAnswers() {
+        func answer(_ value: JournalValue, _ source: JournalSource, _ seconds: Double) -> JournalAnswer {
+            JournalAnswer(day: monday, factorID: JournalCatalog.sickID, value: value, source: source, changedAt: now + seconds)
+        }
+        let pairs = [(answer(.yes, .manual, 60), answer(.no, .manual, 0)), (answer(.no, .manual, 60), answer(.yes, .manual, 0)),
+                     (answer(.no, .manual, 0), answer(.yes, .imported, 60)), (answer(.yes, .manual, 0), answer(.no, .copied, 60)),
+                     (answer(.no, .imported, 0), answer(.yes, .copied, 60))]
+        for (counts, other) in pairs {
+            let expected: DayMode = counts.value == .yes ? .sick : .normal
+            #expect(DayModes(choices: [:], answers: [counts, other]).mode(on: monday) == expected, "\(counts) \(other)")
+            #expect(DayModes(choices: [:], answers: [other, counts]).mode(on: monday) == expected, "\(other) \(counts)")
+            #expect(JournalBook([other, counts]).answer(JournalCatalog.sickID, on: monday) == counts)
+        }
+    }
+
     @Test("The marked days are the same days, and never in the future")
     func marked() {
         let kinds = modes([0: DayModeChoice(.travel), 2: DayModeChoice(.rest), 3: DayModeChoice(.sick), 9: DayModeChoice(.rest)], sick: [5: false])
@@ -167,6 +197,37 @@ struct DayModesTests {
         #expect(ImportReview.read(file.csv(), context: context).items.filter { $0.title == "Kind of day" }.allSatisfy { $0.change == .same })
         let odd = HeraFile(journal: [PlanJournalEntry(day: day, factor: "daymode", answer: .word("sleepy"))])
         #expect(ImportReview.read(odd.csv(), context: context).remarks.count == 1)
+    }
+
+    @Test("A time of being sick survives the way through a file, also with an answer copied from yesterday in it")
+    func copiedAnswerInFile() {
+        let choices = [monday + 1: DayModeChoice(.sick)]
+        func back(_ answers: [JournalAnswer]) -> DayModes {
+            let entries = JournalFile.entries(answers, modes: choices)
+            // After reading, the source is another one.
+            let read = entries.filter { $0.factor == JournalCatalog.sickID }
+                .map { JournalAnswer(day: $0.day, factorID: $0.factor, value: $0.answer == .yes ? .yes : .no, source: .imported, changedAt: now) }
+            return DayModes(choices: Dictionary(uniqueKeysWithValues: entries.compactMap { entry in entry.dayMode.map { (entry.day, $0) } }), answers: read)
+        }
+        func answers(_ days: [Int: JournalValue], _ source: JournalSource) -> [JournalAnswer] {
+            days.map { JournalAnswer(day: monday + $0.key, factorID: JournalCatalog.sickID, value: $0.value, source: source, changedAt: now) }
+        }
+        for kept in [answers([1: .no], .copied), answers([0: .no], .manual) + answers([1: .no, 2: .no], .copied), answers([3: .yes], .copied)] {
+            #expect(back(kept) == DayModes(choices: choices, answers: kept) && line(back(kept)) == "nssssss", "\(kept)")
+        }
+        #expect(line(back(answers([3: .no], .manual))) == "nssnnnn", "what the person said stays in the file")
+    }
+
+    @Test("The page about the file names the words Hera reads")
+    func page() throws {
+        var root = URL(filePath: #filePath)
+        for _ in 0..<5 { root.deleteLastPathComponent() }
+        let page = try String(contentsOf: root.appending(path: "docs/IMPORT.md"), encoding: .utf8)
+        let point = try #require(page.components(separatedBy: "\n- ").first { $0.hasPrefix("A `journal` row") })
+        // Every second part stands between two of these marks.
+        let words = point.split(separator: "`", omittingEmptySubsequences: false).enumerated().filter { $0.offset % 2 == 1 }.map { String($0.element) }
+        #expect(words.count == 8 && words[1] == DayModeChoice.fileKey)
+        for word in words.dropFirst(2) { #expect(DayModeChoice(code: word)?.code == word, "\(word)") }
     }
 
     @Test("The daily table has a column for it only when there is something to say")

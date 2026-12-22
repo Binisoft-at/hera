@@ -96,6 +96,24 @@ struct DayCalculatorTests {
         #expect(result.series[.alcohol]?[Self.today - 3] == Double(Float(2 * inputs.person.gramsPerDrink)))
     }
 
+    @Test("Exactly the answers that are read for a result start a new calculation")
+    func scoredAnswers() throws {
+        var read: Set<String> = []
+        let empty = CalculationInputs(person: Person(startedOn: Self.today), now: Self.now, timeZone: Self.zone)
+        let before = empty.context(facts: [:], fileDays: [], frozen: [:])
+        for factor in JournalCatalog.all where !factor.isAutomatic {
+            let value = try #require([.yes, .amount(2), .scale(3), .time(ClockTime(minutes: 720))].compactMap { factor.cleaned($0) }.first, "\(factor.id)")
+            var inputs = empty
+            inputs.answers = [JournalAnswer(day: Self.today - 3, factorID: factor.id, value: value, changedAt: Self.now)]
+            inputs.modes = DayModes(choices: [:], answers: inputs.answers).marked(through: Self.today)
+            let context = inputs.context(facts: [:], fileDays: [], frozen: [:])
+            if context.nightContext != before.nightContext || context.measurements != before.measurements || context.modes != before.modes || !inputs.cigarettes.isEmpty {
+                read.insert(factor.id)
+            }
+        }
+        #expect(read == CalculationInputs.scoredAnswers)
+    }
+
     @Test("Without any data there is still today, with reasons")
     func empty() async throws {
         let inputs = CalculationInputs(person: Person(startedOn: Self.today), now: Self.now, timeZone: Self.zone)
