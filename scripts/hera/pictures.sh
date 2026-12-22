@@ -2,13 +2,14 @@
 # Pictures of every screen for a review, also further down the page. Hera only; the short set for every
 # "[screenshots]" commit is scripts/ci/screenshots.sh. Runs after scripts/ci/build.sh. Output: ci-logs/shots.
 # "home:4" = the top and three pages further down (light), and the top in dark.
-#   usage: scripts/hera/pictures.sh [phone] [watch] [mac]
+#   usage: scripts/hera/pictures.sh [phone] [extra] [watch] [mac]
+# "extra" is the iPhone with very large text and without Hera.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 . scripts/ci/config.sh
 shots="$LOG_DIR/shots"
 mkdir -p "$shots"
-parts=${*:-phone watch mac}
+parts=${*:-phone extra watch mac}
 
 PHONE=${PHONE:-"home:6 journal:4 fitness:6 biology:4 strain:5 recovery:5 sleep:6 stress:4 energy:4 nutrition:4 metric/hrv:4 metric/weight:3 metric/steps:3
   metric/vo2Max:3 metric/restingHeartRate:3 metric/systolic:3 metric/sleepBank:3 metric/wakeTime:2 contributor/vo2max:2 smoking:3 biology/share:1 guide/bloodtest:3 bioage:6 confidence:3 metrics:4 biomarkers:4 biomarker/ldl:4 labreport:3 programs:4 program:4 newprogram:3 workouts:2 workout:3 insights:4 apps:2 guide:3
@@ -40,9 +41,17 @@ found.sort(key=lambda d: (best not in d['name'], 'Max' in d['name'] or 'Ultra' i
 print(found[0]['udid'] if found else '')" "$1" "$2" "$3"
 }
 
-phone() {
-  local app="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/$IOS_PRODUCT.app" id bundle
-  [ -d "$app" ] || { echo "no iOS build"; return; }
+shoot() { # <file> <seconds> <arguments…>, on the iPhone that start_phone has started
+  local file=$1 wait=$2; shift 2
+  xcrun simctl terminate "$id" "$bundle" 2>/dev/null
+  xcrun simctl launch "$id" "$bundle" "$@" > /dev/null
+  sleep "$wait"
+  xcrun simctl io "$id" screenshot "$shots/$file.png" > /dev/null 2>&1
+}
+
+start_phone() {
+  local app="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/$IOS_PRODUCT.app"
+  [ -d "$app" ] || { echo "no iOS build"; return 1; }
   bundle=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist")
   id=$(device iPhone iOS Pro)
   xcrun simctl boot "$id" 2>/dev/null; xcrun simctl bootstatus "$id" -b
@@ -58,13 +67,11 @@ phone() {
     grep -q '"insights":{' "$demo" 2>/dev/null && break
     sleep 5
   done
-  shoot() { # <file> <seconds> <arguments…>
-    local file=$1 wait=$2; shift 2
-    xcrun simctl terminate "$id" "$bundle" 2>/dev/null
-    xcrun simctl launch "$id" "$bundle" "$@" > /dev/null
-    sleep "$wait"
-    xcrun simctl io "$id" screenshot "$shots/$file.png" > /dev/null 2>&1
-  }
+}
+
+phone() {
+  local id bundle
+  start_phone || return
   local entry name pages file page
   for appearance in light dark; do
     xcrun simctl ui "$id" appearance $appearance
@@ -79,6 +86,13 @@ phone() {
       done
     done
   done
+  xcrun simctl spawn "$id" log show --last 5m --predicate "process == \"$IOS_PRODUCT\"" --style compact > "$shots/iphone-log.txt" 2>&1
+  xcrun simctl shutdown "$id"
+}
+
+extra() {
+  local id bundle name
+  start_phone || return
   xcrun simctl ui "$id" appearance light
   for name in $QUIET; do
     # shellcheck disable=SC2046
@@ -90,7 +104,6 @@ phone() {
     shoot "iphone-$(echo "$name" | tr '/' '-')-large" 6 $(arguments "$name")
   done
   xcrun simctl ui "$id" content_size large
-  xcrun simctl spawn "$id" log show --last 5m --predicate "process == \"$IOS_PRODUCT\"" --style compact > "$shots/iphone-log.txt" 2>&1
   xcrun simctl shutdown "$id"
 }
 
