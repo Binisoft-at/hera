@@ -132,7 +132,7 @@ private struct FactorForm: View {
                 ForEach(FactorDraft.units, id: \.self) { unit in unitChip(unit.plural.text) }
             }
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         Picker(tr("One tap on + adds", "Ein Tippen auf + zählt"), selection: $draft.step) {
             ForEach(steps, id: \.self) { step in Text(HeraFormat.number(step, decimals: step == step.rounded() ? 0 : 1)).tag(step) }
         }

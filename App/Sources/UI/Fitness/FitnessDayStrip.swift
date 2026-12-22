@@ -40,7 +40,7 @@ struct FitnessDayStrip: View {
             }
             .scrollTargetLayout()
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .contentMargins(.horizontal, margin, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
         .scrollPosition(id: $middle, anchor: .center)

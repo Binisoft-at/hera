@@ -70,7 +70,7 @@ private struct ProgramWeekBars: View {
                     ForEach(1...max(weekCount ?? weeks.count, weeks.count, 1), id: \.self) { number in column(number) }
                 }
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             // The current weeks are what counts, also in a long program.
             .defaultScrollAnchor(weeks.count > 6 ? .trailing : .leading)

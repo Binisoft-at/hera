@@ -100,7 +100,7 @@ struct ChipRow<Item: Hashable>: View {
                 }
                 .padding(.horizontal, Space.large)
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .onAppear { proxy.scrollTo(selection, anchor: .center) }
             .onChange(of: selection) { _, new in withAnimation(.snappy) { proxy.scrollTo(new, anchor: .center) } }
         }
@@ -119,7 +119,9 @@ struct ChipRow<Item: Hashable>: View {
             .font(.subheadline.weight(isSelected ? .semibold : .regular))
             .foregroundStyle(isSelected ? Palette.card : Palette.body)
             .padding(.horizontal, 13)
-            .frame(height: 32)
+            // Grows with large text; a fixed height would cut the letters.
+            .padding(.vertical, 5)
+            .frame(minHeight: 32)
             .background(isSelected ? AnyShapeStyle(Palette.text) : AnyShapeStyle(Palette.raised), in: .capsule)
             .frame(minHeight: 44)
             .contentShape(.rect)

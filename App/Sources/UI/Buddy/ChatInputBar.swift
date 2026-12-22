@@ -62,7 +62,7 @@ struct ChatInputBar: View {
             }
             .padding(.horizontal, Space.large)
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .transition(.opacity)
     }
 

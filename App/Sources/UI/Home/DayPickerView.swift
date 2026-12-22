@@ -119,7 +119,7 @@ private struct MonthPager: View {
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $shown)
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         // Room for six weeks, so the page doesn't jump from month to month.
         .frame(height: MonthPage.rowHeight * 6)
     }
