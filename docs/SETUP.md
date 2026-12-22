@@ -32,6 +32,8 @@ All identifiers are defined in [`Config/Base.xcconfig`](../Config/Base.xcconfig)
    `CLOUDKIT_MANAGEMENT_TOKEN`.
 5. **CloudKit** – Actions → CloudKit schema → Run workflow; then CloudKit Console →
    `iCloud.at.binisoft.hera` → Development → Deploy Schema Changes → Deploy.
+   First deployed on 22 December 2026. The template's `CD_Folder` and `CD_Item` are in Production too and have to stay in
+   `cloudkit/schema.ckdb`, although Hera doesn't use them: CloudKit refuses an import that leaves out a deployed type.
 6. **TestFlight** – a commit with `[testflight]` (or Actions → TestFlight → Run workflow).
 
 ## After a model change
