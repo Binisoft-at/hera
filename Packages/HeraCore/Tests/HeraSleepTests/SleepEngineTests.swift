@@ -87,6 +87,41 @@ struct SleepEngineTests {
         #expect(SleepEngine.analyse(days: [], notes: [F.last: open], profile: Profile(), timeZone: F.vienna).isEmpty)
     }
 
+    /// Serena puts a doze from 18:00 on into the night. When the person really fell asleep is another question.
+    @Test func aDozeIsNotTheBeginningOfTheNight() throws {
+        let bed = try #require(F.night(F.last).first?.start)
+        func night(_ doze: [SleepSegmentRecord], real: [SleepSegmentRecord] = F.night(F.last)) throws -> SleepNight {
+            try #require(analyse(doze + real)[F.last])
+        }
+        #expect(try night([]).mainSleepStart == bed)
+        let sofa = F.record(F.at(F.last - 1, "19:30"), F.at(F.last - 1, "19:55"), .core)
+        let dozed = try night([sofa])
+        #expect(dozed.fellAsleep == sofa.start && dozed.mainSleepStart == bed)
+        // Only the doze: the night isn't known.
+        #expect(try night([sofa], real: []).mainSleepStart == nil)
+        // A first sleep from 20:05 to 21:55 and a break of 70 minutes belong to the night.
+        let first = F.record(bed.addingTimeInterval(-180 * 60), bed.addingTimeInterval(-70 * 60), .core)
+        #expect(try night([first]).mainSleepStart == first.start)
+        // The same in the early evening is a late nap.
+        let nap = F.record(F.at(F.last - 1, "18:10"), F.at(F.last - 1, "20:10"), .core)
+        #expect(try night([nap]).mainSleepStart == bed)
+        // A short waking at night changes nothing.
+        let broken = F.night(F.last, awake: 45)
+        #expect(try night([], real: broken).mainSleepStart == broken.first?.start)
+    }
+
+    @Test func aVeryShortNightIsDoubtful() throws {
+        let short = F.record(F.at(F.last, "02:00"), F.at(F.last, "02:35"), .core)
+        let night = try #require(analyse(F.nights(19, endingOn: F.last - 1) + [short])[F.last])
+        #expect(night.score.confidence == .low && night.headline.hasPrefix("Very short: \(HeraFormat.duration(minutes: 35)) asleep") && night.headline.contains("charging"))
+        HeraLanguage.$forced.withValue(true) { #expect(night.headline.contains("Ladegerät")) }
+        // From three hours on it can be a real one. Entered times are never the watch's fault.
+        let real = try #require(analyse(F.nights(19, endingOn: F.last - 1) + F.night(F.last, asleep: 3))[F.last])
+        #expect(real.score.confidence != .low && !real.headline.contains("charging"))
+        let note = SleepNote(lightsOut: F.at(F.last, "03:00"), fellAsleep: F.at(F.last, "03:10"), wokeUp: F.at(F.last, "05:30"))
+        #expect(analyse([], notes: [F.last: note])[F.last]?.headline.contains("charging") == false)
+    }
+
     @Test func napsCountForTheNightAfter() throws {
         let nap = F.record(F.at(F.last - 1, "14:00"), F.at(F.last - 1, "14:40"), .unspecified)
         let records = F.nights(5) + [nap]

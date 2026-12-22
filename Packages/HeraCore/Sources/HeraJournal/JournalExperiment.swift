@@ -144,14 +144,23 @@ public struct ExperimentAdherence: Codable, Equatable, Sendable {
     /// Days as usual with an answer, and how many of them already fitted the goal.
     public var usualAnswered: Int
     public var usualKept: Int
+    /// All days as usual that are over.
+    public var usualDays: Int
 
-    public init(days: Int, kept: Int, broken: Int, usualAnswered: Int, usualKept: Int) {
+    /// - Parameter usualDays: nil when every one of them has an answer.
+    public init(days: Int, kept: Int, broken: Int, usualAnswered: Int, usualKept: Int, usualDays: Int? = nil) {
         self.days = days
         self.kept = kept
         self.broken = broken
         self.usualAnswered = usualAnswered
         self.usualKept = usualKept
+        self.usualDays = usualDays ?? usualAnswered
     }
+
+    /// Answers on 7 of 10 usual days or more. Below that nobody knows how much really changed.
+    public var isUsualKnown: Bool { usualDays > 0 && Double(usualAnswered) >= ExperimentEngine.neededShare * Double(usualDays) }
+    /// Most usual days already fitted the goal.
+    public var isUsualAlike: Bool { isUsualKnown && Double(usualKept) > ExperimentEngine.alikeShare * Double(usualAnswered) }
 
     public var unanswered: Int { days - kept - broken }
     /// 0…1. nil before the first day with the change is over.
@@ -221,6 +230,9 @@ public enum ExperimentEngine {
     static let neededShare = 0.7
     /// More than half of the usual days already fitted the goal (design choice).
     static let alikeShare = 0.5
+    /// Before and after is stricter than patterns, because no coin chose the days, and fits the 95 % interval shown with the result.
+    /// In simulations of 14 + 14 days without any effect 3 to 4 of 100 passed, and 14 to 20 when the number drifted for weeks.
+    static let beforeAfterRate = 0.05
 
     public static func result(_ experiment: JournalExperiment, factor: JournalFactor, answers: JournalBook,
                               values: [MetricID: [DayKey: Double]], sickDays: Set<DayKey> = [], today: DayKey,
@@ -235,7 +247,7 @@ public enum ExperimentEngine {
         }
         if adherence.share ?? 0 < neededShare {
             result.problem = .notKept
-        } else if adherence.usualAnswered > 0, Double(adherence.usualKept) > alikeShare * Double(adherence.usualAnswered) {
+        } else if adherence.isUsualAlike {
             result.problem = .phasesAlike
         }
 
@@ -254,15 +266,23 @@ public enum ExperimentEngine {
         for (index, rate) in zip(tested, rates) {
             comparisons[index].estimate?.falseDiscoveryRate = rate
             guard let estimate = comparisons[index].estimate, let outcome = JournalOutcome.of(comparisons[index].metric) else { continue }
-            comparisons[index].tier = estimate.tier(outcome)
+            comparisons[index].tier = tier(estimate, outcome, experiment.design)
         }
         result.outcomes = comparisons
         return result
     }
 
+    /// Before and after is never a "consistent pattern": two stretches of time can differ for many reasons, and only the coin
+    /// takes them away (sleep research, 11.6).
+    private static func tier(_ estimate: InsightEstimate, _ outcome: JournalOutcome, _ design: JournalExperiment.Design) -> InsightTier {
+        let tier = estimate.tier(outcome)
+        guard case .beforeAfter = design, tier.isFinding else { return tier }
+        return estimate.falseDiscoveryRate < beforeAfterRate ? .likely : .noClearLink
+    }
+
     private static func adherence(_ experiment: JournalExperiment, _ schedule: ArraySlice<Bool>, _ factor: JournalFactor,
                                   _ answers: JournalBook, today: DayKey) -> ExperimentAdherence {
-        var result = ExperimentAdherence(days: 0, kept: 0, broken: 0, usualAnswered: 0, usualKept: 0)
+        var result = ExperimentAdherence(days: 0, kept: 0, broken: 0, usualAnswered: 0, usualKept: 0, usualDays: 0)
         for (index, isChanged) in schedule.enumerated() {
             let day = experiment.firstDay + index
             guard day < today else { break }
@@ -271,9 +291,10 @@ public enum ExperimentEngine {
                 result.days += 1
                 if kept == true { result.kept += 1 }
                 if kept == false { result.broken += 1 }
-            } else if let kept {
-                result.usualAnswered += 1
-                if kept { result.usualKept += 1 }
+            } else {
+                result.usualDays += 1
+                if kept != nil { result.usualAnswered += 1 }
+                if kept == true { result.usualKept += 1 }
             }
         }
         return result
@@ -305,7 +326,7 @@ public enum ExperimentEngine {
         }
         if pairs == nil { fit = fit.allowingForCarryOver() }
         let shuffles = Shuffles(rows: x.count, count: settings.shuffles, seed: settings.seed, blocks: pairs)
-        let p = InsightMath.pValue(hits: shuffles.hits(x: fit.cleanX, y: fit.cleanY, caution: fit.caution), shuffles: shuffles.count)
+        let p = InsightMath.pValue(hits: shuffles.hits(x: fit.cleanX, y: fit.cleanY, caution: fit.shuffleCaution), shuffles: shuffles.count)
         let stable: Bool? = pairs == nil ? isStable(x, rows.after) : nil
         result.estimate = InsightEstimate(fit, outcome: outcome, contrast: 1, pValue: p, rate: p, isStable: stable,
                                           groups: (Double(with.count), Double(without.count)))

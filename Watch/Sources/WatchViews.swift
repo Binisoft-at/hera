@@ -176,6 +176,9 @@ private struct JournalPage: View {
                 Text(tr("Pick favourites in the journal on your iPhone. They then appear here.",
                         "Wähle im Journal am iPhone deine Favoriten. Dann erscheinen sie hier."))
                     .font(.footnote).foregroundStyle(.secondary)
+            } else if let day = snapshot.questionsDay, day < snapshot.day {
+                Text(tr("About \(HeraFormat.weekday(day.weekday)) evening", "Zum \(HeraFormat.weekday(day.weekday))abend"))
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             ForEach(snapshot.questions) { question in
                 if question.step == nil { YesNoRow(question: question) } else { AmountRow(question: question) }

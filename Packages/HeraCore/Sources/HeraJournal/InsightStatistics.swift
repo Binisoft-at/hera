@@ -140,19 +140,32 @@ struct AdjustedFit {
     }
 
     /// For two blocks of days, where taking out the day before would also take out part of a lasting change. Instead the
-    /// interval gets as wide as the carry-over between neighbouring days demands: √((1 + r) / (1 − r)), the usual factor for the
-    /// mean of a series whose neighbours correlate with r. Residuals of few days show too little of r, so 3 (1 + r) / n is added;
-    /// in simulations with 14 + 14 days, r = 0 / 0.3 / 0.5 and no real effect, 9 / 11 / 13 of 100 passed a limit of 0.10.
+    /// interval gets as wide as days demand that go together with their neighbours: the mean of m days whose neighbours correlate
+    /// with r varies √(1 + 2 r Σ (1 − k / m) 0.9^(k − 1)) times as much. 0.9 means that this fades within about three weeks, as with
+    /// numbers that drift; two weeks are too short to measure it. Residuals of few days show too little of r, so
+    /// 3 (1 + r) / n is added.
     func allowingForCarryOver() -> AdjustedFit {
         let rest = zip(cleanX, cleanY).map { $1 - beta * $0 }
         let total = Self.dot(rest, rest)
         guard total > 0 else { return self }
         let neighbours = zip(rest, rest.dropFirst()).reduce(0) { $0 + $1.0 * $1.1 } / total
         let carryOver = min(max(neighbours + 3 * (1 + neighbours) / Double(rest.count), 0), 0.8)
+        let days = rest.count / 2
+        var together = 0.0
+        for k in stride(from: 1, to: days, by: 1) { together += (1 - Double(k) / Double(days)) * pow(0.9, Double(k - 1)) }
         var result = self
-        result.caution = ((1 + carryOver) / (1 - carryOver)).squareRoot()
+        result.caution = (1 + 2 * carryOver * together).squareRoot()
         result.standardError *= result.caution
         return result
+    }
+
+    /// `caution` for the shuffles. They compare correlations, which can't grow beyond 1, so a clear difference would be held back
+    /// too much: r belongs to t = r √(f / (1 − r²)), t is divided by the caution and turned back into a correlation.
+    var shuffleCaution: Double {
+        let size = Self.dot(cleanX, cleanX) * Self.dot(cleanY, cleanY), both = Self.dot(cleanX, cleanY)
+        guard size > 0 else { return caution }
+        let explained = min(both * both / size, 1)
+        return (caution * caution * (1 - explained) + explained).squareRoot()
     }
 
     var low: Double { beta - tValue * standardError }

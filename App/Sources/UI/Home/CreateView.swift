@@ -48,9 +48,8 @@ struct CreateView: View {
 
     /// Opens the check-in while it is missing, afterwards the questions of the day.
     private var checkIn: Entry {
-        let today = DayKey(Date())
-        let hasCheckIn = app.store.notes[today]?.checkIn.mean != nil
-        let open = app.openQuestions(on: today)
+        let hasCheckIn = app.store.notes[DayKey(Date())]?.checkIn.mean != nil
+        let open = app.openQuestions(on: app.journalToday)
         let text = !hasCheckIn ? tr("How do you feel today?", "Wie geht's dir heute?")
             : open == 0 ? tr("All answered today", "Heute alles beantwortet")
             : open == 1 ? tr("1 question open", "1 Frage offen") : tr("\(open) questions open", "\(open) Fragen offen")
@@ -63,9 +62,8 @@ struct CreateView: View {
     }
 
     private func open(_ entry: Entry) {
-        let today = DayKey(Date())
-        if entry.place == .checkIn, app.store.notes[today]?.checkIn.mean != nil {
-            app.day = today
+        if entry.place == .checkIn, app.store.notes[DayKey(Date())]?.checkIn.mean != nil {
+            app.day = app.journalToday
             app.sheet = nil
             app.show(.journal)
         } else {

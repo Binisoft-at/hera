@@ -115,6 +115,10 @@ public struct InsightResult: Codable, Equatable, Identifiable, Sendable {
     public var daysWithout: Int
     /// How many of these days are copied answers, which count half.
     public var copiedDays: Int
+    /// `daysWith` and `daysWithout` with copied answers counted half, which is what the tier goes by. nil in results stored by
+    /// older versions.
+    public var weightWith: Double?
+    public var weightWithout: Double?
     /// Plain averages, not adjusted.
     public var averageWith: Double?
     public var averageWithout: Double?
@@ -127,7 +131,7 @@ public struct InsightResult: Codable, Equatable, Identifiable, Sendable {
     public var togetherWith: [String]
 
     public init(factorID: String, metric: MetricID, tier: InsightTier, split: InsightSplit, daysWith: Int, daysWithout: Int,
-                copiedDays: Int, averageWith: Double? = nil, averageWithout: Double? = nil,
+                copiedDays: Int, weightWith: Double? = nil, weightWithout: Double? = nil, averageWith: Double? = nil, averageWithout: Double? = nil,
                 estimate: InsightEstimate? = nil, adjustedFor: [InsightConfounder] = [],
                 sameDaysAs: InsightConfounder? = nil, togetherWith: [String] = []) {
         self.factorID = factorID
@@ -137,6 +141,8 @@ public struct InsightResult: Codable, Equatable, Identifiable, Sendable {
         self.daysWith = daysWith
         self.daysWithout = daysWithout
         self.copiedDays = copiedDays
+        self.weightWith = weightWith
+        self.weightWithout = weightWithout
         self.averageWith = averageWith
         self.averageWithout = averageWithout
         self.estimate = estimate
@@ -160,9 +166,15 @@ public struct InsightResult: Codable, Equatable, Identifiable, Sendable {
         return (estimate.groupDifference > 0) == higher
     }
 
+    /// The smaller group, in days that count.
+    public var smallerGroup: (days: Double, isWith: Bool) {
+        let with = weightWith ?? Double(daysWith), without = weightWithout ?? Double(daysWithout)
+        return (min(with, without), with <= without)
+    }
+
     /// Days still missing until Hera can say something: in the smaller group, and for amounts also in total.
     public var daysMissing: Int {
-        let inGroup = InsightSettings.daysForClaim - min(daysWith, daysWithout)
+        let inGroup = InsightSettings.daysForClaim - Int(smallerGroup.days.rounded(.down))
         let inTotal = split == .yesNo ? 0 : InsightSettings.daysForAmounts - daysWith - daysWithout
         return max(0, inGroup, inTotal)
     }

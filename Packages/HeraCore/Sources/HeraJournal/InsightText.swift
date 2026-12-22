@@ -13,7 +13,7 @@ public enum InsightText {
     /// The complete text of a comparison, for the card, the detail page and the buddy, who must not change it.
     public static func sentence(_ result: InsightResult, _ factor: JournalFactor) -> String {
         switch result.tier {
-        case .collecting: collecting(result)
+        case .collecting: collecting(result, factor)
         case .early: early(result, factor)
         case .notSeparable: notSeparable(result)
         case .noClearLink: noClearLink(result, factor)
@@ -75,20 +75,28 @@ public enum InsightText {
             averages = tr("\(a) on days \(words.more), \(b) on days \(words.less)", "\(a) an Tagen \(words.more), \(b) an Tagen \(words.less)")
         }
         return tr("Averages so far: \(averages). Too few days to tell.", "Durchschnitt bisher: \(averages). Noch zu wenige Tage für eine Aussage.")
+            + (copiedNote(result).map { " " + $0 } ?? "")
     }
 
-    private static func collecting(_ result: InsightResult) -> String {
-        let need = InsightSettings.daysForAverages
-        let withIsSmaller = result.daysWith <= result.daysWithout
-        let have = min(need, min(result.daysWith, result.daysWithout))
+    /// Why more days are missing than one would count: only while something is missing and answers were copied.
+    public static func copiedNote(_ result: InsightResult) -> String? {
+        guard result.copiedDays > 0, result.daysMissing > 0 else { return nil }
+        return tr("Copied answers count half until you confirm them.", "Übernommene Antworten zählen halb, bis du sie bestätigst.")
+    }
+
+    private static func collecting(_ result: InsightResult, _ factor: JournalFactor) -> String {
+        let need = InsightSettings.daysForAverages, group = result.smallerGroup
+        let have = min(need, Int(group.days.rounded(.down)))
+        let text: String
         switch result.split {
         case .yesNo, .anyAgainstNone:
-            return withIsSmaller ? tr("\(have) of \(need) days with it so far.", "Bisher \(have) von \(need) Tagen damit.")
+            text = group.isWith ? tr("\(have) of \(need) days with it so far.", "Bisher \(have) von \(need) Tagen damit.")
                 : tr("\(have) of \(need) days without it so far.", "Bisher \(have) von \(need) Tagen ohne.")
         case .aboveMedian:
-            return tr("\(result.daysWith + result.daysWithout) of \(2 * need) days so far.",
-                      "Bisher \(result.daysWith + result.daysWithout) von \(2 * need) Tagen.")
+            let words = moreAndLess(factor), side = group.isWith ? words.more : words.less
+            text = tr("\(have) of \(need) days \(side) so far.", "Bisher \(have) von \(need) Tagen \(side).")
         }
+        return text + (copiedNote(result).map { " " + $0 } ?? "")
     }
 
     private static func notSeparable(_ result: InsightResult) -> String {

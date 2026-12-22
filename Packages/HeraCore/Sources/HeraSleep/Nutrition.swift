@@ -95,9 +95,9 @@ public enum FoodDay: String, Codable, CaseIterable, Sendable {
     case running
     /// The day is over; whether everything was logged is judged from the amount.
     case over
-    /// This was everything: the person closed the day, or Nina marked it as logged.
+    /// This was everything: the person closed the day. Nina's "logged" is not that: she sends it from the first bite on.
     case closed
-    /// The person marked the log as incomplete (Nina's "Log Is Incomplete").
+    /// Nobody vouches for the log: the person marked it as incomplete ("Log Is Incomplete" in Nina), or Nina was paused.
     case markedIncomplete
 }
 
@@ -108,6 +108,8 @@ public struct NutritionInput: Sendable {
     /// Read are the food metrics, activeEnergy and basalEnergy.
     public var totals: [MetricID: Double]
     public var log: FoodDay
+    /// The calendar day is still running, so its energy burned isn't complete, even when the log is already closed.
+    public var isToday: Bool
     public var profile: Profile
     public var targets: NutritionTargets
     /// Resting plus active energy of the complete days before, oldest first. The last 14 are used.
@@ -129,13 +131,15 @@ public struct NutritionInput: Sendable {
     /// Parts the person doesn't want in the score.
     public var switchedOff: Set<NutritionPart>
 
-    public init(day: DayKey, totals: [MetricID: Double], log: FoodDay, profile: Profile, targets: NutritionTargets = NutritionTargets(),
+    public init(day: DayKey, totals: [MetricID: Double], log: FoodDay, isToday: Bool = false, profile: Profile,
+                targets: NutritionTargets = NutritionTargets(),
                 earlierExpenditure: [Double] = [], workoutHours: Double = 0, strengthSessionsPerWeek: Double = 0,
                 maximumTemperature: Double? = nil, freeSugar: Double? = nil, unsaturatedFat: Double? = nil,
                 pattern: FoodPattern? = nil, knownShare: [MetricID: Double] = [:], switchedOff: Set<NutritionPart> = []) {
         self.day = day
         self.totals = totals
         self.log = log
+        self.isToday = isToday
         self.profile = profile
         self.targets = targets
         self.earlierExpenditure = earlierExpenditure
@@ -148,11 +152,15 @@ public struct NutritionInput: Sendable {
         self.knownShare = knownShare
         self.switchedOff = switchedOff
     }
+
+    var isDayOver: Bool { log != .running && !isToday }
 }
 
 /// How much of the day's food is known.
 public enum FoodLogState: String, Codable, CaseIterable, Sendable {
     case noFood
+    /// Food was logged, but nobody knows its energy.
+    case noCalories
     /// Today, but less than a third of the calorie target so far.
     case started
     /// Today, with a score that can still change. Calories and protein aren't judged yet.
@@ -210,7 +218,7 @@ public struct MacroSplit: Codable, Equatable, Sendable {
 public struct NutritionDay: Codable, Equatable, Sendable, Identifiable {
     public var day: DayKey
     public var log: FoodLogState
-    /// The day has ended or was closed.
+    /// The calendar day has ended. Before that the energy burned still grows, also when the food log is closed.
     public var isOver: Bool
     public var score: ScoreResult
     /// The known amounts of the day (calories, macros, nutrients, water, caffeine, alcohol) in the units of
@@ -262,7 +270,7 @@ public struct NutritionDay: Codable, Equatable, Sendable, Identifiable {
     }
 
     public var id: DayKey { day }
-    /// kcal eaten. nil without food.
+    /// kcal eaten. nil without food, or when its energy isn't known.
     public var calories: Double? { intake[.calories] }
 
     /// Eaten minus burned. Today it is only a snapshot, and with a half-logged day it means nothing.

@@ -118,6 +118,8 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
     public var energy: [CurvePoint]
     public var vitals: [Vital]
     public var questions: [Question]
+    /// The day the questions are about: until 04:00 the evening before. nil in snapshots of older versions.
+    public var questionsDay: DayKey?
     public var plan: [PlanItem]
     public var wokeAt: Date?
     public var windDownAt: Date?
@@ -126,7 +128,7 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
 
     public init(day: DayKey, updatedAt: Date, isGerman: Bool = false, scores: [Score] = [], strainTarget: ClosedRange<Double>? = nil,
                 headline: String = "", insight: String = "", energy: [CurvePoint] = [], vitals: [Vital] = [], questions: [Question] = [],
-                plan: [PlanItem] = [], wokeAt: Date? = nil, windDownAt: Date? = nil, bedtime: Date? = nil, lastWorkoutEnd: Date? = nil) {
+                questionsDay: DayKey? = nil, plan: [PlanItem] = [], wokeAt: Date? = nil, windDownAt: Date? = nil, bedtime: Date? = nil, lastWorkoutEnd: Date? = nil) {
         version = Self.currentVersion
         self.day = day
         self.updatedAt = updatedAt
@@ -138,6 +140,7 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         self.energy = energy
         self.vitals = vitals
         self.questions = questions
+        self.questionsDay = questionsDay
         self.plan = plan
         self.wokeAt = wokeAt
         self.windDownAt = windDownAt
@@ -172,7 +175,7 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
                 + snapshot.plan.map { "\($0.id) \($0.title) \($0.isDone)" }
                 + snapshot.questions.map { "\($0.id) \($0.answer ?? -1)" }
                 + snapshot.vitals.map { "\($0.metric.rawValue) \($0.metric.text($0.value)) \($0.isUsual)" }
-                + [snapshot.day.text, snapshot.headline, snapshot.insight, "\(snapshot.isGerman)", "\(snapshot.bedtime?.timeIntervalSince1970 ?? 0)"]
+                + [snapshot.day.text, snapshot.questionsDay?.text ?? "", snapshot.headline, snapshot.insight, "\(snapshot.isGerman)", "\(snapshot.bedtime?.timeIntervalSince1970 ?? 0)"]
         }
         return face(self) == face(other)
     }

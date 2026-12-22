@@ -32,6 +32,17 @@ import Testing
         }
     }
 
+    /// Nutrition waits for calories, not for days: "starts after 834 days with data" would be nonsense.
+    @Test func nutritionWaitsForFoodAndNotForDays() {
+        let early = ScoreResult(kind: .nutrition, value: nil, state: .tooEarly(have: 700, need: 834), engine: "t")
+        for german in [false, true] {
+            let body = HeraInsights.summary(Sample.context(.nutrition, german: german, facts: HeraFacts.score(early, day: Sample.day))).body
+            #expect(body.contains(german ? "zu wenig eingetragen" : "Too little is logged") && !body.contains("834"), "\(body)")
+            let without = HeraInsights.summary(Sample.context(.nutrition, german: german, facts: HeraFacts.score(.missing(.nutrition, .noCalories, engine: "t"), day: Sample.day))).body
+            #expect(without.contains(german ? "fehlen die Kalorien" : "no calories"), "\(without)")
+        }
+    }
+
     @Test func eveningTellsWhatTodayCostAndHowToEndIt() {
         let briefing = HeraInsights.briefing(Sample.context(at: "20:00"))
         #expect(briefing.body.contains("Strain is 22% today, below the target of 46–78%. That's fine too.") && briefing.body.contains("Energy is 48%"))

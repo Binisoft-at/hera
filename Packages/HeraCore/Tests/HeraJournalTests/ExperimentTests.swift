@@ -110,6 +110,26 @@ struct ExperimentTests {
         }
     }
 
+    /// One answer says nothing about 14 days, and no answer at all is worth a sentence.
+    @Test func usualDaysWithoutAnswers() throws {
+        let experiment = plan(), values = [MetricID.recovery: recovery(effect: 9)]
+        func answered(_ count: Int, _ time: String) -> JournalBook {
+            JournalBook((0..<28).filter { $0 < count || $0 >= 14 }.map { index in
+                JournalAnswer(day: start + index, factorID: "lastCaffeine", value: .time(ClockTime(index < 14 ? time : "11:00")!), source: .automatic, changedAt: Demo.now)
+            })
+        }
+        for (count, note) in [(0, "None of the 14 usual days has an answer"), (1, "Only 1 of 14 usual days has an answer"), (9, "Only 9 of 14 usual days have an answer")] {
+            let result = result(experiment, answered(count, "10:00"), values), outcome = try #require(result.outcomes.first)
+            #expect(result.problem == nil && result.adherence.usualAnswered == count && result.adherence.usualDays == 14)
+            inEnglish { #expect(ExperimentText.sentence(outcome, of: result, experiment, caffeine).contains(note)) }
+        }
+        let known = result(experiment, answered(10, "10:00"), values)
+        #expect(known.problem == .phasesAlike)
+        inEnglish { #expect(ExperimentText.problem(known, experiment)?.hasPrefix("You already did this on 10 of 10 usual days with an answer") == true) }
+        let different = result(experiment, answered(10, "15:00"), values)
+        #expect(different.problem == nil && ExperimentText.unknownUsual(different.adherence) == nil)
+    }
+
     @Test func tooFewComparableDays() throws {
         var values = recovery(effect: 9)
         for index in 16...21 { values[start + index] = nil }
@@ -166,7 +186,7 @@ struct ExperimentTests {
     // MARK: Honesty
 
     /// 14 + 14 days without a real effect, with values that carry over from day to day (0.3): plain averages would raise a false
-    /// alarm in about 23 of 100, the wider interval keeps it near the promised one in ten.
+    /// alarm in about 23 of 100, the wider interval and the limit of 0.05 keep it below one in ten.
     @Test func fewFalseAlarmsBeforeAndAfter() {
         var found = 0
         let runs = 200, settings = InsightSettings(shuffles: 199)
@@ -179,8 +199,32 @@ struct ExperimentTests {
             let result = ExperimentEngine.result(plan(), factor: caffeine, answers: answers(), values: [.recovery: values], today: start + 28, settings: settings)
             if result.outcomes.first?.tier.isFinding == true { found += 1 }
         }
-        #expect(Double(found) / Double(runs) < 0.15)
+        #expect(Double(found) / Double(runs) < 0.10)
         #expect(found > 0, "never finding anything would not be honest either")
+    }
+
+    /// Numbers that drift for weeks by themselves are the weak spot of every before-and-after comparison: about a third of them
+    /// passed the old limit. The text names the rate, and the result is never called a consistent pattern.
+    @Test func numbersThatDriftForWeeks() {
+        var found = 0
+        let runs = 200, settings = InsightSettings(shuffles: 199)
+        for run in 0..<runs {
+            var noise = Noise(UInt64(5_000 + run)), drift = 0.0, values: [DayKey: Double] = [:]
+            for index in -60...28 {
+                drift = 0.95 * drift + 0.312 * noise.normal()
+                values[start + index] = 60 + 10 * (0.7 * drift + 0.714 * noise.normal())
+            }
+            let result = ExperimentEngine.result(plan(), factor: caffeine, answers: answers(), values: [.recovery: values], today: start + 28, settings: settings)
+            if result.outcomes.first?.tier.isFinding == true { found += 1 }
+            #expect(result.outcomes.first?.tier != .strong)
+        }
+        #expect(Double(found) / Double(runs) < 0.25)
+    }
+
+    @Test func onlyTheCoinCanShowAConsistentPattern() throws {
+        let clear = result(plan(), answers(), [.recovery: recovery(effect: 25)])
+        #expect(clear.outcomes.first?.tier == .likely)
+        #expect((clear.outcomes.first?.estimate?.falseDiscoveryRate ?? 1) < 0.01)
     }
 
     // MARK: Texts
@@ -216,6 +260,7 @@ struct ExperimentTests {
             #expect(text.contains("higher than in the 14 days before, on average (likely range "))
             #expect(text.contains("Compared: 14 and 14 days, adjusted for weekend."))
             #expect(text.contains("You kept to it on 12 of 14 days."))
+            #expect(text.contains("up to one in five of these comparisons"))
             #expect(text.hasSuffix("so this is a hint, not proof."))
             #expect(Wording.problem(text) == nil)
         }

@@ -62,16 +62,19 @@ public struct JournalDayFacts: Sendable {
     public var zone2Minutes: Double?
     /// Minutes of daylight in the two hours after waking up.
     public var morningDaylight: Double?
+    /// Workouts and caffeine of the journal day, so those after midnight and before 04:00 belong to the evening before.
     public var workouts: [JournalWorkout]?
     /// The night after the day. nil until it has happened.
     public var night: JournalNight?
-    /// Caffeine doses in mg with their time.
+    /// Caffeine doses of the journal day in mg with their time. nil without any: "none" and "not logged" look the same.
     public var caffeine: [TimedSample]?
     public var mindful: [DateInterval]?
     /// Upper end of the day's strain target in %, with the Load module's tolerance. nil when there was no target.
     public var strainTarget: Double?
     /// The person's own protein goal in g.
     public var proteinTarget: Double?
+    /// false when part of the food is known to be missing: then a goal can be reached, but nobody knows that it wasn't.
+    public var isFoodComplete = true
     /// The person's own fibre goal in g; the catalogue's 25 g without one.
     public var fibreTarget: Double?
     /// Hours the time zone moved since the day before.
@@ -174,7 +177,7 @@ public enum JournalAutomatic {
         let over = facts.isOver
         var result: [JournalReading] = []
 
-        func add(_ id: String, _ measured: Double?, threshold: Double? = nil, growing: Bool = false) {
+        func add(_ id: String, _ measured: Double?, threshold: Double? = nil, growing: Bool = false, isComplete: Bool = true) {
             guard let target = JournalCatalog.factor(id)?.target else { return }
             let measured = measured.flatMap { $0.isFinite ? $0 : nil }
             let limit = (threshold ?? target.value).flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
@@ -182,7 +185,7 @@ public enum JournalAutomatic {
             if let measured, let limit {
                 let met = target.isMet(measured, threshold: limit)
                 // A sum can only grow, so "reached" is final at once; "not reached" is only known when the day is over.
-                if over || (growing && met) { value = met ? .yes : .no }
+                if (over && isComplete) || (growing && met) { value = met ? .yes : .no }
             }
             result.append(JournalReading(factorID: id, measured: measured, threshold: limit, value: value))
         }
@@ -206,8 +209,8 @@ public enum JournalAutomatic {
         add("lateBedtime", night?.minutesLaterThanUsual)
         add("caffeineLate", night?.caffeineLeft)
         result.append(lastCaffeine(facts))
-        add("proteinGoal", metric[.protein], threshold: facts.proteinTarget, growing: true)
-        add("fibreGoal", metric[.fiber], threshold: facts.fibreTarget, growing: true)
+        add("proteinGoal", metric[.protein], threshold: facts.proteinTarget, growing: true, isComplete: facts.isFoodComplete)
+        add("fibreGoal", metric[.fiber], threshold: facts.fibreTarget, growing: true, isComplete: facts.isFoodComplete)
         add("jetLag", facts.timeZoneChange.map(abs), growing: true)
         result.append(restDay(facts))
         result.append(amount("focusTime", metric[.focusUnits], over))
@@ -277,10 +280,12 @@ public enum JournalAutomatic {
     // MARK: Factors with their own logic
 
     /// The journal day a moment belongs to; it ends at 04:00, so a late dinner after midnight stays with its evening.
-    private static func day(of date: Date, _ facts: JournalDayFacts) -> DayKey {
-        let day = DayKey(date, timeZone: facts.timeZone)
-        return ClockTime(date, timeZone: facts.timeZone).minutes < 240 ? day - 1 : day
+    public static func day(of date: Date, timeZone: TimeZone = .current) -> DayKey {
+        let day = DayKey(date, timeZone: timeZone)
+        return ClockTime(date, timeZone: timeZone).minutes < ClockTime.journalDayEnd ? day - 1 : day
     }
+
+    private static func day(of date: Date, _ facts: JournalDayFacts) -> DayKey { day(of: date, timeZone: facts.timeZone) }
 
     /// Overlapping sessions of two apps count once.
     private static func mindfulMinutes(_ facts: JournalDayFacts) -> Double? {

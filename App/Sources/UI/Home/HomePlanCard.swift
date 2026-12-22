@@ -176,7 +176,7 @@ struct TonightCard: View {
         let tonight = app.health.tonight
         if let late = tonight.bedtime?.lateHint(now: Date()) { return late }
         guard let caffeine = tonight.caffeine, caffeine.total > 0 else { return nil }
-        return caffeine.limitText ?? caffeine.bedtimeText
+        return caffeine.limitText ?? caffeine.bedtimeText(now: Date())
     }
 
     private var learning: some View {

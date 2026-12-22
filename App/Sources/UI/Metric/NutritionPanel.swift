@@ -175,7 +175,7 @@ struct CaffeineCard: View {
                 if !doses.isEmpty { chart(doses) }
                 MetricFacts(facts: facts)
                 if app.isToday, let plan = app.health.tonight.caffeine {
-                    MetricNote(plan.bedtimeText)
+                    MetricNote(plan.bedtimeText(now: Date()))
                     MetricNote(plan.cutOffText(now: Date()))
                     if let limit = plan.limitText { MetricNote(limit) }
                 }
@@ -202,8 +202,11 @@ struct CaffeineCard: View {
         var facts = [MetricFact(title: tr("Taken", "Getrunken"), value: MetricID.caffeine.text(record.values[.caffeine] ?? 0))]
         if app.isToday, let plan = app.health.tonight.caffeine {
             facts.append(MetricFact(title: tr("Now", "Jetzt"), value: MetricID.caffeine.text(plan.remaining)))
-            let time = ClockTime(plan.bedtime, timeZone: record.timeZone).text
-            facts.append(MetricFact(title: tr("At bedtime", "Zur Schlafenszeit"), value: MetricID.caffeine.text(plan.atBedtime), detail: tr("at \(time)", "um \(time)")))
+            // Later than that the sentence below says what is left for the night.
+            if plan.bedtime > Date() {
+                let time = ClockTime(plan.bedtime, timeZone: record.timeZone).text
+                facts.append(MetricFact(title: tr("At bedtime", "Zur Schlafenszeit"), value: MetricID.caffeine.text(plan.atBedtime), detail: tr("at \(time)", "um \(time)")))
+            }
         }
         return facts
     }

@@ -146,6 +146,8 @@ struct JournalDisplayTests {
         #expect(!ExperimentBaseline(.avoid, factor: alcohol, answers: JournalBook(), before: day, days: 14).isUsable)
         let none = JournalBook((1...14).map { answer("alcohol", .amount(0), day - $0) })
         #expect(ExperimentBaseline(.avoid, factor: alcohol, answers: none, before: day, days: 14).isAlike)
+        let one = ExperimentBaseline(.avoid, factor: alcohol, answers: JournalBook([answer("alcohol", .amount(0), day - 1)]), before: day, days: 14)
+        #expect(one.answered == 1 && one.kept == 1 && !one.isAlike && !one.isUsable, "one day isn't most of them")
     }
 
     @Test("A draft starts from an idea or a question and becomes a plan")
@@ -245,6 +247,15 @@ struct JournalDisplayTests {
         #expect(board.almostReady.map(\.factorID) == ["sauna"])
         #expect(board.almostReady.first?.readiness == 0.4)
         #expect(board.almostReady.first?.missingText == "6 more days with it")
+    }
+
+    @Test("Copied answers count half on the way to a first answer")
+    func copiedDaysCountHalf() {
+        var waiting = result("sauna", .recovery, .early, with: 12)
+        (waiting.copiedDays, waiting.weightWith, waiting.weightWithout) = (12, 6, 40)
+        #expect(waiting.readiness == 0.6)
+        HeraLanguage.$forced.withValue(false) { #expect(waiting.missingText == "4 more days with it. Copied answers count half until you confirm them.") }
+        HeraLanguage.$forced.withValue(true) { #expect(waiting.missingText == "noch 4 Tage damit. Übernommene Antworten zählen halb, bis du sie bestätigst.") }
     }
 }
 

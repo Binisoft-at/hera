@@ -82,19 +82,21 @@ public extension InsightResult {
     /// 0…1 on the way to a first answer.
     var readiness: Double {
         let need = InsightSettings.daysForClaim
-        let inGroup = Double(min(need, min(daysWith, daysWithout))) / Double(need)
+        let inGroup = min(1, smallerGroup.days / Double(need))
         guard split != .yesNo else { return inGroup }
         return min(inGroup, min(1, Double(daysWith + daysWithout) / Double(InsightSettings.daysForAmounts)))
     }
 
-    /// "4 more days with it", "4 more days without it", "6 more days".
-    var missingText: String {
+    /// "4 more days with it", "4 more days without it", "6 more days with an answer". Says so when copied answers are the reason.
+    var missingText: String { missingDays + (InsightText.copiedNote(self).map { ". " + $0 } ?? "") }
+
+    private var missingDays: String {
         let count = daysMissing, need = InsightSettings.daysForClaim
         let days = tr(count == 1 ? "day" : "days", count == 1 ? "Tag" : "Tage")
         switch split {
         case .yesNo, .anyAgainstNone:
-            guard need - min(daysWith, daysWithout) >= count else { return tr("\(count) more \(days) with an answer", "noch \(count) \(days) mit Antwort") }
-            return daysWith <= daysWithout ? tr("\(count) more \(days) with it", "noch \(count) \(days) damit") : tr("\(count) more \(days) without it", "noch \(count) \(days) ohne")
+            guard need - Int(smallerGroup.days.rounded(.down)) >= count else { return tr("\(count) more \(days) with an answer", "noch \(count) \(days) mit Antwort") }
+            return smallerGroup.isWith ? tr("\(count) more \(days) with it", "noch \(count) \(days) damit") : tr("\(count) more \(days) without it", "noch \(count) \(days) ohne")
         case .aboveMedian: return tr("\(count) more \(days) with an answer", "noch \(count) \(days) mit Antwort")
         }
     }

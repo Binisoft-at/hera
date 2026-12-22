@@ -48,7 +48,7 @@ public enum ExperimentText {
             let size = InsightText.amount(estimate.smallestDetectable, outcome.metric, rounding: .up)
             return tr("\(outcome.metric.title): no clear difference. With these days we would notice about \(size) or more; smaller effects could still exist. ",
                       "\(outcome.metric.title): kein klarer Unterschied. Mit diesen Tagen würden wir etwa \(size) oder mehr bemerken; kleinere Effekte sind trotzdem möglich. ")
-                + compared + " " + adherence(result.adherence)
+                + compared + " " + adherence(result.adherence) + (unknownUsual(result.adherence).map { " " + $0 } ?? "")
         }
         let change = InsightText.difference(estimate.difference, outcome.metric), range = InsightText.range(estimate, outcome.metric)
         let metric = outcome.metric.title
@@ -57,8 +57,8 @@ public enum ExperimentText {
         case .beforeAfter(let usual, _):
             main = tr("\(title(experiment, factor)): \(metric) \(change) than in the \(usual) days before, on average (likely range \(range)).",
                       "\(title(experiment, factor)): \(metric) im Schnitt \(change) als in den \(usual) Tagen davor (wahrscheinlicher Bereich \(range)).")
-            limits = tr("Other things may have changed at the same time, so this is a hint, not proof.",
-                        "Anderes kann sich gleichzeitig geändert haben, also ist das ein Hinweis, kein Beweis.")
+            limits = tr("When a number drifts for weeks by itself, up to one in five of these comparisons shows a difference that isn't real. Other things may have changed at the same time, so this is a hint, not proof.",
+                        "Wenn ein Wert wochenlang von selbst schwankt, zeigt bis zu ein Fünftel dieser Vergleiche einen Unterschied, der nicht echt ist. Auch anderes kann sich gleichzeitig geändert haben, also ist das ein Hinweis, kein Beweis.")
         case .coinFlip:
             let days = condition(experiment.goal, factor) ?? tr("with the change", "mit der Änderung")
             main = tr("In your \(experiment.totalDays)-day experiment, \(metric) was \(change) on days \(days), on average (likely range \(range)).",
@@ -67,7 +67,7 @@ public enum ExperimentText {
                         "Eine Münze hat die Tage gewählt, darum verteilen sich Wochenenden und andere Gewohnheiten auf beide Seiten.")
         }
         let medicine = factor.isMedicine ? " " + InsightText.medicineNote : ""
-        return [main, compared, adherence(result.adherence), limits].joined(separator: " ") + medicine
+        return [main, compared, adherence(result.adherence), unknownUsual(result.adherence), limits].compactMap(\.self).joined(separator: " ") + medicine
     }
 
     /// Why there is no comparison, or nil when there is one.
@@ -79,8 +79,8 @@ public enum ExperimentText {
         case .notKept:
             adherence(result.adherence) + " " + tr("That is too little for a fair comparison.", "Das ist zu wenig für einen fairen Vergleich.")
         case .phasesAlike:
-            tr("You already did this on most of the usual days, so there is hardly a difference to compare.",
-               "Du hast das schon an den meisten gewöhnlichen Tagen gemacht, darum gibt es kaum einen Unterschied zu vergleichen.")
+            tr("You already did this on \(result.adherence.usualKept) of \(result.adherence.usualAnswered) usual days with an answer, so there is hardly a difference to compare.",
+               "Du hast das schon an \(result.adherence.usualKept) von \(result.adherence.usualAnswered) gewöhnlichen Tagen mit Antwort gemacht, darum gibt es kaum einen Unterschied zu vergleichen.")
         case nil: nil
         }
     }
@@ -91,6 +91,18 @@ public enum ExperimentText {
         let note = open > 0 ? tr(" (\(open) without an answer)", " (\(open) ohne Antwort)") : ""
         return tr("You kept to it on \(adherence.kept) of \(adherence.days) days\(note).",
                   "Du hast es an \(adherence.kept) von \(adherence.days) Tagen geschafft\(note).")
+    }
+
+    /// "Only 3 of 14 usual days have an answer, …". nil when enough of them do.
+    static func unknownUsual(_ adherence: ExperimentAdherence) -> String? {
+        guard !adherence.isUsualKnown else { return nil }
+        let have = adherence.usualAnswered, days = adherence.usualDays
+        let first = switch have {
+        case 0: tr("None of the \(days) usual days has an answer", "Keiner der \(days) gewöhnlichen Tage hat eine Antwort")
+        case 1: tr("Only 1 of \(days) usual days has an answer", "Nur 1 von \(days) gewöhnlichen Tagen hat eine Antwort")
+        default: tr("Only \(have) of \(days) usual days have an answer", "Nur \(have) von \(days) gewöhnlichen Tagen haben eine Antwort")
+        }
+        return first + tr(", so it isn't clear how much really changed.", ", darum ist unklar, wie viel sich wirklich geändert hat.")
     }
 
     private static func tooFewDays(_ outcome: ExperimentOutcome) -> String {

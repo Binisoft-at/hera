@@ -123,8 +123,8 @@ struct JournalMeasuredRow: View {
             return tr("From you. Measured: \(measured)", "Von dir. Gemessen: \(measured)")
         }
         if let measured { return measured }
-        let isToday = row.day == DayKey(Date())
-        return isToday && row.factor.timing == .night ? tr("Known tomorrow morning", "Kommt morgen in der Früh") : tr("Not measured", "Nicht gemessen")
+        let isAhead = row.day >= JournalAutomatic.day(of: Date())
+        return isAhead && row.factor.timing == .night ? tr("Known tomorrow morning", "Kommt morgen in der Früh") : tr("Not measured", "Nicht gemessen")
     }
 
     private var menu: some View {

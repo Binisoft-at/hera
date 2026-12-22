@@ -24,6 +24,7 @@ struct TextTests {
         nights += SleepEngine.analyse(days: F.days(F.nights(20) { 4 + Double($0 % 7) }), notes: notes, profile: Profile(), timeZone: F.vienna).values
         nights += SleepEngine.analyse(days: F.days(F.nights(9) { _ in 9.5 }), profile: Profile(), timeZone: F.vienna).values
         nights += SleepEngine.analyse(days: F.days(F.night(F.last, stages: false)), profile: Profile(), timeZone: F.vienna).values
+        nights += SleepEngine.analyse(days: F.days(F.night(F.last, asleep: 1)), profile: Profile(), timeZone: F.vienna).values
         for night in nights.sorted(by: { $0.wokeUp < $1.wokeUp }) {
             texts += [night.headline, night.need.summary, night.bank.title, night.bank.explanation, night.regularity.explanation]
             texts += SleepNeedParts.Kind.allCases.map(night.need.explanation)
@@ -33,7 +34,7 @@ struct TextTests {
             texts += [plan.explanation, plan.lateHint(now: plan.lightsOut.addingTimeInterval(3_600)) ?? ""]
         }
 
-        var inputs = [NutritionTests.good(), NutritionTests.poor()]
+        var inputs = [NutritionTests.good(), NutritionTests.poor(), NutritionInput(day: NutritionTests.day, totals: [.protein: 40], log: .over, profile: Profile())]
         for log in FoodDay.allCases {
             for share in [0.1, 0.5, 1.0, 1.4] {
                 var input = NutritionTests.good()
@@ -55,7 +56,7 @@ struct TextTests {
         }
         for doses in [[], [CaffeineTests.dose("08:00", 90)], [CaffeineTests.dose("08:00", 250)], [CaffeineTests.dose("08:00", 450)]] {
             let card = CaffeineModel().day(doses: doses, now: CaffeineTests.at("12:00"), bedtime: CaffeineTests.at("23:00"), timeZone: CaffeineTests.zone)
-            texts += [card.bedtimeText, card.cutOffText(now: CaffeineTests.at("12:00")), card.cutOffText(now: CaffeineTests.at("20:00")), card.limitText ?? "–"]
+            texts += [card.bedtimeText(now: CaffeineTests.at("12:00")), card.bedtimeText(now: CaffeineTests.at("23:30")), card.cutOffText(now: CaffeineTests.at("12:00")), card.cutOffText(now: CaffeineTests.at("20:00")), card.limitText ?? "–"]
         }
         return texts
     }

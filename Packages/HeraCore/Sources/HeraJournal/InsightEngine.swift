@@ -324,7 +324,7 @@ private struct Pair {
     func result(shown: [String: InsightResult]) -> InsightResult {
         var result = InsightResult(factorID: column.factor.id, metric: outcome.metric, tier: tooFew ?? .notSeparable, split: split,
                                    daysWith: daysWith, daysWithout: daysWithout, copiedDays: copiedDays,
-                                   averageWith: averageWith, averageWithout: averageWithout, estimate: nil,
+                                   weightWith: weightWith, weightWithout: weightWithout, averageWith: averageWith, averageWithout: averageWithout, estimate: nil,
                                    adjustedFor: adjustedFor, sameDaysAs: sameDaysAs, togetherWith: [])
         guard let fit else { return result }
         let estimate = InsightEstimate(fit, outcome: outcome, contrast: contrast, pValue: pValue, rate: rate,

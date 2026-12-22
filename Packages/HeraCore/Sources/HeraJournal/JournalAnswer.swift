@@ -140,8 +140,11 @@ public extension JournalFactor {
 }
 
 extension ClockTime {
-    /// The night ends the day, not midnight: 00:30 → 1,470. 04:00 because almost nobody eats or drinks coffee around then.
-    var minutesOfJournalDay: Int { minutes < 240 ? minutes + 1_440 : minutes }
+    /// 04:00, because almost nobody eats or drinks coffee around then.
+    public static let journalDayEnd = 240
+
+    /// The night ends the day, not midnight: 00:30 → 1,470.
+    var minutesOfJournalDay: Int { minutes < Self.journalDayEnd ? minutes + 1_440 : minutes }
 }
 
 /// How far a journal day is filled in, for the week strip.

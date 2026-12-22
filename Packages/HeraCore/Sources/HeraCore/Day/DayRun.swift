@@ -88,7 +88,7 @@ public struct DayRun {
         past.nights[day] = signals
         past.sleepScores[day] = night?.score.value
         past.timeAsleep[day] = night?.asleepMinutes
-        past.fellAsleep[day] = night.map(Self.fellAsleep)
+        past.fellAsleep[day] = night.flatMap(Self.fellAsleep)
         let recovery = recovery(day)
         past.recovery[day] = recovery.score.value
 
@@ -151,7 +151,11 @@ public struct DayRun {
         past.strengthSessions[day] = Set(lifted.compactMap { $0.sessionID ?? $0.workoutID }).count
 
         let workouts = StrainEngine.workouts(health, previous: days[day - 1], strength: log)
-        let journal = JournalAutomatic.readings(journalFacts(day, health: health, workouts: workouts, near: near, strain: strain, target: target, nutrition: nutrition,
+        // For the journal, training after midnight still belongs to the evening before, so it looks at the neighbours too.
+        let training = near.flatMap { other in
+            StrainEngine.workouts(other, previous: days[other.day - 1], strength: log).map { (workout: $0, parts: strains[other.day]?.day.parts ?? []) }
+        }
+        let journal = JournalAutomatic.readings(journalFacts(day, health: health, training: training, near: near, strain: strain, target: target, nutrition: nutrition,
                                                              facts: facts, values: values, travelled: travelled))
         let record = DayRecord(day: day, timeZoneID: health.timeZoneID, mode: mode, strain: strain, target: target, night: night,
                                naps: naps, signals: signals, recovery: recovery, stress: stress, energy: energy, nutrition: nutrition,
@@ -220,7 +224,8 @@ public struct DayRun {
 
     private func stress(_ day: DayKey, night: SleepNight?, naps: [SleepNap], near: [HealthDay]) -> StressDay {
         let following = nights[day + 1]
-        let window = DayWindow(day: day, sleepStart: night?.fellAsleep, nextSleepStart: following?.fellAsleep, now: context.now,
+        // A doze in the evening doesn't end the day.
+        let window = DayWindow(day: day, sleepStart: night?.mainSleepStart, nextSleepStart: following?.mainSleepStart, now: context.now,
                                timeZone: timeZone(day), nextTimeZone: timeZone(day + 1))
         let asleep = (night?.asleepIntervals ?? []) + naps.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }
             + (following?.asleepIntervals ?? [])
@@ -235,11 +240,11 @@ public struct DayRun {
         var targets = context.nutritionTargets
         if let calories = facts?.extra["nina.kcal_target"], calories > 0 { targets.calories = calories }
         if let protein = facts?.extra["nina.protein_target_g"], protein > 0 { targets.protein = protein }
-        let log = context.foodDays[day] ?? (facts?.foodHabits.contains("logged") == true ? .closed : isToday ? .running : .over)
+        let log = context.foodDays[day] ?? (isToday ? .running : facts?.isFoodUnconfirmed == true ? .markedIncomplete : .over)
         let earlier = (day - 1).lastDays(42).compactMap { past.expenditure[$0] }
         let sessions = (day - 1).lastDays(28).reduce(0) { $0 + (past.strengthSessions[$1] ?? 0) }
         return NutritionEngine.day(NutritionInput(
-            day: day, totals: totals, log: log, profile: context.profile, targets: targets, earlierExpenditure: Array(earlier.suffix(14)),
+            day: day, totals: totals, log: log, isToday: isToday, profile: context.profile, targets: targets, earlierExpenditure: Array(earlier.suffix(14)),
             workoutHours: strain.workoutMinutes / 60, strengthSessionsPerWeek: Double(sessions) / 4, switchedOff: context.switchedOffNutrition))
     }
 
@@ -265,7 +270,9 @@ public struct DayRun {
 
     /// Sound adds up as energy, so the mean is taken before going back to decibels.
     private func noise(during night: SleepNight, _ near: [HealthDay]) -> Double? {
-        let samples = near.flatMap(\.sound).filter { $0.start < night.wokeUp && $0.end > night.fellAsleep && (0...140).contains($0.value) }
+        // Without the television of an evening doze.
+        let start = night.mainSleepStart ?? night.fellAsleep
+        let samples = near.flatMap(\.sound).filter { $0.start < night.wokeUp && $0.end > start && (0...140).contains($0.value) }
         guard let mean = Stats.mean(samples.map { pow(10, $0.value / 10) }) else { return nil }
         return 10 * log10(mean)
     }
@@ -273,20 +280,27 @@ public struct DayRun {
     // MARK: Journal
 
     /// What the journal can answer without asking. The night belongs to the day before it, so a day is complete one night later.
-    private func journalFacts(_ day: DayKey, health: HealthDay, workouts: [WorkoutRecord], near: [HealthDay], strain: StrainDay, target: StrainTarget, nutrition: NutritionDay,
+    private func journalFacts(_ day: DayKey, health: HealthDay, training: [(workout: WorkoutRecord, parts: [StrainPart])], near: [HealthDay], strain: StrainDay, target: StrainTarget, nutrition: NutritionDay,
                               facts: AppFacts?, values: [MetricID: Double], travelled: Double) -> JournalDayFacts {
-        let following = nights[day + 1], zone = health.timeZone
-        // "Over" once the night is known, at the latest at noon of the next day.
-        let isOver = following != nil || context.now >= (day + 1).start(in: zone).addingTimeInterval(12 * 3_600)
+        let zone = health.timeZone
+        // Only a real night counts: neither a doze in the evening nor the last half hour before the watch was put on the charger.
+        let following = nights[day + 1].flatMap { night in night.mainSleepStart.map { (night: night, start: $0) } }
+        // "Over" at 04:00 when the night is known, at the latest at noon of the next day.
+        let isOver = context.now >= ClockTime(minutes: following == nil ? 720 : ClockTime.journalDayEnd).date(on: day + 1, timeZone: zone)
+        func isOwn(_ date: Date) -> Bool { JournalAutomatic.day(of: date, timeZone: zone) == day }
         var known = values
         // A typed-in measurement comes from the person, and the journal must not confirm itself with it.
         for metric in context.measurements[day]?.keys.map({ $0 }) ?? [] where health.totals[metric] == nil { known[metric] = nil }
         let isWorn = strain.isKnown || health.totals[.steps] != nil
-        let doses = near.filter { $0.day <= day }.flatMap(\.caffeine)
-        let night = following.map { night in
-            JournalNight(fellAsleep: night.fellAsleep, minutesLaterThanUsual: laterThanUsual(night), noise: noise(during: night, near),
-                         caffeineLeft: doses.isEmpty ? nil : context.caffeine.remaining(doses, at: night.fellAsleep))
+        // What the body still holds comes from all drinks, but without one on the day itself nobody knows whether there was none.
+        let doses = near.flatMap(\.caffeine), ownDoses = doses.filter { isOwn($0.start) }
+        if ownDoses.isEmpty, !health.caffeine.isEmpty { known[.caffeine] = nil }
+        let night = following.map { night, start in
+            JournalNight(fellAsleep: start, minutesLaterThanUsual: laterThanUsual(night), noise: noise(during: night, near),
+                         caffeineLeft: ownDoses.isEmpty ? nil : context.caffeine.peak(doses, from: start))
         }
+        let workouts = training.filter { isOwn($0.workout.start) }
+        let tasks = [facts?.taskTimes, context.facts[day + 1]?.taskTimes].compactMap { $0 }
         let morning = nights[day].flatMap { woke -> Double? in
             guard !health.daylight.isEmpty else { return nil }
             let span = DateInterval(start: woke.wokeUp, duration: 2 * 3_600)
@@ -297,28 +311,31 @@ public struct DayRun {
             }
         }
         let calmKinds = Set(facts?.calm.map(\.kind) ?? [])
-        return JournalDayFacts(
+        var result = JournalDayFacts(
             day: day, timeZone: zone, isOver: isOver, metrics: known, zone2Minutes: strain.isKnown ? strain.zoneMinutes[HeartZone.moderate.rawValue] : nil,
-            morningDaylight: morning, workouts: isWorn ? workouts.map { workout in
-                let part = strain.parts.first { $0.workoutID == workout.id }
+            morningDaylight: morning, workouts: isWorn ? workouts.map { workout, parts in
+                let part = parts.first { $0.workoutID == workout.id }
                 return JournalWorkout(workout, hardMinutes: part.flatMap { $0.heartRateCoverage == nil ? nil : $0.zoneMinutes.dropFirst(HeartZone.hardAerobic.rawValue).reduce(0, +) })
             } : nil,
-            night: night, caffeine: health.caffeine.isEmpty ? nil : health.caffeine, mindful: isWorn ? health.mindful : nil,
+            night: night, caffeine: ownDoses.isEmpty ? nil : ownDoses, mindful: isWorn ? health.mindful : nil,
             strainTarget: strain.isKnown && target.usesRecovery && !target.isPaused ? StrainEngine.strain(points: 1.05 * target.highPoints) : nil,
             proteinTarget: nutrition.macros.proteinTarget, timeZoneChange: travelled, gramsPerDrink: context.gramsPerDrink,
-            taskTimes: facts?.taskTimes, calmMinutes: calmKinds.count == 1 ? facts?.mindfulMinutes.map { [calmKinds.first ?? "": $0] } : nil)
+            taskTimes: tasks.isEmpty ? nil : tasks.flatMap { $0 }, calmMinutes: calmKinds.count == 1 ? facts?.mindfulMinutes.map { [calmKinds.first ?? "": $0] } : nil)
+        result.isFoodComplete = nutrition.log != .halfLogged && nutrition.log != .noCalories
+        return result
     }
 
-    private static func fellAsleep(_ night: SleepNight) -> Double {
-        Double(ClockTime(night.fellAsleep, timeZone: night.timeZone).aroundMidnight)
+    /// Minutes around midnight. nil when the real night isn't known.
+    private static func fellAsleep(_ night: SleepNight) -> Double? {
+        night.mainSleepStart.map { Double(ClockTime($0, timeZone: night.timeZone).aroundMidnight) }
     }
 
     /// Falling asleep against the middle of the four weeks before. nil with fewer than seven nights, or after a time zone change.
     private func laterThanUsual(_ night: SleepNight) -> Double? {
         let before = (night.day - 1).lastDays(28).compactMap { past.fellAsleep[$0] }
-        guard before.count >= 7, let usual = Stats.median(before), let offset = past.offsets[night.day - 1],
+        guard before.count >= 7, let usual = Stats.median(before), let offset = past.offsets[night.day - 1], let start = Self.fellAsleep(night),
               offset == night.timeZone.secondsFromGMT(for: night.fellAsleep) else { return nil }
-        return Self.fellAsleep(night) - usual
+        return start - usual
     }
 
     // MARK: Memory
@@ -410,6 +427,10 @@ public extension HealthDay {
 }
 
 extension AppFacts {
+    /// Nina sends "logged" from the first bite on, and leaves it out when the day is marked "Log Is Incomplete" or she is paused.
+    /// So it never closes a day; food without it is food nobody vouches for.
+    var isFoodUnconfirmed: Bool { food[.calories] != nil && !foodHabits.contains("logged") }
+
     /// Nina's food for the day, in the units of `MetricID.info`. Empty without calories, so a glass of water alone doesn't
     /// replace what Apple Health knows.
     var food: [MetricID: Double] {

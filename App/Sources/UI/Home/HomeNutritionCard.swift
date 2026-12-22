@@ -97,7 +97,8 @@ struct HomeNutritionCard: View {
         if app.isToday, let caffeine = app.health.tonight.caffeine, caffeine.total > 0 {
             let time = ClockTime(caffeine.bedtime).text
             result.append(Fact(metric: .caffeine, title: tr("Caffeine left", "Koffein übrig"), value: MetricID.caffeine.text(caffeine.remaining),
-                               note: tr("\(MetricID.caffeine.text(caffeine.atBedtime)) at \(time)", "\(MetricID.caffeine.text(caffeine.atBedtime)) um \(time)")))
+                               note: caffeine.bedtime <= Date() ? nil
+                                   : tr("\(MetricID.caffeine.text(caffeine.atBedtime)) at \(time)", "\(MetricID.caffeine.text(caffeine.atBedtime)) um \(time)")))
         } else if let total = nutrition.intake[.caffeine], total > 0 {
             result.append(Fact(metric: .caffeine, title: MetricID.caffeine.title, value: MetricID.caffeine.text(total), note: nil))
         }

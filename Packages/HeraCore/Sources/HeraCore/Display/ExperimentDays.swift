@@ -170,8 +170,13 @@ public struct ExperimentBaseline: Equatable, Sendable {
         kept = results.count { $0 }
     }
 
+    /// The same shares as for the result (`ExperimentAdherence`).
+    private var adherence: ExperimentAdherence {
+        ExperimentAdherence(days: 0, kept: 0, broken: 0, usualAnswered: answered, usualKept: kept, usualDays: days)
+    }
+
     /// Answered on 7 of 10 days, and enough of them for a comparison.
-    public var isUsable: Bool { answered >= InsightSettings.daysForClaim && Double(answered) >= 0.7 * Double(days) }
-    /// The person mostly did it already: then there is hardly a difference to find.
-    public var isAlike: Bool { answered > 0 && Double(kept) > 0.5 * Double(answered) }
+    public var isUsable: Bool { answered >= InsightSettings.daysForClaim && adherence.isUsualKnown }
+    /// The person mostly did it already: then there is hardly a difference to find. One answer alone doesn't show that.
+    public var isAlike: Bool { adherence.isUsualAlike }
 }

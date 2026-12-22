@@ -18,6 +18,20 @@ struct SnapshotTests {
         for action in actions { #expect(WatchAction(message: action.message) == action) }
     }
 
+    /// At 00:30 the journal still asks about the evening before, while the scores belong to the new day.
+    @Test("Questions know their own day, also in a snapshot of an older version")
+    func questionsDay() throws {
+        var sample = HeraSnapshot.sample(now: now)
+        #expect(sample.questionsDay == nil)
+        let old = try JSONDecoder().decode(HeraSnapshot.self, from: JSONEncoder().encode(sample))
+        #expect(old == sample)
+        sample.questionsDay = sample.day - 1
+        #expect(HeraSnapshot(message: sample.message)?.questionsDay == sample.day - 1 && !sample.looksLike(old))
+        var moment = MomentTests.moment()
+        moment.questionsDay = moment.day - 1
+        #expect(moment.snapshot(persona: .hera()).questionsDay == moment.day - 1)
+    }
+
     @Test("Stays small enough for a WatchConnectivity message")
     func size() throws {
         #expect(try JSONEncoder().encode(HeraSnapshot.sample(now: now)).count < 30_000)

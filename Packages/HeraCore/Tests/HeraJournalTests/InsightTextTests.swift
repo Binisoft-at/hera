@@ -51,11 +51,30 @@ struct InsightTextTests {
             result.daysWith = 30
             result.daysWithout = 1
             #expect(InsightText.sentence(result, plain) == "1 of 5 days without it so far.")
+            // The side that is short of days is named, also when amounts are split into more and less.
+            result.split = .aboveMedian(limit: 2, includesLimit: false)
+            #expect(InsightText.sentence(result, plain) == "1 of 5 days with less so far.")
             result.tier = .notSeparable
             result.sameDaysAs = .weekend
             #expect(InsightText.sentence(result, plain).contains("weekend"))
             #expect(InsightText.headline(result, plain) == "Alcohol · Recovery")
         }
+    }
+
+    /// Copied answers count half for the tier, so they have to count half in the progress, too.
+    @Test func progressCountsCopiedDaysHalf() {
+        var result = InsightResult(factorID: "alcohol", metric: .recovery, tier: .collecting, split: .yesNo, daysWith: 5, daysWithout: 40, copiedDays: 5,
+                                   weightWith: 2.5, weightWithout: 40)
+        #expect(result.daysMissing == 8)
+        inEnglish { #expect(InsightText.sentence(result, plain) == "2 of 5 days with it so far. Copied answers count half until you confirm them.") }
+        inGerman { #expect(InsightText.sentence(result, plain) == "Bisher 2 von 5 Tagen damit. Übernommene Antworten zählen halb, bis du sie bestätigst.") }
+        (result.tier, result.daysWith, result.copiedDays, result.weightWith) = (.early, 12, 12, 6)
+        #expect(result.daysMissing == 4)
+        // Enough days: nothing to explain. And results stored by older versions have no weights.
+        result.weightWith = 10
+        #expect(result.daysMissing == 0 && InsightText.copiedNote(result) == nil)
+        (result.weightWith, result.weightWithout, result.daysWith) = (nil, nil, 7)
+        #expect(result.daysMissing == 3)
     }
 
     @Test func unitsAndDirections() {
@@ -161,7 +180,8 @@ struct InsightTextTests {
         let english = inEnglish { InsightMethod.sections }, german = inGerman { InsightMethod.sections }
         #expect(english.map(\.id) == german.map(\.id) && Set(english.map(\.id)).count == english.count)
         #expect(zip(english, german).allSatisfy { $0.title != $1.title && $0.text != $1.text })
-        #expect(english.contains { $0.text.contains("15 of 100") })
+        #expect(english.contains { $0.text.contains("15 of 100") && $0.text.contains("change from day to day") && $0.text.contains("30 to 60 of 100") })
+        #expect(german.contains { $0.text.contains("15 von 100") && $0.text.contains("30 bis 60 von 100") })
         inEnglish { #expect(InsightMethod.windowNote().contains("90-day")) }
     }
 }

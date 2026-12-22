@@ -140,8 +140,8 @@ final class AppModel {
         }
         let names = Dictionary(record.workouts.map { ($0.id, workoutName($0)) }) { first, _ in first }
         let new = HeraMoment(record: record, series: health.series, profile: store.person.profile, bedtime: health.tonight.bedtime, caffeine: health.tonight.caffeine,
-                             forecast: health.tonight.forecast, plan: agenda.plan(timeZone: zone), questions: watchQuestions(on: today),
-                             planItems: agenda.snapshotItems(timeZone: zone), openQuestions: openQuestions(on: today), bioAge: health.currentBioAge, labs: latest,
+                             forecast: health.tonight.forecast, plan: agenda.plan(timeZone: zone), questions: watchQuestions(on: journalToday), questionsDay: journalToday,
+                             planItems: agenda.snapshotItems(timeZone: zone), openQuestions: openQuestions(on: journalToday), bioAge: health.currentBioAge, labs: latest,
                              workoutNames: names, now: Date())
         moment = new
         buddy.momentChanged()
@@ -230,8 +230,12 @@ final class AppModel {
         paths[tab] = []
     }
 
-    /// After midnight "today" is a new day.
+    /// The day the journal is about: until 04:00 still the evening before.
+    var journalToday: DayKey { JournalAutomatic.day(of: Date()) }
+
+    /// After midnight "today" is a new day. Whoever is writing about the evening stays there.
     func followToday() {
+        if tab == .journal, day == journalToday { return }
         if day >= DayKey(Date()) - 1 { day = DayKey(Date()) }
     }
 

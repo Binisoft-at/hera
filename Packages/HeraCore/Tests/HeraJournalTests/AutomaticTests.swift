@@ -31,6 +31,17 @@ struct AutomaticTests {
         }
     }
 
+    /// The journal's day ends at 04:00, so an answer at 00:30 is about the evening before. Also when the clocks change.
+    @Test func theJournalDayEndsAtFour() {
+        for (time, own) in [("00:00", day - 1), ("00:30", day - 1), ("03:59", day - 1), ("04:00", day), ("23:59", day)] {
+            #expect(JournalAutomatic.day(of: at(time), timeZone: Demo.vienna) == own, "\(time)")
+        }
+        for change in [DayKey("2026-03-29")!, DayKey("2026-10-25")!] {
+            #expect(JournalAutomatic.day(of: at("03:59", change), timeZone: Demo.vienna) == change - 1)
+            #expect(JournalAutomatic.day(of: at("04:00", change), timeZone: Demo.vienna) == change)
+        }
+    }
+
     @Test func withoutDataNothingIsAnswered() {
         let readings = JournalAutomatic.readings(facts())
         #expect(Set(readings.map(\.factorID)) == Set(JournalCatalog.all.filter(\.isAutomatic).map(\.id)))
@@ -48,6 +59,18 @@ struct AutomaticTests {
         #expect(value(id, facts { $0.metrics[metric] = below }) == .no)
         #expect(value(id, facts { $0.metrics[metric] = at }) == .yes)
         #expect(value(id, facts { $0.metrics[metric] = .nan }) == nil)
+    }
+
+    /// With half of the food logged a goal can be reached, but not missed.
+    @Test func aGoalIsNotMissedWhenFoodIsMissing() {
+        for (id, metric) in [("proteinGoal", MetricID.protein), ("fibreGoal", .fiber)] {
+            func half(_ amount: Double) -> JournalDayFacts {
+                facts { ($0.metrics[metric], $0.proteinTarget, $0.isFoodComplete) = (amount, 120, false) }
+            }
+            #expect(value(id, half(20)) == nil && reading(id, half(20))?.measured == 20)
+            #expect(value(id, half(130)) == .yes)
+            #expect(value(id, facts { ($0.metrics[metric], $0.proteinTarget) = (20, 120) }) == .no)
+        }
     }
 
     @Test func thresholdsOfTheNight() {

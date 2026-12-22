@@ -60,7 +60,7 @@ public enum Confidence: String, Codable, Comparable, CaseIterable, Sendable {
 public enum NoDataReason: String, Codable, Sendable {
     /// Nothing recorded, or reading is not allowed. Apple Health doesn't tell apps which of the two it is.
     case nothingRecorded
-    case noSleep, noHeartRate, noFoodLogged, notEnoughHistory
+    case noSleep, noHeartRate, noFoodLogged, noCalories, notEnoughHistory
     /// This device can't read Apple Health (Mac without a linked iPhone).
     case notOnThisDevice
 
@@ -70,6 +70,7 @@ public enum NoDataReason: String, Codable, Sendable {
         case .noSleep: tr("No sleep recorded", "Kein Schlaf aufgezeichnet")
         case .noHeartRate: tr("No heart rate recorded", "Kein Puls aufgezeichnet")
         case .noFoodLogged: tr("No food logged", "Kein Essen eingetragen")
+        case .noCalories: tr("No calories known", "Keine Kalorien bekannt")
         case .notEnoughHistory: tr("Not enough history yet", "Noch zu wenig Verlauf")
         case .notOnThisDevice: tr("Only on your iPhone", "Nur auf deinem iPhone")
         }

@@ -382,6 +382,31 @@ public struct SleepNight: Codable, Equatable, Sendable, Identifiable {
         return result
     }
 
+    /// When the person really went to sleep. Serena puts all sleep from 18:00 to noon into one night, so `fellAsleep` can be a doze
+    /// in front of the television hours before. Here the longest stretch of sleep counts (breaks under an hour belong to it), and
+    /// one before it when that had 90 minutes or more, began after 20:00 and ended less than three hours earlier (sleep research,
+    /// section 4). nil with less than two hours of sleep: then the real night wasn't recorded or is still ahead.
+    public var mainSleepStart: Date? {
+        var stretches: [(start: Date, end: Date, minutes: Double)] = []
+        for part in asleepIntervals {
+            if let last = stretches.last, part.start.timeIntervalSince(last.end) < 3_600 {
+                stretches[stretches.count - 1] = (last.start, part.end, last.minutes + part.duration / 60)
+            } else {
+                stretches.append((part.start, part.end, part.duration / 60))
+            }
+        }
+        guard var first = stretches.indices.max(by: { stretches[$0].minutes < stretches[$1].minutes }) else { return nil }
+        while first > 0 {
+            let before = stretches[first - 1], began = ClockTime(before.start, timeZone: timeZone).minutes
+            guard before.minutes >= 90, began >= 20 * 60 || began < 11 * 60,
+                  stretches[first].start.timeIntervalSince(before.end) < 3 * 3_600 else { break }
+            first -= 1
+        }
+        guard stretches[first...].reduce(0, { $0 + $1.minutes }) >= 120 else { return nil }
+        // An entered time can differ from the recorded one.
+        return first == 0 ? fellAsleep : stretches[first].start
+    }
+
     public func driver(_ id: SleepDriver) -> ScoreDriver? { score.drivers.first { $0.id == id.rawValue } }
 }
 

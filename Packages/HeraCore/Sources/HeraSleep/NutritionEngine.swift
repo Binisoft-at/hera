@@ -18,6 +18,9 @@ public enum NutritionEngine {
     /// Less than 60 percent of a usual day's energy means something wasn't logged. Without this line forgetting
     /// meals would be rewarded.
     static let completeShare = 0.6
+    /// Within ten percent of the target the energy part gives all its points, so that much is always a whole day, also with a
+    /// target far below the usual energy.
+    static let onTargetShare = 0.9
     /// The reference adult of EU food labels, for people without a target and without energy data.
     static let referenceCalories = 2_000.0
     /// 0.8 g per kg is the recommended minimum for adults.
@@ -25,9 +28,10 @@ public enum NutritionEngine {
 
     public static func day(_ input: NutritionInput) -> NutritionDay {
         let facts = Facts(input)
-        guard let calories = facts.calories else { return result(input, facts, .noFood, needed: nil) }
-        let started = (facts.target ?? referenceCalories) * startShare
-        let complete = (facts.usualExpenditure ?? facts.target ?? referenceCalories) * completeShare
+        guard let calories = facts.calories else { return result(input, facts, facts.hasFood ? .noCalories : .noFood, needed: nil) }
+        let target = facts.target ?? referenceCalories
+        let started = target * startShare
+        let complete = min((facts.usualExpenditure ?? target) * completeShare, target * onTargetShare)
 
         switch input.log {
         case .markedIncomplete:
@@ -54,6 +58,10 @@ public enum NutritionEngine {
         var intake: [MetricID: Double] = [:]
         var calories: Double? { intake[.calories] }
         var caloriesFromMacros = false
+        /// Something with nutrients was eaten. Water, coffee and minerals are no food.
+        var hasFood: Bool {
+            [.protein, .carbs, .fat, .saturatedFat, .fiber, .sugar].contains { (intake[$0] ?? 0) > 0 }
+        }
         var expenditure: Double?
         var usualExpenditure: Double?
         var target: Double?
@@ -72,7 +80,7 @@ public enum NutritionEngine {
             // Zero kcal is an empty log and not a fast; nobody logs a fast.
             intake[.calories] = Self.positive(intake[.calories])
             if intake[.calories] == nil, let protein = macros.protein, let carbs = macros.carbs, let fat = macros.fat {
-                let energy = 4 * protein + 4 * carbs + 9 * fat
+                let energy = 4 * protein + 4 * carbs + 9 * fat + 7 * (intake[.alcohol] ?? 0)
                 if energy > 0 { (intake[.calories], caloriesFromMacros) = (energy, true) }
             }
             if let basal = Self.positive(input.totals[.basalEnergy]) {
@@ -114,7 +122,7 @@ public enum NutritionEngine {
         private static func usualExpenditure(_ input: NutritionInput, today: Double?) -> Double? {
             let earlier = input.earlierExpenditure.compactMap(positive).suffix(14)
             if earlier.count >= 7 { return Stats.mean(Array(earlier)) }
-            if input.log != .running, let today { return today }
+            if input.isDayOver, let today { return today }
             return Stats.mean(Array(earlier)) ?? formula(input)
         }
 
@@ -226,7 +234,7 @@ public enum NutritionEngine {
         let log: FoodLogState = isJudged && !hasScore ? .fewNutrients : state
 
         return NutritionDay(
-            day: input.day, log: log, isOver: input.log != .running,
+            day: input.day, log: log, isOver: input.isDayOver,
             score: score(input, facts, log: log, parts: parts, coverage: coverage, hasScore: hasScore,
                          alcoholPoints: alcoholPoints, needed: needed),
             intake: facts.intake, calorieTarget: facts.target, usualExpenditure: facts.usualExpenditure,
@@ -241,6 +249,7 @@ public enum NutritionEngine {
                               parts: [NutritionPart: (quality: Double, weight: Double)], coverage: Double, hasScore: Bool,
                               alcoholPoints: Double, needed: Double?) -> ScoreResult {
         guard log != .noFood else { return .missing(.nutrition, .noFoodLogged, engine: version) }
+        guard log != .noCalories else { return .missing(.nutrition, .noCalories, engine: version) }
         guard hasScore else {
             // Progress towards a score: kcal logged of kcal needed, or known points of the 40 needed.
             let state: ScoreState = needed.map { .tooEarly(have: whole(facts.calories ?? 0), need: whole($0.rounded(.up))) }

@@ -63,7 +63,7 @@ final class WatchModel {
 
     /// Yes and no switch over; an amount grows by one step.
     func answer(_ question: HeraSnapshot.Question, _ value: Double?) {
-        guard let day = snapshot?.day, let index = snapshot?.questions.firstIndex(where: { $0.id == question.id }) else { return }
+        guard let day = snapshot?.questionsDay ?? snapshot?.day, let index = snapshot?.questions.firstIndex(where: { $0.id == question.id }) else { return }
         snapshot?.questions[index].answer = value
         send(.answer(day: day, factor: question.id, value: value, at: Date()))
     }

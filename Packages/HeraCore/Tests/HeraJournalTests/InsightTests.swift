@@ -226,6 +226,7 @@ struct InsightTests {
         request.answers = answers(copied: 10)
         let many = try single(request, fast)
         #expect(many.tier == .early && many.daysWith == 14)
+        #expect(many.weightWith == Double(many.daysWith) - Double(many.copiedDays) / 2 && many.daysMissing > 0, "the progress goes by the same days as the tier")
     }
 
     // MARK: Several factors

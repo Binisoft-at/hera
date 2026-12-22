@@ -32,6 +32,8 @@ public struct HeraMoment: Sendable {
     public var plan: [HeraPlanItem]
     /// Journal questions for the watch.
     public var questions: [HeraSnapshot.Question]
+    /// The day these questions are about: until 04:00 the evening before.
+    public var questionsDay: DayKey?
     /// Programs' items for the watch and widgets.
     public var planItems: [HeraSnapshot.PlanItem]
     public var openQuestions: Int
@@ -43,7 +45,7 @@ public struct HeraMoment: Sendable {
 
     public init(record: DayRecord, series: [MetricID: MetricSeries] = [:], profile: Profile = Profile(), bedtime: BedtimePlan? = nil,
                 caffeine: CaffeineDay? = nil, forecast: EnergyForecast? = nil, plan: [HeraPlanItem] = [],
-                questions: [HeraSnapshot.Question] = [], planItems: [HeraSnapshot.PlanItem] = [], openQuestions: Int = 0,
+                questions: [HeraSnapshot.Question] = [], questionsDay: DayKey? = nil, planItems: [HeraSnapshot.PlanItem] = [], openQuestions: Int = 0,
                 bioAge: BioAgeResult? = nil, labs: Labs? = nil, workoutNames: [UUID: String] = [:], now: Date, timeZone: TimeZone = .current) {
         self.record = record
         self.series = series
@@ -53,6 +55,7 @@ public struct HeraMoment: Sendable {
         self.forecast = forecast
         self.plan = plan
         self.questions = questions
+        self.questionsDay = questionsDay
         self.planItems = planItems
         self.openQuestions = openQuestions
         self.bioAge = bioAge
@@ -163,7 +166,7 @@ public struct HeraMoment: Sendable {
                             vitals: record.tiles.compactMap { tile in
                                 tile.range.value.map { .init(metric: tile.metric, value: $0, word: tile.range.status.title, isUsual: !tile.range.status.isOutside) }
                             },
-                            questions: questions, plan: planItems, wokeAt: record.night?.wokeUp, windDownAt: bedtime?.windDown, bedtime: bedtime?.lightsOut,
+                            questions: questions, questionsDay: questionsDay, plan: planItems, wokeAt: record.night?.wokeUp, windDownAt: bedtime?.windDown, bedtime: bedtime?.lightsOut,
                             lastWorkoutEnd: record.workouts.map(\.end).max())
     }
 }

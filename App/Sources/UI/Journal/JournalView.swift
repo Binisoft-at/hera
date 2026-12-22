@@ -10,6 +10,7 @@ struct JournalView: View {
         let day = app.day, page = app.journalDay(day)
         HeraPage(spacing: Space.large) {
             BuddyNote(screen: .journal)
+            if app.isToday, app.journalToday < day { JournalEveningCard(day: app.journalToday) }
             JournalDayHeader(page: page)
             JournalCheckInCard(day: day)
             JournalExperimentCards(day: day)
@@ -43,6 +44,33 @@ struct JournalView: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Between midnight and 04:00: whoever writes now mostly means the evening before.
+private struct JournalEveningCard: View {
+    let day: DayKey
+
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let evening = HeraFormat.weekday(day.weekday)
+        HeraCard(padding: Space.medium, corner: Space.smallCorner) {
+            HStack(spacing: Space.medium) {
+                SymbolBadge(symbol: "moon.stars.fill", tint: Palette.info)
+                Text(tr("It's after midnight. Do you want to write about \(evening) evening?",
+                        "Es ist nach Mitternacht. Willst du über \(evening)abend schreiben?"))
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.body)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button(tr("Open \(evening)", "\(evening) öffnen")) { withAnimation(.snappy) { app.day = day } }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .tint(Palette.info)
+                    .frame(minHeight: 44)
+            }
+        }
     }
 }
 

@@ -67,6 +67,33 @@ struct CaffeineTests {
         #expect(one.limitText?.contains("200") == true)
     }
 
+    /// A coffee needs up to 45 minutes to get into the blood. Until then the amount right now says too little.
+    @Test func aCoffeeAroundBedtimeCounts() {
+        func card(_ doses: [TimedSample], now: String) -> CaffeineDay {
+            model.day(doses: doses, now: Self.at(now), bedtime: bed, timeZone: Self.zone)
+        }
+        for time in ["22:45", "23:00"] {
+            let late = card([Self.dose(time, 160)], now: "23:05")
+            #expect(late.atBedtime > 130 && late.level == .likely && late.cutOff == .notToday, "coffee at \(time)")
+            #expect(late.bedtimeText(now: Self.at("23:05")).hasPrefix("About ") && late.bedtimeText(now: Self.at("23:05")).contains("tonight"))
+        }
+        let after = card([Self.dose("23:10", 160)], now: "23:20")
+        #expect(after.atBedtime > 130 && after.level == .likely)
+        #expect(card([], now: "23:20").bedtimeText(now: Self.at("23:20")) == "There is no caffeine left in your body.")
+        // Long absorbed: nothing changes.
+        #expect(abs(model.peak(two, from: bed) - model.remaining(two, at: bed)) < 1e-9)
+        #expect(model.peak([Self.dose("23:30", 100)], from: bed) == 0, "not taken yet")
+    }
+
+    /// The EFSA limit is what counts as safe; more than that doesn't.
+    @Test func theLimitForOneDrinkInBothLanguages() {
+        let card = model.day(doses: [Self.dose("08:00", 250)], now: Self.at("14:00"), bedtime: bed, timeZone: Self.zone)
+        #expect(card.limitText?.contains("considered safe at once for healthy adults") == true)
+        HeraLanguage.$forced.withValue(true) {
+            #expect(card.limitText?.contains("Bis dahin gilt Koffein auf einmal") == true && card.limitText?.contains("gilt noch") == false)
+        }
+    }
+
     @Test func levelsAndCurve() {
         #expect(CaffeineLevel(milligrams: 35) == .unlikely && CaffeineLevel(milligrams: 35.1) == .possible)
         #expect(CaffeineLevel(milligrams: 75) == .possible && CaffeineLevel(milligrams: 75.1) == .likely)

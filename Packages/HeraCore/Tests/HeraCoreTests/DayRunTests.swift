@@ -287,3 +287,152 @@ struct DayRunTests {
         #expect(run.calculate(to: day, from: days).last?.memory.strengthSessions == 1)
     }
 }
+
+/// Days that don't end at midnight, and what the other apps say about them.
+@Suite("Odd evenings and unfinished logs")
+struct DayEveningTests {
+    typealias Days = DayRunTests
+    static let today = Days.today, zone = Days.zone
+    /// An evening that is long over, and the midnight that ends it.
+    static let evening = today - 3, midnight = (today - 2).start(in: zone)
+
+    /// The last days again, with something changed in what was measured or logged.
+    static func run(facts: [AppFacts] = [], now: Date = Days.now, _ change: (inout [HealthDay]) -> Void = { _ in }) -> [DayKey: DayRecord] {
+        var days = Days.demo.days
+        change(&days)
+        var context = Days.context
+        context.now = now
+        context.facts = Dictionary(uniqueKeysWithValues: facts.map { ($0.day, $0) })
+        let start = today - 5
+        let slim = days.filter { $0.day >= start - DayRun.slimDaysBefore && $0.day <= today + 1 }.map(\.slim)
+        var run = DayRun(range: start...today, slim: slim, memories: Days.all.map(\.memory).filter { $0.day < start }, context: context)
+        let records = run.calculate(to: today, from: days.filter { $0.day >= start - 2 }).map(\.record)
+        return Dictionary(uniqueKeysWithValues: records.map { ($0.day, $0) })
+    }
+
+    static func at(_ hours: Double, _ day: DayKey = evening) -> Date { day.start(in: zone).addingTimeInterval(hours * 3_600) }
+
+    static func reading(_ id: String, _ record: DayRecord?) -> JournalReading? { record?.journal.first { $0.factorID == id } }
+
+    static func sleep(_ from: Date, _ to: Date) -> SleepSegmentRecord {
+        SleepSegmentRecord(start: from, end: to, stage: .core, sourceID: "com.apple.health.demo", sourceName: "Demo Watch", productType: "Watch7,3")
+    }
+
+    // MARK: Nina
+
+    private func nina(_ day: DayKey, kcal: Double? = nil, protein: Double? = nil, water: Double? = nil, isLogged: Bool = true) -> AppFacts {
+        var facts = AppFacts(day: day)
+        facts.apps = ["nina"]
+        (facts.kcal, facts.protein, facts.water) = (kcal, protein, water)
+        if isLogged { facts.foodHabits = ["logged"] }
+        return facts
+    }
+
+    /// Nina sends "logged" from the first bite on. That doesn't make breakfast the whole day.
+    @Test func loggedInNinaDoesNotCloseToday() throws {
+        let day = try #require(Self.run(facts: [nina(Self.today, kcal: 1_000, protein: 45)])[Self.today]?.nutrition)
+        #expect(!day.isOver && !day.isNetEnergyFinal && day.metrics[.netEnergy] == nil)
+        #expect(day.log == .soFar || day.log == .fewNutrients)
+        #expect(day.score.state != .ready && day.quality(.energy) == nil && day.quality(.protein) == nil)
+    }
+
+    @Test func aPastDayInNinaIsJudgedByItsAmount() throws {
+        let day = Self.today - 1
+        let breakfast = try #require(Self.run(facts: [nina(day, kcal: 900, protein: 30)])[day])
+        #expect(breakfast.nutrition.log == .halfLogged && breakfast.nutrition.score.value == nil && breakfast[.netEnergy] == nil)
+        #expect(Self.reading("proteinGoal", breakfast)?.measured == 30 && Self.reading("proteinGoal", breakfast)?.value == nil, "the rest of the day is missing")
+        let whole = try #require(Self.run(facts: [nina(day, kcal: 2_300, protein: 120)])[day])
+        #expect(whole.nutrition.log != .halfLogged && whole[.netEnergy] != nil)
+        // "Log Is Incomplete" in Nina: the calories arrive, "logged" doesn't.
+        let marked = try #require(Self.run(facts: [nina(day, kcal: 2_300, protein: 120, isLogged: false)])[day])
+        #expect(marked.nutrition.log == .halfLogged && marked.nutrition.score.value == nil && marked[.netEnergy] == nil && marked[.calories] == 2_300)
+    }
+
+    /// Water alone says nothing about the food that Apple Health knows.
+    @Test func waterInNinaChangesNothingAboutTheFood() throws {
+        let day = Self.today - 1
+        let with = try #require(Self.run(facts: [nina(day, water: 900, isLogged: false)])[day]), without = try #require(Self.run()[day])
+        #expect(with.nutrition.log == without.nutrition.log && with.nutrition.score == without.nutrition.score && with[.water] == 900)
+    }
+
+    // MARK: Falling asleep
+
+    /// 19:30 to 19:55 on the sofa, and it is 20:30 now: the evening is still ahead.
+    @Test func aDozeDoesNotEndTheDay() {
+        let now = Self.at(20.5, Self.today)
+        func today(doze: Bool) -> DayRecord? {
+            Self.run(now: now) { days in
+                guard doze, let index = days.firstIndex(where: { $0.day == Self.today }) else { return }
+                days[index].sleep.append(Self.sleep(Self.at(19.5, Self.today), Self.at(19.92, Self.today)))
+            }[Self.today]
+        }
+        let dozed = today(doze: true), awake = today(doze: false)
+        #expect(dozed != nil && dozed?.journal == awake?.journal)
+        for id in ["lateWorkout", "caffeineLate", "lateBedtime", "lastCaffeine"] { #expect(Self.reading(id, dozed)?.value == nil, "\(id)") }
+    }
+
+    /// The same doze with a hard run after it and the usual night: the answers are about the real night.
+    @Test func answersAreAboutTheRealNight() {
+        func record(doze: Bool) -> DayRecord? {
+            Self.run { days in
+                guard let index = days.firstIndex(where: { $0.day == Self.evening }) else { return }
+                let run = DateInterval(start: Self.at(20.5), duration: 3_000)
+                days[index].workouts = [WorkoutRecord(kind: .running, start: run.start, end: run.end, effort: 9)]
+                for minute in days[index].minutes(of: run) { days[index].heartRate[minute] = 178 }
+                days[index].caffeine = [TimedSample(start: Self.at(15), value: 90)]
+                if doze { days[index].sleep.append(Self.sleep(Self.at(19.5), Self.at(19.92))) }
+            }[Self.evening]
+        }
+        let dozed = record(doze: true), plain = record(doze: false)
+        for id in ["lateWorkout", "caffeineLate", "lateBedtime", "lastCaffeine", "noise50"] {
+            #expect(Self.reading(id, dozed) == Self.reading(id, plain), "\(id)")
+        }
+        #expect(Self.reading("lateWorkout", dozed)?.measured != nil)
+    }
+
+    // MARK: After midnight
+
+    /// Coffee at 08:00 and 00:30, a hard run from 00:10 to 01:00, asleep at 02:30: all of it belongs to the evening.
+    @Test func whatHappensAfterMidnightBelongsToTheEvening() throws {
+        let run = DateInterval(start: Self.midnight.addingTimeInterval(600), duration: 3_000)
+        let coffee = [TimedSample(start: Self.at(8), value: 80), TimedSample(start: Self.midnight.addingTimeInterval(1_800), value: 160)]
+        let asleep = Self.midnight.addingTimeInterval(9_000)
+        let records = Self.run { days in
+            for index in days.indices {
+                days[index].sleep.removeAll { $0.end > Self.at(18) && $0.start < Self.at(36) }
+                guard days[index].day == Self.evening || days[index].day == Self.evening + 1 else { continue }
+                days[index].workouts = []
+                days[index].caffeine = coffee.filter { DayKey($0.start, timeZone: Self.zone) == days[index].day }
+                days[index].totals[.caffeine] = days[index].caffeine.reduce(0) { $0 + $1.value }
+                guard days[index].day == Self.evening + 1 else { continue }
+                days[index].sleep.append(Self.sleep(asleep, Self.midnight.addingTimeInterval(9.5 * 3_600)))
+                days[index].workouts = [WorkoutRecord(kind: .running, start: run.start, end: run.end, effort: 9)]
+                for minute in days[index].minutes(of: run) { days[index].heartRate[minute] = 178 }
+            }
+        }
+        let evening = records[Self.evening], next = records[Self.evening + 1]
+        let left = try #require(Self.reading("caffeineLate", evening))
+        #expect(left.value == .yes)
+        // A little is still there from the day before.
+        let before = Days.demo.days.first { $0.day == Self.evening - 1 }?.caffeine ?? []
+        #expect(abs(try #require(left.measured) - CaffeineModel().peak(before + coffee, from: asleep)) < 0.01)
+        #expect(Self.reading("lateWorkout", evening)?.value == .yes)
+        #expect(Self.reading("lastCaffeine", evening)?.value == .time(ClockTime("00:30")!))
+        #expect(Self.reading("caffeine", evening)?.measured == 240)
+        // And not to the day after, which has nothing of its own.
+        for id in ["caffeineLate", "lastCaffeine", "caffeine"] { #expect(Self.reading(id, next)?.value == nil, "\(id)") }
+        // The totals stay with the calendar day, as in Apple Health.
+        #expect(evening?[.caffeine] == 80 && next?[.caffeine] == 160)
+    }
+
+    /// Nobody knows whether a day without an entry was a day without coffee, also when there was one the day before.
+    @Test func noEntryIsNoAnswer() {
+        for before in [[], [TimedSample(start: Self.at(8, Self.evening - 1), value: 80)]] as [[TimedSample]] {
+            let record = Self.run { days in
+                for index in days.indices where days[index].day == Self.evening { days[index].caffeine = []; days[index].totals[.caffeine] = nil }
+                for index in days.indices where days[index].day == Self.evening - 1 { days[index].caffeine = before }
+            }[Self.evening]
+            for id in ["caffeineLate", "lastCaffeine", "caffeine"] { #expect(Self.reading(id, record)?.value == nil && Self.reading(id, record)?.measured == nil, "\(id)") }
+        }
+    }
+}

@@ -125,6 +125,51 @@ struct NutritionTests {
         #expect(day.log == .halfLogged && day.score.value == nil && day.headline.contains("marked"))
     }
 
+    /// Closed in the evening: all the food is known, but the body goes on burning energy until midnight.
+    @Test func aDayClosedBeforeMidnightIsNoFinalBalance() {
+        var input = Self.good()
+        input.isToday = true
+        input.totals[.basalEnergy] = 1_300
+        input.totals[.activeEnergy] = 400
+        let day = NutritionEngine.day(input)
+        #expect(day.log == .complete && day.score.value != nil && !day.isOver && !day.isNetEnergyFinal)
+        #expect(day.metrics[.netEnergy] == nil && day.metrics[.calories] == 2_400)
+        #expect(day.usualExpenditure != 1_700, "half a day isn't a usual day")
+        input.earlierExpenditure = Array(repeating: 2_700, count: 14)
+        #expect(NutritionEngine.day(input).usualExpenditure == 2_700)
+        input.isToday = false
+        #expect(NutritionEngine.day(input).metrics[.netEnergy] == 700)
+    }
+
+    /// 3,000 kcal burned, 1,700 planned: the plan is less than 60 % of a usual day, and keeping to it is no half day.
+    @Test func eatingTheTargetIsAWholeDay() {
+        var input = Self.good()
+        input.log = .over
+        input.targets.calories = 1_700
+        input.earlierExpenditure = Array(repeating: 3_000, count: 14)
+        input.totals[.calories] = 1_700
+        var day = NutritionEngine.day(input)
+        #expect(day.log == .complete && day.quality(.energy) == 100)
+        input.totals[.calories] = 1_530
+        #expect(NutritionEngine.day(input).log == .complete)
+        input.totals[.calories] = 1_529
+        day = NutritionEngine.day(input)
+        #expect(day.log == .halfLogged && day.score.state == .tooEarly(have: 1_529, need: 1_530))
+    }
+
+    @Test func foodWithoutCaloriesIsNotNoFood() {
+        let day = NutritionEngine.day(NutritionInput(day: Self.day, totals: [.protein: 60, .fiber: 9], log: .over, profile: Self.man))
+        #expect(day.log == .noCalories && day.score.state == .noData(.noCalories) && day.calories == nil && day.netEnergy == nil)
+        #expect(day.metrics[.protein] == 60 && day.metrics[.nutrition] == nil)
+        #expect(day.headline.contains("no calories"))
+        HeraLanguage.$forced.withValue(true) { #expect(day.headline.contains("fehlen die Kalorien")) }
+    }
+
+    @Test func alcoholHasEnergyToo() {
+        let day = NutritionEngine.day(NutritionInput(day: Self.day, totals: [.protein: 100, .carbs: 200, .fat: 70, .alcohol: 40], log: .over, profile: Self.man))
+        #expect(day.calories == 2_110, "1,830 from the macros and 280 from the alcohol")
+    }
+
     @Test func energyAndMacros() throws {
         let day = NutritionEngine.day(Self.good())
         #expect(day.macros.proteinTarget == 128)

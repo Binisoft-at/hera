@@ -11,7 +11,11 @@ internal import SerenaCore
 /// - the need from the 70th percentile of all nights, the training part from Hera's strain, the bank with a daily
 ///   factor of 0.87 and its limits;
 /// - a bedtime at most one hour before the usual one, and time in bed stretched by the usual efficiency;
-/// - night rules with gaps of 60 minutes, awakenings from five minutes, a regularity pause after a time zone change.
+/// - night rules with gaps of 60 minutes, awakenings from five minutes, a regularity pause after a time zone change;
+/// - no score with less than two hours of sleep: such a night gets a hint and low confidence instead;
+/// - keeping a nap or a doze between 18:00 and noon apart from the night. `SleepNight.mainSleepStart` tells when the night
+///   itself began;
+/// - leaving out the iPhone's time in bed that only follows the sleep schedule.
 /// The regularity index and the heart rate dip are still shown, each with its own chart, but don't enter the score.
 public enum SleepEngine {
     /// Goes into `ScoreResult.engine`.
@@ -22,6 +26,8 @@ public enum SleepEngine {
     public static let calibrationNights = 3
     /// The person's own usual values come from the two weeks before, the same window as the usual middle.
     private static let usualDays = 14
+    /// Recorded nights below this are probably not complete (sleep research, section 4, rule 3).
+    static let shortNightMinutes = 180.0
 
     /// The nights of a range, by the day of waking up. Days without a night are left out.
     /// - Parameters:
@@ -168,7 +174,7 @@ public enum SleepEngine {
         } else {
             state = .ready
         }
-        let confidence: Confidence = !isRecorded || before.count < calibrationNights ? .low
+        let confidence: Confidence = !isRecorded || before.count < calibrationNights || metrics.asleepMinutes < shortNightMinutes ? .low
             : metrics.hasStages && known >= SleepNeed.personalMinimumNights ? .high : .medium
         // Serena rounds the score; the rounded number is taken over so both apps always agree.
         return ScoreResult(kind: .sleep, value: Double(score.score), state: state, drivers: drivers, confidence: confidence,

@@ -118,12 +118,15 @@ public extension NutritionDay {
         switch log {
         case .noFood:
             return tr("No food logged.", "Noch kein Essen eingetragen.")
+        case .noCalories:
+            return tr("The food you logged has no calories, so there is no score.",
+                      "Zu deinem Essen fehlen die Kalorien, darum gibt es keinen Wert.")
         case .started:
             return tr("\(eaten) logged so far. The score starts at \(needed).", "Bisher \(eaten) eingetragen. Ab \(needed) gibt es einen Wert.")
         case .halfLogged:
             return (calories ?? 0) >= (neededCalories ?? 0)
-                ? tr("You marked this day as incomplete, so there is no score.",
-                     "Du hast den Tag als unvollständig markiert, darum gibt es keinen Wert.")
+                ? tr("This day isn't marked as complete, so there is no score.",
+                     "Der Tag ist nicht als vollständig markiert, darum gibt es keinen Wert.")
                 : tr("Only \(eaten) were logged. That looks like part of the day, so there is no score.",
                      "Es wurden nur \(eaten) eingetragen. Das sieht nach einem Teil des Tages aus, darum gibt es keinen Wert.")
         case .fewNutrients:
@@ -153,7 +156,7 @@ public extension NutritionDay {
     }
 
     private func missingText(_ part: NutritionPart) -> String {
-        if !isOver, part == .energy || part == .protein {
+        if log == .soFar, part == .energy || part == .protein {
             return tr("This is judged once the day is over.", "Das zählt erst, wenn der Tag vorbei ist.")
         }
         return part.isNutrient

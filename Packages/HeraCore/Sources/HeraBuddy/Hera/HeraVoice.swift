@@ -86,6 +86,9 @@ struct HeraVoice {
         let name = kind.title
         let text: String
         switch fact?.format {
+        case .waiting where kind == .nutrition:
+            // Its numbers are calories, not days.
+            text = tr("Too little is logged for a nutrition score so far.", "Für einen Ernährungswert ist bisher zu wenig eingetragen.")
         case .waiting(let have, let need):
             text = tr("\(name) starts after \(need) days with data. So far there are \(have).", "\(name) beginnt nach \(need) Tagen mit Daten. Bisher sind es \(have).")
         case .missing(.noSleep):
@@ -93,6 +96,7 @@ struct HeraVoice {
                 : tr("\(name) is still missing: I can't see last night's sleep yet.", "\(name) fehlt noch: Ich sehe den Schlaf der letzten Nacht noch nicht.")
         case .missing(.noHeartRate): text = tr("\(name) is still missing: no heart rate was recorded.", "\(name) fehlt noch: Es wurde kein Puls aufgezeichnet.")
         case .missing(.noFoodLogged): text = tr("Nothing logged yet today. A rough entry is enough.", "Heute ist noch nichts eingetragen. Ein grober Eintrag reicht.")
+        case .missing(.noCalories): text = tr("The food you logged has no calories, so there is no score.", "Zu deinem Essen fehlen die Kalorien, darum gibt es keinen Wert.")
         case .missing(.notEnoughHistory): text = tr("\(name) needs a few more days with data.", "\(name) braucht noch ein paar Tage mit Daten.")
         case .missing(.notOnThisDevice): text = tr("I can only read this on your iPhone.", "Das kann ich nur auf deinem iPhone lesen.")
         default:

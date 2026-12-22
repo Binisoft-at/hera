@@ -101,6 +101,9 @@ public extension SleepNight {
     /// "A good night: 7h 20m asleep. The timing cost the most points."
     var headline: String {
         let asleep = HeraFormat.duration(minutes: asleepMinutes)
+        if sourceName != nil, asleepMinutes < SleepEngine.shortNightMinutes {
+            return tr("Very short: \(asleep) asleep. Was the watch charging?", "Sehr kurz: \(asleep) Schlaf. Hing die Uhr am Ladegerät?")
+        }
         let base = switch band {
         case .excellent: tr("An excellent night: \(asleep) asleep.", "Eine ausgezeichnete Nacht: \(asleep) Schlaf.")
         case .good: tr("A good night: \(asleep) asleep.", "Eine gute Nacht: \(asleep) Schlaf.")

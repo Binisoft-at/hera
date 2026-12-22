@@ -54,9 +54,17 @@ public struct CaffeineModel: Codable, Equatable, Sendable {
         }
     }
 
+    /// The most that will be in the body from a moment on without another drink. A drink just before it is still being taken up,
+    /// so this can be more than `remaining`.
+    public func peak(_ doses: [TimedSample], from date: Date) -> Double {
+        let taken = doses.filter { $0.start <= date }
+        // Every dose is at its highest within 45 minutes; from then on it only gets less.
+        return (0...45).reduce(0) { max($0, remaining(taken, at: date.addingTimeInterval(Double($1) * 60))) }
+    }
+
     /// The latest moment for another dose, so that at most `bedtimeLimit` is left at bedtime.
     public func cutOff(for milligrams: Double, bedtime: Date, doses: [TimedSample]) -> CaffeineCutOff {
-        let room = Self.bedtimeLimit - remaining(doses, at: bedtime)
+        let room = Self.bedtimeLimit - peak(doses, from: bedtime)
         guard room > 0 else { return .notToday }
         guard milligrams.isFinite, milligrams > room else { return .until(bedtime) }
         let hours = halfLifeHours * log2(milligrams * factor / room)
@@ -88,7 +96,7 @@ public struct CaffeineModel: Codable, Equatable, Sendable {
         let taken = usable.filter { $0.start <= now && DayKey($0.start, timeZone: timeZone) == today }
         return CaffeineDay(day: today, timeZoneID: timeZone.identifier, total: taken.reduce(0) { $0 + $1.value },
                            largestDose: taken.map(\.value).max(), lastDose: taken.map(\.start).max(),
-                           remaining: remaining(usable, at: now), atBedtime: remaining(usable, at: bedtime), bedtime: bedtime,
+                           remaining: remaining(usable, at: now), atBedtime: peak(usable, from: max(bedtime, now)), bedtime: bedtime,
                            nextDose: nextDose, cutOff: cutOff(for: nextDose, bedtime: bedtime, doses: usable))
     }
 }
@@ -127,7 +135,7 @@ public struct CaffeineDay: Codable, Equatable, Sendable {
     public var lastDose: Date?
     /// Left in the body now.
     public var remaining: Double
-    /// Left at bedtime without another drink.
+    /// The most in the body from bedtime on without another drink; once bedtime has passed, from now on.
     public var atBedtime: Double
     public var bedtime: Date
     public var nextDose: Double
@@ -155,8 +163,13 @@ public struct CaffeineDay: Codable, Equatable, Sendable {
     /// The day total for the daily history. Left out without a drink: Hera can't tell "none" from "not logged".
     public var metrics: [MetricID: Double] { total > 0 ? [.caffeine: total] : [:] }
 
-    /// "About 41 mg are left at 23:00. May matter."
-    public var bedtimeText: String {
+    /// "About 41 mg will be left at 23:00. May matter." After bedtime it's about the night that is running.
+    public func bedtimeText(now: Date) -> String {
+        guard now < bedtime else {
+            guard atBedtime >= 0.5 else { return tr("There is no caffeine left in your body.", "In deinem Körper ist kein Koffein mehr.") }
+            return tr("About \(MetricID.caffeine.text(atBedtime)) will still be in your body tonight. \(level.title).",
+                      "Heute Nacht sind noch etwa \(MetricID.caffeine.text(atBedtime)) in deinem Körper. \(level.title).")
+        }
         let time = ClockTime(bedtime, timeZone: timeZone).text, amount = MetricID.caffeine.text(atBedtime)
         guard atBedtime >= 0.5 else { return tr("No caffeine will be left at \(time).", "Um \(time) ist kein Koffein mehr übrig.") }
         return tr("About \(amount) will be left at \(time). \(level.title).", "Um \(time) sind noch etwa \(amount) übrig. \(level.title).")
@@ -187,8 +200,8 @@ public struct CaffeineDay: Codable, Equatable, Sendable {
                       "Das sind heute mehr als \(MetricID.caffeine.text(CaffeineModel.dailyLimit)). Bis dahin gilt Koffein für gesunde Erwachsene als unbedenklich.")
         }
         guard isAboveSingleLimit else { return nil }
-        return tr("One drink had more than \(MetricID.caffeine.text(CaffeineModel.singleLimit)), the amount considered safe at once.",
-                  "Ein Getränk hatte mehr als \(MetricID.caffeine.text(CaffeineModel.singleLimit)). So viel auf einmal gilt noch als unbedenklich.")
+        return tr("One drink had more than \(MetricID.caffeine.text(CaffeineModel.singleLimit)), the amount considered safe at once for healthy adults.",
+                  "Ein Getränk hatte mehr als \(MetricID.caffeine.text(CaffeineModel.singleLimit)). Bis dahin gilt Koffein auf einmal für gesunde Erwachsene als unbedenklich.")
     }
 }
 
