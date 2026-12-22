@@ -1,7 +1,7 @@
 {
  "app": "hera",
  "version": "v1.0",
- "status": "first master, made from the character description and the approved app icon; not yet approved by the owner",
+ "status": "first master, made from the character description and the approved app icon; approved by the owner on 2026-12-22",
  "source": "design/buddy: shapes.py, poses.py and scene.py (Blender, Cycles), then export.py",
  "states": [
   "idle",

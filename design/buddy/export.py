@@ -56,6 +56,6 @@ for s in STATES:
     imageset(shared, f"hera_avatar_{s}", Image.open(f"{SRC}/avatar-{s}.png"), [(2, (128, 128)), (3, (192, 192))], {"asset": "avatar", "view": "front", "state": s})
 
 write(f"{HERE}/manifest.json", json.dumps({
-    "app": "hera", "version": VERSION, "status": "first master, made from the character description and the approved app icon; not yet approved by the owner",
+    "app": "hera", "version": VERSION, "status": "first master, made from the character description and the approved app icon; approved by the owner on 2026-12-22",
     "source": "design/buddy: shapes.py, poses.py and scene.py (Blender, Cycles), then export.py", "states": STATES, "files": files}, indent=1) + "\n")
 print(len(files), "files", sum(f["bytes"] for f in files) // 1024, "KB")
