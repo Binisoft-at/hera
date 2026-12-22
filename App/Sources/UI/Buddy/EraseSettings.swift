@@ -86,16 +86,16 @@ struct EraseSettingsView: View {
             SettingsFooter(PlatformInfo.isMac
                 ? tr("All days and scores that came from your iPhone. Lab reports, measurements and “Your details” stay. If the link stays on, your iPhone sends the days and scores again.",
                      "Alle Tage und Scores, die von deinem iPhone kamen. Laborbefunde, Messwerte und „Deine Angaben“ bleiben. Bleibt die Verbindung an, schickt dein iPhone die Tage und Scores wieder.")
-                : tr("All days Hera read from Apple Health, and all scores. Your entries, lab reports and Apple Health itself stay. “Your details” stay too, for example birthday, height and weight, even if they came from Apple Health. “Delete everything” removes them.",
-                     "Alle Tage, die Hera aus Apple Health gelesen hat, und alle Scores. Deine Einträge, Laborbefunde und Apple Health selbst bleiben. Auch „Deine Angaben“ bleiben, zum Beispiel Geburtstag, Größe und Gewicht, selbst wenn sie aus Apple Health kamen. „Alles löschen“ entfernt sie."))
+                : tr("All days Hera read from Apple Health, your sleep from Serena, and all scores. Your entries, lab reports and Apple Health itself stay. “Your details” stay too, for example birthday, height and weight, even if they came from Apple Health. “Delete everything” removes them.",
+                     "Alle Tage, die Hera aus Apple Health gelesen hat, dein Schlaf von Serena und alle Scores. Deine Einträge, Laborbefunde und Apple Health selbst bleiben. Auch „Deine Angaben“ bleiben, zum Beispiel Geburtstag, Größe und Gewicht, selbst wenn sie aus Apple Health kamen. „Alles löschen“ entfernt sie."))
         }
     }
 
     private var healthWarning: String {
         PlatformInfo.isMac
             ? tr("Nothing changes on your iPhone.", "Auf deinem iPhone ändert sich nichts.")
-            : tr("Hera then stops reading Apple Health. To fill her again: Apple Health → Choose what Hera may read.",
-                 "Danach liest Hera Apple Health nicht mehr. So füllst du sie wieder: Apple Health → Wähl, was Hera lesen darf.")
+            : tr("Hera then stops reading Apple Health and your sleep from Serena. To fill her again: Apple Health → Choose what Hera may read.",
+                 "Danach liest Hera Apple Health und deinen Schlaf von Serena nicht mehr. So füllst du sie wieder: Apple Health → Wähl, was Hera lesen darf.")
     }
 
     private func eraseHealth() {

@@ -34,6 +34,7 @@ public extension SleepNeedParts.Kind {
         case .training: "Training"
         case .payback: tr("Pay back debt", "Schlaf nachholen")
         case .naps: tr("Nap", "Nickerchen")
+        case .rest: tr("Training, debt and naps", "Training, Rückstand, Nickerchen")
         }
     }
 }
@@ -48,6 +49,7 @@ public extension SleepNeedParts {
             case .training: tr(" + \(amount) for training", " + \(amount) für Training")
             case .payback: tr(" + \(amount) to pay back debt", " + \(amount) zum Nachholen")
             case .naps: tr(" − \(amount) nap", " − \(amount) Nickerchen")
+            case .rest: (part.minutes < 0 ? " − " : " + ") + amount
             }
         }
         guard texts.count > 1 else { return texts.joined() }
@@ -56,6 +58,10 @@ public extension SleepNeedParts {
 
     func explanation(of kind: Kind) -> String {
         switch kind {
+        case .base where isSerenas == true:
+            return tr("From Serena: she works it out from your goal there and your free days.", "Von Serena: aus deinem Ziel dort und deinen freien Tagen.")
+        case .rest:
+            return tr("From Serena: more for training and sleep debt, less for naps.", "Von Serena: mehr für Training und Schlafrückstand, weniger für Nickerchen.")
         case .base:
             let goal = HeraFormat.duration(minutes: Double(goalMinutes))
             if let freeDayMinutes, freeDayWeight > 0 {

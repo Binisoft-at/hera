@@ -95,3 +95,15 @@ public struct DayMemory: Codable, Equatable, Sendable {
     /// Automatic journal answers, for the patterns.
     public var journal: [JournalReading]
 }
+
+public extension DayRecord {
+    /// Recovery stands still from noon on, the night can still be corrected. Then the page has two sleep scores and has to say why.
+    var sleepScoreNote: String? {
+        guard recovery.score.value != nil, let now = night?.score.value,
+              let used = recovery.score.drivers.first(where: { $0.id == RecoveryDriver.sleep.rawValue && $0.isAvailable })?.value,
+              used.rounded() != now.rounded() else { return nil }
+        let before = MetricID.sleepScore.text(used)
+        return tr("Your sleep score has changed since that morning. Recovery keeps counting with \(before), so it doesn't change afterwards.",
+                  "Dein Schlafwert hat sich seit dem Morgen geändert. Die Erholung zählt weiter mit \(before), damit sie sich im Nachhinein nicht ändert.")
+    }
+}

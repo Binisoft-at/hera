@@ -18,6 +18,9 @@ struct SleepSettingsView: View {
         .task { sources = await knownSources() }
     }
 
+    /// While Serena delivers, her settings decide about the nights.
+    private var isSerenas: Bool { app.health.serenasFormula != nil }
+
     // MARK: Goal
 
     private func goal(_ person: Binding<Person>) -> some View {
@@ -37,7 +40,10 @@ struct SleepSettingsView: View {
             }
         } footer: {
             // Free days can also lower the need, so it isn't always the goal or more.
-            SettingsFooter(tr("Without your own goal Hera starts from \(standardHours) hours. If you sleep more or less on free days without an alarm, she adjusts what you need. After hard days and short nights she adds a little.",
+            SettingsFooter(isSerenas
+                ? tr("Your sleep comes from Serena, so your goal there counts. The one here is only for nights without her numbers.",
+                     "Dein Schlaf kommt von Serena, darum zählt dein Ziel dort. Das hier gilt nur für Nächte ohne ihre Zahlen.")
+                : tr("Without your own goal Hera starts from \(standardHours) hours. If you sleep more or less on free days without an alarm, she adjusts what you need. After hard days and short nights she adds a little.",
                               "Ohne eigenes Ziel geht Hera von \(standardHours) Stunden aus. Schläfst du an freien Tagen ohne Wecker mehr oder weniger, passt sie den Bedarf an. Nach harten Tagen und kurzen Nächten legt sie etwas drauf."))
         }
     }
@@ -71,7 +77,10 @@ struct SleepSettingsView: View {
         } header: {
             SettingsHeader(tr("Your week", "Deine Woche"))
         } footer: {
-            SettingsFooter(tr("The day is the one you wake up on. Hera doesn't set an alarm, she only plans with it. If you use Serena, keep both the same.",
+            SettingsFooter(isSerenas
+                ? tr("The day is the one you wake up on. Serena rates your nights with the week you set there. Hera plans tonight with this one, so keep both the same.",
+                     "Gemeint ist der Tag, an dem du aufwachst. Serena bewertet deine Nächte mit der Woche, die du dort eingestellt hast. Hera plant heute Abend mit dieser hier, halte also beide gleich.")
+                : tr("The day is the one you wake up on. Hera doesn't set an alarm, she only plans with it. If you use Serena, keep both the same.",
                               "Gemeint ist der Tag, an dem du aufwachst. Hera stellt keinen Wecker, sie plant nur damit. Wenn du Serena nutzt, halte beide gleich."))
         }
     }
@@ -154,7 +163,10 @@ struct SleepSettingsView: View {
             Toggle(isOn: ageRanges(person)) { SettingsTitle(tr("Deep and REM sleep for my age", "Tief- und REM-Schlaf nach meinem Alter")) }
                 .disabled(age(person) == nil)
         } footer: {
-            SettingsFooter(tr("The wind-down begins this long before lights out. If you use Serena, turn on the age here when your birth year is set there. Then both show the same Sleep score.",
+            SettingsFooter(isSerenas
+                ? tr("The wind-down begins this long before lights out. Turn on the age here when your birth year is set in Serena. Then the healthy ranges fit her score.",
+                     "So lange vor dem Lichtausmachen beginnt der Ausklang. Schalte das Alter hier ein, wenn in Serena dein Geburtsjahr steht. Dann passen die gesunden Bereiche zu ihrem Wert.")
+                : tr("The wind-down begins this long before lights out. If you use Serena, turn on the age here when your birth year is set there. Then both show the same Sleep score.",
                               "So lange vor dem Lichtausmachen beginnt der Ausklang. Wenn du Serena nutzt, schalte das Alter hier ein, sobald dort dein Geburtsjahr steht. Dann zeigen beide denselben Schlafwert."))
         }
     }

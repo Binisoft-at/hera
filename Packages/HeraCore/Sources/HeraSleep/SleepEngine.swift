@@ -35,11 +35,12 @@ public enum SleepEngine {
     ///   - days: Apple Health days in any order. For one night, hand in that day and the `historyDays` before it.
     ///   - range: the nights wanted; nil = every day handed in.
     ///   - notes: entered bed times by wake-up day (from Serena's diary or a tap in Hera).
+    ///   - serena: Serena's own numbers by wake-up day. They come before everything calculated here.
     ///   - timeZone: Serena reads all nights in the time zone of the device; hand in the same one.
     public static func analyse(days: [HealthDay], range: ClosedRange<DayKey>? = nil, notes: [DayKey: SleepNote] = [:],
-                               profile: Profile, settings: SleepSettings = SleepSettings(),
+                               serena: [DayKey: SerenaNight] = [:], profile: Profile, settings: SleepSettings = SleepSettings(),
                                timeZone: TimeZone) -> [DayKey: SleepNight] {
-        let history = SleepHistory(days: days, notes: notes, profile: profile, settings: settings, timeZone: timeZone,
+        let history = SleepHistory(days: days, notes: notes, serena: serena, profile: profile, settings: settings, timeZone: timeZone,
                                    from: range.map { $0.lowerBound.number - historyDays })
         var result: [DayKey: SleepNight] = [:]
         for entry in history.entries {
@@ -52,21 +53,27 @@ public enum SleepEngine {
 
     /// Tonight: the need, and when to wind down and turn off the lights for the planned wake-up. Before five in the
     /// morning "tonight" is still the night that is running.
-    public static func tonight(days: [HealthDay], notes: [DayKey: SleepNote] = [:], profile: Profile,
-                               settings: SleepSettings = SleepSettings(), now: Date, timeZone: TimeZone) -> BedtimePlan? {
+    /// - Parameter outlook: what Serena says about tonight. It counts when it is about the same night.
+    public static func tonight(days: [HealthDay], notes: [DayKey: SleepNote] = [:], serena: [DayKey: SerenaNight] = [:],
+                               outlook: SerenaTonight? = nil, profile: Profile, settings: SleepSettings = SleepSettings(), now: Date,
+                               timeZone: TimeZone) -> BedtimePlan? {
         let today = DayKey(now, timeZone: timeZone)
-        let history = SleepHistory(days: days, notes: notes, profile: profile, settings: settings, timeZone: timeZone,
+        let history = SleepHistory(days: days, notes: notes, serena: serena, profile: profile, settings: settings, timeZone: timeZone,
                                    from: today.number - historyDays)
         let wakeDay = DayAnalysis.tonightWakeDay(now: now, logs: Array(history.logs.values), clock: history.clock)
         guard let day = DayKey(wakeDay) else { return nil }
-        let (need, debt) = history.need(for: day.number)
+        let (own, debt) = history.need(for: day.number)
+        var need = SleepNeedParts(own), bank = SleepBank(debt, day: day - 1)
+        if let outlook, outlook.day == day {
+            need.take(total: outlook.needMinutes, base: outlook.baseNeedMinutes)
+            bank?.take(debt: outlook.debtMinutes, balance: nil)
+        }
         let plan = history.settings.plan(wakeDay: wakeDay, clock: history.clock)
         let latency = BedtimeAdvisor.typicalLatency(history.rhythm.map(\.night))
         guard let advice = BedtimeAdvisor.recommend(plan: plan, needMinutes: Double(need.totalMinutes), latencyMinutes: latency,
                                                     settings: history.settings, clock: history.clock) else { return nil }
         return BedtimePlan(day: day, timeZoneID: timeZone.identifier, windDown: advice.windDownAt, lightsOut: advice.lightsOut,
-                           wake: advice.wake, hasAlarm: plan.alarmOn, need: SleepNeedParts(need),
-                           latencyMinutes: advice.latencyMinutes, bank: SleepBank(debt, day: day - 1))
+                           wake: advice.wake, hasAlarm: plan.alarmOn, need: need, latencyMinutes: advice.latencyMinutes, bank: bank)
     }
 
     /// The result for a day without a night.
@@ -77,9 +84,11 @@ public enum SleepEngine {
     private static func night(_ entry: SleepHistory.Entry, in history: SleepHistory) -> SleepNight? {
         let day = DayKey(number: entry.number)
         let clock = history.clock
-        let metrics = entry.metrics
-        let (need, _) = history.need(for: entry.number)
-        let debt = history.debt(through: entry.number, needMinutes: Double(need.base.minutes))
+        let metrics = entry.metrics, serena = history.serena[entry.number]
+        let own = history.need(for: entry.number).need
+        var need = SleepNeedParts(own)
+        if let serena { need.take(total: serena.needMinutes, base: serena.baseNeedMinutes) }
+        let debt = history.debt(through: entry.number, needMinutes: Double(need.baseMinutes))
         guard let bank = SleepBank(debt, day: day) else { return nil }
 
         let before = history.entries(from: entry.number - usualDays, to: entry.number - 1)
@@ -103,7 +112,7 @@ public enum SleepEngine {
         let seesBreaks = metrics.interruptionsMeasured, countsBreaks = seesBreaks && recorded != nil
         let fortnight = history.regularity(endingOn: entry.number, days: 14)
         let month = history.regularity(endingOn: entry.number, days: 28)
-        return SleepNight(
+        var night = SleepNight(
             day: day, timeZoneID: history.timeZone.identifier, sourceName: recorded?.source.displayName,
             otherSourceNames: recorded?.otherSources.map(\.displayName) ?? [], usesNote: entry.usesNote,
             spans: spans(recorded, history.logs[entry.number], metrics), inBedStart: metrics.inBedStart,
@@ -113,12 +122,14 @@ public enum SleepEngine {
             awakenings: countsBreaks ? metrics.awakenings : nil, longestStretchMinutes: countsBreaks ? metrics.longestBoutMinutes : nil,
             stages: stages(metrics, age: history.age), heartRateDip: history.heartRateDip(entry.number),
             napsBefore: history.napsBefore(entry.number).map(SleepNap.init),
-            need: SleepNeedParts(need), bank: bank,
+            need: need, bank: bank,
             regularity: SleepRhythm(index: fortnight.sri, monthIndex: month.sri, dayPairs: fortnight.dayPairs, monthPairs: month.dayPairs,
                                     bedtimeSpread: fortnight.onsetSpread, wakeSpread: fortnight.wakeSpread),
             timing: timing,
             score: result(score, metrics: metrics, timing: timing, before: before, onClock: onClock,
-                          known: need.base.nightsOfData, isRecorded: recorded != nil))
+                          known: own.base.nightsOfData, isRecorded: recorded != nil))
+        if let serena { night.take(serena, isAlone: history.onlySerena.contains(entry.number)) }
+        return night
     }
 
     private static func spans(_ recorded: HealthNight?, _ log: NightLog?, _ metrics: NightMetrics) -> [SleepSpan] {
@@ -228,6 +239,7 @@ public extension SleepNight {
             .bedtime: Double(timing.fellAsleep), .wakeTime: Double(timing.wokeUp),
             .sleepNeed: Double(need.totalMinutes), .sleepBank: bank.balanceHours,
         ]
+        if serena?.isAlone == true { (result[.timeInBed], result[.sleepEfficiency]) = (nil, nil) }
         result[.sleepScore] = score.value
         result[.sleepLatency] = latencyMinutes
         result[.awakeMinutes] = awakeMinutes

@@ -12,7 +12,7 @@ How to use it: open a Claude session for the app, paste the block, done. Start w
 | Maria | meditations done | minutes, how it felt before and after, shared voice key | Stress, mindfulness, spoken guides |
 | Theo | tasks and focus blocks done | what is planned and overdue | mental load in Stress |
 | Finn | spending by category | the day's total, also when it is zero | patterns only, never a score |
-| Serena | her nights | details per night | one sleep score for both apps |
+| Serena | her sleep score, sleep, need and debt from a file on the device ([ARCHITECTURE](ARCHITECTURE.md)), her diary | details per night | one sleep score for both apps |
 | Thalia | goals | knows Hera as a source | goals can follow Hera's numbers |
 
 ## George
@@ -247,6 +247,8 @@ Version and build.
 ````
 
 ## Serena
+
+Her sleep numbers don't come this way: they contain values from Apple Health and stay on the device, in `Serena/hera/sleep.json`.
 
 ````markdown
 # Order: Serena delivers sleep to Thalia and Hera (Binisoft exchange, format v1)

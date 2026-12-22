@@ -11,6 +11,9 @@ struct WallClock {
     let timeZone: TimeZone
     private(set) var days: [HealthDay]
     private(set) var notes: [DayKey: SleepNote]
+    /// Without the nights Serena counted with another clock than Hera.
+    private(set) var serena: [DayKey: SerenaNight]
+    private let written: [DayKey: SerenaNight]
     /// Seconds each day moves; empty when none does.
     private var moves: [DayKey: TimeInterval] = [:]
     private var zones: [DayKey: String] = [:]
@@ -38,9 +41,12 @@ struct WallClock {
     /// The gap after which Serena's engine starts another episode.
     private static let gap: TimeInterval = 90 * 60
 
-    init(days: [HealthDay], notes: [DayKey: SleepNote] = [:], timeZone: TimeZone) {
+    init(days: [HealthDay], notes: [DayKey: SleepNote] = [:], serena all: [DayKey: SerenaNight] = [:], timeZone: TimeZone) {
         self.days = days
         self.notes = notes
+        let spent = all.isEmpty ? [:] : Dictionary(days.map { ($0.day, $0.timeZone) }) { _, new in new }
+        written = all.filter { day, night in spent[day].map(night.isOnClock) ?? true }
+        serena = written
         self.timeZone = timeZone
         for day in days where day.timeZoneID != timeZone.identifier {
             let move = day.day.start(in: timeZone).timeIntervalSince(day.start)
@@ -60,6 +66,11 @@ struct WallClock {
         }
         for (day, move) in moves {
             self.notes[day]?.move { $0.addingTimeInterval(move) }
+        }
+        for (day, night) in written {
+            let move = move(night.wokeUp, \.start, \.end) ?? moves[day] ?? 0
+            serena[day]?.fellAsleep.addTimeInterval(move)
+            serena[day]?.wokeUp.addTimeInterval(move)
         }
     }
 
@@ -123,6 +134,12 @@ struct WallClock {
         var result = night
         result.timeZoneID = zones[episode(night.wokeUp, \.movedStart, \.movedEnd)?.day ?? night.day] ?? night.timeZoneID
         for path in [\SleepNight.inBedStart, \.inBedEnd, \.fellAsleep, \.wokeUp] { result[keyPath: path] = real(night[keyPath: path], on: night.day) }
+        // Her times are known. Outside of what Hera recorded they could come back an hour off.
+        if let night = written[night.day] {
+            (result.fellAsleep, result.wokeUp) = (night.fellAsleep, night.wokeUp)
+            result.inBedStart = min(result.inBedStart, night.fellAsleep)
+            result.inBedEnd = max(result.inBedEnd, night.wokeUp)
+        }
         for index in result.spans.indices {
             result.spans[index].start = real(night.spans[index].start, on: night.day)
             result.spans[index].end = real(night.spans[index].end, on: night.day)

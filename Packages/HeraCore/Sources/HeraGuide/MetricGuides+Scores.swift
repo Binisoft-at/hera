@@ -81,8 +81,8 @@ extension MetricGuide {
         ],
         howFast: both("Every night counts for itself, so tomorrow can already look better. Steadier times show after one to two weeks.",
                       "Jede Nacht zählt für sich, darum kann es morgen schon besser aussehen. Regelmäßigere Zeiten merkst du nach ein bis zwei Wochen."),
-        howHeraGetsIt: both("Calculated from the sleep your Apple Watch writes to Apple Health, with the same engine as Serena. Nights without a watch can come from Serena's sleep diary.",
-                            "Berechnet aus dem Schlaf, den deine Apple Watch in Apple Health schreibt, mit derselben Rechnung wie in Serena. Nächte ohne Uhr können aus Serenas Schlaftagebuch kommen."),
+        howHeraGetsIt: both("Calculated from the sleep your Apple Watch writes to Apple Health, with the same engine as Serena. When Serena sends her number, that one counts, also for nights without a watch.",
+                            "Berechnet aus dem Schlaf, den deine Apple Watch in Apple Health schreibt, mit derselben Rechnung wie in Serena. Liefert Serena ihre Zahl, gilt diese, auch für Nächte ohne Uhr."),
         goodToKnow: both("Deep and REM sleep only count 5 points, because a watch can only estimate them. Heart rate and HRV are not in this score. They belong to Recovery.",
                          "Tief- und REM-Schlaf zählen nur 5 Punkte, weil eine Uhr sie nur schätzen kann. Puls und HRV sind nicht dabei. Sie gehören zur Erholung."),
         sources: [.sleepQuality, .sleepByAge, .sleepStagesApple, .regularSleep])

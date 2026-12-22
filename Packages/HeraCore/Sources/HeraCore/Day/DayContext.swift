@@ -10,6 +10,8 @@ public struct DayContext: Sendable {
     public var sleepSettings: SleepSettings
     /// Entered bed times by wake-up day.
     public var sleepNotes: [DayKey: SleepNote]
+    /// Nights with Serena's own numbers.
+    public var serena: [DayKey: SerenaNight]
     /// George's sessions, all of them.
     public var strength: [StrengthSession]
     public var facts: [DayKey: AppFacts]
@@ -39,7 +41,7 @@ public struct DayContext: Sendable {
     public var timeZone: TimeZone
 
     public init(profile: Profile, sleepSettings: SleepSettings = SleepSettings(), sleepNotes: [DayKey: SleepNote] = [:],
-                strength: [StrengthSession] = [], facts: [DayKey: AppFacts] = [:], coverage: AppCoverage? = nil,
+                serena: [DayKey: SerenaNight] = [:], strength: [StrengthSession] = [], facts: [DayKey: AppFacts] = [:], coverage: AppCoverage? = nil,
                 checkIns: [DayKey: CheckIn] = [:], modes: [DayKey: DayMode] = [:],
                 nutritionTargets: NutritionTargets = NutritionTargets(), switchedOffNutrition: Set<NutritionPart> = [],
                 foodDays: [DayKey: FoodDay] = [:], nightContext: [DayKey: Set<BodyContext>] = [:],
@@ -49,6 +51,7 @@ public struct DayContext: Sendable {
         self.profile = profile
         self.sleepSettings = sleepSettings
         self.sleepNotes = sleepNotes
+        self.serena = serena
         self.strength = strength
         self.facts = facts
         self.coverage = coverage

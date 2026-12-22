@@ -85,7 +85,11 @@ public struct SleepStages: Codable, Equatable, Sendable {
 
 /// How much sleep a night asks for, in parts that add up: base + training + payback − naps.
 public struct SleepNeedParts: Codable, Equatable, Sendable {
-    public enum Kind: String, Codable, CaseIterable, Sendable { case base, training, payback, naps }
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+        case base, training, payback, naps
+        /// Training, debt and naps in one, when only Serena knows how they add up.
+        case rest
+    }
 
     public struct Part: Equatable, Sendable, Identifiable {
         public var kind: Kind
@@ -117,6 +121,8 @@ public struct SleepNeedParts: Codable, Equatable, Sendable {
     public var nightsOfData: Int
     /// The training part comes from exercise minutes, otherwise from active energy.
     public var trainingFromExercise: Bool
+    /// Serena's numbers. She only says the base and the total; the rest between them is in payback or naps.
+    public var isSerenas: Bool?
 
     public init(baseMinutes: Int, trainingMinutes: Int = 0, paybackMinutes: Int = 0, napMinutes: Int = 0, goalMinutes: Int,
                 freeDayMinutes: Int? = nil, freeDayWeight: Double = 0, freeNights: Int = 0, nightsOfData: Int = 0,
@@ -137,7 +143,8 @@ public struct SleepNeedParts: Codable, Equatable, Sendable {
 
     /// The base and every part that isn't zero, in the order they are added.
     public var parts: [Part] {
-        [Part(kind: .base, minutes: baseMinutes), Part(kind: .training, minutes: trainingMinutes),
+        if isSerenas == true { return [Part(kind: .base, minutes: baseMinutes), Part(kind: .rest, minutes: paybackMinutes - napMinutes)].filter { $0.minutes != 0 } }
+        return [Part(kind: .base, minutes: baseMinutes), Part(kind: .training, minutes: trainingMinutes),
          Part(kind: .payback, minutes: paybackMinutes), Part(kind: .naps, minutes: -napMinutes)]
             .filter { $0.kind == .base || $0.minutes != 0 }
     }
@@ -344,6 +351,8 @@ public struct SleepNight: Codable, Equatable, Sendable, Identifiable {
     public var regularity: SleepRhythm
     public var timing: SleepTiming
     public var score: ScoreResult
+    /// nil when the numbers are Hera's own.
+    public var serena: SerenaMark?
 
     public init(day: DayKey, timeZoneID: String, sourceName: String? = nil, otherSourceNames: [String],
                 usesNote: Bool, spans: [SleepSpan], inBedStart: Date, inBedEnd: Date, fellAsleep: Date, wokeUp: Date,

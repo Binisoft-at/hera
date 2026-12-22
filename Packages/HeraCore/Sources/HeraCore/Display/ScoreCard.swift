@@ -162,7 +162,8 @@ public extension DayRecord {
             guard let id = SleepDriver(rawValue: driver.id) else { return nil }
             let text = night.text(for: id)
             return ScoreCard.Row(id: driver.id, title: text.title, value: driver.isAvailable ? text.value : nil, detail: text.explanation,
-                                 points: driver.isAvailable ? Int(driver.effect.rounded()) : nil, quality: night.quality(id), metric: id.metric,
+                                 // Without a weight nobody here knows how many points a grade of Serena is worth.
+                                 points: driver.isAvailable && driver.weight > 0 ? Int(driver.effect.rounded()) : nil, quality: night.quality(id), metric: id.metric,
                                  isAvailable: driver.isAvailable)
         }
         return ScoreCard(result: night.score, word: night.band.title, summary: night.headline, rows: rows)

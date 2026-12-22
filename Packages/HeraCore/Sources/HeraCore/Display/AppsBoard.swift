@@ -33,6 +33,8 @@ public struct AppsBoard: Equatable, Sendable {
         public var status: Status
         public var lastWrote: Date?
         public var problems: [ExchangeScan.Problem]
+        /// Serena only: when the sleep numbers Hera has from her were written.
+        public var sleepWrote: Date?
         public var id: SiblingApp { app }
     }
 
@@ -43,12 +45,15 @@ public struct AppsBoard: Equatable, Sendable {
     /// An app that wrote within this many days counts as connected.
     static let activeDays = 7.0
 
-    public init(sources: [String: Date], problems: [ExchangeScan.Problem], now: Date = Date()) {
+    /// - Parameter serena: the last look at Serena's sleep numbers. They don't come with the day files.
+    public init(sources: [String: Date], problems: [ExchangeScan.Problem], serena: SerenaLook? = nil, now: Date = Date()) {
+        let problems = problems + [serena?.problem].compactMap { $0 }
         rows = SiblingApp.allCases.map { app in
-            let last = sources[app.rawValue]
+            let sleep = app == .serena ? serena?.writtenAt : nil, last = [sources[app.rawValue], sleep].compactMap { $0 }.max()
             // Thalia's list of goals only changes when the goals do.
             let isRecent = last.map { app == .thalia || now.timeIntervalSince($0) < Self.activeDays * 86_400 } ?? false
-            return Row(app: app, status: last == nil ? .neverSeen : isRecent ? .active : .quiet, lastWrote: last, problems: problems.filter { $0.app.lowercased() == app.rawValue })
+            return Row(app: app, status: last == nil ? .neverSeen : isRecent ? .active : .quiet, lastWrote: last,
+                       problems: problems.filter { $0.app.lowercased() == app.rawValue }, sleepWrote: sleep)
         }
         otherProblems = problems.filter { SiblingApp(rawValue: $0.app.lowercased()) == nil }
     }
@@ -73,6 +78,7 @@ public extension ExchangeScan.Problem {
     var place: String {
         let name = file.split(separator: ".").first.map(String.init) ?? file
         if let day = DayKey(name) { return HeraFormat.day(day, withYear: true) }
+        if file == SerenaFile.name { return tr("Your nights", "Deine Nächte") }
         return file == BinisoftExchange.sourceFileName ? tr("The app's own description", "Beschreibung der App") : file
     }
 }
@@ -91,7 +97,7 @@ public extension SiblingApp {
         switch self {
         case .george: [.hardSets, .liftedVolume, .muscularLoad]
         case .nina: [.calories, .protein, .water]
-        case .serena: [.timeAsleep, .sleepBank]
+        case .serena: [.sleepScore, .timeAsleep, .sleepNeed, .sleepBank]
         case .maria: [.mindfulMinutes]
         case .theo: [.tasksDone, .focusUnits]
         case .finn: [.spending]

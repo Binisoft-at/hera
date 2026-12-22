@@ -23,8 +23,29 @@ Watch/, WatchWidgets/, Widgets/   watch app, complications, widgets: show a snap
 ## One number, one owner
 
 Each score is calculated in exactly one place and stored once per calendar day; every page, widget and watch face reads that
-result. Sleep belongs to Serena's engine, Recovery to Hera. Recovery is fixed from noon on so that it doesn't move all day; only
-another check-in changes it later.
+result. Sleep belongs to Serena, Recovery to Hera. Recovery is fixed from noon on so that it doesn't move all day; only
+another check-in changes it later. When the night's sleep score changes after that, the page says which one Recovery counts with
+(`DayRecord.sleepScoreNote`).
+
+**Sleep from Serena.** Hera has Serena's engine, but Serena also knows her diary, her goal and her week. So on iPhone and iPad she
+leaves her numbers in `<app group>/Serena/hera/sleep.json` (format: docs/HERA.md in her repository), and for a night in that file
+they win: score and parts, asleep, need, base need, debt, bank, falling asleep and waking up, and tonight's need. Everything else about
+a night stays Hera's, from Apple Health.
+- `SerenaFile` reads and checks, `SerenaBook` keeps, `SleepNight.take` puts the numbers into the night. A part she left out is
+  missing, not zero. Where Hera's own reason comes to another grade, the page says that Serena rated the part.
+- Hera looks at launch, when she comes to the front, on `at.binisoft.serena.hera.changed` and before every calculation, and reads
+  only a file with a new date.
+- The file reaches back 62 days. Older nights stay in the book as they were, so no number changes because of its age. A night that is
+  missing within those days is gone, unless a night of the file couldn't be read.
+- No file: everything taken from it goes, and the days are calculated again. A file Hera can't read changes nothing and is shown on
+  the page of the connected apps.
+- Serena counts all nights with the clock of the device. Nights slept with another clock keep what was counted there.
+- A higher `scoreVersion` is taken for its nights, without points for the parts, and the page says so.
+- After "Delete health data" the file is left alone until the person lets Hera read Apple Health again.
+- Never in the demo, on the tour, in previews or on the Mac, which gets the finished nights from the iPhone.
+
+Hera makes `<app group>/Hera/` at her first start on iPhone and iPad (`WidgetBridge.makeFolder`). Serena may rely on it as the sign
+that Hera is on the device.
 
 A day keeps the time zone it was first read in, and days around a flight are longer or shorter than 24 hours (`DaySpans`). Nights
 are judged by the clock of the place where they were slept (`WallClock`), so the past looks the same from anywhere.
@@ -46,6 +67,7 @@ When an update calculates differently, or the first six weeks are over, the whol
 | Journal, programs, goals, arrangement | SwiftData in the private database of `iCloud.at.binisoft.hera` | The owner's iCloud |
 | Snapshot for the watch | WatchConnectivity, the watch app's own folder, excluded from backup | No |
 | What widgets and complications show | shared App Group of each device: scores in words, the main reason, energy curve, plan. No journal answers | No |
+| Sleep numbers from Serena | read from her file in the shared App Group, kept in the device-only database (`local.serena.nights`), excluded from backup, not in the export | Only as part of the finished nights, like the scores |
 | Day files of the other apps | `iCloud.at.binisoft.shared`, read only | The owner's iCloud |
 | Claude and ElevenLabs keys | iCloud Keychain (shared access group) | Only to the service they belong to |
 

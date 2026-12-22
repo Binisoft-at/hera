@@ -20,6 +20,7 @@ struct AppDetailPage: View {
             }
             if let guide { use(guide) }
             if sibling == .george { log }
+            if sibling == .serena, let row, !app.health.isMirror, !app.health.isDemo { nights(row) }
             if let guide { GuideTips(title: tr("Switch this on there", "Das schaltest du dort ein"), tips: guide.steps, tint: sibling.tint, isNumbered: true) }
             if !sibling.metrics.isEmpty { values }
         }
@@ -82,6 +83,15 @@ struct AppDetailPage: View {
                              : tr("\(app.store.strength.count) sessions are here already", "\(app.store.strength.count) Trainings sind schon da"))
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    /// Whether her numbers count, because Hera can also calculate nights without her.
+    private func nights(_ row: AppsBoard.Row) -> some View {
+        StartCard {
+            StartRow(symbol: "moon.zzz.fill", tint: sibling.tint, title: tr("Your nights", "Deine Nächte"),
+                     detail: row.sleepWrote.map { tr("The numbers come from Serena, as of \($0.startText)", "Die Zahlen kommen von Serena, Stand: \($0.startText)") }
+                         ?? tr("No numbers from Serena yet. Until then Hera calculates your nights herself.", "Von Serena sind noch keine Zahlen da. Bis dahin berechnet Hera deine Nächte selbst."), trailing: nil)
         }
     }
 

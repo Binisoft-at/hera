@@ -65,6 +65,7 @@ public extension SleepNight {
 
     /// 0…100 for one part. nil when it couldn't be judged.
     func quality(_ id: SleepDriver) -> Double? {
+        if let serena { return serena.parts[id.rawValue].map(Double.init) }
         guard let driver = driver(id), driver.isAvailable, driver.weight > 0 else { return nil }
         return Stats.clamp(100 + driver.effect / driver.weight, 0, 100)
     }
@@ -95,13 +96,18 @@ public extension SleepNight {
 
     /// Title, measured value and one sentence for a part of the score.
     func text(for id: SleepDriver) -> ScoreRowText {
-        switch id {
+        var text = switch id {
         case .duration: durationText
         case .continuity: continuityText
         case .timing: timingText
         case .depth: depthText
         case .latency: latencyText
         }
+        guard let reason = serenasReason(id) else { return text }
+        text.explanation = reason
+        // The share of the time in bed would be made up.
+        if id == .continuity, serena?.isAlone == true { text.value = "–" }
+        return text
     }
 
     private var durationText: ScoreRowText {

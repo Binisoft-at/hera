@@ -92,7 +92,11 @@ public enum SetupGuide {
                 "Das ist die wichtigste Angabe für deine Muskelpunkte."),
         ]),
         SetupSection("serena", symbol: "moon.zzz.fill", title: both("Serena", "Serena"),
-                     gain: both("How you slept in your own words, and nights without a watch.", "Wie du selbst geschlafen hast, und Nächte ohne Uhr."), steps: [
+                     gain: both("The same sleep score, need and debt in both apps, how you slept in your own words, and nights without a watch.",
+                                "Derselbe Schlafwert, Bedarf und Rückstand in beiden Apps, wie du selbst geschlafen hast, und Nächte ohne Uhr."), steps: [
+            tip("moon.zzz", "Leave “An Hera liefern” on", "Lass „An Hera liefern“ an",
+                "In Serena under Einstellungen → Hera. She then leaves a small file for Hera on this device. Switched off, Hera calculates your nights herself.",
+                "In Serena unter Einstellungen → Hera. Sie legt dann eine kleine Datei für Hera auf dieses Gerät. Ist es aus, berechnet Hera deine Nächte selbst."),
             tip("arrow.up.forward.app", "Open it once on this device", "Öffne sie einmal auf diesem Gerät",
                 "Your sleep diary and the evening routine then reach Hera by themselves.",
                 "Dann kommen Schlaftagebuch und Abendroutine von selbst zu Hera."),

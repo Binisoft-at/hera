@@ -46,8 +46,8 @@ public struct DayRun {
         log = StrengthLog(context.strength)
         timeZones = Dictionary(slim.map { ($0.day, $0.timeZone) }) { _, new in new }
         let home = WallClock.home(slim, otherwise: context.timeZone)
-        let local = WallClock(days: slim, notes: context.sleepNotes, timeZone: home)
-        nights = SleepEngine.analyse(days: local.days, range: range.lowerBound - 1...range.upperBound + 1, notes: local.notes,
+        let local = WallClock(days: slim, notes: context.sleepNotes, serena: context.serena, timeZone: home)
+        nights = SleepEngine.analyse(days: local.days, range: range.lowerBound - 1...range.upperBound + 1, notes: local.notes, serena: local.serena,
                                      profile: context.profile, settings: context.sleepSettings, timeZone: home).mapValues(local.real)
         let aside = SleepEngine.aside(days: local.days, settings: context.sleepSettings, timeZone: home)
         naps = Dictionary(uniqueKeysWithValues: aside.naps.map { day, naps in (day, naps.map { local.real($0, on: day) }) })

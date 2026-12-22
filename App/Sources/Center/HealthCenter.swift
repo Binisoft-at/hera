@@ -60,6 +60,7 @@ final class HealthCenter {
     @ObservationIgnored private var patternTask: Task<Void, Never>?
     @ObservationIgnored private var patternSearch = 0
     @ObservationIgnored private var loading: Set<DayKey> = []
+    @ObservationIgnored private var serenaLook: Task<Void, Never>?
 
     private struct Wanted {
         var from: DayKey?
@@ -238,6 +239,10 @@ final class HealthCenter {
             await reader.followGlucoseUnit()
         }
         sync.startListening()
+        SerenaSignal.start()
+        NotificationCenter.default.addObserver(forName: SerenaSignal.arrived, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in await self?.readSerena() }
+        }
     }
 
     /// Asks iOS for time while nobody uses Hera.
@@ -317,6 +322,9 @@ final class HealthCenter {
 
     var currentBioAge: BioAgeResult? { bioAge.last }
 
+    /// The newest way of calculating the sleep score among the nights from Serena. nil when none of them is hers. The Mac knows it too.
+    var serenasFormula: Int? { records.values.compactMap { $0.night?.serena?.formula }.max() }
+
     // MARK: Calculating
 
     /// Called for everything the person changes.
@@ -339,7 +347,10 @@ final class HealthCenter {
         worker = Task { [weak self] in
             // Several quick taps become one run.
             try? await Task.sleep(for: .milliseconds(250))
-            while let self, let job = self.wanted {
+            while let self, self.wanted != nil {
+                // Also in the background: what Serena has written since then belongs to the same run.
+                await self.readSerena()
+                guard let job = self.wanted else { break }
                 self.wanted = nil
                 self.running = job
                 await self.run(job)
@@ -427,6 +438,7 @@ final class HealthCenter {
     /// Reads what the other apps wrote into the shared folder since the last look.
     func scanApps() async {
         guard !isDemo, let realArchive, let root = AppsState.folder else { return }
+        await readSerena()
         let known = (try? await realArchive.hasFiles()) == false ? [:] : apps.seen
         let scan = await Task.detached(priority: .utility) { ExchangeFolders.scan(root: root, known: known, ownFolder: AppInfo.name) }.value
         guard !scan.files.isEmpty else { return apps.take(scan) }
@@ -439,6 +451,41 @@ final class HealthCenter {
         } catch {
             AppLog.error("Day files couldn't be saved: \(error.localizedDescription)", category: "apps")
         }
+    }
+
+    /// Takes over Serena's sleep numbers when her file has changed, and asks for the calculation they need. One look after the other.
+    func readSerena() async {
+        guard !isDemo, !isMirror, let root = AppsState.folder else { return }
+        let before = serenaLook
+        let look = Task {
+            await before?.value
+            await takeSerena(from: root)
+        }
+        serenaLook = look
+        await look.value
+    }
+
+    private func takeSerena(from root: URL) async {
+        guard !isSerenaPaused, let look = try? await calculator.readSerena(in: root) else { return }
+        apps.take(look)
+        guard let first = look.changedFrom else { return }
+        AppLog.info("Serena's sleep numbers have changed", category: "apps")
+        // The newest days don't wait until the whole past can be calculated.
+        recalculate(from: first)
+        guard look.isNewSource, let reason = try? await calculator.fullRunReason(store.inputs(sources: apps.sources)) else { return }
+        changesScores = changesScores ?? reason
+        try? await calculator.postpone(from: nil)
+        if canCalculateAll { recalculate(from: nil) }
+    }
+
+    private static let serenaPausedKey = "hera.serena.paused"
+
+    /// After "Delete health data" Serena's nights would be back at once. They wait until Hera may read Apple Health again.
+    private var isSerenaPaused: Bool {
+        guard UserDefaults.standard.bool(forKey: Self.serenaPausedKey) else { return false }
+        guard hasBeenAsked else { return true }
+        UserDefaults.standard.removeObject(forKey: Self.serenaPausedKey)
+        return false
     }
 
     /// Forgets what the other apps wrote. Their own data aren't touched, so the files that are still there come back with the next look.
@@ -465,6 +512,9 @@ final class HealthCenter {
         #if os(iOS)
         await sync?.forget()
         #endif
+        if !isMirror { UserDefaults.standard.set(true, forKey: Self.serenaPausedKey) }
+        await serenaLook?.value
+        apps.forgetSerena()
         wanted = nil
         worker?.cancel()
         patternTask?.cancel()

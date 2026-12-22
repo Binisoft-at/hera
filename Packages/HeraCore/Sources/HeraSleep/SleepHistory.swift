@@ -26,6 +26,10 @@ struct SleepHistory {
     let age: Int?
     private(set) var healthNights: [Int: HealthNight] = [:]
     private(set) var logs: [Int: NightLog] = [:]
+    /// Nights with Serena's numbers.
+    private(set) var serena: [Int: SerenaNight] = [:]
+    /// The ones among them that nobody recorded here.
+    private(set) var onlySerena: Set<Int> = []
     /// By wake-up day, oldest first. The other lists are sorted the same way.
     private(set) var entries: [Entry] = []
     private(set) var totals: [(number: Int, total: SleepTotal)] = []
@@ -36,8 +40,8 @@ struct SleepHistory {
     private(set) var inBedOnly: [(number: Int, night: InBedOnlyNight)] = []
     private var days: [Int: HealthDay] = [:]
 
-    init(days all: [HealthDay], notes: [DayKey: SleepNote], profile: Profile, settings hera: SleepSettings,
-         timeZone: TimeZone, from first: Int?) {
+    init(days all: [HealthDay], notes: [DayKey: SleepNote], serena taken: [DayKey: SerenaNight] = [:], profile: Profile,
+         settings hera: SleepSettings, timeZone: TimeZone, from first: Int?) {
         self.timeZone = timeZone
         clock = DayClock(timeZone: timeZone)
         settings = hera.serena(goalMinutes: SleepSettings.goalMinutes(profile))
@@ -47,6 +51,12 @@ struct SleepHistory {
 
         readNights(ordered)
         readNotes(notes, from: first)
+        for (day, night) in taken where first.map({ day.number >= $0 }) ?? true {
+            serena[day.number] = night
+            guard entry(day.number) == nil else { continue }
+            logs[day.number] = night.log
+            onlySerena.insert(day.number)
+        }
         for number in Set(healthNights.keys).union(logs.keys).sorted() {
             guard let entry = entry(number) else { continue }
             entries.append(entry)
@@ -106,13 +116,15 @@ struct SleepHistory {
         }
     }
 
-    /// Serena's rule: Apple Health first, with lights out from the note, otherwise the note alone.
+    /// Serena's rule: Apple Health first, with lights out from the note, otherwise the note alone. What she says herself about the night
+    /// comes before both.
     private func entry(_ number: Int) -> Entry? {
         let log = logs[number]
         var found = healthNights[number].flatMap { DayAnalysis.metrics(for: $0, log: log) }
         if found == nil, let log, log.wokeAt != nil, let own = SleepScore.metrics(from: log), own.asleepMinutes > 0 {
             found = (own, true)
         }
+        if let night = serena[number] { found?.metrics.take(night) }
         return found.map {
             Entry(number: number, metrics: $0.metrics, usesNote: $0.usesDiary,
                   middle: SleepScore.midpointMinutes($0.metrics, clock: clock), wake: clock.minutesAfterMidnight($0.metrics.finalWake))
