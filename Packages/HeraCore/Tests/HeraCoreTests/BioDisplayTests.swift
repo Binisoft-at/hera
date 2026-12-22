@@ -70,7 +70,7 @@ struct BioDisplayTests {
         #expect(changes.first?.id == "steps" && (changes.first?.years ?? 0) < 0)
         let total = try #require(now.delta) - #require(before.delta)
         #expect(abs(changes.reduce(0) { $0 + $1.years } - total) < 0.4)
-        #expect(changes.first?.valueText.contains("→") == true)
+        #expect(changes.first?.text(gramsPerDrink: 14).contains("→") == true)
         HeraLanguage.$forced.withValue(true) {
             #expect(now.changeText(since: before)?.hasSuffix("seit letzter Woche") == true && now.changeText(since: before)?.hasPrefix("−") == true)
         }
@@ -95,7 +95,7 @@ struct BioDisplayTests {
             guard let gauge = row.gauge else { continue }
             #expect(gauge.lowerBound < gauge.upperBound)
             if let value = row.value { #expect(gauge.contains(value), "\(row.id)") }
-            #expect(!row.gaugeText(gauge.lowerBound).isEmpty)
+            #expect(!row.gaugeText(gauge.lowerBound, gramsPerDrink: 14).isEmpty)
         }
     }
 

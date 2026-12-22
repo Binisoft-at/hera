@@ -23,6 +23,8 @@ extension AppModel {
         case "hrv": open(.metric(.hrv))
         case "bioage": show(.biology); open(.metric(.biologicalAge))
         case "confidence": show(.biology); open(.confidence)
+        case "contributor": openDemoContributor(detail ?? "sleepDuration")
+        case "smoking": openDemoContributor("smoking")
         case "biomarkers": show(.biology); open(.biomarkers)
         case "biomarker": show(.biology); open(.biomarker(detail ?? "ldl"))
         case "labreport": show(.biology); if let report = store.labReports.first { open(.labReport(report.id)) }
@@ -71,6 +73,16 @@ extension AppModel {
             for _ in 0..<100 where health.isPreparing { try? await Task.sleep(for: .milliseconds(200)) }
             let last = health.records.values.sorted { $0.day > $1.day }.lazy.compactMap(\.workouts.last).first
             if let last { open(.workout(last.id)) }
+        }
+    }
+
+    /// A value of the Biological Age with the chips of its group, by the id of its row.
+    private func openDemoContributor(_ id: String) {
+        show(.biology)
+        Task {
+            for _ in 0..<100 where health.isPreparing { try? await Task.sleep(for: .milliseconds(200)) }
+            guard let result = health.bioAge.result(on: day), let row = result.allRows.first(where: { $0.id == id }) else { return }
+            open(row.place(in: result))
         }
     }
 

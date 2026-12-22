@@ -62,9 +62,16 @@ public extension BioAgeResult {
     func rows(in group: BioGroup) -> [BioRow] {
         items(in: group).flatMap { item -> [BioRow] in
             guard item.value != nil || item.status == .notCounted || BioAgeEngine.points(of: item.id) > 0 else { return [] }
-            guard item.id == .mvpa else { return [BioRow(item: item, part: .whole, years: item.years)] }
-            return [BioRow(item: item, part: .zones23, years: zones23Years), BioRow(item: item, part: .zones45, years: zones45Years)]
+            return rows(of: item)
         }
+    }
+
+    /// Every row there can be, also the optional ones without a value. For a page that explains what a value would mean.
+    var allRows: [BioRow] { items.flatMap(rows(of:)) }
+
+    private func rows(of item: BioItem) -> [BioRow] {
+        guard item.id == .mvpa else { return [BioRow(item: item, part: .whole, years: item.years)] }
+        return [BioRow(item: item, part: .zones23, years: zones23Years), BioRow(item: item, part: .zones45, years: zones45Years)]
     }
 
     /// Groups with at least one row, in the order of the page.

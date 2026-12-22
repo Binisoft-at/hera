@@ -150,6 +150,7 @@ public struct BioScale: Equatable, Sendable {
     }
 
     public var row: BioRow
+    public var amount: BioAmount
     public var scale: MetricScale
     /// Younger, typical, older; only what exists on the scale.
     public var lines: [Line]
@@ -157,20 +158,21 @@ public struct BioScale: Equatable, Sendable {
     /// Less than this is shown as "typical" everywhere, see `BioTexts.years`.
     static let typicalYears = 0.05
 
-    /// nil when the metric isn't part of the result or has no curve.
-    public static func of(_ metric: MetricID, in result: BioAgeResult) -> BioScale? {
-        let rows = result.groups.flatMap { result.rows(in: $0) }
-        guard let row = rows.first(where: { measures($0, metric) }) else { return nil }
+    /// nil when the metric isn't part of the result or has no curve. Without a value there is still the scale, so people see what
+    /// one would mean.
+    public static func of(_ metric: MetricID, in result: BioAgeResult, gramsPerDrink: Double = Alcohol.defaultGramsPerDrink) -> BioScale? {
+        guard let row = result.allRows.first(where: { measures($0, metric) }) else { return nil }
+        let amount = BioAmount(row, gramsPerDrink: gramsPerDrink)
         let curve = BioAgeEngine.detail(of: row, in: result).curve
         guard let first = curve.first, let last = curve.last, first.x < last.x else { return nil }
         let zones = zones(of: curve)
         let scale = MetricScale(range: first.x...last.x, zones: zones, step: 0.001, rounds: false)
         let tones: [MetricScale.Tone] = [.good, .middle, .low]
         let lines = tones.compactMap { tone -> Line? in
-            let parts = zones.filter { $0.tone == tone }.map { text($0, in: scale.range, unit: row.unit) }
+            let parts = zones.filter { $0.tone == tone }.map { text($0, in: scale.range, amount) }
             return parts.isEmpty ? nil : Line(title: title(tone), text: parts.joined(separator: tr(" or ", " oder ")), tone: tone)
         }
-        return BioScale(row: row, scale: scale, lines: lines)
+        return BioScale(row: row, amount: amount, scale: scale, lines: lines)
     }
 
     /// Body composition is one item with several possible measures; it belongs on the page of the one that was used.
@@ -191,12 +193,16 @@ public struct BioScale: Equatable, Sendable {
         }
     }
 
+    static func tone(_ years: Double) -> MetricScale.Tone {
+        years <= -typicalYears ? .good : years >= typicalYears ? .low : .middle
+    }
+
     /// Cuts the curve where it crosses the borders of "typical".
     static func zones(of curve: [BioCurvePoint]) -> [MetricScale.Zone] {
         var zones: [MetricScale.Zone] = []
         func add(_ low: Double, _ high: Double, _ years: Double) {
             guard high > low else { return }
-            let tone: MetricScale.Tone = years <= -typicalYears ? .good : years >= typicalYears ? .low : .middle
+            let tone = tone(years)
             if zones.last?.tone == tone {
                 zones[zones.count - 1].high = high
             } else {
@@ -217,8 +223,8 @@ public struct BioScale: Equatable, Sendable {
         return zones
     }
 
-    private static func text(_ zone: MetricScale.Zone, in range: ClosedRange<Double>, unit: BioUnit) -> String {
-        let low = unit.text(zone.low), high = unit.text(zone.high)
+    private static func text(_ zone: MetricScale.Zone, in range: ClosedRange<Double>, _ amount: BioAmount) -> String {
+        let low = amount.text(zone.low), high = amount.text(zone.high)
         switch (zone.low <= range.lowerBound, zone.high >= range.upperBound) {
         case (true, true): return tr("every value", "jeder Wert")
         case (true, false): return tr("below \(high)", "unter \(high)")

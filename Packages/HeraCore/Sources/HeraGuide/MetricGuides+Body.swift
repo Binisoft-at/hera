@@ -71,8 +71,8 @@ extension MetricGuide {
         howFast: both("Beginners gain about half a kilo to a kilo of muscle a month, later much less.",
                       "Am Anfang kommen ungefähr ein halbes bis ein Kilo Muskeln pro Monat dazu, später viel weniger."),
         howHeraGetsIt: both("Apple Health: from your scale or another app.", "Apple Health: von deiner Waage oder einer anderen App."),
-        goodToKnow: both("Changes of a kilo within days are water. Sore muscles, salt and carbs move the value too.",
-                         "Änderungen um ein Kilo in wenigen Tagen sind Wasser. Auch Muskelkater, Salz und Kohlenhydrate bewegen den Wert."),
+        goodToKnow: both("Changes of a kilo within days are water. Sore muscles, salt and carbs move the value too. It doesn't count in your Biological Age: scales only estimate it, and body fat already says the same.",
+                         "Änderungen um ein Kilo in wenigen Tagen sind Wasser. Auch Muskelkater, Salz und Kohlenhydrate bewegen den Wert. In deinem biologischen Alter zählt sie nicht mit: Waagen schätzen sie nur, und das Körperfett sagt schon dasselbe."),
         sources: [.proteinStrength])
 
     static let bodyMassIndex = MetricGuide(

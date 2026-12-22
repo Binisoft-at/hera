@@ -59,7 +59,7 @@ private struct PracticePage: View {
         let today = DayKey(Date()), store = app.store
         snapshot.day = app.day.number
         snapshot.tab = app.tab.rawValue
-        snapshot.openMetrics = app.paths.values.joined().count { if case .metric = $0 { true } else { false } }
+        snapshot.openMetrics = app.paths.values.joined().count(where: \.isMetric)
         snapshot.checkInAnswers = store.notes[today].map { note in [note.checkIn.energy, note.checkIn.body, note.checkIn.mood].compactMap { $0 }.count } ?? 0
         snapshot.journalAnswers = store.answers.count
         snapshot.runningPrograms = store.programs.count(where: \.isGoingOn)

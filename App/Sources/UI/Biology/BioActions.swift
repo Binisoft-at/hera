@@ -44,19 +44,26 @@ extension BioGap {
 }
 
 extension BioRow {
-    /// The page behind a row: a metric, a blood value or the questions it comes from.
-    var place: AppPlace {
-        if item.id == .phenoAge { return .biomarkers }
-        if item.id == .bodyComposition { return .metric(bodyMetric) }
-        if let metric { return .metric(metric) }
-        if let marker = BioAgeResult.marker(of: item) { return .biomarker(marker) }
-        return .questionnaire
+    /// Where a row leads: its own page with chips for the rest of its group, the list of blood values, or the questions it comes from.
+    func place(in result: BioAgeResult) -> AppPlace {
+        guard let page else { return item.id == .phenoAge ? .biomarkers : .questionnaire }
+        return .contributor(page, among: result.rows(in: item.group).compactMap(\.page))
     }
 
+    /// nil for answers that have no number of their own, and for the blood test as a whole.
+    var page: BioPage? {
+        if item.id == .smoking { return BioPage(kind: .smoking, title: title, symbol: item.id.symbol) }
+        if let metric = item.id == .bodyComposition ? bodyMetric : metric {
+            return BioPage(kind: .metric(metric), title: title, symbol: metric.symbol)
+        }
+        return BioAgeResult.marker(of: item).map { BioPage(kind: .marker($0), title: title, symbol: item.id.symbol) }
+    }
+
+    /// The page of the measure that was used, because only that one shows what the value does to the age.
     private var bodyMetric: MetricID {
         switch item.basis {
         case .bodyFat: .bodyFat
-        case .bodyMassIndex: .weight
+        case .bodyMassIndex: .bodyMassIndex
         default: .waist
         }
     }
@@ -90,7 +97,7 @@ struct YearsText: View {
 
     var body: some View {
         HStack(spacing: 3) {
-            if let symbol { Image(systemName: symbol).imageScale(.small) }
+            if let symbol = YearsText.symbol(years) { Image(systemName: symbol).imageScale(.small) }
             Text(BioTexts.years(years)).monospacedDigit().contentTransition(.numericText())
         }
         .font(font)
@@ -100,7 +107,7 @@ struct YearsText: View {
         .accessibilityLabel(BioTexts.years(years))
     }
 
-    private var symbol: String? {
+    static func symbol(_ years: Double?) -> String? {
         guard let years, abs(years) >= 0.05 else { return nil }
         return years < 0 ? "arrow.down" : "arrow.up"
     }

@@ -145,6 +145,8 @@ public extension JournalExperiment {
         return [
             idea("lastCaffeine", .notAfter(ClockTime(minutes: 12 * 60)), [.timeAsleep, .sleepScore]),
             idea("alcohol", .avoid, [.recovery, .hrv]),
+            // Nicotine speeds up the heart, so the pulse asleep is where a change shows first.
+            idea("cigarettes", .avoid, [.sleepingHeartRate, .hrv]),
             idea("deviceInBed", .avoid, [.sleepScore, .timeAsleep]),
             idea("lateMeal", .avoid, [.sleepingHeartRate, .sleepScore]),
             idea("morningSun", .include, [.sleepScore, .timeAsleep]),

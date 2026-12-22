@@ -4,6 +4,10 @@ import HeraCore
 /// Day, big number, one word and one sentence. Swiping sideways changes the day, like the arrows do.
 struct MetricHeader: View {
     let metric: MetricID
+    /// What the metric adds to the Biological Age or takes away. nil when it doesn't count there.
+    var years: Double?
+    /// Scrolls to the card that explains the years.
+    var showAge: () -> Void = {}
 
     @Environment(AppModel.self) private var app
     @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 54
@@ -104,12 +108,44 @@ struct MetricHeader: View {
 
     @ViewBuilder private func words(_ glance: MetricGlance, _ card: ScoreCard?) -> some View {
         let word = word(glance, card), note = note(glance, card)
+        if let years, word == nil, note == nil {
+            agePill(years)
+        } else if let years {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.small) {
+                    status(word, note)
+                    Spacer(minLength: Space.small)
+                    agePill(years)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    status(word, note)
+                    agePill(years)
+                }
+            }
+        } else {
+            status(word, note)
+        }
+    }
+
+    @ViewBuilder private func status(_ word: Word?, _ note: String?) -> some View {
         if word != nil || note != nil {
             HStack(spacing: Space.small) {
                 if let word { Pill(text: word.text, symbol: word.symbol, tint: word.tint).accessibilityElement(children: .ignore).accessibilityLabel(word.spoken) }
                 if let note { Text(note).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true) }
             }
         }
+    }
+
+    private func agePill(_ years: Double) -> some View {
+        Button(action: showAge) {
+            Pill(text: tr("Age: \(BioTexts.years(years))", "Alter: \(BioTexts.years(years))"), symbol: YearsText.symbol(years) ?? "equal", tint: YearsText.color(years))
+                .monospacedDigit()
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(tr("In your Biological Age: \(BioTexts.years(years))", "In deinem biologischen Alter: \(BioTexts.years(years))"))
+        .accessibilityHint(tr("Goes to the card that explains it", "Springt zur Karte, die es erklärt"))
     }
 
     private struct Word {

@@ -49,7 +49,7 @@ struct InsightExperiments: View {
     /// Nothing that is being tried right now.
     @ViewBuilder private func ideas(_ open: [ExperimentItem]) -> some View {
         let busy = Set(open.map(\.factor.id))
-        let ideas = ExperimentPlan.ideas(factors: app.store.factors).filter { !busy.contains($0.factor) }
+        let ideas = ExperimentPlan.ideas(factors: app.store.factors, smokes: app.health.currentBioAge?.smokesNow == true).filter { !busy.contains($0.factor) }
         if !ideas.isEmpty {
             VStack(alignment: .leading, spacing: Space.small) {
                 SectionTitle(tr("Ideas to try", "Ideen zum Ausprobieren"))

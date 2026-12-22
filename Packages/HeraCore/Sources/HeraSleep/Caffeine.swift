@@ -279,4 +279,27 @@ public enum Alcohol {
         guard grams.isFinite, grams >= 0, gramsPerDrink.isFinite, gramsPerDrink > 0 else { return nil }
         return grams / gramsPerDrink
     }
+
+    // MARK: Words
+
+    /// "1 drink", "2.5 drinks".
+    public static func text(drinks: Double) -> String {
+        let count = shown(drinks)
+        return count == "1" ? tr("1 drink", "1 Getränk") : tr("\(count) drinks", "\(count) Getränke")
+    }
+
+    /// "5 drinks a week".
+    public static func weekText(drinks: Double) -> String {
+        drinks > 0 ? tr("\(text(drinks: drinks)) a week", "\(text(drinks: drinks)) pro Woche") : tr("No alcohol", "Kein Alkohol")
+    }
+
+    /// "5 instead of 10 drinks a week".
+    public static func weekText(drinks: Double, insteadOf before: Double) -> String {
+        tr("\(shown(drinks)) instead of \(weekText(drinks: before))", "\(shown(drinks)) statt \(weekText(drinks: before))")
+    }
+
+    /// Half drinks matter while there are few of them; from ten on nobody counts them.
+    private static func shown(_ drinks: Double) -> String {
+        HeraFormat.number(drinks, decimals: drinks >= 10 || abs(drinks - drinks.rounded()) < 0.05 ? 0 : 1)
+    }
 }

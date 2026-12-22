@@ -19,9 +19,10 @@ public struct BioChange: Equatable, Identifiable, Sendable {
     public var id: String { row.id }
 
     /// "6h 50m → 7h 20m", or only the new value.
-    public var valueText: String {
-        guard let before, before.value != nil, before.valueText != row.valueText else { return row.valueText }
-        return before.valueText + " → " + row.valueText
+    public func text(gramsPerDrink: Double) -> String {
+        let now = row.text(gramsPerDrink: gramsPerDrink)
+        guard let before, before.value != nil, case let old = before.text(gramsPerDrink: gramsPerDrink), old != now else { return now }
+        return old + " → " + now
     }
 }
 
@@ -29,8 +30,10 @@ public struct BioChange: Equatable, Identifiable, Sendable {
 public struct BioSplit: Equatable, Sendable {
     public var younger: Double
     public var older: Double
+    /// 0…1: the values of the group that don't count, because they are missing or left out. The ring stays grey there.
+    public var missing: Double
 
-    /// 0…1 of the ring that is younger. nil without any years.
+    /// 0…1 of the known part that is younger. nil without any years.
     public var share: Double? { younger + older > 0.05 ? younger / (younger + older) : nil }
 }
 
@@ -55,8 +58,9 @@ public extension BioAgeResult {
     }
 
     func split(of group: BioGroup) -> BioSplit {
-        let years = rows(in: group).compactMap(\.years)
-        return BioSplit(younger: -years.filter { $0 < 0 }.reduce(0, +), older: years.filter { $0 > 0 }.reduce(0, +))
+        let rows = rows(in: group), years = rows.compactMap(\.years)
+        return BioSplit(younger: -years.filter { $0 < 0 }.reduce(0, +), older: years.filter { $0 > 0 }.reduce(0, +),
+                        missing: rows.isEmpty ? 1 : 1 - Double(years.count) / Double(rows.count))
     }
 
     /// Every counted row, the largest effect first.
@@ -98,9 +102,10 @@ public extension BioRow {
         }
     }
 
-    /// The end of a gauge in few letters: "5h", "16,000".
-    func gaugeText(_ value: Double) -> String {
+    /// A place on the scale in few letters: "5h", "16,000". Alcohol in drinks a week like next to it.
+    func gaugeText(_ value: Double, gramsPerDrink: Double) -> String {
         switch unit {
+        case .gramsPerDay: HeraFormat.number(value * BioAmount(self, gramsPerDrink: gramsPerDrink).factor)
         case .hours: HeraFormat.duration(minutes: value * 60)
         case .waistToHeight: HeraFormat.number(value * 100)
         default: HeraFormat.number(value)

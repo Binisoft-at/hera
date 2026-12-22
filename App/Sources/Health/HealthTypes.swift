@@ -36,7 +36,8 @@ enum HealthTypes {
     static let met = HKUnit.kilocalorie().unitDivided(by: kilograms.unitMultiplied(by: .hour()))
     static let vo2 = HKUnit.literUnit(with: .milli).unitDivided(by: kilograms.unitMultiplied(by: .minute()))
     static let glucose = milligrams.unitDivided(by: .literUnit(with: .deci))
-    /// Apple counts US standard drinks: 14 g of alcohol each.
+    /// Apple counts US standard drinks: 14 g of alcohol each. The person's own glass size stays out of it on purpose, because the
+    /// app that wrote the drinks has already turned the glass into standard drinks. It only applies to what is typed in here.
     static let gramsPerDrink = 14.0
 
     static let daily: [Daily] = [

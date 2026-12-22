@@ -40,6 +40,9 @@ public struct BioSmoking: Codable, Equatable, Sendable {
     public var vaping: Vaping
     /// Nicotine pouches or snus.
     public var usesPouches: Bool
+    /// Only for "what if you stopped today": the calculation stays at today's age, so the age at stopping can't be worked out from
+    /// the years since then.
+    var ageAtQuitting: Double?
 
     public init(cigarettesPerDay: Double = 0, yearsSmoked: Double? = nil, yearsSinceQuitting: Double? = nil,
                 vaping: Vaping = .none, usesPouches: Bool = false) {
@@ -238,7 +241,7 @@ struct BioCurves: Sendable {
         let maturity = min(1, 0.35 + 0.65 * max(0, s.yearsSmoked ?? 20) / 20)
         let full = model.hazardCurves.cigarettes.log(s.cigarettesPerDay) * maturity
         guard let since = s.yearsSinceQuitting.map({ max(0, $0) }) else { return full }
-        let late = Stats.clamp((age - since - 40) / 10, 0, 1)
+        let late = Stats.clamp(((s.ageAtQuitting ?? age - since) - 40) / 10, 0, 1)
         let shares = model.shareCurves
         return full * (shares.quitBefore40.points(since) * (1 - late) + shares.quitAfter50.points(since) * late)
     }

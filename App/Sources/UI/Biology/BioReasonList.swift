@@ -114,9 +114,11 @@ private struct YearsBar: View {
 }
 
 /// The curve from the studies with the person on it, why it weighs this much, and where that comes from.
-private struct BioReasonDetail: View {
+struct BioReasonDetail: View {
     let row: BioRow
     let result: BioAgeResult
+    /// On the page of the value itself, which already shows the number and needs no way to itself.
+    var isOwnPage = false
 
     @Environment(AppModel.self) private var app
     @State private var detail: BioRowDetail?
@@ -124,28 +126,33 @@ private struct BioReasonDetail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
             Text(row.item.id.about).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
-            values
+            if !isOwnPage { values }
             if let detail {
-                if detail.curve.count > 2 { BioCurveChart(row: row, detail: detail) }
+                if detail.curve.count > 2 { BioCurveChart(row: row, detail: detail, gramsPerDrink: gramsPerDrink) }
                 VStack(alignment: .leading, spacing: Space.small) {
                     ForEach(BioTexts.weightReasons(detail), id: \.self) { reason in NoteLine(symbol: "scalemass", text: reason) }
                 }
                 sources(detail.sources)
             }
-            Button { app.open(row.place) } label: {
-                Label(tr("Open this value", "Diesen Wert öffnen"), systemImage: "arrow.up.right").font(.subheadline.weight(.medium)).frame(minHeight: 36)
+            if !isOwnPage {
+                Button { app.open(row.place(in: result)) } label: {
+                    Label(tr("Open this value", "Diesen Wert öffnen"), systemImage: "arrow.up.right").font(.subheadline.weight(.medium)).frame(minHeight: 36)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Palette.accent)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(Palette.accent)
         }
         .padding(.vertical, Space.small)
         .task(id: app.health.key(result)) { detail = BioAgeEngine.detail(of: row, in: result) }
     }
 
+    private var gramsPerDrink: Double { app.store.person.gramsPerDrink }
+
     private var values: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ValueRow(title: tr("You", "Du"), value: row.valueText)
-            if let typical = row.typicalText { ValueRow(title: tr("Typical at your age", "Typisch in deinem Alter"), value: typical) }
+            ValueRow(title: tr("You", "Du"), value: row.value == nil ? tr("No value yet", "Noch kein Wert") : row.text(gramsPerDrink: gramsPerDrink),
+                     note: result.window(of: row))
+            if let typical = row.typicalText, let peers = result.peers(of: row) { ValueRow(title: peers.title, value: typical) }
         }
     }
 
@@ -170,6 +177,7 @@ private struct BioReasonDetail: View {
 private struct BioCurveChart: View {
     let row: BioRow
     let detail: BioRowDetail
+    let gramsPerDrink: Double
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -187,7 +195,7 @@ private struct BioCurveChart: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Curve: years by value", "Kurve: Jahre je nach Wert"))
-        .accessibilityValue(row.valueText + ", " + BioTexts.years(row.years))
+        .accessibilityValue(row.text(gramsPerDrink: gramsPerDrink) + ", " + BioTexts.years(row.years))
     }
 
     private var domain: ClosedRange<Double> {
@@ -214,7 +222,7 @@ private struct BioCurveChart: View {
     private var xAxis: some AxisContent {
         AxisMarks(values: .automatic(desiredCount: 4)) { value in
             AxisValueLabel {
-                if let number = value.as(Double.self) { Text(row.gaugeText(number)).font(.caption2).foregroundStyle(Palette.axis) }
+                if let number = value.as(Double.self) { Text(row.gaugeText(number, gramsPerDrink: gramsPerDrink)).font(.caption2).foregroundStyle(Palette.axis) }
             }
         }
     }

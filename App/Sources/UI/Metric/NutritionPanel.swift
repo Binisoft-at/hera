@@ -229,9 +229,7 @@ private struct AlcoholCard: View {
     }
 
     private func drinks(_ grams: Double) -> String {
-        guard let count = Alcohol.drinks(grams: grams, gramsPerDrink: app.store.person.gramsPerDrink) else { return tr("Alcohol", "Alkohol") }
-        let isOne = abs(count - 1) < 0.05, text = HeraFormat.number(count, decimals: abs(count - count.rounded()) < 0.05 ? 0 : 1)
-        return isOne ? tr("1 drink", "1 Getränk") : tr("\(text) drinks", "\(text) Getränke")
+        Alcohol.drinks(grams: grams, gramsPerDrink: app.store.person.gramsPerDrink).map(Alcohol.text(drinks:)) ?? MetricID.alcohol.title
     }
 }
 

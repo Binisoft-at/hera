@@ -86,7 +86,8 @@ private struct BioGroupCard: View {
     }
 }
 
-/// How much of a group makes younger (green) and how much older (amber), around the symbol of the group.
+/// How much of a group makes younger (green) and how much older (amber), around the symbol of the group. The part that stays
+/// empty stands for the values that are missing; the line next to it says how many.
 private struct SplitRing: View {
     let split: BioSplit
     let symbol: String
@@ -94,9 +95,13 @@ private struct SplitRing: View {
     var body: some View {
         ZStack {
             Circle().stroke(Palette.track, lineWidth: 4)
+            let known = 1 - split.missing
             if let share = split.share {
-                arc(from: 0, to: share, Palette.better)
-                arc(from: share, to: 1, Palette.worse)
+                arc(from: 0, to: share * known, Palette.better)
+                arc(from: share * known, to: known, Palette.worse)
+            } else {
+                // Everything is typical: known, but neither younger nor older.
+                arc(from: 0, to: known, Palette.axis)
             }
             Image(systemName: symbol).font(.footnote.weight(.semibold)).foregroundStyle(Palette.body)
         }
@@ -125,7 +130,7 @@ struct BioRowView: View {
     @State private var curve: [BioCurvePoint] = []
 
     var body: some View {
-        Button { app.open(row.place) } label: {
+        Button { app.open(row.place(in: result)) } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.small) {
                     Text(row.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
@@ -148,9 +153,9 @@ struct BioRowView: View {
 
     private func scale(_ gauge: ClosedRange<Double>) -> some View {
         HStack(spacing: Space.small) {
-            Text(row.gaugeText(gauge.lowerBound))
+            Text(row.gaugeText(gauge.lowerBound, gramsPerDrink: gramsPerDrink))
             TickGaugeView(value: row.value, range: gauge, color: tickColor)
-            Text(row.gaugeText(gauge.upperBound))
+            Text(row.gaugeText(gauge.upperBound, gramsPerDrink: gramsPerDrink))
         }
         .font(.caption2)
         .foregroundStyle(Palette.axis)
@@ -169,10 +174,11 @@ struct BioRowView: View {
             let gap = result.gaps.first { $0.item == row.item.id }
             return gap?.text ?? tr("No value yet", "Noch kein Wert")
         }
-        guard row.years != nil else { return row.valueText + " · " + row.item.status.title }
-        guard let typical = row.typicalText else { return row.valueText }
-        return row.valueText + " · " + tr("typical \(typical)", "typisch \(typical)")
+        let value = row.text(gramsPerDrink: gramsPerDrink)
+        return [value, row.years == nil ? row.item.status.title : row.typicalNote].compactMap { $0 }.joined(separator: " · ")
     }
+
+    private var gramsPerDrink: Double { app.store.person.gramsPerDrink }
 }
 
 /// The nine values behind the blood test, each with its own share.
@@ -195,17 +201,24 @@ private struct BloodMarkerList: View {
     }
 
     private func line(_ marker: BioBloodSummary.Marker) -> some View {
-        let point = labs.latest(marker.marker.labMarker) ?? labs.latest(marker.marker.rawValue)
-        let id = point?.result.markerId ?? marker.marker.labMarker
-        let page = labs.engine.library[id]?.cardId ?? id
-        return Button { app.open(.biomarker(page)) } label: {
-            HStack(spacing: Space.small) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(name(marker.marker, id)).font(.subheadline).foregroundStyle(Palette.text)
-                    Text(detail(marker, point)).font(.footnote).foregroundStyle(Palette.label)
+        let point = marker.isFilled ? nil : point(marker.marker)
+        return Button { app.open(.contributor(page(marker.marker), among: blood.markers.map { page($0.marker) })) } label: {
+            HStack(spacing: Space.medium) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(page(marker.marker).title).font(.subheadline).foregroundStyle(Palette.text)
+                    if let point {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 5) { facts(point) }
+                            VStack(alignment: .leading, spacing: 2) { facts(point) }
+                        }
+                        .font(.footnote)
+                    } else {
+                        Text(tr("Missing, a typical value stands in", "Fehlt, ein typischer Wert springt ein")).font(.footnote).foregroundStyle(Palette.label)
+                    }
                 }
                 Spacer(minLength: Space.small)
                 YearsText(years: marker.isFilled ? nil : marker.years, font: .subheadline)
+                if let point { LabBandMark(band: LabBand(point)) }
                 Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(Palette.label)
             }
             .multilineTextAlignment(.leading)
@@ -217,12 +230,21 @@ private struct BloodMarkerList: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    private func name(_ marker: PhenoMarker, _ id: String) -> String { labs.engine.library[id]?.name ?? marker.title }
+    private func point(_ marker: PhenoMarker) -> LabPoint? { labs.latest(marker.labMarker) ?? labs.latest(marker.rawValue) }
 
-    private func detail(_ marker: BioBloodSummary.Marker, _ point: LabPoint?) -> String {
-        guard !marker.isFilled, let point else { return tr("Missing, a typical value stands in", "Fehlt, ein typischer Wert springt ein") }
-        let value = point.result.shownValue(of: labs.engine.library[point.result.markerId ?? ""])
-        guard let status = point.status, status.tone == .good || status.tone == .outside else { return value }
-        return status.word + " · " + value
+    /// All nine pages, also those of missing values: they say what the value is and how to get it.
+    private func page(_ marker: PhenoMarker) -> BioPage {
+        let id = point(marker)?.result.markerId ?? marker.labMarker
+        let known = labs.engine.library[id]
+        return BioPage(kind: .marker(known?.cardId ?? id), title: known?.name ?? marker.title)
+    }
+
+    /// The value and its range word, like in the list of lab values.
+    @ViewBuilder private func facts(_ point: LabPoint) -> some View {
+        let own = labs.engine.library[point.result.markerId ?? ""]
+        let marker = own.flatMap { labs.engine.library[$0.cardId] } ?? own
+        // In the unit chosen on the page of the value.
+        Text(point.result.shownValue(of: marker, in: marker.map { app.store.labUnit($0) })).fontWeight(.semibold).foregroundStyle(Palette.body).monospacedDigit()
+        LabStatusLabel(status: point.status)
     }
 }

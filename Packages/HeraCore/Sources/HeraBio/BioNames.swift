@@ -77,8 +77,8 @@ public extension BioItemID {
                             "Dein durchschnittlicher Ernährungswert. Zwischen guten und schlechten Essgewohnheiten liegen ungefähr 20 Prozent Risiko.")
         case .smoking: tr("Amount, years and time since stopping. Stopping is worth it at any age, and most of the difference comes in the first years.",
                           "Menge, Jahre und die Zeit seit dem Aufhören. Aufhören lohnt sich in jedem Alter, und das meiste kommt in den ersten Jahren zurück.")
-        case .alcohol: tr("Grams of pure alcohol a day. Up to about 10 g nothing changes, and there is no bonus for a healthy glass.",
-                          "Gramm reiner Alkohol am Tag. Bis ungefähr 10 g ändert sich nichts, und einen Bonus für ein gesundes Glas gibt es nicht.")
+        case .alcohol: tr("How much you drink in a week. Up to about 70 g of pure alcohol nothing changes, and there is no bonus for a healthy glass.",
+                          "Wie viel du in einer Woche trinkst. Bis ungefähr 70 g reiner Alkohol ändert sich nichts, und einen Bonus für ein gesundes Glas gibt es nicht.")
         case .psychosocial: tr("Stress, worries and people you can rely on. It counts only half, because illness also causes stress.",
                                "Stress, Sorgen und Menschen, auf die du dich verlassen kannst. Es zählt nur halb, weil auch Krankheiten Stress machen.")
         case .phenoAge: tr("Nine common blood values together (PhenoAge). Hera compares the result with what is typical at your age, because healthy people almost always come out younger.",
@@ -116,10 +116,18 @@ public extension BioRow {
         return unit == .logHazard ? tr("From your answers", "Aus deinen Antworten") : unit.text(value)
     }
 
-    /// The value of a typical adult of the same age and sex. nil where that makes no sense.
+    /// The value it is compared with; `BioAgeResult.peers` says whose it is. nil where that makes no sense.
     var typicalText: String? {
         if item.id == .smoking { return tr("never smoked", "nie geraucht") }
+        if item.id == .alcohol { return tr("no alcohol", "kein Alkohol") }
         return typical.map { unit.text($0) }
+    }
+
+    /// "typical 7,000 steps a day", to go behind the value. nil for smoking and alcohol: they are compared with
+    /// people who do neither, and that isn't the typical adult.
+    var typicalNote: String? {
+        guard item.id != .smoking, item.id != .alcohol, let typicalText else { return nil }
+        return tr("typical \(typicalText)", "typisch \(typicalText)")
     }
 }
 

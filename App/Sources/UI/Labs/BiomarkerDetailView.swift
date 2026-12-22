@@ -4,6 +4,8 @@ import HeraCore
 /// Everything about one lab value: the number, how it moved, what it means and what can change it.
 struct BiomarkerDetailView: View {
     let id: String
+    /// Opened from Biology: the chips lead through the values that belong together there.
+    var chips: BioChips?
 
     @Environment(AppModel.self) private var app
     /// The chips at the top change the value in place, without another page on the stack.
@@ -14,12 +16,13 @@ struct BiomarkerDetailView: View {
         let marker = history.engine.library[chosen ?? id].flatMap { history.engine.library[$0.cardId] }
         if let marker {
             if let metric = marker.healthMetric, history.latest(marker.id) == nil {
-                MetricDetailView(metric: metric)
+                MetricDetailView(metric: metric, chips: chips)
             } else {
-                BiomarkerPage(marker: marker, history: history) { chosen = $0 }
+                BiomarkerPage(marker: marker, history: history, chips: chips) { chosen = $0 }
             }
         } else {
             HeraPage {
+                chips
                 HeraCard {
                     EmptyHint(symbol: "testtube.2", title: tr("Hera doesn't know this value", "Diesen Wert kennt Hera nicht"),
                               message: tr("Search the list for another name.", "Such in der Liste nach einem anderen Namen."),
@@ -34,6 +37,7 @@ struct BiomarkerDetailView: View {
 private struct BiomarkerPage: View {
     let marker: Biomarker
     let history: LabHistory
+    let chips: BioChips?
     let choose: (String) -> Void
 
     @Environment(AppModel.self) private var app
@@ -48,7 +52,7 @@ private struct BiomarkerPage: View {
 
     var body: some View {
         HeraPage {
-            siblings
+            if let chips { chips } else { siblings }
             if let banner = history.banner(for: marker.id, today: today, trainedHard: { day in app.trainedHard(before: day) }) {
                 // Named only when it is about another value of this page, such as corrected calcium.
                 LabBannerCard(banner: banner, marker: banner.markerId == marker.id ? nil : history.engine.library[banner.markerId], region: app.labRegion)

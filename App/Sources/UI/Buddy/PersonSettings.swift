@@ -223,8 +223,8 @@ struct FoodSettingsView: View {
         } header: {
             Text(tr("Alcohol", "Alkohol"))
         } footer: {
-            SettingsFooter(tr("Apple Health counts drinks. A half-litre beer has about 20 g, a glass of wine (1/8 l) about 12 g.",
-                              "Apple Health zählt Gläser. Ein großes Bier (½ l) hat etwa 20 g, ein Achterl Wein etwa 12 g."))
+            SettingsFooter(tr("For the drinks in your journal. A half-litre beer has about 20 g, a glass of wine (1/8 l) about 12 g. Drinks from Apple Health count as 14 g each.",
+                              "Für die Getränke in deinem Journal. Ein großes Bier (½ l) hat etwa 20 g, ein Achterl Wein etwa 12 g. Getränke aus Apple Health zählen mit je 14 g."))
         }
     }
 

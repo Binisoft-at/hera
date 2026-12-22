@@ -108,6 +108,12 @@ final class BuddyCenter {
         for place in (app.paths[app.tab] ?? []).reversed() {
             switch place {
             case .metric(let metric): return Self.screen(of: metric)
+            case .contributor(let page, _):
+                switch page.kind {
+                case .metric(let metric): return Self.screen(of: metric)
+                case .marker: return .labs
+                case .smoking: return .biology
+                }
             case .programs, .program: return .programs
             case .biomarkers, .biomarker, .labReport: return .labs
             case .insights: return .journal

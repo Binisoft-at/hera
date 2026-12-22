@@ -4,25 +4,41 @@ import HeraCore
 /// The page of one metric. One template for all 91; the scores get their own panels in the middle. The chips on top change
 /// the metric in place, a row inside a card opens the next page.
 struct MetricDetailView: View {
-    @State private var metric: MetricID
-    /// What the metric does to Biological Age. Worked out next to the page, because it follows a whole curve.
-    @State private var bio: (metric: MetricID, scale: BioScale)?
+    /// The metric this page was opened with, or the one the chips of Biology are at.
+    private let opened: MetricID
     private let family: [MetricID]
+    /// Opened from Biology: the chips lead through the values of the group there, not through the family.
+    private let group: BioChips?
+    /// Chosen from the family.
+    @State private var chosen: MetricID?
+    /// What the metric does to Biological Age. Worked out next to the page, because it follows a whole curve.
+    @State private var bio: (metric: MetricID, scale: BioScale, result: BioAgeResult)?
+    @AccessibilityFocusState private var isAgeCardFocused: Bool
 
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(metric: MetricID) {
-        _metric = State(initialValue: metric)
+    private static let ageCard = "age"
+
+    init(metric: MetricID, chips: BioChips? = nil) {
+        opened = metric
         family = metric.family
+        group = chips
     }
 
+    private var metric: MetricID { chosen ?? opened }
+
     var body: some View {
+        ScrollViewReader { proxy in page { showAge(proxy) } }
+    }
+
+    private func page(showAge: @escaping () -> Void) -> some View {
         HeraPage(spacing: Space.large) {
             if metric == .biologicalAge {
                 BioAgePanel()
             } else {
-                MetricHeader(metric: metric)
-                if family.count > 1 { chips }
+                MetricHeader(metric: metric, years: shownYears, showAge: showAge)
+                chips
                 numbers
             }
             MetricPatterns(metric: metric)
@@ -37,21 +53,57 @@ struct MetricDetailView: View {
         #endif
         .toolbar { buttons }
         .refreshable { await app.health.refresh() }
-        .task(id: "\(metric.rawValue)|\(app.health.version)") { await loadBio() }
+        .task(id: bioKey) { await loadBio() }
+    }
+
+    // MARK: Biological Age
+
+    /// The week of the chosen day, as on the Biology page, so both always show the same number.
+    private var result: BioAgeResult? { app.health.bioAge.result(on: app.day) }
+
+    /// Only when there is a Biological Age they could be part of.
+    private var shownYears: Double? {
+        guard let bio = shownBio, bio.result.hasNumber else { return nil }
+        return bio.scale.row.years
+    }
+
+    /// Never the card of the metric before while the next one is being worked out.
+    private var shownBio: (metric: MetricID, scale: BioScale, result: BioAgeResult)? { bio?.metric == metric ? bio : nil }
+
+    /// Everything the card is worked out from. The size of the glass can change in the settings while the page is open.
+    private var bioKey: String {
+        let week = result.map { app.health.key($0) } ?? ""
+        return "\(metric.rawValue)|\(week)|\(app.store.person.gramsPerDrink)"
     }
 
     private func loadBio() async {
-        let metric = metric
-        guard metric != .biologicalAge, let result = app.health.currentBioAge else { bio = nil; return }
-        let scale = await Task.detached(priority: .userInitiated) { BioScale.of(metric, in: result) }.value
+        let metric = metric, grams = app.store.person.gramsPerDrink
+        guard metric != .biologicalAge, let result, !result.isUrgent else { bio = nil; return }
+        let scale = await Task.detached(priority: .userInitiated) { BioScale.of(metric, in: result, gramsPerDrink: grams) }.value
         guard !Task.isCancelled else { return }
-        withAnimation(.snappy) { bio = scale.map { (metric, $0) } }
+        withAnimation(reduceMotion ? nil : .snappy) { bio = scale.map { (metric, $0, result) } }
     }
 
-    private var chips: some View {
-        ChipRow(items: family, selection: $metric, title: { $0.title }, symbol: { $0.symbol })
-            // The row scrolls to the edges of the screen, the cards below don't.
-            .padding(.horizontal, -Space.large)
+    @ViewBuilder private var age: some View {
+        if let bio = shownBio {
+            MetricBioCard(metric: metric, scale: bio.scale, result: bio.result, focus: $isAgeCardFocused)
+                .id(Self.ageCard)
+        }
+    }
+
+    private func showAge(_ proxy: ScrollViewProxy) {
+        withAnimation(reduceMotion ? nil : .snappy) { proxy.scrollTo(Self.ageCard, anchor: .top) }
+        isAgeCardFocused = true
+    }
+
+    @ViewBuilder private var chips: some View {
+        if let group {
+            group
+        } else if family.count > 1 {
+            ChipRow(items: family, selection: Binding { metric } set: { chosen = $0 }, title: { $0.title }, symbol: { $0.symbol })
+                // The row scrolls to the edges of the screen, the cards below don't.
+                .padding(.horizontal, -Space.large)
+        }
     }
 
     @ViewBuilder private var numbers: some View {
@@ -63,15 +115,16 @@ struct MetricDetailView: View {
                 MetricScorePanel(kind: kind, record: record)
             }
             MetricHistoryCard(metric: metric)
-            if let bio, bio.metric == metric { MetricBioCard(metric: metric, scale: bio.scale) }
+            age
         } else if app.health[metric].isEmpty {
             MetricEmptyCard(metric: metric)
+            age
         } else {
             MetricHistoryCard(metric: metric)
             MetricGaugeCard(metric: metric)
             MetricExtras(metric: metric)
             MetricEntriesCard(metric: metric)
-            if let bio, bio.metric == metric { MetricBioCard(metric: metric, scale: bio.scale) }
+            age
         }
     }
 
@@ -212,6 +265,9 @@ struct MetricEmptyCard: View {
                 if metric.isMeasuredAtHome {
                     EmptyHint(symbol: metric.symbol, title: tr("No value yet", "Noch kein Wert"), message: source,
                               actionTitle: tr("Enter a value", "Wert eintragen")) { app.open(.newMeasurement(metric)) }
+                } else if metric == .alcohol {
+                    EmptyHint(symbol: metric.symbol, title: tr("Nothing logged yet", "Noch nichts eingetragen"), message: source,
+                              actionTitle: tr("Open today's journal", "Heutiges Journal öffnen")) { app.openTodaysJournal() }
                 } else if metric.info.group == .food {
                     EmptyHint(symbol: metric.symbol, title: tr("Nothing logged yet", "Noch nichts eingetragen"), message: source,
                               actionTitle: tr("See connected apps", "Verbundene Apps ansehen")) { app.open(.apps) }

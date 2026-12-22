@@ -46,7 +46,7 @@ public struct ExperimentDraft: Equatable, Sendable {
         if key.hasPrefix(Self.newPrefix) {
             guard let factor = factors[String(key.dropFirst(Self.newPrefix.count))] else { return nil }
             choose(factor)
-        } else if let idea = ExperimentPlan.ideas(factors: factors).first(where: { $0.key == key }), let factor = factors[idea.factor] {
+        } else if let idea = ExperimentPlan.ideas(factors: factors, smokes: true).first(where: { $0.key == key }), let factor = factors[idea.factor] {
             choose(factor)
             change = idea.change
             outcome = idea.outcome

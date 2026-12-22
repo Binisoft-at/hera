@@ -105,15 +105,21 @@ public extension ExperimentPlan {
     /// Days per side to choose from. Fewer than ten can't answer anything (`InsightSettings.daysForClaim`).
     static let lengths = [10, 14, 21, 28]
 
-    /// The ready-made ideas, as plans that can still be changed.
-    static func ideas(factors: FactorBook) -> [ExperimentPlan] {
+    /// The ready-made ideas, as plans that can still be changed. `smokes`: "without cigarettes" is only for people who smoke;
+    /// everybody else would wonder what Hera thinks of them.
+    static func ideas(factors: FactorBook, smokes: Bool) -> [ExperimentPlan] {
         JournalExperiment.suggestions(startingOn: DayKey(number: 0)).compactMap { idea in
+            guard smokes || idea.factorID != smokingFactor else { return nil }
             guard let factor = factors[idea.factorID], let metric = idea.outcomes.first else { return nil }
             return ExperimentPlan(key: idea.id, question: ExperimentText.question(idea.goal, factor, metric: metric), factor: factor.id,
                                   change: ExperimentChange(idea.goal), outcome: metric, baselineDays: JournalExperiment.usualLength,
                                   testDays: JournalExperiment.usualLength)
         }
     }
+
+    static let smokingFactor = "cigarettes"
+    /// Opens the editor with "without cigarettes" filled in, see `ExperimentDraft(key:)`.
+    static let smokeFreeKey = "idea." + smokingFactor
 
     /// The changes that make sense for a kind of question, the most common one first.
     static func changes(for factor: JournalFactor) -> [ExperimentChange] {

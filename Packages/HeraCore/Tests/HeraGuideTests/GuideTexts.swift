@@ -21,6 +21,7 @@ enum GuideTexts {
         add("reads", HealthReading.writes + HealthReading.notRead)
         add("places", DataPlaces.facts + DataPlaces.control)
         add("comparison", ComparisonNote.reasons)
+        add("smoking", SmokingGuide.tips)
         for group in HealthReading.groups { list.append((group.id, group.symbol)) }
         for section in SetupGuide.sections {
             list.append((section.id, section.symbol))
@@ -79,6 +80,7 @@ enum GuideTexts {
             list += [PlacedText(place: note.id, role: .long, text: note.text), PlacedText(place: note.id, role: .body, text: spoken { note.title })]
         }
         list += tips("comparison", ComparisonNote.reasons)
+        list += tips("smoking", SmokingGuide.tips) + [PlacedText(place: "smoking goodToKnow", role: .body, text: SmokingGuide.goodToKnow)]
         for group in HealthReading.groups {
             list += [PlacedText(place: "reads \(group.id)", role: .title, text: group.title),
                      PlacedText(place: "reads \(group.id) why", role: .tip, text: group.why),

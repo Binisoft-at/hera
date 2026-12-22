@@ -42,6 +42,7 @@ struct MetricHistoryCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)
                         .multilineTextAlignment(.center)
+                    if metric == .alcohol { AlcoholWeek(average: data.average) }
                 }
             }
         }

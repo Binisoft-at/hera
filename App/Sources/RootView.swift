@@ -63,6 +63,7 @@ struct PlacePage: View {
         case .program(let key): ProgramDetailView(key: key)
         case .biomarkers: BiomarkersView()
         case .biomarker(let id): BiomarkerDetailView(id: id)
+        case .contributor(let page, let pages): ContributorView(page: page, among: pages)
         case .labReport(let id): LabReportView(id: id)
         case .confidence: ConfidenceView()
         case .workout(let id): WorkoutDetailView(id: id)

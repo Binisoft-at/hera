@@ -20,6 +20,8 @@ struct MetricGauge: View {
     let scale: MetricScale
     let tint: Color
     let text: (Double) -> String
+    /// Shorter words for both ends. With them the value has no label, for a card that already says it above.
+    var ends: ((Double) -> String)?
 
     var body: some View {
         VStack(spacing: 6) {
@@ -45,12 +47,12 @@ struct MetricGauge: View {
     }
 
     private var labels: some View {
-        let share = place
+        let share = ends == nil ? place : nil, short = ends ?? text
         return ZStack {
             HStack {
-                Text(text(scale.range.lowerBound)).opacity((share ?? 1) < 0.22 ? 0 : 1)
+                Text(short(scale.range.lowerBound)).opacity((share ?? 1) < 0.22 ? 0 : 1)
                 Spacer()
-                Text(text(scale.range.upperBound)).opacity((share ?? 0) > 0.78 ? 0 : 1)
+                Text(short(scale.range.upperBound)).opacity((share ?? 0) > 0.78 ? 0 : 1)
             }
             .foregroundStyle(Palette.axis)
             if let share, let value {
@@ -176,67 +178,5 @@ struct MetricGaugeCard: View {
                 .accessibilityElement(children: .combine)
             }
         }
-    }
-}
-
-/// What the metric does to Biological Age, with this person's own zones. Only for metrics that count there.
-struct MetricBioCard: View {
-    let metric: MetricID
-    let scale: BioScale
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.medium) {
-            SectionTitle(tr("In your Biological Age", "In deinem biologischen Alter"), detail: window,
-                         actionTitle: tr("Open", "Öffnen")) { app.open(.metric(.biologicalAge)) }
-            HeraCard {
-                VStack(alignment: .leading, spacing: Space.medium) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(scale.row.valueText).font(.headline).foregroundStyle(Palette.text)
-                        Spacer(minLength: Space.small)
-                        Text(BioTexts.years(scale.row.years)).font(.subheadline.weight(.semibold)).foregroundStyle(color)
-                    }
-                    .monospacedDigit()
-                    .accessibilityElement(children: .combine)
-                    MetricGauge(value: scale.row.value, scale: scale.scale, tint: metric.tint) { scale.row.unit.text($0) }
-                    ForEach(scale.lines) { line in lineView(line) }
-                    MetricNote(tr("Compared with people of your age and sex. It shows what studies link with these values, not a promise.",
-                                  "Verglichen mit Menschen in deinem Alter und Geschlecht. Es zeigt, womit Studien diese Werte verbinden, und ist kein Versprechen."))
-                }
-            }
-        }
-    }
-
-    /// The days behind the value. Body values count as they are.
-    private var window: String? {
-        if metric == .vo2Max { return tr("Average of 90 days", "Schnitt aus 90 Tagen") }
-        return metric.info.group == .body ? nil : tr("Average of 4 weeks", "Schnitt aus 4 Wochen")
-    }
-
-    private var color: Color {
-        guard let value = scale.row.value, scale.row.years != nil, let zone = scale.scale.zone(at: value) else { return Palette.label }
-        return zone.tone.color(metric.tint)
-    }
-
-    private func symbol(_ tone: MetricScale.Tone) -> String {
-        switch tone {
-        case .good: "arrow.down.circle.fill"
-        case .low: "arrow.up.circle.fill"
-        default: "minus.circle.fill"
-        }
-    }
-
-    private func lineView(_ line: BioScale.Line) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-            Label(line.title, systemImage: symbol(line.tone)).foregroundStyle(line.tone.color(metric.tint))
-            Spacer(minLength: Space.medium)
-            Text(line.text).foregroundStyle(Palette.body).monospacedDigit().multilineTextAlignment(.trailing)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .font(.footnote.weight(.medium))
-        .padding(.horizontal, Space.medium)
-        .padding(.vertical, 9)
-        .background(line.tone.color(metric.tint).opacity(0.1), in: .rect(cornerRadius: 10, style: .continuous))
-        .accessibilityElement(children: .combine)
     }
 }

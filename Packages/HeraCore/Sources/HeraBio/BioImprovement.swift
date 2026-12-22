@@ -38,11 +38,11 @@ public extension BioAgeEngine {
             guard let current = result.item(item), current.isCounted else { return nil }
             var range: (from: Double, to: Double)?
             let run = BioRun(result.inputs, week: result.week, age: age, combiner: combiner) { entries in
-                guard let value = entries[item]?.value, let changed = step.apply(to: value, heightCm: height) else { return }
+                guard let value = entries[item]?.value, let changed = step.apply(to: value, heightCm: height, age: age) else { return }
                 entries[item]?.value = changed.value
                 // The step changes the person, so every source of the item would show it.
                 for index in entries[item]?.others.indices ?? 0..<0 {
-                    guard let other = entries[item]?.others[index].value, let after = step.apply(to: other, heightCm: height) else { continue }
+                    guard let other = entries[item]?.others[index].value, let after = step.apply(to: other, heightCm: height, age: age) else { continue }
                     entries[item]?.others[index].value = after.value
                 }
                 range = (changed.from, changed.to)
@@ -69,7 +69,7 @@ extension BioImprovement.Step {
     }
 
     /// Sizes most people can reach within a few months. nil when the step makes no sense for this person.
-    func apply(to value: BioValue, heightCm: Double?) -> (value: BioValue, from: Double, to: Double)? {
+    func apply(to value: BioValue, heightCm: Double?, age: Double) -> (value: BioValue, from: Double, to: Double)? {
         switch (self, value) {
         case (.moreSteps, .number(let x)): return (.number(x + 2_000), x, x + 2_000)
         case (.moreEasyCardio, .zones(var z)):
@@ -92,9 +92,8 @@ extension BioImprovement.Step {
         case (.lowerBloodPressure, .number(let x)) where x >= 120: return (.number(x - 5), x, x - 5)
         case (.lessAlcohol, .alcohol(let grams, let binges)) where grams > 0:
             return (.alcohol(max(0, grams - 10), binges: binges), grams, max(0, grams - 10))
-        case (.smokeFree, .smoking(var s)) where s.smokesNow:
-            s.yearsSinceQuitting = 1
-            return (.smoking(s), s.cigarettesPerDay, 0)
+        case (.smokeFree, .smoking(let s)) where s.smokesNow:
+            return (.smoking(s.stopped(at: age, for: 1)), s.cigarettesPerDay, 0)
         default: return nil
         }
     }

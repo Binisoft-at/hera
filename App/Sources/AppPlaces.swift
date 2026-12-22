@@ -37,6 +37,8 @@ enum AppPlace: Identifiable, Hashable {
     case program(key: String)
     case biomarkers
     case biomarker(String)
+    /// A value of the Biological Age, opened from Biology. The chips lead through `among`.
+    case contributor(BioPage, among: [BioPage])
     case labReport(UUID)
     case confidence
     case workout(UUID)
@@ -68,7 +70,7 @@ enum AppPlace: Identifiable, Hashable {
 
     var isPage: Bool {
         switch self {
-        case .metric, .allMetrics, .programs, .program, .biomarkers, .biomarker, .labReport, .confidence, .workout, .workouts, .insights, .apps, .guide: true
+        case .metric, .allMetrics, .programs, .program, .biomarkers, .biomarker, .contributor, .labReport, .confidence, .workout, .workouts, .insights, .apps, .guide: true
         default: false
         }
     }

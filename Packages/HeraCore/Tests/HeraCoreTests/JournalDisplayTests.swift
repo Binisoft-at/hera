@@ -99,13 +99,18 @@ struct JournalDisplayTests {
 
     @Test("Ideas become plans that turn into the same experiment")
     func ideas() throws {
-        let book = FactorBook(), ideas = ExperimentPlan.ideas(factors: book)
+        let book = FactorBook(), ideas = ExperimentPlan.ideas(factors: book, smokes: true)
         #expect(ideas.count == JournalExperiment.suggestions(startingOn: day).count)
         for plan in ideas {
             let experiment = try #require(plan.experiment(startingOn: day, factors: book))
             #expect(ExperimentChange(experiment.goal) == plan.change && plan.change.goal == experiment.goal)
             #expect(plan.question.hasSuffix("?") && !plan.question.contains("—"))
         }
+        // Only people who smoke are asked to try without; the button on the smoking page always finds its plan.
+        #expect(ExperimentPlan.ideas(factors: book, smokes: false).map(\.key) == ideas.map(\.key).filter { $0 != ExperimentPlan.smokeFreeKey })
+        let smokeFree = try #require(ExperimentDraft(key: ExperimentPlan.smokeFreeKey, factors: book, today: day))
+        #expect(smokeFree.factor?.id == "cigarettes" && smokeFree.change == .avoid && smokeFree.outcome == .sleepingHeartRate)
+        #expect(ExperimentText.goal(.avoid, try factor("cigarettes")) == "Without cigarettes")
         let water = try factor("hydration")
         #expect(ExperimentText.question(.atLeast(2_500), water, metric: .recovery) == "Water: at least 2,500\u{00A0}ml, what changes in Recovery?")
         #expect(ExperimentPlan.newKey(factor: "alcohol", on: day, taken: ["test-alcohol-2026-12-15"]) == "test-alcohol-2026-12-15-2")

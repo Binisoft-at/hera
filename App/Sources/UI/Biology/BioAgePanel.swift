@@ -102,7 +102,7 @@ struct BioChangeSection: View {
                 } else {
                     VStack(alignment: .leading, spacing: Space.medium) {
                         ForEach(changes.prefix(6)) { change in
-                            Button { app.open(change.row.place) } label: { line(change) }.buttonStyle(.plain)
+                            Button { app.open(change.row.place(in: result)) } label: { line(change) }.buttonStyle(.plain)
                         }
                     }
                 }
@@ -115,7 +115,7 @@ struct BioChangeSection: View {
             SymbolBadge(symbol: change.row.item.id.symbol, tint: YearsText.color(change.years))
             VStack(alignment: .leading, spacing: 2) {
                 Text(change.row.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                Text(change.valueText).font(.footnote).foregroundStyle(Palette.label)
+                Text(change.text(gramsPerDrink: app.store.person.gramsPerDrink)).font(.footnote).foregroundStyle(Palette.label)
             }
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
@@ -155,7 +155,7 @@ struct BioLeverSection: View {
             HStack(spacing: Space.medium) {
                 SymbolBadge(symbol: lever.item.symbol)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(BioTexts.step(lever)).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
+                    Text(lever.text(gramsPerDrink: app.store.person.gramsPerDrink)).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                     Text(BioTexts.effect(lever)).font(.footnote).foregroundStyle(Palette.better)
                 }
                 .multilineTextAlignment(.leading)
@@ -173,7 +173,7 @@ struct BioLeverSection: View {
 
     private func open(_ lever: BioImprovement) {
         guard let row = result.groups.flatMap({ result.rows(in: $0) }).first(where: { $0.item.id == lever.item }) else { return }
-        app.open(row.place)
+        app.open(row.place(in: result))
     }
 }
 
