@@ -64,9 +64,10 @@ public struct Agenda: Sendable {
 
     public var doneCount: Int { counted.count { $0.state == .done } }
 
-    /// For the buddy.
+    /// For the buddy: only what can be ticked off. A coffee that is over for today is no next step, unless it is all that is left.
     public func plan(timeZone: TimeZone) -> [HeraPlanItem] {
-        visible.map { item in
+        let steps = visible.filter { $0.item.kind.counts }, hasMore = steps.contains { $0.state != .done && !$0.isEnough }
+        return steps.filter { !$0.isEnough || $0.state == .done || !hasMore }.map { item in
             HeraPlanItem(id: item.id, title: item.item.title, time: item.waitsForWorkout ? nil : item.minute.map { ClockTime(minutes: $0) },
                          minutes: item.item.plannedSeconds.map { $0 / 60 }, isDone: item.state == .done, isSession: item.item.kind == .session)
         }
@@ -93,8 +94,9 @@ public struct Agenda: Sendable {
         }
     }
 
-    /// Times that items hang on: last weeks' usual ones, this morning's real one and tonight's plan.
-    public static func clock(wake: MetricSeries?, bed: MetricSeries?, tonight: BedtimePlan?, workouts: [WorkoutRecord], today: DayKey, timeZone: TimeZone) -> DayClock {
+    /// Times that items hang on: last weeks' usual ones, this morning's real one, tonight's plan and the coffee drunk so far.
+    public static func clock(wake: MetricSeries?, bed: MetricSeries?, tonight: BedtimePlan?, caffeine: CaffeineDay? = nil, workouts: [WorkoutRecord],
+                             today: DayKey, timeZone: TimeZone) -> DayClock {
         func usual(_ series: MetricSeries?, _ fallback: Int) -> ClockTime {
             let values = series?.dictionary(from: today - 21, to: today - 1).values.map { $0 } ?? []
             return ClockTime(minutes: Int((Stats.median(values) ?? Double(fallback)).rounded()))
@@ -104,6 +106,11 @@ public struct Agenda: Sendable {
         if let tonight {
             clock.beds[tonight.day - 1] = ClockTime(tonight.lightsOut, timeZone: timeZone)
             if tonight.day > today { clock.wakes[tonight.day] = ClockTime(tonight.wake, timeZone: timeZone) }
+        }
+        // Between midnight and a late bedtime the caffeine still belongs to the evening before, not to the new day's plan.
+        if let caffeine, DayKey(caffeine.bedtime.addingTimeInterval(-12 * 3_600), timeZone: timeZone) == caffeine.day {
+            func minute(_ date: Date) -> Int { ClockTime(date, timeZone: timeZone).minutes }
+            clock.lastCoffees[caffeine.day] = caffeine.lastCoffee.map { LastCoffee.until(minute($0)) } ?? .enough(since: caffeine.lastDose.map(minute))
         }
         for workout in workouts {
             let day = DayKey(workout.end, timeZone: timeZone), time = ClockTime(workout.end, timeZone: timeZone)

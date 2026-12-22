@@ -100,7 +100,7 @@ public struct DayTimeline: Equatable, Sendable {
             all.append(DayEvent("sleep", .sleep, night.fellAsleep, "moon.zzz.fill", tr("Fell asleep", "Eingeschlafen")))
         } else if let bedtime {
             if bedtime.windDown > now {
-                all.append(DayEvent("wind-down", .windDown, bedtime.windDown, "moon.haze.fill", tr("Wind down", "Zur Ruhe kommen"), detail: tr("Planned", "Geplant"), isAhead: true))
+                all.append(DayEvent("wind-down", .windDown, bedtime.windDown, "moon.haze.fill", tr("Wind down", "Runterkommen"), detail: tr("Planned", "Geplant"), isAhead: true))
             }
             if bedtime.lightsOut > now {
                 all.append(DayEvent("lights-out", .sleep, bedtime.lightsOut, "moon.zzz.fill", tr("Lights out", "Licht aus"), detail: tr("Planned", "Geplant"), isAhead: true))

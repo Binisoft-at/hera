@@ -50,10 +50,15 @@ struct HomeNutritionCard: View {
     private func macro(_ metric: MetricID, _ value: Double?, _ target: Double?) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(metric.title).font(.footnote).foregroundStyle(Palette.body).lineLimit(1).minimumScaleFactor(0.7)
+                // Without the priority the name shrinks although there is room.
+                Text(metric.title).font(.footnote).foregroundStyle(Palette.body).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
                 Spacer(minLength: 4)
-                Text(metric.text(value)).font(.footnote.weight(.semibold)).foregroundStyle(Palette.text)
-                if let target { Text(verbatim: "/ \(metric.text(target))").font(.caption).foregroundStyle(Palette.label) }
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(metric.text(value)).font(.footnote.weight(.semibold)).foregroundStyle(Palette.text)
+                    if let target { Text(verbatim: "/ \(metric.text(target))").font(.caption).foregroundStyle(Palette.label) }
+                }
+                .lineLimit(1)
+                .fixedSize()
             }
             .monospacedDigit()
             ShareBar(share: share(value, of: target), colors: ScoreKind.nutrition.gradient)

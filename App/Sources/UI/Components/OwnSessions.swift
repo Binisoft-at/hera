@@ -97,7 +97,7 @@ struct OwnSessionsDone: View {
 
     private func detail(_ mark: DoneMark) -> String? {
         var parts: [String] = []
-        if let at = mark.at { parts.append(at.formatted(date: .omitted, time: .shortened)) }
+        if let at = mark.at { parts.append(ClockTime(at).text) }
         if let seconds = mark.seconds, seconds >= 30 { parts.append(HeraFormat.duration(minutes: max(1, (seconds / 60).rounded()))) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

@@ -68,3 +68,8 @@ public struct LocalText: Codable, Hashable, Sendable {
 
     public var text: String { HeraLanguage.isGerman ? de : en }
 }
+
+public extension LocalText {
+    /// Coffee: said on Home, in the plan and by Hera.
+    static let noMoreToday = LocalText("no more today", "heute keiner mehr")
+}

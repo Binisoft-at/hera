@@ -145,7 +145,7 @@ final class AppModel {
         }
         if let known = agendas[day] { return known }
         let today = DayKey(Date()), zone = TimeZone.current
-        let clock = Agenda.clock(wake: health.series[.wakeTime], bed: health.series[.bedtime], tonight: health.tonight.bedtime,
+        let clock = Agenda.clock(wake: health.series[.wakeTime], bed: health.series[.bedtime], tonight: health.tonight.bedtime, caffeine: health.tonight.caffeine,
                                  workouts: (health.records[day]?.workouts ?? []) + (health.records[today]?.workouts ?? []), today: today, timeZone: zone)
         let values = programs.isEmpty ? [:] : health.series.mapValues { $0.dictionary(from: today - 45, to: today) }
         let agenda = Agenda(programs, on: day, today: today, values: values, modes: store.dayModes.marked(through: today), clock: clock)

@@ -9,6 +9,8 @@ struct GoalEditor: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var draft: GoalDraft?
+    /// The suggestion as it was made, to see whether somebody has changed it.
+    @State private var suggested: GoalDraft?
 
     var body: some View {
         HeraPage {
@@ -32,6 +34,8 @@ struct GoalEditor: View {
             }
         }
         .onAppear { if draft == nil { load() } }
+        // Opened before the values were there, the suggestion was only the middle of the scale.
+        .onChange(of: app.health.version) { if stored == nil, let suggested, draft == suggested { load() } }
         .animation(.snappy, value: draft?.hasDate)
         .animation(.snappy, value: draft?.comparison)
     }
@@ -143,7 +147,8 @@ struct GoalEditor: View {
         if let stored {
             draft = GoalDraft(stored.content, today: DayKey(Date()))
         } else {
-            draft = GoalDraft(metric: .steps, current: current(.steps), today: DayKey(Date()))
+            let new = GoalDraft(metric: .steps, current: current(.steps), today: DayKey(Date()))
+            (draft, suggested) = (new, new)
         }
     }
 

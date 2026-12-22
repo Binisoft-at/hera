@@ -47,7 +47,8 @@ public struct JournalRow: Equatable, Identifiable, Sendable {
     public var sourceText: String? {
         // Hera can't measure whether somebody is sick; it was set on Home.
         if factor.id == JournalCatalog.sickID { return origin == .measured ? tr("Set on Home", "Auf der Startseite gewählt") : nil }
-        return measuredText.map { tr("Measured: \($0)", "Gemessen: \($0)") }
+        let isRunning = reading?.value == nil
+        return measuredText.map { isRunning ? tr("Measured so far: \($0)", "Bisher gemessen: \($0)") : tr("Measured: \($0)", "Gemessen: \($0)") }
     }
 }
 

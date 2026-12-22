@@ -49,13 +49,13 @@ private struct MonthPager: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Space.medium) {
+            VStack(spacing: Space.small) {
                 header
                 weekdays
                 pager
                 legend
             }
-            .padding(.vertical, Space.small)
+            .padding(.bottom, Space.section)
             .frame(maxWidth: 480)
             .frame(maxWidth: .infinity)
         }
@@ -147,7 +147,7 @@ private struct MonthPage: View {
     let grid: MonthGrid
     let choose: (DayKey) -> Void
 
-    static let rowHeight: CGFloat = 46
+    static let rowHeight: CGFloat = 44
 
     @Environment(AppModel.self) private var app
 
@@ -207,7 +207,7 @@ private struct DayCell: View {
 
     private var ink: Color {
         if isSelected { return Palette.card }
-        if isAhead { return Palette.track }
+        if isAhead { return Palette.label.opacity(0.5) }
         return isToday ? Palette.accent : Palette.text
     }
 

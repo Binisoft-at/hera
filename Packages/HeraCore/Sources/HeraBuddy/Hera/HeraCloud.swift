@@ -71,7 +71,7 @@ public enum HeraCloud {
             ? tr("Hera will send your question to Anthropic, a company in the USA. Health values stay on this device. What you type yourself is sent as you write it.",
                  "Hera schickt deine Frage an Anthropic, eine Firma in den USA. Gesundheitswerte bleiben auf diesem Gerät. Was du selbst schreibst, wird so gesendet.")
             : tr("Hera will send your question and the facts it needs to Anthropic, a company in the USA. That can include scores, heart rate, sleep, workouts, journal entries and lab values.",
-                 "Hera schickt deine Frage und die nötigen Fakten an Anthropic, eine Firma in den USA. Das können Werte, Puls, Schlaf, Trainings, Tagebucheinträge und Laborwerte sein."),
+                 "Hera schickt deine Frage und die nötigen Fakten an Anthropic, eine Firma in den USA. Das können Werte, Puls, Schlaf, Trainings, Journal-Einträge und Laborwerte sein."),
          tr("Hera never adds your name, birth date or location.", "Namen, Geburtsdatum und Standort fügt Hera nie hinzu."),
          [model.retentionText, fallback].compactMap { $0 }.joined(separator: " "),
          tr("You pay Anthropic directly for each answer. You can turn this off at any time. Without Claude, Hera answers on this device.",

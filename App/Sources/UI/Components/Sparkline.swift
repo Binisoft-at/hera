@@ -29,18 +29,23 @@ struct Sparkline: View {
                 zero.addLine(to: CGPoint(x: size.width, y: y(reference)))
                 context.stroke(zero, with: .color(Palette.axis.opacity(0.7)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             }
-            var path = Path()
+            var path = Path(), alone = Path()
             var isDrawing = false
             var last: CGPoint?
             for (index, value) in values.enumerated() {
                 guard let value else { isDrawing = false; continue }
                 let point = CGPoint(x: x(index), y: y(value))
+                // A day between two gaps is no line, but it was measured.
+                if !isDrawing, index + 1 < values.count, values[index + 1] == nil {
+                    alone.addEllipse(in: CGRect(x: point.x - 1.2, y: point.y - 1.2, width: 2.4, height: 2.4))
+                }
                 if isDrawing { path.addLine(to: point) } else { path.move(to: point) }
                 isDrawing = true
                 last = point
             }
-            context.stroke(path, with: .linearGradient(Gradient(colors: colors), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)),
-                           style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+            let shading = GraphicsContext.Shading.linearGradient(Gradient(colors: colors), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
+            context.stroke(path, with: shading, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+            context.fill(alone, with: shading)
             if let last {
                 let dot = CGRect(x: last.x - 3, y: last.y - 3, width: 6, height: 6)
                 context.fill(Path(ellipseIn: dot), with: .color(colors.last ?? Palette.accent))

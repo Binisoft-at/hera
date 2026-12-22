@@ -1,6 +1,14 @@
 import Foundation
 import HeraBase
 
+/// The last coffee of a day, worked out from what was drunk so far.
+public enum LastCoffee: Hashable, Sendable {
+    /// Minutes after the day's midnight.
+    case until(Int)
+    /// There was enough. The minute of the last one, when there was one on this day.
+    case enough(since: Int?)
+}
+
 /// The times that anchored items hang on.
 public struct DayClock: Sendable {
     /// Usual times, used on every day without its own.
@@ -11,6 +19,8 @@ public struct DayClock: Sendable {
     public var beds: [DayKey: ClockTime]
     /// When the last workout of a day ended.
     public var workoutEnds: [DayKey: ClockTime]
+    /// Where it is known, the plan shows it in place of its own rule, so that Hera never names two times.
+    public var lastCoffees: [DayKey: LastCoffee] = [:]
 
     public init(wake: ClockTime, bed: ClockTime, wakes: [DayKey: ClockTime] = [:], beds: [DayKey: ClockTime] = [:], workoutEnds: [DayKey: ClockTime] = [:]) {
         self.wake = wake
@@ -123,6 +133,8 @@ public struct PlannedItem: Hashable, Identifiable, Sendable {
     public var state: State
     public var change: PlanChange?
     public var mark: DoneMark?
+    /// The last coffee of a day that has already had enough: nothing is left to do.
+    public var isEnough = false
 
     public var id: String { "\(program)|\(item.key)|\(day.text)|\(slot)|\(state.isAway ? "away" : "")" }
 
@@ -134,8 +146,13 @@ public struct PlannedItem: Hashable, Identifiable, Sendable {
         }
     }
 
-    /// "07:30", or "After your workout" while the time isn't known.
-    public var timeText: String { minute == nil || waitsForWorkout ? time.title : ClockTime(minutes: minute ?? 0).text }
+    /// "07:30", "After your workout" while the time isn't known, "10:06, no more today" for the coffee.
+    public var timeText: String {
+        let isTimed = minute != nil && !waitsForWorkout, text = isTimed ? ClockTime(minutes: minute ?? 0).text : time.title
+        guard isEnough else { return text }
+        let enough = LocalText.noMoreToday.text
+        return isTimed ? "\(text), \(enough)" : enough.prefix(1).uppercased() + enough.dropFirst()
+    }
 
     public var reason: String? { change?.reason(title: item.title) }
 
@@ -520,13 +537,23 @@ public struct ProgramSchedule: Sendable {
                 case .done: state = (mark.count ?? Int.max) < (entry.item.count ?? 1) ? .partly : .done
                 }
             }
+            var isEnough = false
+            if case .bed = time, entry.item.key == ProgramItem.lastCoffeeKey, let coffee = clock.lastCoffees[day] {
+                switch coffee {
+                case .until(let latest): minute = latest
+                case .enough(let since): (minute, isEnough) = (since, true)
+                }
+            }
             return PlannedItem(item: entry.item, program: program.key, day: day, slot: slot, time: time, minute: minute.map { $0 + entry.shift },
-                               waitsForWorkout: waits, state: state, change: entry.change, mark: mark)
+                               waitsForWorkout: waits, state: state, change: entry.change, mark: mark, isEnough: isEnough)
         }
     }
 }
 
 public extension ProgramItem {
+    /// The item that follows Hera's own time for the last coffee.
+    static let lastCoffeeKey = "last-coffee"
+
     /// A workout. Breathing, stretching and an evening routine are sessions too, but nobody needs a rest day from them.
     var isTraining: Bool { (kind == .session || kind == .test) && activity?.isWorkout == true }
 }

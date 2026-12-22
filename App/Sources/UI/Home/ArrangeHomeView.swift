@@ -46,9 +46,7 @@ struct ArrangeHomeView: View {
 
     private var rings: some View {
         Section {
-            Label { Text(tr("Strain, Recovery, Sleep", "Belastung, Erholung, Schlaf")).foregroundStyle(Palette.text) } icon: {
-                SymbolBadge(symbol: "circle.circle.fill")
-            }
+            BadgeLabel(title: tr("Strain, Recovery, Sleep", "Belastung, Erholung, Schlaf"), symbol: "circle.circle.fill")
             cardRow(.insight)
         } header: {
             Text(tr("Always on top", "Immer ganz oben"))
@@ -76,7 +74,7 @@ struct ArrangeHomeView: View {
 
     private func cardRow(_ card: HomeCard) -> some View {
         Toggle(isOn: isShown(card)) {
-            Label { Text(card.title).foregroundStyle(Palette.text) } icon: { SymbolBadge(symbol: card.symbol) }
+            BadgeLabel(title: card.title, symbol: card.symbol)
         }
         .tint(Palette.accent)
     }
@@ -93,8 +91,7 @@ struct ArrangeHomeView: View {
         Section {
             ForEach(layout.favourites, id: \.self) { metric in
                 HStack(spacing: Space.medium) {
-                    SymbolBadge(symbol: metric.symbol, tint: metric.tint)
-                    Text(metric.title).foregroundStyle(Palette.text)
+                    BadgeLabel(title: metric.title, symbol: metric.symbol, tint: metric.tint)
                     Spacer(minLength: Space.small)
                     RemoveButton(title: tr("Remove \(metric.title)", "\(metric.title) entfernen")) { app.store.toggleFavourite(metric) }
                 }
@@ -184,6 +181,20 @@ struct ArrangeHomeView: View {
     }
 }
 
+/// Badge and title of a list row. A system label would indent the badge differently from rows that have more in them.
+struct BadgeLabel: View {
+    let title: String
+    let symbol: String
+    var tint: Color = Palette.accent
+
+    var body: some View {
+        HStack(spacing: Space.medium) {
+            SymbolBadge(symbol: symbol, tint: tint)
+            Text(title).foregroundStyle(Palette.text)
+        }
+    }
+}
+
 /// A round minus at the end of a row.
 struct RemoveButton: View {
     let title: String
@@ -195,9 +206,11 @@ struct RemoveButton: View {
                 .font(.title3)
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(Palette.label)
-                .frame(width: 44, height: 36)
+                .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
+        // Easy to hit, and the row stays as high as one with a switch.
+        .padding(.vertical, -6)
         .buttonStyle(.borderless)
         .accessibilityLabel(title)
     }
@@ -210,8 +223,10 @@ struct AddRow: View {
 
     var body: some View {
         Button(action: action) {
-            Label { Text(title).fontWeight(.medium) } icon: { SymbolBadge(symbol: "plus") }
-                .foregroundStyle(Palette.accent)
+            HStack(spacing: Space.medium) {
+                SymbolBadge(symbol: "plus")
+                Text(title).fontWeight(.medium).foregroundStyle(Palette.accent)
+            }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
         }

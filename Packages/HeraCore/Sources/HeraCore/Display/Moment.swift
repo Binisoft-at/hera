@@ -112,12 +112,7 @@ public struct HeraMoment: Sendable {
                 facts += HeraFacts.tonight(bedtime: ClockTime(bedtime.lightsOut, timeZone: timeZone), windDown: ClockTime(bedtime.windDown, timeZone: timeZone),
                                            needMinutes: Double(bedtime.need.totalMinutes), day: day)
             }
-            if let caffeine {
-                switch caffeine.cutOff {
-                case .until(let time): facts.append(HeraFacts.caffeineCutoff(time > now ? ClockTime(time, timeZone: timeZone) : nil, day: day))
-                case .notToday: facts.append(HeraFacts.caffeineCutoff(nil, day: day))
-                }
-            }
+            if let caffeine { facts.append(HeraFacts.caffeineCutoff(caffeine.lastCoffee.map { ClockTime($0, timeZone: timeZone) }, day: day)) }
             if openQuestions > 0 { facts.append(HeraFacts.journalOpen(openQuestions, day: day)) }
             facts += HeraFacts.plan(plan, day: day)
         }

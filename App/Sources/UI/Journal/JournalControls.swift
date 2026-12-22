@@ -60,7 +60,8 @@ struct JournalYesNoControl: View {
     /// A copied answer is only outlined until the person has confirmed it.
     @ViewBuilder private func mark(_ value: JournalValue?) -> some View {
         if value == nil {
-            Capsule().fill(Palette.card)
+            // The fill alone is hard to see in the dark.
+            Capsule().fill(Palette.card).strokeBorder(Palette.label.opacity(0.45), lineWidth: 1)
         } else if row.isCopied {
             Capsule().strokeBorder(Palette.text.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
         } else {

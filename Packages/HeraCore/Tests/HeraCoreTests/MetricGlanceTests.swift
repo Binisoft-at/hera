@@ -40,6 +40,9 @@ struct MetricGlanceTests {
         let later = MetricGlance(.weight, series: MetricSeries(values), on: day + 60)
         #expect(later.trend == nil && later.hasLine && later.isOlder)
         #expect(!MetricGlance(.weight, series: MetricSeries([day: 80]), on: day).hasLine)
+        // Four weeks with a single night in them would be one lonely dot.
+        #expect(!MetricGlance(.hrv, series: MetricSeries([day - 3: 41]), on: day).hasLine)
+        #expect(MetricGlance(.hrv, series: MetricSeries([day - 3: 41, day: 44]), on: day).hasLine)
         #expect(MetricSeries(values).readings(until: day - 1, within: 11).map(\.day) == [day - 10, day - 5])
         #expect(MetricSeries().readings(until: day).isEmpty)
     }

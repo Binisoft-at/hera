@@ -66,7 +66,7 @@ struct HomeTimelineCard: View {
             }
             if line.events.count > Self.limit {
                 Hairline().padding(.horizontal, Space.large)
-                MoreButton(isOpen: showsAll, count: line.events.count) { showsAll.toggle() }
+                MoreButton(isOpen: showsAll) { showsAll.toggle() }
             }
         }
         .padding(.top, Space.small)

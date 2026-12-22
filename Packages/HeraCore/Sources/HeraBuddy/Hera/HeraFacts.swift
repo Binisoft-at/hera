@@ -181,7 +181,7 @@ public enum HeraFacts {
     public static func caffeineCutoff(_ time: ClockTime?, day: DayKey) -> BuddyFact {
         let label = LocalText("Last coffee", "Letzter Kaffee")
         guard let time else {
-            return note(HeraFactID.noMoreCaffeine, label, LocalText("none left today", "heute keiner mehr"), day: day)
+            return note(HeraFactID.noMoreCaffeine, label, .noMoreToday, day: day)
         }
         return BuddyFact(id: HeraFactID.caffeineCutoff, label: label, number: Double(time.minutes), format: .clock, day: day, metric: .caffeine)
     }
@@ -194,7 +194,7 @@ public enum HeraFacts {
 
     /// Journal questions of a day that have no answer yet.
     public static func journalOpen(_ count: Int, day: DayKey) -> BuddyFact {
-        BuddyFact(id: HeraFactID.journalOpen, label: LocalText("Open journal questions", "Offene Fragen im Tagebuch"), number: Double(max(0, count)),
+        BuddyFact(id: HeraFactID.journalOpen, label: LocalText("Open journal questions", "Offene Fragen im Journal"), number: Double(max(0, count)),
                   format: .number(decimals: 0, unit: LocalText("", "")), day: day, importance: .background)
     }
 

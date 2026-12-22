@@ -148,7 +148,7 @@ struct ValueRow: View {
                 if let note { Text(note).font(.caption).foregroundStyle(Palette.label) }
             }
             Spacer(minLength: Space.small)
-            Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
+            Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit().multilineTextAlignment(.trailing)
         }
         .frame(minHeight: 36)
         .accessibilityElement(children: .combine)

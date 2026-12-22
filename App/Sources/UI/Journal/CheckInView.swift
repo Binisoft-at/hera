@@ -72,8 +72,9 @@ struct CheckInView: View {
             .accessibilityHidden(position == 0)
             Spacer()
             Button { move(to: position + 1) } label: {
-                Text(tr("Skip", "Überspringen")).frame(minWidth: 44, minHeight: 48).contentShape(.rect)
+                Text(isAnswered ? tr("Next", "Weiter") : tr("Skip", "Überspringen")).frame(minWidth: 44, minHeight: 48).contentShape(.rect)
             }
+            .foregroundStyle(isAnswered ? Palette.accent : Palette.label)
         }
         .font(.body.weight(.medium))
         .buttonStyle(.plain)
@@ -82,6 +83,11 @@ struct CheckInView: View {
         .padding(.bottom, Space.small)
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
+    }
+
+    /// Answered before. The word stays for the moment between a tap and the next question.
+    private var isAnswered: Bool {
+        !isMoving && Self.items.indices.contains(position) && app.store.notes[day]?.checkIn[Self.items[position]] != nil
     }
 
     // MARK: Moving

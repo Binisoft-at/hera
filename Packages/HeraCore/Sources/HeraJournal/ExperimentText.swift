@@ -122,6 +122,9 @@ public enum ExperimentText {
         // Several words don't bend correctly after "ohne" and "mit", so they are quoted as the journal shows them.
         let name = title.contains(" ") ? tr("“\(factor.title.text)”", "„\(factor.title.text)“") : title
         switch (goal, factor.id) {
+        // Habits people try out most, in words instead of quotes.
+        case (.avoid, "deviceInBed"): return tr("without a device in bed", "ohne Handy im Bett")
+        case (.avoid, "lateMeal"): return tr("without a late meal", "ohne spätes Essen")
         case (.avoid, _): return tr("without \(name)", "ohne \(name)")
         case (.include, _): return tr("with \(name)", "mit \(name)")
         case (.notAfter(let time), "lastCaffeine"): return tr("without caffeine after \(time.text)", "ohne Koffein nach \(time.text)")

@@ -12,7 +12,7 @@ struct InsightExperiments: View {
         let items = app.store.startedExperiments
         let open = items.filter { !$0.stored.isFinished }, filed = items.filter { $0.stored.isFinished }
         VStack(alignment: .leading, spacing: Space.small) {
-            SectionTitle(tr("Experiments", "Experimente"), detail: tr("Change one thing for a while, then compare.", "Ändere eine Zeit lang eine Sache und vergleiche dann."),
+            SectionTitle(tr("Experiments", "Experimente"), detail: tr("Change one thing, then compare.", "Ändere eine Sache und vergleiche."),
                          actionTitle: tr("New", "Neu")) { app.open(.experiment(key: nil)) }
             ForEach(open) { item in ExperimentCard(item: item) }
             waiting
@@ -145,15 +145,27 @@ struct ExperimentCard: View {
 
     private var running: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ProgressView(value: experiment.progress(on: today)).tint(Palette.accent).accessibilityHidden(true)
-            HStack {
-                Text(ExperimentText.status(experiment, today: today)).foregroundStyle(Palette.body)
-                Spacer(minLength: Space.small)
-                Text(tr("Result on \(HeraFormat.day(experiment.resultDay))", "Ergebnis am \(HeraFormat.day(experiment.resultDay))")).foregroundStyle(Palette.label)
+            ExperimentPhaseBar(experiment: experiment, day: today)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.small) {
+                    status
+                    Spacer(minLength: Space.small)
+                    resultDay
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    status
+                    resultDay
+                }
             }
             .font(.footnote)
             .monospacedDigit()
         }
+    }
+
+    private var status: some View { Text(ExperimentText.status(experiment, today: today)).foregroundStyle(Palette.body) }
+
+    private var resultDay: some View {
+        Text(tr("Result on \(HeraFormat.day(experiment.resultDay))", "Ergebnis am \(HeraFormat.day(experiment.resultDay))")).foregroundStyle(Palette.label)
     }
 
     @ViewBuilder private var outcome: some View {

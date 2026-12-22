@@ -127,7 +127,7 @@ struct JournalMeasuredRow: View {
         }
         if let measured { return measured }
         let isAhead = row.day >= JournalAutomatic.day(of: Date())
-        return isAhead && row.factor.timing == .night ? tr("Known tomorrow morning", "Kommt morgen in der Früh") : tr("Not measured", "Nicht gemessen")
+        return isAhead && row.factor.timing == .night ? tr("Known tomorrow morning", "Kommt morgen früh") : tr("Not measured", "Nicht gemessen")
     }
 
     private var menu: some View {

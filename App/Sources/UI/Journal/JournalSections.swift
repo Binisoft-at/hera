@@ -107,7 +107,7 @@ struct JournalExperimentCards: View {
         return Button { app.open(.experiment(key: item.stored.key)) } label: {
             HeraCard {
                 HStack(alignment: .top, spacing: Space.medium) {
-                    SymbolBadge(symbol: item.factor.symbol, tint: isActive ? Palette.accent : Palette.label, size: 40)
+                    SymbolBadge(symbol: item.factor.symbol, tint: isActive ? item.factor.group.rowTint : Palette.label, size: 40)
                     VStack(alignment: .leading, spacing: 6) {
                         if isReady(item.experiment) {
                             Text(tr("Your result is here", "Dein Ergebnis ist da")).font(.headline).foregroundStyle(Palette.text)
@@ -115,7 +115,7 @@ struct JournalExperimentCards: View {
                         } else {
                             Text(ExperimentText.instruction(item.experiment, item.factor, on: day)).font(.headline).foregroundStyle(Palette.text)
                             Text(ExperimentText.status(item.experiment, today: day)).font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
-                            ProgressView(value: item.experiment.progress(on: day)).tint(Palette.accent).accessibilityHidden(true)
+                            ExperimentPhaseBar(experiment: item.experiment, day: day)
                         }
                     }
                     .multilineTextAlignment(.leading)

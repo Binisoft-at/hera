@@ -50,12 +50,6 @@ public extension JournalExperiment {
         case .notStarted, .finished: false
         }
     }
-
-    /// Share of the plan that is over, 0…1.
-    func progress(on day: DayKey) -> Double {
-        guard totalDays > 0, day > firstDay else { return 0 }
-        return min(1, Double(day - firstDay) / Double(max(1, lastDay - firstDay + 1)))
-    }
 }
 
 public extension ExperimentText {

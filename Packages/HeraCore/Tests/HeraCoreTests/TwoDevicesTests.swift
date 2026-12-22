@@ -50,16 +50,16 @@ struct TwoDevicesTests {
         var old = HomeLayout()
         old.cards = Array(old.cards.reversed())
         old.hidden = [.timeline]
-        old.favourites = [.hrv, .weight, .timeAsleep]
+        old.favourites = [.hrv, .weight, .sleepBank]
         old.groups = [group]
         old.labUnits = ["ldl": "mg/dl", "crp": "mg/l"]
         var new = HomeLayout()
         #expect(new.merged(withOlder: old) == old && old.merged(withOlder: new) == old)
-        new.favourites = [.hrv, .steps, .vo2Max, .restingHeartRate]
+        new.favourites = [.steps, .vo2Max, .exerciseMinutes, .restingHeartRate]
         new.labUnits = ["ldl": "mmol/l"]
         let both = new.merged(withOlder: old)
         #expect(both.cards == old.cards && both.hidden == [.timeline] && both.groups == [group])
-        // Sleep was removed on the new one, resting heart rate added.
+        // The sleep bank was removed on the new one, resting heart rate added.
         #expect(both.favourites == [.hrv, .weight, .restingHeartRate])
         #expect(both.labUnits == ["ldl": "mmol/l", "crp": "mg/l"])
     }

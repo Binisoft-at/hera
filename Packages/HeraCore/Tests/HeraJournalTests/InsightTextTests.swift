@@ -195,7 +195,7 @@ struct InsightTextTests {
         #expect(english.contains { $0.text.contains("10 of 100") && $0.text.contains("in streaks") && $0.text.contains("one in seven") })
         #expect(german.contains { $0.text.contains("10 von 100") && $0.text.contains("am Stück") && $0.text.contains("jeder siebte") })
         #expect(english.contains { $0.text.contains("4 to 6 of 10") } && german.contains { $0.text.contains("4 bis 6 von 10") })
-        inEnglish { #expect(InsightMethod.windowNote().contains("90-day")) }
+        inEnglish { #expect(InsightMethod.windowNote().contains("90 days")) }
     }
 }
 

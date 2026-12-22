@@ -109,6 +109,8 @@ struct AutomaticTests {
         #expect(near(reading("steps10k", running)?.progress, 0.6))
         #expect(value("stress50", running) == nil)
         #expect(value("hydration", running) == nil)
+        // Known, but not final: the row says how much it is so far.
+        #expect(reading("hydration", running)?.measured == 1_200)
         #expect(value("mood", running) == nil)
         running.metrics[.steps] = 11_000
         #expect(value("steps10k", running) == .yes)

@@ -40,7 +40,7 @@ public extension BuddyScreen {
         case .stress: ScoreKind.stress.title
         case .energy: ScoreKind.energy.title
         case .nutrition: ScoreKind.nutrition.title
-        case .journal: tr("Journal", "Tagebuch")
+        case .journal: tr("Journal", "Journal")
         case .fitness: tr("Fitness", "Fitness")
         case .biology: tr("Biology", "Biologie")
         case .labs: tr("Lab values", "Laborwerte")

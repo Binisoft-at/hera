@@ -57,6 +57,32 @@ struct PlanTests {
         #expect(found > 0)
     }
 
+    @Test("The plan shows Hera's own time for the last coffee, and after enough cups it is no next step any more")
+    func lastCoffee() throws {
+        let zone = MomentTests.zone, today = DayKey(MomentTests.now, timeZone: zone)
+        let program = try #require(BuiltInProgram.betterSleep.program(german: false))
+        let active = ActiveProgram(program: program, run: ProgramRun(program: program.key, start: today - 6))
+        func at(_ hour: Double, _ day: DayKey) -> Date { day.start(in: zone).addingTimeInterval(hour * 3_600) }
+        func plan(_ doses: [Double], bed: Double = 22.75) throws -> (item: PlannedItem, agenda: Agenda) {
+            let caffeine = CaffeineModel().day(doses: doses.map { TimedSample(start: at($0, today), value: 85) }, now: at(12, today), bedtime: at(bed, today), timeZone: zone)
+            let clock = Agenda.clock(wake: nil, bed: nil, tonight: nil, caffeine: caffeine, workouts: [], today: today, timeZone: zone)
+            let agenda = Agenda([active], on: today, today: today, values: [:], clock: clock)
+            let item = try #require(agenda.items.first { $0.item.key == ProgramItem.lastCoffeeKey })
+            let card = caffeine.lastCoffee.map { ClockTime($0, timeZone: zone).minutes }
+            if let card { #expect(item.minute == card && !item.isEnough) }
+            let tomorrow = Agenda([active], on: today + 1, today: today, values: [:], clock: clock)
+            #expect(tomorrow.items.first { $0.item.key == ProgramItem.lastCoffeeKey }?.timeText == "14:00")
+            return (item, agenda)
+        }
+        #expect(try plan([]).item.timeText == "13:45")
+        let enough = try plan([7.5, 10])
+        #expect(enough.item.isEnough && enough.item.timeText == "10:00, no more today")
+        #expect(!enough.agenda.plan(timeZone: zone).contains { $0.title == enough.item.item.title })
+        #expect(enough.agenda.counted.contains { $0.id == enough.item.id })
+        // A quarter past midnight, before a late bedtime: the coffee of the evening before says nothing about the new day.
+        #expect(try plan([], bed: 0.5).item.timeText == "14:00")
+    }
+
     @Test("A coming day shows the planned session, or rest when the training program has none")
     func training() throws {
         let today = DayKey(MomentTests.now, timeZone: MomentTests.zone), clock = DayClock(wake: ClockTime(minutes: 420), bed: ClockTime(minutes: 1_380))

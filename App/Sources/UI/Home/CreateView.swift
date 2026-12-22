@@ -160,7 +160,8 @@ private struct TileLabel: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(Space.large)
-        .frame(maxWidth: .infinity, minHeight: 128, alignment: .topLeading)
+        // As high as its neighbour when that one needs two lines.
+        .frame(maxWidth: .infinity, minHeight: 128, maxHeight: .infinity, alignment: .topLeading)
         .background(Palette.card, in: .rect(cornerRadius: Space.corner, style: .continuous))
     }
 }

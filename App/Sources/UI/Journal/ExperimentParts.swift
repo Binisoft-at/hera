@@ -165,21 +165,19 @@ struct ExperimentDayGrid: View {
         }
     }
 
+    /// Only the signs that are there.
     private var legend: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Space.medium) { legendItems }
-            VStack(alignment: .leading, spacing: 4) { legendItems }
+        let states = days.map(\.state)
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 128), alignment: .leading)], alignment: .leading, spacing: 4) {
+            if states.contains(.usual) { legendItem("square.fill", Palette.track, tr("As usual", "Wie gewohnt")) }
+            if states.contains(.kept) { legendItem("checkmark.square.fill", Palette.accent, tr("Done", "Geschafft")) }
+            if states.contains(.broken) { legendItem("xmark.square", Palette.accent, tr("Not done", "Nicht geschafft")) }
+            if states.contains(.unanswered) { legendItem("minus.square", Palette.accent, tr("No answer", "Keine Antwort")) }
+            if states.contains(.ahead) { legendItem("square.dashed", Palette.label, tr("Still ahead", "Kommt noch")) }
         }
         .font(.caption)
         .foregroundStyle(Palette.label)
         .accessibilityHidden(true)
-    }
-
-    @ViewBuilder private var legendItems: some View {
-        legendItem("square.fill", Palette.track, tr("As usual", "Wie gewohnt"))
-        legendItem("checkmark.square.fill", Palette.accent, tr("Done", "Geschafft"))
-        legendItem("xmark.square", Palette.accent, tr("Not done", "Nicht geschafft"))
-        legendItem("minus.square", Palette.accent, tr("No answer", "Keine Antwort"))
     }
 
     private func legendItem(_ symbol: String, _ tint: Color, _ text: String) -> some View {
@@ -187,5 +185,39 @@ struct ExperimentDayGrid: View {
             Image(systemName: symbol).foregroundStyle(tint)
             Text(text)
         }
+    }
+}
+
+/// How far an experiment is, one part per phase: first as usual, then with the change. The words next to it say it for VoiceOver.
+struct ExperimentPhaseBar: View {
+    let experiment: JournalExperiment
+    let day: DayKey
+
+    private static let gap: CGFloat = 4
+
+    var body: some View {
+        let shares = experiment.phaseShares(on: day), total = CGFloat(max(1, shares.reduce(0) { $0 + $1.days }))
+        GeometryReader { proxy in
+            let room = max(0, proxy.size.width - Self.gap * CGFloat(max(0, shares.count - 1)))
+            HStack(spacing: Self.gap) {
+                ForEach(shares.indices, id: \.self) { index in
+                    part(shares[index], width: room * CGFloat(shares[index].days) / total)
+                }
+            }
+        }
+        .frame(height: 6)
+        .accessibilityHidden(true)
+    }
+
+    private func part(_ share: JournalExperiment.PhaseShare, width: CGFloat) -> some View {
+        ZStack(alignment: .leading) {
+            Capsule().fill(Palette.track)
+            if share.begun > 0 {
+                Capsule()
+                    .fill(share.isChanged ? Palette.accent : Palette.axis)
+                    .frame(width: max(6, width * CGFloat(share.begun) / CGFloat(max(1, share.days))))
+            }
+        }
+        .frame(width: width, height: 6)
     }
 }

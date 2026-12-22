@@ -35,8 +35,8 @@ public struct MetricGlance: Equatable, Identifiable, Sendable {
         return low...high
     }
 
-    /// One point is no line.
-    public var hasLine: Bool { line.count > 1 && line.contains { $0 != nil } }
+    /// One value is no line, however many days there are around it.
+    public var hasLine: Bool { line.compactMap { $0 }.count > 1 }
 
     /// "Normal", "Lower". nil for metrics that don't get a word: more steps than usual are neither good nor bad.
     public var status: RangeStatus? {

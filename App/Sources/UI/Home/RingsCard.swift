@@ -202,7 +202,6 @@ private struct HomeInsight: View {
     let note: HomeNote
 
     @Environment(AppModel.self) private var app
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var isOpen = false
 
     var body: some View {
@@ -216,16 +215,24 @@ private struct HomeInsight: View {
         .sensoryFeedback(.selection, trigger: isOpen)
     }
 
+    /// Whole sentences, never one that is cut off: the second only when both stay short.
+    private var firstLines: String {
+        let lines = note.lines.prefix(2).map(\.text)
+        guard let first = lines.first else { return "" }
+        let both = lines.joined(separator: " ")
+        return both.count <= 130 ? both : first
+    }
+
     private var summary: some View {
         HStack(alignment: .top, spacing: Space.medium) {
             BuddyFace(mood: note.mood, size: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text(note.title).font(.headline).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
                 if !isOpen {
-                    Text(note.lines.map(\.text).joined(separator: " "))
+                    Text(firstLines)
                         .font(.subheadline)
                         .foregroundStyle(Palette.body)
-                        .lineLimit(typeSize.isAccessibilitySize ? 6 : 3)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .multilineTextAlignment(.leading)

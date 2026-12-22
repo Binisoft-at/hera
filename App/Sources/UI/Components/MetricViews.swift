@@ -44,30 +44,33 @@ struct MetricTile: View {
     var body: some View {
         let glance = app.health.glance(metric, on: app.day), hasLine = !showsRail && glance.hasLine
         Button { app.open(.metric(metric)) } label: {
-            HStack(alignment: .top, spacing: Space.small) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Label(metric.title, systemImage: metric.symbol)
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(metric.tint)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Text(glance.valueText)
-                        .font(.title2.weight(.semibold))
-                        .foregroundStyle(glance.value == nil ? Palette.label : Palette.text)
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    VStack(alignment: .leading, spacing: 3) {
-                        GlanceNote(glance: glance)
-                        if showsTrend, let trend = glance.trend { TrendNote(trend: trend) }
+            VStack(alignment: .leading, spacing: 5) {
+                // The name has the whole width: "Handgelenktemperatur" doesn't fit beside the rail.
+                Label(metric.title, systemImage: metric.symbol)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(metric.tint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                HStack(alignment: .top, spacing: Space.small) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(glance.valueText)
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(glance.value == nil ? Palette.label : Palette.text)
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        VStack(alignment: .leading, spacing: 3) {
+                            GlanceNote(glance: glance)
+                            if showsTrend, let trend = glance.trend { TrendNote(trend: trend) }
+                        }
+                        // The small line has its own place, so long words don't run into it.
+                        .padding(.trailing, hasLine ? Self.line.width + 4 : 0)
                     }
-                    // The small line has its own place, so long words don't run into it.
-                    .padding(.trailing, hasLine ? Self.line.width + 4 : 0)
-                }
-                Spacer(minLength: 0)
-                if showsRail {
-                    VitalRail(position: glance.range.rail, tone: glance.range.tone(metric)).frame(height: 74)
+                    Spacer(minLength: 0)
+                    if showsRail {
+                        VitalRail(position: glance.range.rail, tone: glance.range.tone(metric)).frame(height: 54)
+                    }
                 }
             }
             .overlay(alignment: .bottomTrailing) {
@@ -101,7 +104,9 @@ struct MetricRow: View {
                     GlanceNote(glance: glance)
                 }
                 Spacer(minLength: Space.small)
-                Sparkline(values: glance.line, colors: metric.gradient, usual: metric.info.hasUsualRange ? glance.usual : nil, reference: metric.info.zero)
+                if glance.hasLine {
+                    Sparkline(values: glance.line, colors: metric.gradient, usual: metric.info.hasUsualRange ? glance.usual : nil, reference: metric.info.zero)
+                }
             }
             .padding(.vertical, 6)
             .contentShape(.rect)
@@ -262,24 +267,21 @@ struct PlanRow: View {
 
     var body: some View {
         HStack(spacing: Space.medium) {
-            Button { withAnimation(.snappy) { app.store.toggle(item) } } label: {
-                Image(systemName: symbol)
-                    .font(.title2)
-                    .foregroundStyle(item.state == .done ? Palette.better : Palette.label)
-                    .contentTransition(.symbolEffect(.replace))
+            if isOffer {
+                Image(systemName: item.item.kind.symbol)
+                    .font(.body)
+                    .foregroundStyle(Palette.label)
                     .frame(width: 44, height: 44)
-                    .contentShape(.rect)
+                    .accessibilityHidden(true)
+            } else {
+                tick
             }
-            .buttonStyle(.plain)
-            .disabled(isAway)
-            .sensoryFeedback(.success, trigger: item.state == .done) { _, new in new }
-            .accessibilityLabel(item.state == .done ? tr("Done", "Erledigt") : tr("Mark as done", "Als erledigt markieren"))
             Button { app.open(isSession ? .session(.planned(id: item.id, day: item.day)) : .program(key: item.program)) } label: {
                 HStack(spacing: Space.small) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.item.title).font(.subheadline.weight(.medium)).foregroundStyle(isAway ? Palette.label : Palette.text)
                             .strikethrough(item.state == .leftOut || item.state == .skipped)
-                        Text([item.timeText, item.reason].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(Palette.label)
+                        Text(details).font(.footnote).foregroundStyle(Palette.label)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .multilineTextAlignment(.leading)
@@ -293,6 +295,29 @@ struct PlanRow: View {
         .frame(minHeight: 48)
     }
 
+    private var tick: some View {
+        Button { withAnimation(.snappy) { app.store.toggle(item) } } label: {
+            Image(systemName: symbol)
+                .font(.title2)
+                .foregroundStyle(item.state == .done ? Palette.better : Palette.label)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(isAway)
+        .sensoryFeedback(.success, trigger: item.state == .done) { _, new in new }
+        .accessibilityLabel(item.state == .done ? tr("Done", "Erledigt") : tr("Mark as done", "Als erledigt markieren"))
+    }
+
+    /// "13:45", "07:30 · optional". An optional item isn't part of "2 of 6 done", so it says what it is.
+    private var details: String {
+        let kind = isOffer ? item.item.kind.title : item.item.isOptional ? tr("optional", "freiwillig") : nil
+        return [item.timeText, kind, item.reason].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// Reminders and things to read are nothing to tick off, and "2 of 6 done" leaves them out.
+    private var isOffer: Bool { !item.item.kind.counts && item.mark == nil }
     private var isSession: Bool { item.item.kind == .session }
     private var isAway: Bool { if case .moved = item.state { true } else { item.state == .leftOut } }
     private var symbol: String {

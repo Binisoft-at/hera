@@ -242,8 +242,9 @@ public enum JournalAutomatic {
                             ("hydration", metric[.water]),
                             ("alcohol", facts.gramsPerDrink > 0 ? metric[.alcohol].map { $0 / facts.gramsPerDrink } : nil),
                             ("meditation", facts.calmMinutes?["meditation"])] {
+            // While the day runs this is no answer yet, but the row can already say how much was measured.
             let reading = amount(id, value, facts.isOver)
-            add(id, reading.measured, reading.value)
+            if reading.measured != nil { result.append(reading) }
         }
         // A breathing session leaves no doubt; no session in Maria doesn't mean there was none elsewhere.
         if let minutes = facts.calmMinutes?["breathing"], minutes > 0 { add("breathwork", minutes, .yes) }

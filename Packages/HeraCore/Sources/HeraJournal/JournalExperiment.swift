@@ -122,6 +122,22 @@ public struct JournalExperiment: Codable, Equatable, Identifiable, Sendable {
         }
     }
 
+    /// One part of a bar: the days of a phase, and how many of them have begun.
+    public struct PhaseShare: Equatable, Sendable {
+        public var isChanged: Bool
+        public var days: Int
+        public var begun: Int
+    }
+
+    /// The phases one after the other, so a bar says the same as "Day 6 of 14, with the change". With a coin there is only one.
+    public func phaseShares(on day: DayKey) -> [PhaseShare] {
+        let begun = max(0, min(day, lastDay) - firstDay + 1)
+        guard case .beforeAfter(let usual, _) = design else { return [PhaseShare(isChanged: true, days: totalDays, begun: min(begun, totalDays))] }
+        let before = Self.limited(usual), after = totalDays - before
+        return [PhaseShare(isChanged: false, days: before, begun: min(begun, before)), PhaseShare(isChanged: true, days: after, begun: min(max(0, begun - before), after))]
+            .filter { $0.days > 0 }
+    }
+
     public func phase(on day: DayKey) -> Phase {
         guard day >= firstDay else { return .notStarted(daysUntil: firstDay - day) }
         let index = day - firstDay

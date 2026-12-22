@@ -39,8 +39,8 @@ public struct ProgramProposal: Equatable, Sendable {
         for problem in reading.problems where problem.severity == .warning { lines.append(problem.place.isEmpty ? problem.text : "\(problem.place): \(problem.text)") }
         let others: [(count: Int, name: String)] = [
             (file.sessions.count, tr("sessions without a program", "Einheiten ohne Programm")), (file.goals.count, tr("goals", "Ziele")),
-            (file.experiments.count, tr("experiments", "Versuche")), (file.factors.count, tr("journal questions", "Tagebuchfragen")),
-            (file.measurements.count, tr("measurements", "Messwerte")), (file.journal.count, tr("journal entries", "Tagebucheinträge")),
+            (file.experiments.count, tr("experiments", "Experimente")), (file.factors.count, tr("journal questions", "Journal-Fragen")),
+            (file.measurements.count, tr("measurements", "Messwerte")), (file.journal.count, tr("journal entries", "Journal-Einträge")),
             (file.labs.count, tr("lab values", "Laborwerte")), (file.unknown.count, tr("unknown rows", "unbekannte Zeilen")),
         ]
         let left = others.filter { $0.count > 0 }.map { "\($0.name) (\($0.count))" }

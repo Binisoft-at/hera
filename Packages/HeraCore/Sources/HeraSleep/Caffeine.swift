@@ -41,6 +41,10 @@ public struct CaffeineModel: Codable, Equatable, Sendable {
     public static let dailyLimit = 400.0
     public static let singleLimit = 200.0
 
+    /// Half-lives between a strong coffee and bedtime: nine hours at normal speed (Gardiner 2023). Nobody weighs a coffee, so the
+    /// time for another one is never later than that, even when a small one would still fit.
+    static let safeHalfLives = 1.8
+
     private var elimination: Double { log(2) / halfLifeHours }
     /// Makes up for what is already broken down while the dose is still being taken up.
     private var factor: Double { Self.absorption / (Self.absorption - elimination) }
@@ -73,6 +77,13 @@ public struct CaffeineModel: Codable, Equatable, Sendable {
         return .until(Date(timeIntervalSince1970: (moment / 60).rounded(.down) * 60))
     }
 
+    /// The latest time for another coffee as every page shows it: for this dose, and never later than a strong one would allow.
+    private func lastCoffee(_ milligrams: Double, bedtime: Date, doses: [TimedSample]) -> CaffeineCutOff {
+        let exact = cutOff(for: milligrams, bedtime: bedtime, doses: doses)
+        guard case .until(let date) = exact, date < bedtime else { return exact }
+        return .until(min(date, bedtime.addingTimeInterval(-(Self.safeHalfLives * halfLifeHours * 60).rounded() * 60)))
+    }
+
     /// Points for a chart, every `minutes`.
     public func curve(_ doses: [TimedSample], from start: Date, to end: Date, everyMinutes minutes: Int = 15) -> [TimedSample] {
         let step = Double(max(1, minutes)) * 60, length = end.timeIntervalSince(start)
@@ -97,7 +108,7 @@ public struct CaffeineModel: Codable, Equatable, Sendable {
         return CaffeineDay(day: today, timeZoneID: timeZone.identifier, total: taken.reduce(0) { $0 + $1.value },
                            largestDose: taken.map(\.value).max(), lastDose: taken.map(\.start).max(),
                            remaining: remaining(usable, at: now), atBedtime: peak(usable, from: max(bedtime, now)), bedtime: bedtime,
-                           nextDose: nextDose, cutOff: cutOff(for: nextDose, bedtime: bedtime, doses: usable))
+                           nextDose: nextDose, cutOff: lastCoffee(nextDose, bedtime: bedtime, doses: usable))
     }
 }
 
@@ -153,6 +164,20 @@ public struct CaffeineDay: Codable, Equatable, Sendable {
         self.bedtime = bedtime
         self.nextDose = nextDose
         self.cutOff = cutOff
+    }
+
+    /// The one time for the last coffee of the day, for Home, the plan and Hera's words. It can already be over.
+    /// nil = enough for today: after what was drunk, no later time is left for another one.
+    public var lastCoffee: Date? {
+        guard case .until(let date) = cutOff, DayKey(date, timeZone: timeZone) == day, date > lastDose ?? .distantPast else { return nil }
+        return date
+    }
+
+    /// "by 13:45", "by 13:45, already over", "no more today".
+    public func lastCoffeeText(now: Date) -> String {
+        guard let lastCoffee else { return LocalText.noMoreToday.text }
+        let time = ClockTime(lastCoffee, timeZone: timeZone).text
+        return lastCoffee > now ? tr("by \(time)", "bis \(time)") : tr("by \(time), already over", "bis \(time), schon vorbei")
     }
 
     public var level: CaffeineLevel { CaffeineLevel(milligrams: atBedtime) }

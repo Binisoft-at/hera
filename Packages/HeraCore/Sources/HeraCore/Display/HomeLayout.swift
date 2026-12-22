@@ -30,7 +30,7 @@ public enum HomeCard: String, Codable, CaseIterable, Identifiable, Sendable {
         case .stressEnergy: tr("Stress and Energy", "Stress und Energie")
         case .plan: tr("Today's plan", "Plan für heute")
         case .nutrition: tr("Nutrition", "Ernährung")
-        case .monitor: tr("Health Monitor", "Health Monitor")
+        case .monitor: tr("Body signals", "Körpersignale")
         case .favourites: tr("Favourites", "Favoriten")
         case .timeline: tr("Timeline", "Zeitachse")
         case .tonight: tr("Tonight", "Heute Abend")
@@ -55,7 +55,8 @@ public enum HomeCard: String, Codable, CaseIterable, Identifiable, Sendable {
 public struct HomeLayout: Codable, Equatable, Sendable {
     public var cards: [HomeCard] = HomeCard.allCases
     public var hidden: Set<HomeCard> = []
-    public var favourites: [MetricID] = [.hrv, .steps, .vo2Max, .timeAsleep]
+    /// None of the body signals to begin with: they stand on the same page.
+    public var favourites: [MetricID] = [.steps, .sleepBank, .vo2Max, .exerciseMinutes]
     public var groups: [OwnGroup] = []
     /// Lab values with a star, and the unit the person prefers for one (marker id → unit).
     public var labFavourites: [String] = []

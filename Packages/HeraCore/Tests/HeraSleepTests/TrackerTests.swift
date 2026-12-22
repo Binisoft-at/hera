@@ -59,12 +59,29 @@ struct CaffeineTests {
         #expect(card.cutOffText(now: Self.at("14:00")) == "For a calm night, no more caffeine today.")
         let none = model.day(doses: [], now: Self.at("14:00"), bedtime: bed, timeZone: Self.zone)
         #expect(none.total == 0 && none.metrics.isEmpty && none.lastDose == nil && none.level == .unlikely)
-        #expect(none.cutOffText(now: Self.at("14:00")).contains("16:52"))
+        #expect(none.cutOffText(now: Self.at("12:00")).contains("14:00"))
         #expect(none.cutOffText(now: Self.at("18:00")).contains("passed"))
         let lots = model.day(doses: [Self.dose("08:00", 250), Self.dose("10:00", 200)], now: Self.at("14:00"), bedtime: bed, timeZone: Self.zone)
         #expect(lots.isAboveDailyLimit && lots.isAboveSingleLimit && lots.limitText?.contains("400") == true)
         let one = model.day(doses: [Self.dose("08:00", 250)], now: Self.at("14:00"), bedtime: bed, timeZone: Self.zone)
         #expect(one.limitText?.contains("200") == true)
+    }
+
+    /// Home, the plan and the buddy all show this one time.
+    @Test func theLastCoffeeOfTheDay() {
+        func card(_ doses: [TimedSample], _ model: CaffeineModel = CaffeineModel()) -> CaffeineDay {
+            model.day(doses: doses, now: Self.at("12:00"), bedtime: bed, timeZone: Self.zone)
+        }
+        // Nine hours before bed at most, also when a small one would fit later; earlier the more there was, and the slower the body.
+        #expect(card([]).lastCoffee == Self.at("14:00") && card([Self.dose("06:00", 30)]).lastCoffee == Self.at("14:00"))
+        #expect(card([], CaffeineModel(speed: .slow)).lastCoffee == Self.at("10:24") && card([], CaffeineModel(speed: .fast)).lastCoffee == Self.at("16:42"))
+        let some = card([Self.dose("07:00", 160)]).lastCoffee
+        #expect(some.map { $0 < Self.at("14:00") && $0 > Self.at("07:00") } == true)
+        // After two cups the time for a third lies before the second: enough for today.
+        #expect(card([Self.dose("07:30", 85), Self.dose("10:00", 85)]).lastCoffee == nil && card(two).lastCoffee == nil)
+        let text = card([])
+        #expect(text.lastCoffeeText(now: Self.at("12:00")) == "by 14:00" && text.lastCoffeeText(now: Self.at("15:00")) == "by 14:00, already over")
+        #expect(card(two).lastCoffeeText(now: Self.at("15:00")) == "no more today")
     }
 
     /// A coffee needs up to 45 minutes to get into the blood. Until then the amount right now says too little.

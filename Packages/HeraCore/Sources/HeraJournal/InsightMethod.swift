@@ -18,8 +18,8 @@ public enum InsightMethod {
 
     /// The line above today's questions.
     public static func windowNote(windowDays: Int = InsightSettings().windowDays) -> String {
-        tr("Today's answers feed the \(windowDays)-day window behind tomorrow's insights.",
-           "Deine Antworten von heute fließen in das \(windowDays)-Tage-Fenster hinter den Mustern von morgen ein.")
+        tr("Today's answers count for your patterns from tomorrow. Hera compares the last \(windowDays) days.",
+           "Deine Antworten von heute zählen ab morgen für deine Muster. Hera vergleicht die letzten \(windowDays) Tage.")
     }
 
     public static var sections: [Section] {

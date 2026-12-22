@@ -47,7 +47,7 @@ extension AppModel {
     func programBoard(_ request: ProgramBoard.Request) async -> ProgramBoard {
         guard let stored = request.stored else { return ProgramBoard() }
         let today = request.today, zone = TimeZone.current, program = stored.program
-        let clock = Agenda.clock(wake: health.series[.wakeTime], bed: health.series[.bedtime], tonight: health.tonight.bedtime,
+        let clock = Agenda.clock(wake: health.series[.wakeTime], bed: health.series[.bedtime], tonight: health.tonight.bedtime, caffeine: health.tonight.caffeine,
                                  workouts: health.records[today]?.workouts ?? [], today: today, timeZone: zone)
         guard let active = stored.active, stored.state != .library else {
             return await Task.detached(priority: .userInitiated) { ProgramBoard.preview(program, start: request.start, clock: clock) }.value

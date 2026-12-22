@@ -97,8 +97,7 @@ struct MetricGroupEditor: View {
         Section {
             ForEach(draft.metrics, id: \.self) { metric in
                 HStack(spacing: Space.medium) {
-                    SymbolBadge(symbol: metric.symbol, tint: metric.tint)
-                    Text(metric.title).foregroundStyle(Palette.text)
+                    BadgeLabel(title: metric.title, symbol: metric.symbol, tint: metric.tint)
                     Spacer(minLength: Space.small)
                     RemoveButton(title: tr("Remove \(metric.title)", "\(metric.title) entfernen")) { draft.metrics.removeAll { $0 == metric } }
                 }

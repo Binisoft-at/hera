@@ -52,7 +52,7 @@ struct HomePlanCard: View {
                 }
                 if agenda.items.count > Self.limit {
                     Hairline().padding(.leading, 60)
-                    MoreButton(isOpen: showsAll, count: agenda.items.count) { showsAll.toggle() }
+                    MoreButton(isOpen: showsAll) { showsAll.toggle() }
                 }
             }
             .padding(.vertical, 4)
@@ -100,16 +100,15 @@ struct HomePlanCard: View {
     }
 }
 
-/// "Show all (9)" and "Show less" at the end of a card.
+/// "Show all" and "Show less" at the end of a card. No number: the title already counts, and what it counts is less than all rows.
 struct MoreButton: View {
     let isOpen: Bool
-    let count: Int
     let action: () -> Void
 
     var body: some View {
         Button { withAnimation(.snappy) { action() } } label: {
             HStack(spacing: 5) {
-                Text(isOpen ? tr("Show less", "Weniger zeigen") : tr("Show all (\(count))", "Alle zeigen (\(count))"))
+                Text(isOpen ? tr("Show less", "Weniger zeigen") : tr("Show all", "Alle zeigen"))
                 Image(systemName: "chevron.down").imageScale(.small).rotationEffect(.degrees(isOpen ? 180 : 0))
             }
             .font(.subheadline.weight(.medium))
@@ -152,10 +151,10 @@ struct TonightCard: View {
                         }
                     }
                     VStack(spacing: 0) {
-                        ValueRow(title: tr("Wind down from", "Ruhiger ab"), value: time(plan.windDown, plan), symbol: "moon.haze.fill", tint: ScoreKind.sleep.ink)
+                        ValueRow(title: tr("Wind down from", "Runterkommen ab"), value: time(plan.windDown, plan), symbol: "moon.haze.fill", tint: ScoreKind.sleep.ink)
                         ValueRow(title: MetricID.sleepNeed.title, value: HeraFormat.duration(minutes: Double(plan.need.totalMinutes)), symbol: "bed.double.fill", tint: ScoreKind.sleep.ink)
                         if let caffeine = app.health.tonight.caffeine {
-                            ValueRow(title: tr("Last coffee by", "Letzter Kaffee bis"), value: cutOff(caffeine, plan), symbol: "cup.and.saucer.fill", tint: ScoreKind.energy.ink)
+                            ValueRow(title: tr("Last coffee", "Letzter Kaffee"), value: caffeine.lastCoffeeText(now: Date()), symbol: "cup.and.saucer.fill", tint: ScoreKind.energy.ink)
                         }
                     }
                     if let hint { Text(hint).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true) }
@@ -168,13 +167,6 @@ struct TonightCard: View {
     }
 
     private func time(_ date: Date, _ plan: BedtimePlan) -> String { ClockTime(date, timeZone: plan.timeZone).text }
-
-    private func cutOff(_ caffeine: CaffeineDay, _ plan: BedtimePlan) -> String {
-        switch caffeine.cutOff {
-        case .notToday: tr("not today", "heute nicht")
-        case .until(let date): date <= Date() ? tr("time has passed", "schon vorbei") : time(min(date, plan.lightsOut), plan)
-        }
-    }
 
     /// After the planned time, what is still possible; otherwise a word on caffeine when it matters.
     private var hint: String? {

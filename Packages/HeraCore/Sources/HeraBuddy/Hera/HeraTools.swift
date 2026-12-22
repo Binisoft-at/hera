@@ -61,7 +61,7 @@ public enum HeraChange: Equatable, Sendable {
     /// Heading of the question to the owner.
     public var title: String {
         switch self {
-        case .journal: tr("Add to your journal?", "Ins Tagebuch eintragen?")
+        case .journal: tr("Add to your journal?", "Ins Journal eintragen?")
         case .program: tr("Add this program?", "Dieses Programm hinzufügen?")
         case .reminder: tr("Set this reminder?", "Diese Erinnerung stellen?")
         }

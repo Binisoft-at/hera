@@ -65,9 +65,9 @@ public struct HeraFilePlan {
             case .session: one ? tr("session", "Einheit") : tr("sessions", "Einheiten")
             case .goal: one ? tr("goal", "Ziel") : tr("goals", "Ziele")
             case .experiment: one ? tr("experiment", "Experiment") : tr("experiments", "Experimente")
-            case .factor: one ? tr("journal question", "Tagebuch-Frage") : tr("journal questions", "Tagebuch-Fragen")
+            case .factor: one ? tr("journal question", "Journal-Frage") : tr("journal questions", "Journal-Fragen")
             case .measurement: one ? tr("measurement", "Messwert") : tr("measurements", "Messwerte")
-            case .journal: one ? tr("journal entry", "Tagebuch-Eintrag") : tr("journal entries", "Tagebuch-Einträge")
+            case .journal: one ? tr("journal entry", "Journal-Eintrag") : tr("journal entries", "Journal-Einträge")
             case .lab: one ? tr("lab value", "Laborwert") : tr("lab values", "Laborwerte")
             case .unknown: one ? tr("row for a newer Hera", "Zeile für ein neueres Hera") : tr("rows for a newer Hera", "Zeilen für ein neueres Hera")
             }

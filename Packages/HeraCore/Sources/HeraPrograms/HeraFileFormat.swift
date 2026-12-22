@@ -151,7 +151,7 @@ public enum HeraColumn: String, CaseIterable, Sendable {
         case .metric: LocalText("A metric id from the list below.", "Eine metric-Kennung aus der Liste unten.")
         case .compare: LocalText(">=, <=, >, <, = or between.", ">=, <=, >, <, = oder between.")
         case .value: LocalText("The number: target, goal, measured value or journal answer (yes, no, 2). With between: 7h-8h. Clock times: 23:00. For a scale factor: 1-5. experiment: what changes, yes (with it), no (without it), <= 1 or by 12:00.",
-                               "Die Zahl: Zielwert, Messwert oder Antwort im Tagebuch (yes, no, 2). Bei between: 7h-8h. Uhrzeiten: 23:00. Bei einer Skala: 1-5. experiment: was sich ändert, yes (damit), no (ohne), <= 1 oder by 12:00.")
+                               "Die Zahl: Zielwert, Messwert oder Antwort im Journal (yes, no, 2). Bei between: 7h-8h. Uhrzeiten: 23:00. Bei einer Skala: 1-5. experiment: was sich ändert, yes (damit), no (ohne), <= 1 oder by 12:00.")
         case .unit: LocalText("Only if it differs from the metric's unit in the list. For a number factor: its unit.",
                               "Nur wenn sie von der Einheit in der Liste abweicht. Bei einem Zahlen-Faktor: seine Einheit.")
         case .per: LocalText("day (default) or week. week adds the days up, or averages them for scores and heart rates.",
@@ -165,7 +165,7 @@ public enum HeraColumn: String, CaseIterable, Sendable {
                                    "rule: die Bedingung, zum Beispiel recovery < 34 and sleepBank < -5. hrv avg7 < 40 = Schnitt über 7 Tage. mode = sick, travel oder rest.")
         case .action: LocalText("rule: what happens, see below.", "rule: was passiert, siehe unten.")
         case .factor: LocalText("Key of the journal factor (experiment, journal). dayMode is the kind of day: value sick, travel or rest for one day, sick onwards or travel onwards until normal.",
-                                  "key des Tagebuch-Faktors (experiment, journal). dayMode ist die Art des Tages: value sick, travel oder rest für einen Tag, sick onwards oder travel onwards bis normal.")
+                                  "key des Journal-Faktors (experiment, journal). dayMode ist die Art des Tages: value sick, travel oder rest für einen Tag, sick onwards oder travel onwards bis normal.")
         case .baselineDays: LocalText("experiment: number of days as usual.", "experiment: Anzahl der Tage wie gewohnt.")
         case .testDays: LocalText("experiment: number of days with the change.", "experiment: Anzahl der Tage mit der Änderung.")
         case .length: LocalText("program: 8 weeks or 14 days. Empty = open end.", "program: 8 weeks oder 14 days. Leer = ohne Ende.")
@@ -306,11 +306,11 @@ public enum HeraRowType: String, CaseIterable, Sendable {
         case .reminder: LocalText("A notification, nothing to tick off.", "Eine Mitteilung, nichts zum Abhaken.")
         case .rule: LocalText("Adapts the day to a number. Checked once in the morning, in file order; the first rule that changes an item wins.",
                               "Passt den Tag an eine Zahl an. Wird einmal am Morgen geprüft, in der Reihenfolge der Datei; die erste Regel, die etwas ändert, gilt.")
-        case .factor: LocalText("A journal question I answer every day.", "Eine Tagebuch-Frage, die ich jeden Tag beantworte.")
+        case .factor: LocalText("A journal question I answer every day.", "Eine Journal-Frage, die ich jeden Tag beantworte.")
         case .goal: LocalText("One number to reach by a date.", "Eine Zahl, die bis zu einem Datum erreicht werden soll.")
         case .experiment: LocalText("A question I test on myself: one factor, one metric.", "Eine Frage, die ich an mir teste: ein Faktor, ein Messwert.")
         case .measurement: LocalText("A value from the past.", "Ein Wert aus der Vergangenheit.")
-        case .journal: LocalText("A journal answer or note from the past.", "Eine Tagebuch-Antwort oder Notiz aus der Vergangenheit.")
+        case .journal: LocalText("A journal answer or note from the past.", "Eine Journal-Antwort oder Notiz aus der Vergangenheit.")
         case .lab: LocalText("One lab value, copied exactly from the report.", "Ein Laborwert, genau vom Befund abgeschrieben.")
         }
     }

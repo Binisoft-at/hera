@@ -400,11 +400,11 @@ struct HeraVoice {
     var journal: HeraInsight? {
         guard let open = known(HeraFactID.journalOpen), let count = open.number else { return nil }
         let text = switch count {
-        case 0: tr("Your journal is complete for today. Thank you.", "Dein Tagebuch ist für heute vollständig. Danke.")
-        case 1: tr("1 journal question is still open.", "1 Frage im Tagebuch ist noch offen.")
-        default: tr("\(open.valueText) journal questions are still open. It takes a moment.", "\(open.valueText) Fragen im Tagebuch sind noch offen. Das dauert nur einen Moment.")
+        case 0: tr("Your journal is complete for today. Thank you.", "Dein Journal ist für heute vollständig. Danke.")
+        case 1: tr("1 journal question is still open.", "1 Frage im Journal ist noch offen.")
+        default: tr("\(open.valueText) journal questions are still open. It takes a moment.", "\(open.valueText) Fragen im Journal sind noch offen. Das dauert nur einen Moment.")
         }
-        return HeraInsight(topic: .journal, rank: part == .evening && count > 0 ? 46 : 24, title: tr("Journal", "Tagebuch"),
+        return HeraInsight(topic: .journal, rank: part == .evening && count > 0 ? 46 : 24, title: tr("Journal", "Journal"),
                            line: BuddyLine(symbol: "book.fill", text: text, why: [open.id], feeling: count == 0 ? .praise : .neutral, action: .openScreen(.journal)),
                            screens: part == .evening && count > 0 ? [.journal, .home] : [.journal])
     }

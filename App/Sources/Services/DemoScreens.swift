@@ -36,8 +36,8 @@ extension AppModel {
         case "session": openDemoSession(detail)
         case "goal": sheet = .goal(key: nil)
         case "insights": show(.journal); open(.insights)
-        case "experiment": show(.journal); sheet = .experiment(key: store.experiments.first?.key)
-        case "factor": show(.journal); sheet = .journalFactor(id: nil)
+        case "experiment": show(.journal); sheet = .experiment(key: detail == "new" ? nil : store.experiments.first?.key)
+        case "factor": show(.journal); sheet = .journalFactor(id: detail)
         case "journalsetup": show(.journal); sheet = .journalSetup
         case "apps": open(.apps)
         case "guide": open(detail == "bloodtest" ? .guideTopic(.bloodTest) : .guide)

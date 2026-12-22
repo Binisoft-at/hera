@@ -93,7 +93,7 @@ struct JournalDisplayTests {
         #expect(days.map(\.isChanged) == [false, false, true, true, true, true])
         #expect(experiment.days(factor: alcohol, answers: JournalBook(), today: day)[2].state == .unanswered)
         #expect(experiment.isRunning(on: day) && !experiment.isRunning(on: day + 9) && !experiment.isRunning(on: day - 5))
-        #expect(abs(experiment.progress(on: day) - 4.0 / 6) < 0.001)
+        #expect(experiment.phaseShares(on: day).map(\.begun) == [2, 3])
         #expect(ExperimentText.instruction(experiment, alcohol, on: day) == "Without alcohol")
     }
 

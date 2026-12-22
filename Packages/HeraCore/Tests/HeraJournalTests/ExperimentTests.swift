@@ -258,7 +258,7 @@ struct ExperimentTests {
         inEnglish {
             #expect(title("lastCaffeine", .notAfter(noon)) == "14 days without caffeine after 12:00")
             #expect(title("alcohol", .avoid) == "14 days without alcohol")
-            #expect(title("deviceInBed", .avoid) == "14 days without “Device in bed”")
+            #expect(title("deviceInBed", .avoid) == "14 days without a device in bed")
             #expect(title("cbd", .include) == "14 days with CBD")
             #expect(title("hydration", .atLeast(2_500)) == "Water: at least 2,500 ml, for 14 days")
             #expect(ExperimentText.goal(.avoid, JournalCatalog.factor("alcohol")!) == "Without alcohol")
@@ -266,7 +266,7 @@ struct ExperimentTests {
         inGerman {
             #expect(title("lastCaffeine", .notAfter(noon)) == "14 Tage ohne Koffein nach 12:00")
             #expect(title("alcohol", .avoid) == "14 Tage ohne Alkohol")
-            #expect(title("lateMeal", .avoid) == "14 Tage ohne „Spätes Essen“")
+            #expect(title("lateMeal", .avoid) == "14 Tage ohne spätes Essen")
             #expect(title("hydration", .atLeast(2_500)) == "Wasser: mindestens 2.500 ml, 14 Tage lang")
         }
     }
@@ -299,6 +299,16 @@ struct ExperimentTests {
             #expect(ExperimentText.status(plan(), today: start + 16) == "Day 3 of 14, with the change")
         }
         inGerman { #expect(ExperimentText.status(plan(), today: start + 40) == "Abgeschlossen") }
+    }
+
+    /// The bar and the words next to it: "Day 3 of 14, with the change" is a full first part and 3 of 14 of the second.
+    @Test func theBarSaysTheSameAsTheWords() {
+        func begun(_ day: Int) -> [Int] { plan().phaseShares(on: start + day).map(\.begun) }
+        #expect(plan().phaseShares(on: start).map(\.days) == [14, 14] && plan().phaseShares(on: start).map(\.isChanged) == [false, true])
+        #expect(begun(-3) == [0, 0] && begun(4) == [5, 0] && begun(13) == [14, 0] && begun(16) == [14, 3] && begun(60) == [14, 14])
+        var coin = plan()
+        coin.design = .coinFlip(days: 20, seed: 3)
+        #expect(coin.phaseShares(on: start + 4) == [JournalExperiment.PhaseShare(isChanged: true, days: 20, begun: 5)])
     }
 
     @Test func suggestionsFitTheirFactors() {

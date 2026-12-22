@@ -12,7 +12,7 @@ parts=${*:-phone watch mac}
 
 PHONE=${PHONE:-"home:6 journal:4 fitness:6 biology:4 strain:5 recovery:5 sleep:6 stress:4 energy:4 nutrition:4 metric/hrv:4 metric/weight:3 metric/steps:3
   metric/vo2Max:3 metric/restingHeartRate:3 metric/systolic:3 metric/sleepBank:3 metric/wakeTime:2 contributor/vo2max:2 smoking:3 biology/share:1 guide/bloodtest:3 bioage:6 confidence:3 metrics:4 biomarkers:4 biomarker/ldl:4 labreport:3 programs:4 program:4 newprogram:3 workouts:2 workout:3 insights:4 apps:2 guide:3
-  create:1 session:1 session/training:1 goal:1 experiment:1 factor:1 journalsetup:1 buddy:1 buddy/why:1 import:2 import/training:1 questionnaire:1 welcome:1 checkin:1
+  create:1 session:1 session/training:1 goal:1 experiment:1 experiment/new:1 factor:1 factor/alcohol:1 journalsetup:1 buddy:1 buddy/why:1 import:2 import/training:1 questionnaire:1 welcome:1 checkin:1
   daypicker:1 arrange:1 measurement:1 measurement/weight:1 labscan:1 settings:1 settings/buddy:1 settings/claude:1 settings/voice:1 settings/health:1 settings/person:1
   settings/sleep:1 settings/link:1 settings/export:1 settings/erase:1 settings/reminders:1 settings/devices:1 settings/places:1 settings/trash:1 tour:1 tour/journal:1"}
 WATCH=${WATCH:-"scores energy journal plan breathe"}
@@ -45,8 +45,15 @@ phone() {
   xcrun simctl spawn "$id" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
   xcrun simctl status_bar "$id" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
   xcrun simctl install "$id" "$app"
-  # The first start works out the demo person; every later one reads the result.
-  xcrun simctl launch "$id" "$bundle" -Demo > /dev/null; sleep 60
+  # The first start works out the demo person; every later one reads the result. The patterns come last, and a start
+  # that is stopped before they are found leaves every later picture with "no patterns yet".
+  xcrun simctl launch "$id" "$bundle" -Demo > /dev/null; sleep 45
+  local demo waited
+  demo="$(xcrun simctl get_app_container "$id" "$bundle" data)/tmp/hera-demo.json"
+  for ((waited = 0; waited < 40; waited++)); do
+    grep -q '"insights":{' "$demo" 2>/dev/null && break
+    sleep 5
+  done
   shoot() { # <file> <seconds> <arguments…>
     local file=$1 wait=$2; shift 2
     xcrun simctl terminate "$id" "$bundle" 2>/dev/null
