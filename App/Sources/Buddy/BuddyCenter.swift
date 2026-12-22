@@ -188,8 +188,11 @@ final class BuddyCenter {
     func steppedOnPage(_ place: UUID) { places.insert(place) }
     func leftPage(_ place: UUID) { places.remove(place) }
 
-    /// Her card on Home would be there, but was put away today.
-    var isBriefingAway: Bool { presence.speaksUnasked && putAway.map { DayKey(Date()) <= $0.day } == true }
+    /// Her card on Home would be there, but was put away, today or until she has something new to say.
+    var isBriefingAway: Bool {
+        guard presence.speaksUnasked, let greeting, let putAway else { return false }
+        return putAway.hides(greeting, on: DayKey(Date()))
+    }
     func bringBriefingBack() { withAnimation(.snappy) { putAway = nil } }
 
     func putBriefingAway() {

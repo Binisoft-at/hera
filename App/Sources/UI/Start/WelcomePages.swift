@@ -10,8 +10,8 @@ import HeraCore
 struct WelcomeHello: View {
     var body: some View {
         WelcomePage(mood: .idle, figureHeight: 168, spacing: Space.large, title: tr("Hello, I'm Hera", "Hallo, ich bin Hera"),
-                    text: tr("I read what your watch and iPhone measure, and tell you calmly what it means for your day. I'm an assistant, not a doctor.",
-                             "Ich lese, was Uhr und iPhone messen, und sage dir in Ruhe, was es für deinen Tag heißt. Ich bin eine Assistentin und keine Ärztin.")) {
+                    text: tr("I read what your watch and iPhone measure, and tell you calmly what it means for your day. I'm an assistant, not a doctor and not a medical device.",
+                             "Ich lese, was Uhr und iPhone messen, und sage dir in Ruhe, was es für deinen Tag heißt. Ich bin eine Assistentin, keine Ärztin und kein Medizinprodukt.")) {
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.large) {
                     row("person.fill", tr("I compare you with yourself", "Ich vergleiche dich mit dir selbst"),

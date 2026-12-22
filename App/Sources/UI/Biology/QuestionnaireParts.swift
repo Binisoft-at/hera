@@ -202,15 +202,15 @@ struct QuestionnaireResult: View {
     }
 
     private var savedTitle: String {
-        hasAnswered ? tr("Your answers are saved", "Deine Antworten sind gesichert") : tr("You skipped the questions", "Du hast die Fragen übersprungen")
+        hasAnswered ? tr("Your answers are saved", "Deine Antworten sind gesichert") : tr("You can answer the rest any time", "Den Rest kannst du jederzeit beantworten")
     }
 
     /// The one figure of this page.
     private func saved(_ text: String?) -> some View {
         HeraCard {
             BuddyCard(mood: mood, title: savedTitle,
-                      text: hasAnswered ? text : tr("That's fine, a missing answer never counts against you. You find them again in Biology.",
-                                                    "Das ist in Ordnung, eine fehlende Antwort zählt nie gegen dich. Du findest sie wieder unter Biologie."))
+                      text: hasAnswered ? text : tr("What you entered is saved. A missing answer never counts against you. You find the questions again in Biology.",
+                                                    "Was du eingetragen hast, ist gesichert. Eine fehlende Antwort zählt nie gegen dich. Du findest die Fragen wieder unter Biologie."))
         }
         .transition(.opacity)
     }

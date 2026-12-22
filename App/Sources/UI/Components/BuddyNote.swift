@@ -32,6 +32,18 @@ extension View {
     /// The quiet surface under everything that comes from Hera herself. While one is on the screen, her little message doesn't bring a
     /// second figure along (`BuddyCenter.standsOnPage`).
     func buddySurface() -> some View { modifier(BuddySurface()) }
+
+    /// The same for a figure of her that stands without that surface, for example on an empty page.
+    func buddyStandsHere() -> some View { modifier(BuddyStandsHere()) }
+}
+
+private struct BuddyStandsHere: ViewModifier {
+    @Environment(AppModel.self) private var app: AppModel?
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content.onAppear { app?.buddy.steppedOnPage(id) }.onDisappear { app?.buddy.leftPage(id) }
+    }
 }
 
 private struct BuddySurface: ViewModifier {

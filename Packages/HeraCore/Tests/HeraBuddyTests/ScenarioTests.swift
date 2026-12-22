@@ -20,6 +20,14 @@ struct ScenarioTests {
         return check.problems(in: answer)
     }
 
+    @Test("Doubt about a number is not a question about who she is")
+    func realOrReally() {
+        for question in ["Are you real?", "Bist du echt?", "Hera, bist du echt?"] { #expect(HeraAnswers.intent(of: question) == .identity, "\(question)") }
+        for question in ["Are you really sure about my recovery?", "Bist du echt sicher, dass meine Erholung so niedrig ist?"] {
+            #expect(HeraAnswers.intent(of: question) != .identity, "\(question)")
+        }
+    }
+
     @Test("One of something is said in the singular")
     func oneCup() {
         let coffee = HeraJournalFactor(id: "coffee", name: LocalText("Coffee", "Kaffee"), kind: .number(unit: LocalText("cups", "Tassen"), max: 20), one: LocalText("cup", "Tasse"))

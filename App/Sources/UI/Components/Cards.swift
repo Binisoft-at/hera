@@ -231,7 +231,7 @@ struct EmptyHint: View {
     var body: some View {
         VStack(spacing: Space.medium) {
             if let hera, presence.showsFigure {
-                BuddyFigure(mood: hera, size: typeSize.isAccessibilitySize ? 64 : 96)
+                BuddyFigure(mood: hera, size: typeSize.isAccessibilitySize ? 64 : 96).buddyStandsHere()
             } else {
                 Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(Palette.label).accessibilityHidden(true)
             }

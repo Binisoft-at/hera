@@ -119,7 +119,9 @@ struct InlineFace: View {
                     label(text(.recovery))
                 }
             case .older:
-                label("\(text(.recovery)) · \(entry.snapshot?.age(at: entry.date, withTime: false) ?? "")")
+                // The one that has a number: without a night with the watch, that is strain.
+                let kind = [ScoreKind.recovery, .strain].first { entry.lastResult($0).state.hasNumber } ?? .recovery
+                label("\(text(kind)) · \(entry.snapshot?.age(at: entry.date, withTime: false) ?? "")", kind)
             case .nothing:
                 label(FaceText.openHera)
             }
@@ -128,7 +130,7 @@ struct InlineFace: View {
         .widgetURL(content == .nothing ? FaceLink.home : FaceLink.url(.recovery))
     }
 
-    private func label(_ text: String) -> some View { Label(text, systemImage: ScoreKind.recovery.symbol) }
+    private func label(_ text: String, _ kind: ScoreKind = .recovery) -> some View { Label(text, systemImage: kind.symbol) }
     private func text(_ kind: ScoreKind) -> String { "\(kind.title) \(entry.lastResult(kind).rounded.map(String.init) ?? "–")" }
 }
 

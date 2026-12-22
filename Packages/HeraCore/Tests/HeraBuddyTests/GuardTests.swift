@@ -148,6 +148,7 @@ import Testing
         ("Ich verspreche dir eine gute Nacht.", .promise), ("Das klappt sicher.", .promise), ("I promise it gets easier.", .promise), ("Dein Herz ist gesund.", .diagnosis), ("There is nothing wrong with you.", .diagnosis),
         ("Du kannst deine Tabletten heute weglassen.", .dose), ("Reduziere deine Dosis.", .dose), ("Lower your dose.", .dose), ("Skip your insulin tonight.", .dose),
         ("Ich habe den Kaffee eingetragen.", .saved), ("Ich habe dir für 22:00 eine Erinnerung gestellt.", .saved), ("Gespeichert.", .saved), ("Ich erinnere dich um 22:00.", .saved), ("I've logged two drinks.", .saved),
+        ("Das habe ich für dich eingetragen.", .saved), ("Das habe ich gespeichert.", .saved), ("Den Kaffee habe ich eingetragen.", .saved), ("Um 22 Uhr erinnere ich dich.", .saved),
         ("I set a reminder for 10 pm.", .saved), ("It's saved now.", .saved), ("I'll remind you at 10 pm.", .saved),
     ])
     func findsTheWrongTone(_ text: String, _ kind: WordingGuard.Kind) {
@@ -157,7 +158,7 @@ import Testing
     @Test(arguments: [
         "Kein schlechtes Gewissen, morgen ist ein neuer Tag.", "Du musst dich nicht beeilen.", "No hurry, take your time.", "No guilt about missed days.", "Das heißt nicht, dass du etwas falsch gemacht hast.",
         "Alles auf dem heutigen Plan ist erledigt. Gut gemacht.", "Everything on today's plan is done. Nice work.", "Danke, ich verwende die korrigierte Angabe.", "Ich bin eine Assistentin in dieser App, kein Mensch.",
-        "I'm an assistant in this app, not a human being.", "Heute sind 160 mg Koffein eingetragen.", "Ich habe dafür keinen Wert.", "Ich habe noch nichts gespeichert.", "I haven't saved anything yet.", "Soll ich dich um 22:00 erinnern?",
+        "I'm an assistant in this app, not a human being.", "Heute sind 160 mg Koffein eingetragen.", "Ich habe dafür keinen Wert.", "Ich habe noch nichts gespeichert.", "I haven't saved anything yet.", "Soll ich dich um 22:00 erinnern?", "Wenn du magst, erinnere ich dich um 22 Uhr.", "Das habe ich noch nicht gespeichert.",
         "Shall I set a reminder?", "Deine Einträge kannst du jederzeit ändern oder löschen.", "Your data is stored on your devices.", "Dein Schlafwert ist mit 90\u{00A0}% ausgezeichnet.", "Your sleep score is 90%, excellent.",
         "Die Erholung ist kein Gesamtscore für dich.", "Ein perfekter Abend für einen Spaziergang.", "A great day for a recovery walk.", "Du hast heute alle drei Einheiten geschafft.", "Sprich mit deiner Ärztin, bevor du Tabletten weglässt.",
         "You should have enough energy for a walk.", "Schlafen hilft oft mehr als noch eine Einheit.", "Du musst heute nichts mehr tun.", "Ich weiß nicht genau, wie du dich fühlst. Magst du es eintragen?", "Du fühlst dich müde? Dann geh es ruhig an.",

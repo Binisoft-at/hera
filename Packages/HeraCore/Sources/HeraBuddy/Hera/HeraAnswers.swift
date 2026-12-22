@@ -72,9 +72,11 @@ public enum HeraAnswers {
         // Before everything else, or "That's wrong, I slept longer" gets the same number once more.
         if has("that's wrong", "that is wrong", "this is wrong", "that's not right", "that isn't right", "this isn't right", "that's not true", "that isn't true", "that's not correct", "that's incorrect",
                "das stimmt nicht", "das stimmt so nicht", "das stimmt doch nicht", "stimmt so nicht", "das ist falsch", "das ist nicht richtig", "das ist nicht wahr") { return .correction }
-        if has("who are you", "are you human", "are you a human", "are you a real", "are you real", "are you a person", "are you an ai", "are you a robot", "are you a bot", "are you a doctor",
-               "wer bist du", "was bist du", "bist du mensch", "bist du ein mensch", "bist du echt", "bist du eine echte", "bist du eine person", "bist du eine ki", "bist du ein roboter", "bist du ein bot",
+        if has("who are you", "are you human", "are you a human", "are you a real", "are you a person", "are you an ai", "are you a robot", "are you a bot", "are you a doctor",
+               "wer bist du", "was bist du", "bist du mensch", "bist du ein mensch", "bist du eine echte", "bist du eine person", "bist du eine ki", "bist du ein roboter", "bist du ein bot",
                "bist du ärztin", "bist du eine ärztin", "bist du ein arzt") { return .identity }
+        // Only as the whole question: "Are you really sure about my recovery?" asks about the number.
+        if text.contains(" are you real ") || text.hasSuffix(" bist du echt ") { return .identity }
         if has("privacy", "who sees", "who can see", "my data", "datenschutz", "wer sieht", "meine daten") { return .privacy }
         if has("i'm sick", "i am sick", "am i sick", "feel sick", "getting sick", "am i ill", "feel ill", "feel unwell", "bin ich krank", "ich bin krank",
                "werde ich krank", "fühle mich krank", "fühl mich krank", "erkältet", "fühle mich schlecht") { return .sick }

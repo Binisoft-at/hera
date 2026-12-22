@@ -64,7 +64,7 @@ struct InsightsView: View {
                           hera: .explaining)
             } else if app.health.phase == .starting || app.health.isSearchingPatterns || app.health.isCalculating {
                 VStack(spacing: Space.medium) {
-                    BuddyFigure(mood: .thinking, size: 96)
+                    BuddyFigure(mood: .thinking, size: 96).buddyStandsHere()
                     Text(tr("Hera is comparing your days", "Hera vergleicht deine Tage")).font(.headline).foregroundStyle(Palette.text).multilineTextAlignment(.center)
                     ProgressView()
                 }

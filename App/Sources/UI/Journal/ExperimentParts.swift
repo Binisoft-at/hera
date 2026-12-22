@@ -214,7 +214,7 @@ struct ExperimentPhaseBar: View {
             Capsule().fill(Palette.track)
             if share.begun > 0 {
                 Capsule()
-                    .fill(share.isChanged ? Palette.info : Palette.label.opacity(0.5))
+                    .fill(share.isChanged ? Palette.info : Palette.label)
                     .frame(width: max(6, width * CGFloat(share.begun) / CGFloat(max(1, share.days))))
             }
         }

@@ -205,6 +205,8 @@ public enum WordingGuard {
             #"\#(notAsking)\bI(?:'ve| have)? (?:just |now |already )?set (?:up )?(?:a|the|your|that|it)\b"#, #"\bI(?:'ll| will) remind you\b"#,
             #"\b(?:it|that)(?:'s| is| has been) (?:now )?(?:saved|logged)(?= now|[.,]|$)"#, #"^saved[.,]"#,
             #"\bich (?:habe|hab) [^.,!?]{0,60}?\b(?:gespeichert|gesichert|eingetragen|notiert|angelegt|erstellt|gelöscht|hinzugefügt|geändert|gestellt|eingestellt)\b"#,
+            #"\b(?:habe|hab) ich [^.,!?]{0,60}?\b(?:gespeichert|gesichert|eingetragen|notiert|angelegt|erstellt|gelöscht|hinzugefügt|geändert|gestellt|eingestellt)\b"#,
+            #"(?<!möchtest, )(?<!willst, )(?<!magst, )\berinnere ich dich\b"#,
             #"\bich erinnere dich\b"#, #"\bich werde dich (?:\S+ ){0,4}erinnern\b"#, #"\b(?:das|es) (?:ist|wurde) (?:jetzt |nun |schon )?(?:gespeichert|gesichert)(?=[.,]|$)"#, #"^(?:gespeichert|gesichert)[.,]"#,
         ]),
     ]
