@@ -113,9 +113,10 @@ public struct DemoWorld: Sendable {
 
     // MARK: Lab reports
 
-    /// Three made-up check-ups. Values are in the canonical unit of each marker.
+    /// Three made-up check-ups, printed like an Austrian report. The numbers here are in the canonical unit of each marker.
+    /// This laboratory prints a strict LDL limit, so that the demo also has a value outside its range.
     private static func reports(today: DayKey) -> [LabReport] {
-        let library = LabLibrary.shared
+        let library = LabLibrary.shared, engine = LabStatusEngine(library: library, person: LabPerson(DemoHealth.profile))
         let values: [(String, [Double])] = [
             ("leukocytes", [5.9, 5.4, 5.2]), ("erythrocytes", [4.9, 5.0, 5.0]), ("hemoglobin", [148, 151, 152]), ("hematocrit", [43.8, 44.6, 44.9]),
             ("mcv", [88.4, 88.9, 89.1]), ("rdw_cv", [13.1, 12.8, 12.7]), ("platelets", [231, 224, 228]), ("lymphocytes_pct", [31.5, 33.2, 34.0]),
@@ -128,9 +129,14 @@ public struct DemoWorld: Sendable {
         return [250, 128, 24].enumerated().map { index, age in
             let results = values.enumerated().compactMap { number, entry -> LabResult? in
                 guard let marker = library[entry.0] else { return nil }
-                let hex = String(format: "%012x", index * 256 + number)
+                let hex = String(format: "%012x", index * 256 + number), unit = marker.shownUnit, range = engine.generalRange(of: marker, on: today - age)
+                func printed(_ canonical: Double) -> Double {
+                    let digits = pow(10, Double(marker.decimals))
+                    return (unit.fromCanonical(canonical) * digits).rounded() / digits
+                }
                 return LabResult(id: UUID(uuidString: "DE300000-0000-4000-9000-" + hex) ?? UUID(), markerId: entry.0, printedName: marker.names.text,
-                                 printedValue: "\(entry.1[index])", value: entry.1[index], unit: marker.canonicalUnit, canonical: entry.1[index])
+                                 printedValue: marker.number(entry.1[index]), value: printed(entry.1[index]), unit: unit.unit, canonical: entry.1[index],
+                                 low: range?.low.map(printed), high: entry.0 == "ldl" ? 100 : range?.high.map(printed))
             }
             return LabReport(id: UUID(uuidString: "DE300000-0000-4000-A000-00000000000\(index)") ?? UUID(), day: today - age, lab: "Labor Beispiel",
                              fasting: true, results: results)

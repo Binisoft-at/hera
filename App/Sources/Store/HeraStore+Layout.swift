@@ -51,10 +51,13 @@ struct HomeLayout: Codable, Equatable {
     var hidden: Set<HomeCard> = []
     var favourites: [MetricID] = [.hrv, .steps, .vo2Max, .timeAsleep]
     var groups: [OwnGroup] = []
+    /// Lab values with a star, and the unit the person prefers for one (marker id → unit).
+    var labFavourites: [String] = []
+    var labUnits: [String: String] = [:]
 
     init() {}
 
-    private enum Keys: String, CodingKey { case cards, hidden, favourites, groups }
+    private enum Keys: String, CodingKey { case cards, hidden, favourites, groups, labFavourites, labUnits }
 
     init(from decoder: Decoder) throws {
         let box = try decoder.container(keyedBy: Keys.self)
@@ -64,6 +67,8 @@ struct HomeLayout: Codable, Equatable {
         hidden = Set((try? box.decode([String].self, forKey: .hidden))?.compactMap(HomeCard.init(rawValue:)) ?? [])
         favourites = (try? box.decode([String].self, forKey: .favourites))?.compactMap(MetricID.init(rawValue:)) ?? favourites
         groups = (try? box.decode([OwnGroup].self, forKey: .groups)) ?? []
+        labFavourites = (try? box.decode([String].self, forKey: .labFavourites)) ?? []
+        labUnits = (try? box.decode([String: String].self, forKey: .labUnits)) ?? [:]
     }
 
     var visibleCards: [HomeCard] { cards.filter { !hidden.contains($0) } }
