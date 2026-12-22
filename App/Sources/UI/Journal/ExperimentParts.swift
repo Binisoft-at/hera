@@ -158,8 +158,8 @@ struct ExperimentDayGrid: View {
     private func text(_ day: ExperimentDay) -> String {
         switch day.state {
         case .usual: tr("As usual", "Wie gewohnt")
-        case .kept: tr("With the change, done", "Mit der Änderung, geschafft")
-        case .broken: tr("With the change, not done", "Mit der Änderung, nicht geschafft")
+        case .kept: tr("With the change, done", "Mit der Änderung, gemacht")
+        case .broken: tr("With the change, not done", "Mit der Änderung, nicht gemacht")
         case .unanswered: tr("With the change, no answer", "Mit der Änderung, keine Antwort")
         case .ahead: day.isChanged ? tr("Still ahead, with the change", "Kommt noch, mit der Änderung") : tr("Still ahead, as usual", "Kommt noch, wie gewohnt")
         }
@@ -170,8 +170,8 @@ struct ExperimentDayGrid: View {
         let states = days.map(\.state)
         return LazyVGrid(columns: [GridItem(.adaptive(minimum: 128), alignment: .leading)], alignment: .leading, spacing: 4) {
             if states.contains(.usual) { legendItem("square.fill", Palette.track, tr("As usual", "Wie gewohnt")) }
-            if states.contains(.kept) { legendItem("checkmark.square.fill", Palette.info, tr("Done", "Geschafft")) }
-            if states.contains(.broken) { legendItem("xmark.square", Palette.info, tr("Not done", "Nicht geschafft")) }
+            if states.contains(.kept) { legendItem("checkmark.square.fill", Palette.info, tr("Done", "Gemacht")) }
+            if states.contains(.broken) { legendItem("xmark.square", Palette.info, tr("Not done", "Nicht gemacht")) }
             if states.contains(.unanswered) { legendItem("minus.square", Palette.info, tr("No answer", "Keine Antwort")) }
             if states.contains(.ahead) { legendItem("square.dashed", Palette.label, tr("Still ahead", "Kommt noch")) }
         }

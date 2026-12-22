@@ -90,7 +90,7 @@ public enum ExperimentText {
         let open = adherence.unanswered
         let note = open > 0 ? tr(" (\(open) without an answer)", " (\(open) ohne Antwort)") : ""
         return tr("You kept to it on \(adherence.kept) of \(adherence.days) days\(note).",
-                  "Du hast es an \(adherence.kept) von \(adherence.days) Tagen geschafft\(note).")
+                  "Du hast es an \(adherence.kept) von \(adherence.days) Tagen gemacht\(note).")
     }
 
     /// "Only 3 of 14 usual days have an answer, …". nil when enough of them do.

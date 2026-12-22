@@ -231,7 +231,7 @@ struct ExperimentForm: View {
                 Text(tr("Lately you already did this on most days, so there may be little to compare.",
                         "Zuletzt hast du das schon an den meisten Tagen so gemacht. Vielleicht gibt es dann wenig zu vergleichen."))
             } else if draft.countsPastDays {
-                Text(tr("The usual days are already done, the change can begin right away.", "Die gewohnten Tage sind schon geschafft, die Änderung kann gleich beginnen."))
+                Text(tr("The usual days are already done, the change can begin right away.", "Die gewohnten Tage sind schon vorbei, die Änderung kann gleich beginnen."))
             }
         }
         .listRowBackground(Palette.card)
