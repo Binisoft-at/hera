@@ -236,6 +236,11 @@ import Testing
         #expect(reply(question).kind == .complete && !reply(question).isAboutOtherDays, "\(reply(question).message.body)")
     }
 
+    @Test(arguments: ["Wie hoch ist meine VO₂max?", "wie ist meine vo2max", "VO2 max?", "What is my VO₂max?"])
+    func vo2maxInEverySpelling(_ question: String) {
+        #expect("\(HeraAnswers.intent(of: question).map { "\($0)" } ?? "none")" == "\(HeraAnswers.Intent.metric(MetricID.vo2Max.rawValue))")
+    }
+
     @Test func suggestedQuestionsAreAnswerable() {
         for screen in BuddyScreen.hera {
             for question in HeraQuestions.all(for: screen) {

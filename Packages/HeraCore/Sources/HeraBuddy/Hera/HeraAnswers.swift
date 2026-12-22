@@ -59,8 +59,9 @@ public enum HeraAnswers {
 
     // MARK: Understanding
 
+    /// Small letters, single spaces. "VO₂max" as Hera writes it and "VO2max" as people type it are the same word.
     static func normal(_ text: String) -> String {
-        " " + text.lowercased().replacingOccurrences(of: "’", with: "'").map { $0.isLetter || $0.isNumber || $0 == "'" ? String($0) : " " }.joined()
+        " " + text.lowercased().replacingOccurrences(of: "’", with: "'").replacingOccurrences(of: "₂", with: "2").map { $0.isLetter || $0.isNumber || $0 == "'" ? String($0) : " " }.joined()
             .split(separator: " ").joined(separator: " ") + " "
     }
 
