@@ -13,7 +13,7 @@ public struct ScoreCard: Equatable, Identifiable, Sendable {
         public var title: String
         /// "50 ms"; nil when it was not measured.
         public var value: String?
-        /// "Usually 43 ms"
+        /// "usually 43 ms"
         public var typical: String?
         public var detail: String
         /// Whole points this added to or took from the score. nil when points say nothing here.
@@ -90,8 +90,26 @@ public extension DayRecord {
                       rows: rows(stress.score, stress.explanations, stress.pointRows))
         case .energy:
             ScoreCard(result: energy.score, word: energy.band?.title ?? "", summary: energy.summary,
-                      rows: rows(energy.score, energy.explanations, energy.pointRows))
+                      rows: energyRows)
         case .nutrition: nutritionCard
+        }
+    }
+
+    /// The model counts in quarter hours. Where another page has the exact number, the row shows that one.
+    private var energyRows: [ScoreCard.Row] {
+        rows(energy.score, energy.explanations, energy.pointRows).map { row in
+            var row = row
+            guard row.isAvailable else { return row }
+            switch EnergyDriver(rawValue: row.id) {
+            case .charge:
+                guard let night else { break }
+                let slept = HeraFormat.duration(minutes: night.asleepMinutes), nap = naps.reduce(0) { $0 + $1.asleepMinutes }
+                let napText = HeraFormat.duration(minutes: nap)
+                row.value = nap < 1 ? slept : tr("\(slept) and a nap of \(napText)", "\(slept) und Nickerchen \(napText)")
+            case .strain: row.value = strain.score.value.map { MetricID.strain.text($0) }
+            default: break
+            }
+            return row
         }
     }
 

@@ -35,6 +35,15 @@ public enum HeraFormat {
         return rest == 0 ? "\(sign)\(hours)h" : "\(sign)\(hours)h \(rest)m"
     }
 
+    /// "48 to 69 ms": two values that are already texts. A unit both share is said once, "7h 25m to 8h 40m" stays as it is.
+    public static func span(_ low: String, _ high: String) -> String {
+        guard low != high else { return low }
+        let unit = low.drop { $0.isNumber || ".,−+".contains($0) }
+        let isShared = unit.first?.isWhitespace == true && high.hasSuffix(unit) && !unit.contains { $0.isASCII && $0.isNumber }
+        let first = isShared ? String(low.dropLast(unit.count)) : low
+        return tr("\(first) to \(high)", "\(first) bis \(high)")
+    }
+
     private static let monthsEN = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
                                    "October", "November", "December"]
     private static let monthsDE = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",

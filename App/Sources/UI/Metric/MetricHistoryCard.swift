@@ -160,8 +160,10 @@ struct MetricHistoryCard: View {
     }
 
     private func caption(_ data: ChartData, hasBand: Bool) -> String {
-        guard hasBand else { return caption(data) }
-        return caption(data) + " " + tr("The green band shows what was usual for you at the time.", "Das grüne Band zeigt, was jeweils für dich üblich war.")
+        var parts = [caption(data)]
+        if data.leavesOutOpenDay { parts.append(tr("Today isn't over, so the average is without it.", "Der heutige Tag läuft noch und zählt nicht zum Schnitt.")) }
+        if hasBand { parts.append(tr("The green band shows what was usual for you at the time.", "Das grüne Band zeigt, was jeweils für dich üblich war.")) }
+        return parts.joined(separator: " ")
     }
 
     /// How a point is made, so nobody reads a week as a day.

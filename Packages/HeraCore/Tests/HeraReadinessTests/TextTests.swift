@@ -94,7 +94,7 @@ struct TextTests {
         check("range") { result.likelyRange }
         check("summary") { result.summary }
         let hrv = result.explanations[0]
-        #expect(hrv.value == "50\u{00A0}ms" && hrv.typical == "Usually 43\u{00A0}ms" && hrv.detail.hasPrefix("Higher than usual for you."))
+        #expect(hrv.value == "50\u{00A0}ms" && hrv.typical == "usually 43\u{00A0}ms" && hrv.detail.hasPrefix("Higher than usual for you."))
         #expect(result.explanations.count == result.score.drivers.count)
         for index in result.explanations.indices { check("driver \(index)") { result.explanations[index].detail } }
     }
@@ -165,11 +165,9 @@ struct TextTests {
 
     @Test func energyTexts() throws {
         let result = EnergyEngine.day(EnergyInput(stress: stress, focus: [FocusBlock(units: 2)]), from: EnergyState(value: 20, days: 9))
-        let drain = try #require(result.drainLine)
-        #expect(drain.hasPrefix("Since waking up: Being awake −") && !drain.contains("+"))
+        #expect(result.pointRows.first { $0.id == "awake" }?.text.hasPrefix("Being awake −") == true)
         #expect(20 + result.pointRows.map(\.points).reduce(0, +) == result.score.rounded)
         #expect(result.explanations.first { $0.id == "focus" }?.value == "1h 40m")
-        check("drain") { result.drainLine }
         check("summary") { result.summary }
         check("missing") { EnergyDay(day: day, window: result.window, score: .missing(.energy, .noSleep, engine: "test")).summary }
         check("estimate") { EnergyDay(day: day, window: result.window, score: result.score, measuredShare: 0.1).summary }
@@ -191,7 +189,7 @@ struct TextTests {
             }
         }
         let range = UsualRange(value: 63, history: Sample.sixty(Sample.heartRate), priorSD: 2.5)
-        #expect(range.sentence(.sleepingHeartRate) == "Heart rate asleep: 63\u{00A0}bpm, higher than your usual range (50\u{00A0}bpm to 59\u{00A0}bpm).")
+        #expect(range.sentence(.sleepingHeartRate) == "Heart rate asleep: 63\u{00A0}bpm, higher than your usual range (50 to 59\u{00A0}bpm).")
     }
 
     @Test func monitorSummaries() {

@@ -166,6 +166,10 @@ struct DriverRow: View {
     /// Points added (+) or taken away (−).
     let effect: Double
     var isAvailable = true
+    /// What a plus means. More stress is no good news, and the parts of strain only add up.
+    var plus = Plus.isBetter
+
+    enum Plus { case isBetter, isWorse, onlyAdds }
 
     var body: some View {
         HStack(spacing: Space.medium) {
@@ -177,8 +181,8 @@ struct DriverRow: View {
             Spacer(minLength: Space.small)
             if isAvailable {
                 HStack(spacing: 3) {
-                    Image(systemName: arrow).imageScale(.small)
-                    Text(HeraFormat.signed(effect, decimals: abs(effect) < 1 ? 1 : 0)).monospacedDigit()
+                    if plus != .onlyAdds { Image(systemName: arrow).imageScale(.small) }
+                    Text(HeraFormat.signed(effect, decimals: abs(effect) < 1 && effect != 0 ? 1 : 0)).monospacedDigit()
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(color)
@@ -192,7 +196,10 @@ struct DriverRow: View {
 
     private var isSmall: Bool { abs(effect) < 0.5 }
     private var arrow: String { isSmall ? "equal" : effect > 0 ? "arrow.up" : "arrow.down" }
-    private var color: Color { isSmall ? Palette.label : effect > 0 ? Palette.better : Palette.worse }
+    private var color: Color {
+        if plus == .onlyAdds { return Palette.text }
+        return isSmall ? Palette.label : (effect > 0) == (plus == .isBetter) ? Palette.better : Palette.worse
+    }
 }
 
 /// A thin line between rows inside a card.

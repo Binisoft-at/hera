@@ -126,7 +126,7 @@ struct GlanceNote: View {
     var body: some View {
         Group {
             if glance.value == nil {
-                Text(app.health.isPreparing ? tr("Calculating", "Wird berechnet") : tr("No data", "Keine Daten")).foregroundStyle(Palette.label)
+                Text(app.health.isPreparing ? tr("Calculating", "Wird berechnet") : nothing).foregroundStyle(Palette.label)
             } else if glance.isOlder, let day = glance.day {
                 Text(older(day)).foregroundStyle(Palette.label)
             } else if let word = app.word(glance) {
@@ -142,6 +142,12 @@ struct GlanceNote: View {
         // Three lines beside the small line of a tile: "Below average · 12 December".
         .lineLimit(3)
         .minimumScaleFactor(0.8)
+    }
+
+    /// Beside a line full of values "no data" would be wrong: only this day has none.
+    private var nothing: String {
+        guard glance.hasLine else { return tr("No data", "Keine Daten") }
+        return app.isToday ? tr("No data today", "Heute keine Daten") : tr("No data on this day", "Keine Daten an diesem Tag")
     }
 
     /// "Good · Yesterday"

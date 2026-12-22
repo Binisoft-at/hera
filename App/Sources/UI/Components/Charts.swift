@@ -31,7 +31,9 @@ struct TrendChart: View {
             } else if let average = data.average {
                 Text(tr("Average", "Schnitt")).font(.footnote).foregroundStyle(Palette.label)
                 Text(metric.text(average)).font(.footnote.weight(.semibold)).foregroundStyle(Palette.body)
-                if let before = data.previousAverage { change(average - before) }
+                if let before = data.previousAverage {
+                    Text(MetricDelta.comparedWithBefore(average - before, metric)).font(.footnote).foregroundStyle(Palette.label)
+                }
             } else {
                 Text(tr("No data in this time", "Keine Daten in dieser Zeit")).font(.footnote).foregroundStyle(Palette.label)
             }
@@ -39,14 +41,6 @@ struct TrendChart: View {
         }
         .monospacedDigit()
         .frame(minHeight: 22)
-    }
-
-    private func change(_ difference: Double) -> some View {
-        let decimals: Int = if case .number = metric.info.format { metric.shownDecimals } else { 0 }
-        let text = HeraFormat.signed(difference * metric.shownFactor, decimals: decimals)
-        return Text(tr("\(text) vs before", "\(text) zu davor"))
-            .font(.footnote)
-            .foregroundStyle(Palette.label)
     }
 
     private func caption(_ point: ChartPoint) -> String {
@@ -147,26 +141,21 @@ struct TrendChart: View {
             AxisGridLine().foregroundStyle(Palette.hairline)
             AxisValueLabel {
                 if let number = value.as(Double.self) {
-                    Text(metric.text(number, withUnit: false)).font(.caption2).foregroundStyle(Palette.axis)
+                    Text(data.axisText(number, metric: metric)).font(.caption2).foregroundStyle(Palette.axis)
                 }
             }
         }
     }
 
+    /// Below the middle of its day, where the point is.
     private var xAxis: some AxisContent {
-        AxisMarks(values: .automatic(desiredCount: 4)) { value in
-            AxisValueLabel {
+        AxisMarks(values: data.ticks.map { $0.start().addingTimeInterval(43_200) }) { value in
+            AxisValueLabel(anchor: .top) {
                 if let date = value.as(Date.self) {
-                    Text(axisLabel(DayKey(date))).font(.caption2).foregroundStyle(Palette.axis)
+                    Text(data.tickText(DayKey(date))).font(.caption2).foregroundStyle(Palette.axis)
                 }
             }
         }
-    }
-
-    private func axisLabel(_ day: DayKey) -> String {
-        if data.to - data.from < 10 { return HeraFormat.shortWeekday(day.weekday) }
-        if data.to - data.from > 300 { return String(HeraFormat.month(day.month).prefix(3)) }
-        return HeraLanguage.isGerman ? "\(day.dayOfMonth).\(day.month)." : "\(day.dayOfMonth) \(HeraFormat.month(day.month).prefix(3))"
     }
 }
 
@@ -232,51 +221,6 @@ struct DayBars: View {
         .chartYAxis { plainAxis }
         .frame(height: 170)
     }
-}
-
-/// The night as steps: awake on top, deep sleep at the bottom.
-struct HypnogramChart: View {
-    struct Part: Identifiable {
-        let start: Date
-        let end: Date
-        let stage: SleepStageKind
-        var id: Date { start }
-    }
-
-    let parts: [Part]
-
-    static let order: [SleepStageKind] = [.awake, .rem, .core, .deep]
-
-    static func color(_ stage: SleepStageKind) -> Color {
-        switch stage {
-        case .awake: ScoreKind.strain.gradient[0]
-        case .rem: ScoreKind.stress.gradient[0]
-        case .core, .unspecified: ScoreKind.sleep.gradient[0]
-        case .deep: ScoreKind.sleep.gradient[1]
-        case .inBed: Palette.track
-        }
-    }
-
-    var body: some View {
-        Chart(parts.filter { $0.stage != .inBed }) { part in
-            BarMark(xStart: .value("From", part.start), xEnd: .value("To", part.end), y: .value("Stage", row(part.stage)), height: .fixed(22))
-                .foregroundStyle(Self.color(part.stage))
-                .cornerRadius(5)
-        }
-        .chartYScale(domain: Self.order.map(\.title))
-        .chartXAxis { hourAxis }
-        .chartYAxis {
-            AxisMarks(position: .leading) { value in
-                AxisValueLabel {
-                    if let name = value.as(String.self) { Text(name).font(.caption2).foregroundStyle(Palette.axis) }
-                }
-            }
-        }
-        .frame(height: 150)
-        .accessibilityLabel(tr("Sleep stages through the night", "Schlafphasen in der Nacht"))
-    }
-
-    private func row(_ stage: SleepStageKind) -> String { (stage == .unspecified ? SleepStageKind.core : stage).title }
 }
 
 @MainActor @AxisContentBuilder private var hourAxis: some AxisContent {

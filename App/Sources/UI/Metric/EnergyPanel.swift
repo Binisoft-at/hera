@@ -13,7 +13,6 @@ struct EnergyPanel: View {
     var body: some View {
         curve
         balance
-        MetricReasons(card: app.scoreCard(.energy, in: record), footnote: energy.drainLine)
         MetricPanel(tr("Good to know", "Gut zu wissen")) { MetricNote(EnergyDay.meaning) }
     }
 
@@ -30,14 +29,14 @@ struct EnergyPanel: View {
 
     private var curve: some View {
         let points = points
-        let detail = forecast == nil ? nil : tr("Dashed: how it may go on", "Gestrichelt: so könnte es weitergehen")
+        let detail = forecast == nil ? nil : tr("Dashed: if the day goes on quietly", "Gestrichelt: wenn der Tag ruhig weitergeht")
         return MetricPanel(tr("Through the day", "Durch den Tag"), detail: detail) {
             if let first = points.first, let last = points.last, last.date > first.date {
                 DayCurve(points: points, colors: ScoreKind.energy.gradient, domain: first.date...last.date)
                     .accessibilityLabel(tr("Energy through the day", "Energie durch den Tag"))
+                    .accessibilityValue(forecast?.text ?? "")
                 Hairline()
                 MetricFacts(facts: facts)
-                if let forecast { MetricNote(forecast.text) }
                 if energy.isEstimated {
                     let share = HeraFormat.number(100 * energy.measuredShare)
                     MetricNote(tr("Rough estimate: only \(share)% of the last 24 hours was measured.",
@@ -52,7 +51,7 @@ struct EnergyPanel: View {
     private var facts: [MetricFact] {
         var facts: [MetricFact] = []
         if let value = energy.wakeValue {
-            let time = energy.wakeTime.map { ClockTime($0, timeZone: record.timeZone).text }
+            let time = wokeUp.map { ClockTime($0, timeZone: record.timeZone).text }
             facts.append(MetricFact(title: tr("When you woke up", "Beim Aufwachen"), value: MetricID.energy.text(value), detail: time.map { tr("at \($0)", "um \($0)") }))
         }
         if let value = energy.score.value {
@@ -62,38 +61,92 @@ struct EnergyPanel: View {
         return facts
     }
 
-    // MARK: Charged and drained
+    /// The curve has a point every quarter hour. The page about sleep knows the minute.
+    private var wokeUp: Date? {
+        guard let time = energy.wakeTime, let exact = record.night?.wokeUp, abs(exact.timeIntervalSince(time)) < 1_800 else { return energy.wakeTime }
+        return exact
+    }
 
+    // MARK: What is behind it
+
+    /// The points as one sum, from the evening before to now: first what filled it, then what used it.
     @ViewBuilder private var balance: some View {
-        let charged = drivers([.charge, .mindful]), drained = drivers([.awake, .strain, .stress, .focus])
-        if !charged.isEmpty || !drained.isEmpty {
-            let most = max((charged + drained).map { abs(energy.flows.effect($0)) }.max() ?? 1, 1)
-            MetricPanel(tr("Charged and drained", "Geladen und verbraucht"), detail: tr("Points since the start of the night", "Punkte seit Beginn der Nacht")) {
-                if !charged.isEmpty { group(tr("Charged", "Geladen"), charged, most, Palette.better) }
-                if !charged.isEmpty, !drained.isEmpty { Hairline() }
-                if !drained.isEmpty { group(tr("Drained", "Verbraucht"), drained, most, ScoreKind.energy.ink) }
+        let points = energy.pointRows, rows = points.filter { $0.points > 0 } + points.filter { $0.points < 0 }
+        if let start = energy.curve.first?.value, let now = energy.score.value, !rows.isEmpty {
+            let most = rows.map { abs($0.points) }.max() ?? 1
+            let reasons = app.scoreCard(.energy, in: record).rows
+            MetricPanel(tr("What is behind it", "Was dahintersteckt"), detail: tr("What the night gave and the day took", "Was die Nacht gebracht und der Tag gebraucht hat"),
+                        info: explanation(rows)) {
+                total(tr("Before the night", "Vor der Nacht"), start)
+                ForEach(rows) { row in
+                    Hairline()
+                    if let driver = EnergyDriver(rawValue: row.id) {
+                        EnergyRow(driver: driver, value: reasons.first { $0.id == row.id }?.value, points: row.points, most: most)
+                    }
+                }
+                Hairline()
+                total(app.isToday ? tr("Now", "Jetzt") : tr("End of the day", "Am Ende des Tages"), now)
             }
         }
     }
 
-    private func drivers(_ all: [EnergyDriver]) -> [EnergyDriver] {
-        all.filter { abs(energy.flows.effect($0)) >= 0.5 }.sorted { abs(energy.flows.effect($0)) > abs(energy.flows.effect($1)) }
+    private func total(_ title: String, _ value: Double) -> some View {
+        HStack {
+            Text(title).foregroundStyle(Palette.body)
+            Spacer(minLength: Space.small)
+            Text(MetricID.energy.text(value)).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private func group(_ title: String, _ drivers: [EnergyDriver], _ most: Double, _ tint: Color) -> some View {
-        Text(title).font(.footnote.weight(.medium)).foregroundStyle(Palette.label)
-        ForEach(drivers, id: \.self) { driver in
-            let effect = energy.flows.effect(driver)
+    private func explanation(_ rows: [PointRow]) -> String {
+        rows.compactMap { row in EnergyDriver(rawValue: row.id).map { $0.title + ": " + $0.detail } }.joined(separator: "\n\n")
+    }
+}
+
+/// One thing that filled or used energy. Opens its page when it has one.
+private struct EnergyRow: View {
+    let driver: EnergyDriver
+    /// "7h 11m", as on the page behind the row.
+    let value: String?
+    let points: Int
+    /// The largest amount, so the bars can be compared.
+    let most: Int
+
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        if let metric = driver.metric {
+            Button { app.open(.metric(metric)) } label: {
+                HStack(spacing: Space.small) {
+                    content
+                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
+        HStack(spacing: Space.medium) {
+            SymbolBadge(symbol: driver.metric?.symbol ?? "eye", tint: driver.metric?.tint ?? ScoreKind.energy.ink)
             VStack(alignment: .leading, spacing: 5) {
-                HStack {
-                    Text(driver.title).foregroundStyle(Palette.body)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(driver.title).fontWeight(.medium).foregroundStyle(Palette.text)
+                    if let value { Text(value).font(.footnote).foregroundStyle(Palette.label) }
                     Spacer(minLength: Space.small)
-                    Text(HeraFormat.signed(effect)).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
+                    Text(HeraFormat.signed(Double(points))).fontWeight(.semibold).foregroundStyle(points > 0 ? Palette.better : Palette.text)
                 }
                 .font(.subheadline)
-                MetricAmountBar(value: abs(effect), end: most, tint: tint, height: 9)
+                .monospacedDigit()
+                MetricAmountBar(value: Double(abs(points)), end: Double(most), tint: points > 0 ? Palette.better : ScoreKind.energy.ink, height: 9)
             }
-            .accessibilityElement(children: .combine)
         }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
     }
 }

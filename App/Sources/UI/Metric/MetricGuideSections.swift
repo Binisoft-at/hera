@@ -236,7 +236,7 @@ private struct MetricComparisons: View {
         let notes = ComparisonNote.notes(for: metric)
         if !notes.isEmpty {
             HeraCard {
-                VStack(alignment: .leading, spacing: Space.medium) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text(GuideHeading.otherApps.title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -247,9 +247,9 @@ private struct MetricComparisons: View {
                                 ForEach(note.sources) { source in MetricSourceRow(source: source) }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, 4)
+                            .padding(.bottom, Space.small)
                         } label: {
-                            Text(verbatim: note.maker.name).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text).frame(minHeight: 32)
+                            Text(verbatim: note.maker.name).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text).frame(minHeight: 44)
                         }
                         .tint(Palette.accent)
                     }
@@ -274,14 +274,13 @@ struct MetricSources: View {
         if !sources.isEmpty {
             HeraCard {
                 DisclosureGroup(isExpanded: $isOpen) {
-                    VStack(alignment: .leading, spacing: Space.small) {
+                    VStack(alignment: .leading, spacing: 0) {
                         ForEach(sources) { source in MetricSourceRow(source: source) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, Space.small)
                 } label: {
                     Text(GuideHeading.sources.title + " (\(sources.count))").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
-                        .frame(minHeight: 32)
+                        .frame(minHeight: 44)
                 }
                 .tint(Palette.accent)
             }
@@ -299,11 +298,11 @@ struct MetricSourceRow: View {
                     .font(.footnote)
                     .foregroundStyle(Palette.accent)
                     .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(.rect)
             }
         } else {
-            Text(source.title.text).font(.footnote).foregroundStyle(Palette.body)
+            Text(source.title.text).font(.footnote).foregroundStyle(Palette.body).padding(.vertical, 4)
         }
     }
 }

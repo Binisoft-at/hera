@@ -86,7 +86,7 @@ private struct MetricMarkerRow: Layout {
     }
 }
 
-/// Where today's value lies on its scale, in one sentence. Not there for metrics without a scale.
+/// Where today's value lies on its scale, and what that means. Not there for metrics without a scale.
 struct MetricGaugeCard: View {
     let metric: MetricID
 
@@ -110,10 +110,12 @@ struct MetricGaugeCard: View {
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.medium) {
                     MetricGauge(value: glance.value, scale: scale, tint: metric.tint) { metric.text($0, withUnit: false) }
-                    Text(sentence(glance, scale))
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Palette.text)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if let sentence = sentence(glance) {
+                        Text(sentence)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(Palette.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if let more = background(glance) {
                         Text(more).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
                     }
@@ -122,6 +124,7 @@ struct MetricGaugeCard: View {
                             words(topic).padding(.top, Space.small)
                         } label: {
                             Text(tr("What the words mean", "Was die Wörter bedeuten")).font(.footnote.weight(.medium)).foregroundStyle(Palette.accent)
+                                .frame(minHeight: 44)
                         }
                         .tint(Palette.accent)
                     }
@@ -132,13 +135,10 @@ struct MetricGaugeCard: View {
 
     // MARK: Words
 
-    private func sentence(_ glance: MetricGlance, _ scale: MetricScale) -> String {
-        guard let value = glance.value else { return tr("No value on this day.", "Kein Wert an diesem Tag.") }
-        let title = metric.title
+    /// nil when it would only repeat the word next to the big number.
+    private func sentence(_ glance: MetricGlance) -> String? {
         if metric.info.hasUsualRange { return glance.range.sentence(metric) }
-        if metric == .vo2Max, let rating = rating(value) { return "\(title): \(rating.level.title). \(rating.text)." }
-        guard let zone = scale.zone(at: value) else { return "\(title): \(glance.valueText)" }
-        return "\(title): \(zone.title)"
+        return metric == .vo2Max ? glance.value.flatMap(rating).map { $0.text + "." } : nil
     }
 
     private func background(_ glance: MetricGlance) -> String? {

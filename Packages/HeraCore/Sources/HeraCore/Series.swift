@@ -200,34 +200,48 @@ public struct ChartData: Equatable, Sendable {
     public var axis: [Double]
     /// Average of the range before this one, for "compared with before".
     public var previousAverage: Double?
+    /// The day that still goes on is in the range, and the average is without it.
+    public var leavesOutOpenDay = false
 
-    public static func make(_ series: MetricSeries, metric: MetricID, range: ChartRange, end: DayKey) -> ChartData {
+    /// - Parameter openDay: today. A number that grows until the evening would pull every average down, so for such metrics this day
+    ///   only stands for itself.
+    public static func make(_ series: MetricSeries, metric: MetricID, range: ChartRange, end: DayKey, openDay: DayKey = DayKey(Date())) -> ChartData {
         let total = range.days ?? max(28, series.first.map { end - $0 + 1 } ?? 28)
         let from = end - (total - 1)
         let values = series.values(from: from, to: end)
         let bucket = range.bucket(totalDays: total)
-        var points: [ChartPoint] = []
-        var segment = 0
-        for start in stride(from: 0, to: values.count, by: bucket) {
-            let known = values[start..<min(start + bucket, values.count)].compactMap { $0 }
-            guard let mean = Stats.mean(known) else {
-                if !points.isEmpty, points.last?.segment == segment { segment += 1 }
-                continue
-            }
-            points.append(ChartPoint(day: from + start, value: mean, days: known.count, segment: segment))
+        let open = metric.info.movesAllDay ? openDay - from : -1
+        func counted(_ days: Range<Int>) -> [Double] {
+            let whole = days.filter { $0 != open }.compactMap { values[$0] }
+            return whole.isEmpty ? days.compactMap { values[$0] } : whole
         }
+        // Nobody steps on the scales every day, so that line crosses the days in between.
+        let reach = bucket + (metric.info.isMeasuredNowAndThen ? bridgedDays : 0)
+        var points: [ChartPoint] = []
+        for start in stride(from: 0, to: values.count, by: bucket) {
+            let known = counted(start..<min(start + bucket, values.count)), day = from + start
+            guard let mean = Stats.mean(known) else { continue }
+            let segment = points.last.map { day - $0.day > reach ? $0.segment + 1 : $0.segment } ?? 0
+            points.append(ChartPoint(day: day, value: mean, days: known.count, segment: segment))
+        }
+        let all = counted(values.indices)
         // A value that can be plus or minus always shows where zero is.
         let shown = points.map(\.value) + (points.isEmpty ? [] : [metric.info.zero].compactMap { $0 })
         let low = shown.min() ?? metric.info.gauge.lowerBound
         let high = shown.max() ?? metric.info.gauge.upperBound
-        return ChartData(from: from, to: end, bucketDays: bucket, points: points, average: Stats.mean(values.compactMap { $0 }),
+        return ChartData(from: from, to: end, bucketDays: bucket, points: points, average: Stats.mean(all),
                          axis: axis(low: low, high: high, metric: metric),
-                         previousAverage: range.days == nil ? nil : series.average(from: from - total, to: from - 1))
+                         previousAverage: range.days == nil ? nil : series.average(from: from - total, to: from - 1),
+                         leavesOutOpenDay: all.count < values.compactMap { $0 }.count)
     }
+
+    /// Longer than this without a value and the line breaks, also for weight and VO₂max.
+    private static let bridgedDays = 90
 
     static func axis(low: Double, high: Double, metric: MetricID) -> [Double] {
         // Percent scores always use the full scale, so two of them can be compared at a glance.
         if metric.info.minimumSpan == 100, metric.info.gauge == 0...100 { return [0, 25, 50, 75, 100] }
+        if let axis = timeAxis(low: low, high: high, metric: metric) { return axis }
         // Round in the unit people read.
         let factor = metric.shownFactor
         return axis(low: low * factor, high: high * factor, minimumSpan: metric.info.minimumSpan * factor, isWhole: metric.shownDecimals == 0)

@@ -1,28 +1,21 @@
 import SwiftUI
 import HeraCore
 
-/// Falling asleep, efficiency, the longest stretch and the heart at night.
+/// What the reasons above don't say: the longest stretch and the heart at night.
 struct SleepDetailsCard: View {
     let night: SleepNight
 
     var body: some View {
         MetricPanel(tr("In detail", "Im Detail")) {
-            if let latency = night.latencyMinutes {
-                MetricLink(metric: .sleepLatency, value: HeraFormat.duration(minutes: latency),
-                           note: night.usesNote ? tr("With your entered times", "Mit deinen eingetragenen Zeiten") : nil)
-            } else {
-                MetricLink(metric: .sleepLatency, value: "–",
-                           note: tr("Unknown: the watch doesn't notice when the lights go out", "Unbekannt: Die Uhr merkt nicht, wann das Licht ausgeht"))
-            }
-            Hairline()
-            MetricLink(metric: .sleepEfficiency, value: MetricID.sleepEfficiency.text(night.efficiency), note: tr("Share of the time in bed", "Anteil der Zeit im Bett"))
-            Hairline()
             ValueRow(title: tr("Longest stretch without waking", "Längste Zeit ohne Aufwachen"), value: HeraFormat.duration(minutes: night.longestStretchMinutes),
                      symbol: "arrow.left.and.right", tint: ScoreKind.sleep.ink)
             if let dip = night.heartRateDip {
                 Hairline()
                 MetricLink(metric: .heartRateDip, value: MetricID.heartRateDip.text(dip),
                            note: tr("Below your heart rate of the day before", "Unter deinem Puls vom Tag davor"))
+            }
+            if night.usesNote {
+                MetricNote(tr("The time to fall asleep counts from the times you entered.", "Die Einschlafdauer zählt ab den Zeiten, die du eingetragen hast."))
             }
             if !night.otherSourceNames.isEmpty {
                 let names = night.otherSourceNames.joined(separator: ", ")
@@ -33,7 +26,8 @@ struct SleepDetailsCard: View {
     }
 }
 
-/// Fourteen nights above and below the need, and how even the days are.
+/// Fourteen nights above and below the need, and how even the days are. On their own pages the number and its sentence already stand
+/// at the top.
 struct SleepBankCard: View {
     let night: SleepNight
     @Environment(AppModel.self) private var app
@@ -41,19 +35,24 @@ struct SleepBankCard: View {
     var body: some View {
         MetricPanel(MetricID.sleepBank.title, detail: night.bank.title, info: SleepAbout.bank) {
             if !night.bank.nights.isEmpty { SleepBankBars(nights: Array(night.bank.nights.suffix(14))) }
-            MetricNote(night.bank.explanation)
-            Hairline()
-            MetricLink(metric: .sleepBank, title: tr("Balance", "Stand"), value: MetricID.sleepBank.text(night.bank.balanceHours))
+            if !app.isOnPage(of: .sleepBank) || night.bank.nights.isEmpty {
+                MetricNote(night.bank.explanation)
+                Hairline()
+                MetricLink(metric: .sleepBank, title: tr("Balance", "Stand"), value: MetricID.sleepBank.text(night.bank.balanceHours))
+            }
         }
-        MetricPanel(MetricID.sleepRegularity.title, detail: night.regularity.level?.title, info: SleepAbout.regularity) {
-            MetricLink(metric: .sleepRegularity, title: tr("Last two weeks", "Letzte zwei Wochen"), value: MetricID.sleepRegularity.text(night.regularity.index))
-            if let bedtime = night.regularity.bedtimeSpread {
+        let rhythm = night.regularity, isOwnPage = app.isOnPage(of: .sleepRegularity)
+        MetricPanel(MetricID.sleepRegularity.title, detail: rhythm.level?.title, info: SleepAbout.regularity) {
+            if !isOwnPage {
+                MetricLink(metric: .sleepRegularity, title: tr("Last two weeks", "Letzte zwei Wochen"), value: MetricID.sleepRegularity.text(rhythm.index))
+            }
+            if !isOwnPage || rhythm.index == nil || rhythm.bedtimeSpread == nil { MetricNote(rhythm.explanation) }
+            if let bedtime = rhythm.bedtimeSpread {
                 ValueRow(title: tr("Bedtime varies by", "Einschlafen schwankt um"), value: "±" + HeraFormat.duration(minutes: bedtime))
             }
-            if let wake = night.regularity.wakeSpread {
+            if let wake = rhythm.wakeSpread {
                 ValueRow(title: tr("Waking up varies by", "Aufwachen schwankt um"), value: "±" + HeraFormat.duration(minutes: wake))
             }
-            MetricNote(night.regularity.explanation)
         }
     }
 }

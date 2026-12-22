@@ -355,23 +355,19 @@ public extension SleepRhythm.Level {
 }
 
 public extension SleepRhythm {
+    /// The number and how much the times vary stand next to it, so they are not said again.
     var explanation: String {
-        guard let index, let level else {
+        guard let level else {
             return tr("Hera compares each day with the next one. It needs \(Self.neededDayPairs) pairs of nights in a row and has \(dayPairs).",
                       "Hera vergleicht jeden Tag mit dem nächsten. Dafür braucht sie \(Self.neededDayPairs) Paare aufeinanderfolgender Nächte und hat \(dayPairs).")
         }
-        let value = HeraFormat.number(max(0, index))
-        let place = switch level {
+        return switch level {
         case .veryRegular: tr("That's more regular than most adults.", "Das ist regelmäßiger als bei den meisten Erwachsenen.")
         case .regular: tr("That's typical for adults.", "Das ist typisch für Erwachsene.")
         case .somewhatIrregular: tr("That's a little below the typical 81.", "Das liegt etwas unter den typischen 81.")
         case .irregular: tr("That's below the typical 81. Getting up at the same time is the easiest start.",
                             "Das liegt unter den typischen 81. Am leichtesten beginnst du mit einer festen Aufstehzeit.")
         }
-        guard let bedtimeSpread, let wakeSpread else { return "\(value). \(place)" }
-        let bed = HeraFormat.duration(minutes: bedtimeSpread), wake = HeraFormat.duration(minutes: wakeSpread)
-        return "\(value). \(place) " + tr("Falling asleep varies by about \(bed), waking up by about \(wake).",
-                                          "Das Einschlafen schwankt um etwa \(bed), das Aufwachen um etwa \(wake).")
     }
 }
 

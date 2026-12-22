@@ -7,24 +7,40 @@ struct MetricReasons: View {
     /// One line under the rows, for example how the points add up.
     var footnote: String?
 
+    /// Recovery looks at eight things, and on most days half of them change nothing. They share one line; their values stand below.
+    private var quiet: [ScoreCard.Row] {
+        card.kind == .recovery ? card.rows.filter { $0.isAvailable && $0.points == 0 } : []
+    }
+
     var body: some View {
         if !card.rows.isEmpty {
+            let quiet = quiet, rows = card.rows.filter { row in !quiet.contains { $0.id == row.id } }
             VStack(alignment: .leading, spacing: Space.medium) {
                 SectionTitle(tr("What is behind it", "Was dahintersteckt"), detail: detail)
                 HeraCard {
                     VStack(alignment: .leading, spacing: Space.medium) {
-                        ForEach(Array(card.rows.enumerated()), id: \.element.id) { index, row in
+                        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                             if index > 0 { Hairline() }
                             MetricReasonRow(row: row, kind: card.kind)
                         }
+                        if !quiet.isEmpty {
+                            if !rows.isEmpty { Hairline() }
+                            let names = quiet.map(\.title).joined(separator: ", ")
+                            MetricNote(tr("Hardly different from usual, so no effect: \(names).", "Kaum anders als sonst, darum ohne Einfluss: \(names)."))
+                        }
                         if let footnote {
                             Hairline()
-                            Text(footnote).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+                            MetricNote(unbroken(footnote))
                         }
                     }
                 }
             }
         }
+    }
+
+    /// "Sleep +6 ·" stays together, so no line starts with a dot or a lonely number.
+    private func unbroken(_ line: String) -> String {
+        [" ·", " +", " −", " ="].reduce(line) { $0.replacingOccurrences(of: $1, with: "\u{00A0}" + String($1.dropFirst())) }
     }
 
     private var detail: String {
@@ -70,7 +86,8 @@ struct MetricReasonRow: View {
             graded(quality)
         } else {
             DriverRow(title: row.title, detail: detail, symbol: symbol, tint: tint, effect: Double(row.points ?? 0),
-                      isAvailable: row.isAvailable && row.points != nil)
+                      isAvailable: row.isAvailable && row.points != nil,
+                      plus: kind == .strain ? .onlyAdds : kind == .stress ? .isWorse : .isBetter)
         }
     }
 
@@ -78,10 +95,18 @@ struct MetricReasonRow: View {
         HStack(alignment: .top, spacing: Space.medium) {
             SymbolBadge(symbol: symbol, tint: tint)
             VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(row.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                    Spacer(minLength: Space.small)
-                    Text(row.value ?? "–").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
+                // Side by side when both fit on one line, otherwise the value gets its own.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline) {
+                        title.lineLimit(1)
+                        Spacer(minLength: Space.small)
+                        value.lineLimit(1)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        title
+                        value
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 SegmentBar(share: quality / 100, tint: tint, segments: 16)
                 if !row.detail.isEmpty {
@@ -93,6 +118,9 @@ struct MetricReasonRow: View {
         .accessibilityLabel([row.title, row.value ?? "–", row.detail].joined(separator: ", "))
         .accessibilityValue(tr("\(HeraFormat.number(quality)) of 100", "\(HeraFormat.number(quality)) von 100"))
     }
+
+    private var title: some View { Text(row.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text) }
+    private var value: some View { Text(row.value ?? "–").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit() }
 
     private var detail: String {
         // Strain adds up from points, and those already stand at the end of the row.

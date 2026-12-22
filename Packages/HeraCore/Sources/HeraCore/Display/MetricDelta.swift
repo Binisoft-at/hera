@@ -18,6 +18,9 @@ public struct MetricDelta: Equatable, Sendable {
         difference = gap
         let isSmall: Bool
         switch metric.info.format {
+        case .signed where metric.isHoursAsTime:
+            isSmall = abs(gap * 60) < 0.5
+            text = metric.text(gap)
         case .number, .signed:
             let decimals = metric.shownDecimals, shown = gap * metric.shownFactor
             isSmall = abs(shown) < 0.5 * pow(10, -Double(decimals))
@@ -33,5 +36,23 @@ public struct MetricDelta: Equatable, Sendable {
         }
         symbol = isSmall ? "equal" : gap > 0 ? "arrow.up" : "arrow.down"
         if isSmall { text = tr("As usual", "Wie sonst") }
+    }
+}
+
+public extension MetricDelta {
+    /// "3 more than before", "12m later than before": the average of a chart next to the one before it.
+    static func comparedWithBefore(_ gap: Double, _ metric: MetricID) -> String {
+        guard gap.isFinite else { return "" }
+        let amount = switch metric.info.format {
+        case .number, .signed:
+            metric.isHoursAsTime ? HeraFormat.duration(minutes: abs(gap) * 60)
+                : HeraFormat.number(abs(gap) * metric.shownFactor, decimals: metric.shownDecimals)
+        case .duration, .clock: HeraFormat.duration(minutes: abs(gap))
+        }
+        guard amount.contains(where: { $0.isNumber && $0 != "0" }) else { return tr("the same as before", "wie davor") }
+        if case .clock = metric.info.format {
+            return gap > 0 ? tr("\(amount) later than before", "\(amount) später als davor") : tr("\(amount) earlier than before", "\(amount) früher als davor")
+        }
+        return gap > 0 ? tr("\(amount) more than before", "\(amount) mehr als davor") : tr("\(amount) less than before", "\(amount) weniger als davor")
     }
 }

@@ -72,7 +72,7 @@ struct MetricHeader: View {
     /// Times and durations carry their unit themselves.
     private var unit: String {
         switch metric.info.format {
-        case .number, .signed: metric.shownUnit
+        case .number, .signed: metric.isHoursAsTime ? "" : metric.shownUnit
         case .duration, .clock: ""
         }
     }
@@ -85,18 +85,18 @@ struct MetricHeader: View {
     @ViewBuilder private func difference(_ glance: MetricGlance, _ side: HorizontalAlignment) -> some View {
         if isRunning {
             VStack(alignment: side, spacing: 2) {
-                Text(tr("So far today", "Heute bisher")).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.body)
-                if let usual = glance.usualText { Text(usual).font(.caption).foregroundStyle(Palette.label) }
+                if glance.value != nil { Text(tr("So far today", "Heute bisher")).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.body) }
+                if let usual = glance.usualTextOfWholeDay { Text(usual).font(.caption).foregroundStyle(Palette.label) }
             }
             .monospacedDigit()
             .lineLimit(1)
             .accessibilityElement(children: .combine)
-        } else if let delta = MetricDelta(glance) {
+        } else if let usual = glance.usualText, let delta = MetricDelta(glance) {
             VStack(alignment: side, spacing: 2) {
                 Label(delta.text, systemImage: delta.symbol)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.body)
-                if let usual = glance.usualText { Text(usual).font(.caption).foregroundStyle(Palette.label) }
+                Text(usual).font(.caption).foregroundStyle(Palette.label)
             }
             .monospacedDigit()
             .lineLimit(1)
@@ -173,8 +173,10 @@ struct MetricHeader: View {
         }
         if glance.value == nil { return tr("No data on this day", "Keine Daten an diesem Tag") }
         guard glance.isOlder, let day = glance.day else { return nil }
-        let text = HeraFormat.relativeDay(day, today: DayKey(Date()))
-        return tr("Last value: \(text)", "Letzter Wert: \(text)")
+        let today = DayKey(Date()), text = HeraFormat.relativeDay(day, today: today)
+        // "gestern" in the middle of a line, "Dienstag" and "3. Mai" as they are.
+        let place = today - day < 2 ? text.lowercased() : text
+        return tr("Last value: \(place)", "Letzter Wert: \(place)")
     }
 
     // MARK: Swipe

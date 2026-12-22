@@ -1,0 +1,101 @@
+import Foundation
+import Testing
+@testable import HeraCore
+
+@Suite("The words and lines around a chart")
+struct ChartScaleTests {
+    private let today = DayKey("2026-12-22")!
+
+    @Test("A day that still goes on doesn't pull the average down")
+    func openDay() {
+        var steps = MetricSeries()
+        for offset in 1..<7 { steps[today - offset] = 10_000 }
+        steps[today] = 400
+        let week = ChartData.make(steps, metric: .steps, range: .week, end: today, openDay: today)
+        #expect(week.average == 10_000 && week.leavesOutOpenDay)
+        #expect(week.points.last?.value == 400, "Its own bar stays")
+        // In a chart of weeks the bar of this week is about whole days.
+        #expect(ChartData.make(steps, metric: .steps, range: .quarter, end: today, openDay: today).points.last?.value == 10_000)
+        // Later the day is over and counts.
+        let later = ChartData.make(steps, metric: .steps, range: .week, end: today, openDay: today + 1)
+        #expect(!later.leavesOutOpenDay && later.average != 10_000)
+        // The only day there is, and a number that is final in the morning.
+        #expect(ChartData.make(MetricSeries([today: 400]), metric: .steps, range: .week, end: today, openDay: today).average == 400)
+        #expect(ChartData.make(steps, metric: .recovery, range: .week, end: today, openDay: today).leavesOutOpenDay == false)
+    }
+
+    @Test("Weight is one line, nights with a gap are two")
+    func bridges() {
+        let few = MetricSeries([today: 80, today - 9: 81, today - 25: 82])
+        #expect(Set(ChartData.make(few, metric: .weight, range: .month, end: today, openDay: today).points.map(\.segment)).count == 1)
+        #expect(Set(ChartData.make(few, metric: .hrv, range: .month, end: today, openDay: today).points.map(\.segment)).count == 3)
+        let far = MetricSeries([today: 80, today - 200: 82])
+        #expect(Set(ChartData.make(far, metric: .weight, range: .year, end: today, openDay: today).points.map(\.segment)).count == 2)
+    }
+
+    @Test("Names below the chart stay away from its edges", arguments: ChartRange.allCases)
+    func ticks(_ range: ChartRange) {
+        let data = ChartData.make(MetricSeries([today: 50, today - 900: 50]), metric: .recovery, range: range, end: today, openDay: today)
+        let ticks = data.ticks
+        #expect(ticks.count == (range == .week ? 7 : 4) && ticks == ticks.sorted() && Set(ticks).count == ticks.count)
+        if range != .week {
+            let edge = (data.to - data.from + 1) / 10
+            #expect(ticks.first! - data.from >= edge && data.to - ticks.last! >= edge)
+        }
+        #expect(ticks.allSatisfy { !data.tickText($0).isEmpty })
+    }
+
+    @Test func tickTexts() {
+        func text(_ range: ChartRange) -> String {
+            ChartData.make(MetricSeries([today - 900: 50]), metric: .recovery, range: range, end: today, openDay: today).tickText(DayKey("2026-09-14")!)
+        }
+        #expect(text(.month) == "14 Sep" && text(.year) == "Sep" && text(.all) == "Sep 2026")
+        HeraLanguage.$forced.withValue(true) { #expect(text(.month) == "14.9." && text(.week) == HeraFormat.shortWeekday(DayKey("2026-09-14")!.weekday)) }
+    }
+
+    @Test("Hours have 60 minutes, and lines that are whole have no decimals")
+    func axis() {
+        #expect(ChartData.axis(low: 400, high: 500, metric: .timeAsleep).allSatisfy { $0.truncatingRemainder(dividingBy: 30) == 0 })
+        for (low, high) in [(-6.0, 0.0), (-1.8, 0), (-0.2, 0.9), (0, 3.2)] {
+            let bank = ChartData.axis(low: low, high: high, metric: .sleepBank)
+            #expect(bank.count == 4 && bank.first! <= low && bank.last! >= high)
+            #expect(bank.allSatisfy { abs(($0 * 60).rounded() - $0 * 60) < 1e-6 && Int(($0 * 60).rounded()) % 5 == 0 }, "\(bank)")
+        }
+        #expect(ChartData.axis(low: .nan, high: 3, metric: .timeAsleep).isEmpty)
+        var weight = ChartData.make(MetricSeries([today: 78, today - 1: 86]), metric: .weight, range: .week, end: today, openDay: today)
+        weight.axis = [75, 80, 85, 90]
+        #expect(weight.axisText(80, metric: .weight) == "80")
+        weight.axis = [77.5, 80, 82.5, 85]
+        #expect(weight.axisText(80, metric: .weight) == "80.0")
+    }
+
+    @Test("Next to the range before: more, less, later, or the same")
+    func before() {
+        #expect(MetricDelta.comparedWithBefore(3.2, .hrv) == "3 more than before" && MetricDelta.comparedWithBefore(-3.2, .hrv) == "3 less than before")
+        #expect(MetricDelta.comparedWithBefore(12, .bedtime) == "12m later than before" && MetricDelta.comparedWithBefore(-12, .timeAsleep) == "12m less than before")
+        #expect(MetricDelta.comparedWithBefore(-0.5, .sleepBank) == "30m less than before")
+        #expect(MetricDelta.comparedWithBefore(0.2, .hrv) == "the same as before" && MetricDelta.comparedWithBefore(.nan, .hrv).isEmpty)
+        HeraLanguage.$forced.withValue(true) { #expect(MetricDelta.comparedWithBefore(-75, .wakeTime) == "1h 15m früher als davor") }
+    }
+
+    @Test("Noon isn't compared with a whole day, and a usual day of nothing isn't mentioned")
+    func usual() {
+        func series(_ value: Double) -> MetricSeries { MetricSeries(Dictionary(uniqueKeysWithValues: (0..<30).map { (today - $0, value) })) }
+        #expect(MetricGlance(.steps, series: series(9_000), on: today).usualTextOfWholeDay == "Usually 9,000 in a whole day")
+        HeraLanguage.$forced.withValue(true) {
+            #expect(MetricGlance(.energy, series: series(18), on: today).usualTextOfWholeDay == "Sonst 18\u{00A0}% am Abend")
+        }
+        #expect(MetricGlance(.zones45Minutes, series: series(0), on: today).usualText == nil)
+        #expect(MetricGlance(.steps, series: MetricSeries([today: 5]), on: today).usualTextOfWholeDay == nil)
+    }
+
+    @Test("The sleep behind the energy is the sleep of the night, to the minute")
+    func energy() throws {
+        let record = MomentTests.today, night = try #require(record.night)
+        let rows = record.card(.energy).rows
+        let sleep = try #require(rows.first { $0.id == EnergyDriver.charge.rawValue })
+        #expect(sleep.value?.hasPrefix(HeraFormat.duration(minutes: night.asleepMinutes)) == true)
+        let strain = try #require(rows.first { $0.id == EnergyDriver.strain.rawValue })
+        #expect(strain.value == record.strain.score.value.map { MetricID.strain.text($0) })
+    }
+}

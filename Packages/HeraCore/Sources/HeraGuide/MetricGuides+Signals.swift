@@ -25,8 +25,8 @@ extension MetricGuide {
                       "Sie ändert sich von Nacht zu Nacht. Eine bleibende Änderung durch Training braucht zwei bis drei Monate, und Alter und Gene geben den Rahmen vor."),
         howHeraGetsIt: both("Apple Health: Hera calculates it from single heartbeats when your watch stored them, else it takes Apple's HRV value. The two kinds are never mixed.",
                             "Apple Health: Hera berechnet sie aus einzelnen Herzschlägen, wenn deine Uhr sie gespeichert hat, sonst nimmt sie Apples HRV-Wert. Die beiden Arten werden nie vermischt."),
-        goodToKnow: both("Compare only with yourself. A friend with 90 is not healthier than you with 40. Apple Watch read about 8 ms lower than a chest strap in a test, and other apps calculate differently.",
-                         "Vergleich dich nur mit dir selbst. Eine Freundin mit 90 ist nicht gesünder als du mit 40. Die Apple Watch zeigte in einem Test ungefähr 8 ms weniger als ein Brustgurt, und andere Apps rechnen anders."),
+        goodToKnow: both("Compare only with yourself. A friend with 90 is not healthier than you with 40. Apple Watch read about 8\u{00A0}ms lower than a chest strap in a test, and other apps calculate differently.",
+                         "Vergleich dich nur mit dir selbst. Eine Freundin mit 90 ist nicht gesünder als du mit 40. Die Apple Watch zeigte in einem Test ungefähr 8\u{00A0}ms weniger als ein Brustgurt, und andere Apps rechnen anders."),
         sources: [.hrvWatch, .normalRange, .stressAndHRV])
 
     static let sleepingHeartRate = MetricGuide(

@@ -199,7 +199,7 @@ struct MetricTests {
         #expect(MetricID.recovery.text(74.4) == "74%")
         #expect(MetricID.timeAsleep.text(452) == "7h 32m")
         #expect(MetricID.bedtime.text(-46) == "23:14")
-        #expect(MetricID.sleepBank.text(-1.25) == "−1.3\u{00A0}h" || MetricID.sleepBank.text(-1.25) == "−1.2\u{00A0}h")
+        #expect(MetricID.sleepBank.text(-1.25) == "−1h 15m" && MetricID.sleepBank.text(0.75, withUnit: false) == "+45m" && MetricID.sleepBank.text(0) == "0m")
         #expect(HeraFormat.signed(0.04, decimals: 1) == "0.0")
         #expect(HeraFormat.number(-0.04, decimals: 1) == "0.0")
         HeraLanguage.$forced.withValue(true) {
@@ -209,6 +209,18 @@ struct MetricTests {
             #expect(HeraFormat.relativeDay(DayKey("2026-12-21")!, today: DayKey("2026-12-22")!) == "Gestern")
         }
         #expect(MetricID.steps.text(nil) == "–")
+    }
+
+    @Test func aRangeSaysItsUnitOnce() {
+        #expect(HeraFormat.span("48\u{00A0}ms", "69\u{00A0}ms") == "48 to 69\u{00A0}ms")
+        #expect(HeraFormat.span("7h 25m", "8h 40m") == "7h 25m to 8h 40m")
+        #expect(HeraFormat.span("7h 25m", "9h 25m") == "7h 25m to 9h 25m")
+        #expect(HeraFormat.span("23:10", "23:50") == "23:10 to 23:50" && HeraFormat.span("5\u{00A0}kg", "5\u{00A0}kg") == "5\u{00A0}kg")
+        HeraLanguage.$forced.withValue(true) {
+            #expect(HeraFormat.span("6.796 Schritte am Tag", "7.204 Schritte am Tag") == "6.796 bis 7.204 Schritte am Tag")
+            #expect(HeraFormat.span("1 Getränk pro Woche", "3 Getränke pro Woche") == "1 Getränk pro Woche bis 3 Getränke pro Woche")
+            #expect(HeraFormat.span("−0,5\u{00A0}°C", "+0,5\u{00A0}°C") == "−0,5 bis +0,5\u{00A0}°C")
+        }
     }
 
     @Test func automaticLanguageFollowsTheDevice() {

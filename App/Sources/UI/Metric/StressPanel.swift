@@ -32,9 +32,15 @@ struct StressPanel: View {
                 legend
                 Hairline()
                 MetricFacts(facts: facts)
-                MetricNote(stress.measuredText + " " + tr("Gaps are movement or time without a reading.", "Lücken sind Bewegung oder Zeit ohne Messung."))
+                MetricNote(coverage)
             }
         }
+    }
+
+    /// Only when something is missing does it say how much.
+    private var coverage: String {
+        guard stress.measuredMinutes < stress.possibleMinutes else { return tr("In the gaps you were moving.", "In den Lücken hast du dich bewegt.") }
+        return stress.measuredText + " " + tr("Gaps are movement or time without a reading.", "Lücken sind Bewegung oder Zeit ohne Messung.")
     }
 
     private var domain: ClosedRange<Date> {

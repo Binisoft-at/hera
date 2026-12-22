@@ -102,15 +102,15 @@ struct RecoveryPanel: View {
     private func answerRow(_ item: CheckIn.Item, _ value: Int) -> some View {
         let ends = item.ends
         return HStack(spacing: Space.medium) {
-            Text(item.title).font(.subheadline).foregroundStyle(Palette.body).frame(maxWidth: 110, alignment: .leading)
+            Text(item.title).font(.subheadline).foregroundStyle(Palette.body)
+            Spacer(minLength: Space.small)
+            if value == CheckIn.scale.lowerBound || value == CheckIn.scale.upperBound {
+                Text(value == CheckIn.scale.lowerBound ? ends.low : ends.high).font(.footnote).foregroundStyle(Palette.label)
+            }
             HStack(spacing: 6) {
                 ForEach(Array(CheckIn.scale), id: \.self) { step in
                     Circle().fill(step <= value ? ScoreKind.recovery.ink : Palette.track).frame(width: 11, height: 11)
                 }
-            }
-            Spacer(minLength: Space.small)
-            if value == CheckIn.scale.lowerBound || value == CheckIn.scale.upperBound {
-                Text(value == CheckIn.scale.lowerBound ? ends.low : ends.high).font(.footnote).foregroundStyle(Palette.label)
             }
         }
         .frame(minHeight: 32)
@@ -128,8 +128,8 @@ struct RecoveryPanel: View {
             return tr("Your watch may still deliver parts of the night. From noon on the number stays as it is.",
                       "Deine Uhr kann noch Teile der Nacht nachliefern. Ab Mittag bleibt die Zahl, wie sie ist.")
         }
-        return tr("Fixed since noon, so it doesn't change under you. Only your own check-in still counts.",
-                  "Seit Mittag fix, damit sie sich nicht mehr verändert. Nur deine eigenen Angaben zählen noch.")
+        return tr("The number has stood still since noon. Only your own check-in still changes it.",
+                  "Die Zahl steht seit Mittag fest. Nur deine eigenen Angaben ändern sie noch.")
     }
 }
 

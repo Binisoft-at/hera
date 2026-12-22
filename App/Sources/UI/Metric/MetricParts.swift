@@ -7,6 +7,9 @@ extension AppModel {
         let names = Dictionary(record.workouts.map { ($0.id, workoutName($0)) }) { first, _ in first }
         return record.card(kind, workoutNames: names)
     }
+
+    /// A row about the metric whose page is open leads nowhere, so it has no arrow.
+    func isOnPage(of metric: MetricID) -> Bool { paths[tab]?.last == .metric(metric) }
 }
 
 /// A heading, a card and, behind the info button, two sentences that explain it.
@@ -105,7 +108,7 @@ struct MetricFacts: View {
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
             Text(fact.title).font(.caption).foregroundStyle(Palette.label)
-            if let detail = fact.detail { Text(detail).font(.caption).foregroundStyle(Palette.body) }
+            if let detail = fact.detail { Text(detail).font(.caption).foregroundStyle(Palette.label) }
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
         .contentShape(.rect)
@@ -124,16 +127,22 @@ struct MetricLink: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        Button { app.open(.metric(metric)) } label: {
-            HStack(spacing: Space.small) {
-                ValueRow(title: title ?? metric.title, value: value, symbol: metric.symbol, tint: metric.tint, note: note)
-                Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
+        if app.isOnPage(of: metric) {
+            row.frame(minHeight: 44)
+        } else {
+            Button { app.open(.metric(metric)) } label: {
+                HStack(spacing: Space.small) {
+                    row
+                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
             }
-            .frame(minHeight: 44)
-            .contentShape(.rect)
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
     }
+
+    private var row: some View { ValueRow(title: title ?? metric.title, value: value, symbol: metric.symbol, tint: metric.tint, note: note) }
 }
 
 /// A track with an amount, for example calories against the target. The marker shows where the target is.

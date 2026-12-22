@@ -63,14 +63,13 @@ private struct NightCard: View {
 
     var body: some View {
         MetricPanel(tr("The night", "Die Nacht"), detail: source) {
-            HypnogramChart(parts: night.spans.map { HypnogramChart.Part(start: $0.start, end: $0.end, stage: $0.stage) })
+            HypnogramChart(parts: night.spans.map { HypnogramChart.Part(start: $0.start, end: $0.end, stage: $0.stage) }, timeZone: night.timeZone)
             Hairline()
             MetricFacts(facts: [
                 MetricFact(title: tr("Fell asleep", "Eingeschlafen"), value: time(night.fellAsleep), metric: .bedtime),
                 MetricFact(title: tr("Woke up", "Aufgewacht"), value: time(night.wokeUp), metric: .wakeTime),
                 MetricFact(title: tr("In bed", "Im Bett"), value: HeraFormat.duration(minutes: night.inBedMinutes), metric: .timeInBed),
             ])
-            Text(night.headline).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -102,6 +101,9 @@ private struct SleepAmountCard: View {
             MetricNote(sentence)
             Hairline()
             SleepNeedRows(need: night.need)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(night.need.summary)
+            Hairline()
             MetricLink(metric: .sleepNeed, value: HeraFormat.duration(minutes: need))
         }
     }
@@ -114,22 +116,26 @@ private struct SleepAmountCard: View {
     }
 }
 
-/// The parts of the need as a small sum.
-struct SleepNeedRows: View {
+/// The parts of the need as a small sum. The total belongs right below.
+private struct SleepNeedRows: View {
     let need: SleepNeedParts
+    /// Says where each part comes from.
+    var explains = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.small) {
+        VStack(alignment: .leading, spacing: explains ? Space.medium : Space.small) {
             ForEach(need.parts) { part in
-                HStack {
-                    Text(part.kind.title).foregroundStyle(Palette.body)
-                    Spacer(minLength: Space.small)
-                    Text(amount(part)).fontWeight(.medium).foregroundStyle(Palette.text).monospacedDigit()
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(part.kind.title).foregroundStyle(Palette.body)
+                        Spacer(minLength: Space.small)
+                        Text(amount(part)).fontWeight(.medium).foregroundStyle(Palette.text).monospacedDigit()
+                    }
+                    .font(.subheadline)
+                    if explains { MetricNote(need.explanation(of: part.kind)) }
                 }
-                .font(.subheadline)
                 .accessibilityElement(children: .combine)
             }
-            MetricNote(need.summary)
         }
     }
 
@@ -145,7 +151,13 @@ struct SleepNeedCard: View {
     let night: SleepNight
 
     var body: some View {
-        MetricPanel(tr("How it adds up", "So setzt er sich zusammen"), info: SleepAbout.need) { SleepNeedRows(need: night.need) }
+        MetricPanel(tr("How it adds up", "So setzt er sich zusammen"), info: SleepAbout.need) {
+            SleepNeedRows(need: night.need, explains: true)
+            if night.need.parts.count > 1 {
+                Hairline()
+                ValueRow(title: tr("Together", "Zusammen"), value: HeraFormat.duration(minutes: Double(night.need.totalMinutes)))
+            }
+        }
     }
 }
 
@@ -189,7 +201,7 @@ struct SleepStagesCard: View {
     }
 
     private func row(_ stage: SleepStageKind, _ metric: MetricID, _ minutes: Double, _ stages: SleepStages) -> some View {
-        let share = stages.share(of: stage) ?? 0, healthy = stages.healthyRange(of: stage)
+        let share = stages.share(of: stage) ?? 0, healthy = stages.healthyRange(of: stage), isOpen = app.isOnPage(of: metric)
         return Button { app.open(.metric(metric)) } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
@@ -198,7 +210,7 @@ struct SleepStagesCard: View {
                     Spacer(minLength: Space.small)
                     Text(HeraFormat.duration(minutes: minutes)).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
                     Text(percent(share)).foregroundStyle(Palette.label).monospacedDigit()
-                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
+                    if !isOpen { Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true) }
                 }
                 .font(.subheadline)
                 MetricAmountBar(value: share, end: 80, tint: HypnogramChart.color(stage), target: healthy, height: 9)
@@ -214,6 +226,7 @@ struct SleepStagesCard: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .allowsHitTesting(!isOpen)
         .accessibilityElement(children: .combine)
     }
 

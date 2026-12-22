@@ -229,7 +229,7 @@ public struct BioScale: Equatable, Sendable {
         case (true, true): return tr("every value", "jeder Wert")
         case (true, false): return tr("below \(high)", "unter \(high)")
         case (false, true): return tr("above \(low)", "über \(low)")
-        case (false, false): return low == high ? low : tr("\(low) to \(high)", "\(low) bis \(high)")
+        case (false, false): return HeraFormat.span(low, high)
         }
     }
 }

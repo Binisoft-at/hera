@@ -109,10 +109,13 @@ public extension MetricID {
     var info: MetricInfo { MetricCatalog.info(self) }
     var title: String { info.title.text }
     var symbol: String { info.symbol }
+    /// The sleep bank is kept in hours, but read like every other length of sleep: "−1h 48m", not "−1.8 h".
+    var isHoursAsTime: Bool { self == .sleepBank }
 
     /// "62 bpm", "7h 32m", "23:14".
     func text(_ value: Double?, withUnit: Bool = true) -> String {
         guard let value, value.isFinite, abs(value) < 1e12 else { return "–" }
+        if isHoursAsTime { return (value * 60 >= 0.5 ? "+" : "") + HeraFormat.duration(minutes: value * 60) }
         let number: String
         switch info.format {
         case .number: number = HeraFormat.number(value * shownFactor, decimals: shownDecimals)

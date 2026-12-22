@@ -96,7 +96,7 @@ private struct ScorePage: View {
                         }
                         Spacer()
                         Text(HeraFormat.signed(reason.effect)).font(.footnote.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(abs(reason.effect) < 0.5 ? Palette.label : reason.effect > 0 || kind == .strain ? Palette.better : Palette.worse)
+                            .foregroundStyle(color(reason.effect))
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -108,6 +108,12 @@ private struct ScorePage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .navigationTitle(kind.title)
+    }
+
+    /// More points are good news for every score but stress. For strain they only add up.
+    private func color(_ effect: Double) -> Color {
+        if kind == .strain { return Palette.text }
+        return abs(effect) < 0.5 ? Palette.label : (effect > 0) == (kind != .stress) ? Palette.better : Palette.worse
     }
 
     /// Yesterday's word, reasons and target would look like today's.

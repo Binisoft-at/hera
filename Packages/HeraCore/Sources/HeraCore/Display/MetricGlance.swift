@@ -45,7 +45,9 @@ public struct MetricGlance: Equatable, Identifiable, Sendable {
 
     /// "Usually 43 ms", or nil while there is too little to compare with.
     public var usualText: String? {
-        baseline.map { tr("Usually \(metric.text($0))", "Sonst \(metric.text($0))") }
+        // Who trains twice a week has a usual day of zero minutes. That says nothing next to a workout.
+        guard metric.info.daily != .sum || baseline != 0 else { return nil }
+        return baseline.map { tr("Usually \(metric.text($0))", "Sonst \(metric.text($0))") }
     }
 
     /// The middle of the last 60 days: the number people call their baseline. nil with fewer than seven days, and for blood pressure:
@@ -111,4 +113,12 @@ public struct MetricGlance: Equatable, Identifiable, Sendable {
 
     /// Points of the small line for values that are measured now and then: about half a year of a weekly weight.
     private static let lineReadings = 24
+}
+
+public extension MetricGlance {
+    /// Next to a number that still moves today: "Usually 10,388 in a whole day", "Usually 18% in the evening". Otherwise noon would look
+    /// like a bad day.
+    var usualTextOfWholeDay: String? {
+        usualText.map { metric == .energy ? tr("\($0) in the evening", "\($0) am Abend") : tr("\($0) in a whole day", "\($0) am ganzen Tag") }
+    }
 }

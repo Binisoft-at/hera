@@ -8,7 +8,7 @@ public struct DriverExplanation: Equatable, Sendable, Identifiable {
     public var title: String
     /// "50 ms"; nil when it was not measured.
     public var value: String?
-    /// "Usually 43 ms"; nil when nothing is known.
+    /// "usually 43 ms"; nil when nothing is known.
     public var typical: String?
     public var detail: String
 
@@ -68,7 +68,8 @@ enum Points {
     }
 }
 
-func usually(_ text: String) -> String { tr("Usually \(text)", "Üblich: \(text)") }
+/// After the value, in the same words as next to a big number: "50 ms · usually 43 ms".
+func usually(_ text: String) -> String { tr("usually \(text)", "sonst \(text)") }
 
 /// "a, b and c".
 func listed(_ items: [String]) -> String {
@@ -391,7 +392,7 @@ public extension EnergyDriver {
         case .charge: tr("Sleep", "Schlaf")
         case .awake: tr("Being awake", "Wach sein")
         case .strain: tr("Strain", "Belastung")
-        case .stress: tr("Stress", "Stress")
+        case .stress: MetricID.daytimeStress.title
         case .focus: tr("Focused work", "Fokusarbeit")
         case .mindful: tr("Mindful minutes", "Achtsame Minuten")
         }
@@ -438,13 +439,6 @@ public extension EnergyDay {
         Points.rows(score, base: curve.first?.value ?? 0) { EnergyDriver(rawValue: $0)?.title ?? "" }
     }
 
-    /// "Since waking up: Being awake −48 · Strain −10 · Stress −5".
-    var drainLine: String? {
-        let rows = pointRows.filter { $0.points < 0 }
-        guard !rows.isEmpty else { return nil }
-        return tr("Since waking up: ", "Seit dem Aufwachen: ") + rows.map(\.text).joined(separator: " · ")
-    }
-
     var summary: String {
         guard score.value != nil else {
             return tr("Energy needs a night with sleep data.", "Energie braucht eine Nacht mit Schlafdaten.")
@@ -477,7 +471,7 @@ public extension EnergyForecast {
 // MARK: - Usual range
 
 public extension UsualRange {
-    /// "Heart rate asleep: 63 bpm, higher than your usual range (50 bpm to 59 bpm)."
+    /// "Heart rate asleep: 63 bpm, higher than your usual range (50 to 59 bpm)."
     func sentence(_ metric: MetricID) -> String {
         let title = metric.title
         guard let value, status != .noData else { return tr("\(title): no data.", "\(title): keine Daten.") }
@@ -487,7 +481,7 @@ public extension UsualRange {
             return tr("\(title): \(shown). Hera knows \(min(days, need)) of the \(need) days it needs to compare.",
                       "\(title): \(shown). Hera kennt \(min(days, need)) von \(need) Tagen, die sie zum Vergleichen braucht.")
         }
-        let range = tr("\(metric.text(low)) to \(metric.text(high))", "\(metric.text(low)) bis \(metric.text(high))")
+        let range = HeraFormat.span(metric.text(low), metric.text(high))
         if case .clock = metric.info.format, status.isOutside {
             return status == .lower ? tr("\(title): \(shown), earlier than your usual range (\(range)).", "\(title): \(shown), früher als dein üblicher Bereich (\(range)).")
                 : tr("\(title): \(shown), later than your usual range (\(range)).", "\(title): \(shown), später als dein üblicher Bereich (\(range)).")
