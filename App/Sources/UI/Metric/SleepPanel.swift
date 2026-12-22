@@ -205,7 +205,8 @@ struct SleepStagesCard: View {
                 HStack {
                     if let healthy { Text(tr("Healthy: \(span(healthy))", "Gesund: \(span(healthy))")) }
                     Spacer(minLength: Space.small)
-                    if let usual = usual(metric) { Text(tr("Usually \(usual)", "Sonst \(usual)")) }
+                    // The same number as on the stage's own page.
+                    if let usual = app.health.glance(metric, on: night.day).usualText { Text(usual) }
                 }
                 .font(.caption)
                 .foregroundStyle(Palette.label)
@@ -223,13 +224,6 @@ struct SleepStagesCard: View {
 
     private func span(_ range: ClosedRange<Double>) -> String {
         HeraFormat.number(range.lowerBound) + "–" + percent(range.upperBound)
-    }
-
-    /// The average of the 30 days before, from a week of nights on.
-    private func usual(_ metric: MetricID) -> String? {
-        let series = app.health[metric], from = night.day - 30, to = night.day - 1
-        guard series.values(from: from, to: to).compactMap({ $0 }).count >= 7, let average = series.average(from: from, to: to) else { return nil }
-        return HeraFormat.duration(minutes: average)
     }
 
     private var awakeText: String {

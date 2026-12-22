@@ -526,6 +526,11 @@ public struct ProgramSchedule: Sendable {
     }
 }
 
+public extension ProgramItem {
+    /// A workout. Breathing, stretching and an evening routine are sessions too, but nobody needs a rest day from them.
+    var isTraining: Bool { (kind == .session || kind == .test) && activity?.isWorkout == true }
+}
+
 extension ProgramItem {
     /// Not for sick days: workouts, sauna and cold.
     var isStrenuous: Bool { (kind == .session || kind == .test) && (activity?.isWorkout == true || activity == .sauna || activity == .cold) }

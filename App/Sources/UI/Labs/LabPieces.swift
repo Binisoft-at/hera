@@ -124,27 +124,29 @@ struct LabRow: View {
             .accessibilityAction { app.open(.biomarker(item.id)) }
     }
 
-    private var glance: MetricGlance? { item.marker.healthMetric.map { app.health.glance($0, on: DayKey(Date())) } }
+    /// Only while there is no value from a report.
+    private var measured: LabHealthValue? { item.latest == nil ? app.health.labValue(item.marker) : nil }
 
     private var row: some View {
-        HStack(spacing: Space.medium) {
+        let measured = measured
+        return HStack(spacing: Space.medium) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     Text(item.marker.name).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                     if isFavourite { Image(systemName: "star.fill").font(.caption2).foregroundStyle(ScoreKind.energy.ink) }
                 }
-                detail
+                detail(measured)
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: Space.small)
-            graphic
+            graphic(measured)
         }
         .padding(.vertical, 9)
         .frame(minHeight: 56)
         .contentShape(.rect)
     }
 
-    @ViewBuilder private var detail: some View {
+    @ViewBuilder private func detail(_ measured: LabHealthValue?) -> some View {
         if let latest = item.latest {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 5) { facts(latest) }
@@ -152,8 +154,12 @@ struct LabRow: View {
             }
             .font(.footnote)
             if let old = item.freshness.text { Text(old).font(.caption).foregroundStyle(Palette.label) }
-        } else if let glance, glance.value != nil {
-            Text(glance.valueText).font(.footnote).foregroundStyle(Palette.body).monospacedDigit()
+        } else if let measured {
+            HStack(spacing: 6) {
+                if measured.isKnown { Text(measured.text).font(.footnote.weight(.semibold)).foregroundStyle(Palette.body).monospacedDigit() }
+                if measured.isKnown, let trend = measured.glance.trend { TrendNote(trend: trend) }
+            }
+            if let note = measured.note { Text(note).font(.caption).foregroundStyle(Palette.label) }
         } else {
             Text(tr("No data", "Keine Daten")).font(.footnote).foregroundStyle(Palette.label)
         }
@@ -164,9 +170,9 @@ struct LabRow: View {
         LabStatusLabel(status: latest.status)
     }
 
-    @ViewBuilder private var graphic: some View {
-        if item.latest == nil, let glance, glance.value != nil, let metric = item.marker.healthMetric {
-            Sparkline(values: glance.line, colors: metric.gradient).frame(width: 60, height: 26)
+    @ViewBuilder private func graphic(_ measured: LabHealthValue?) -> some View {
+        if let measured {
+            Sparkline(values: measured.glance.line, colors: measured.glance.metric.gradient, size: CGSize(width: 60, height: 26))
         } else {
             HStack(spacing: Space.small) {
                 if let symbol = item.change?.symbol {
@@ -186,7 +192,7 @@ struct LabRow: View {
     }
 
     private var spoken: String {
-        guard let latest = item.latest else { return glance?.value == nil ? tr("No data", "Keine Daten") : glance?.valueText ?? "" }
+        guard let latest = item.latest else { return measured?.spoken ?? tr("No data", "Keine Daten") }
         let change = item.change?.symbol == nil ? nil : item.change?.word
         return [latest.result.shownValue(of: item.marker, in: unit), latest.status?.word ?? LabWording.noRange, change, item.freshness.text]
             .compactMap { $0 }.joined(separator: ", ")

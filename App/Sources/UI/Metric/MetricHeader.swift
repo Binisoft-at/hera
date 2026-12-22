@@ -75,11 +75,7 @@ struct MetricHeader: View {
 
     /// Numbers that still move today: comparing them with whole days would always look low.
     private var isRunning: Bool {
-        guard app.isToday else { return false }
-        switch metric {
-        case .strain, .nutrition, .energy, .stress, .netEnergy: return true
-        default: return metric.info.daily == .sum
-        }
+        app.isToday && metric.info.movesAllDay
     }
 
     @ViewBuilder private func difference(_ glance: MetricGlance, _ side: HorizontalAlignment) -> some View {
@@ -110,7 +106,7 @@ struct MetricHeader: View {
         let word = word(glance, card), note = note(glance, card)
         if word != nil || note != nil {
             HStack(spacing: Space.small) {
-                if let word { Pill(text: word.text, symbol: word.symbol, tint: word.tint) }
+                if let word { Pill(text: word.text, symbol: word.symbol, tint: word.tint).accessibilityElement(children: .ignore).accessibilityLabel(word.spoken) }
                 if let note { Text(note).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true) }
             }
         }
@@ -120,18 +116,13 @@ struct MetricHeader: View {
         var text: String
         var symbol: String?
         var tint: Color
+        var spoken: String
     }
 
     private func word(_ glance: MetricGlance, _ card: ScoreCard?) -> Word? {
-        if let card { return card.word.isEmpty ? nil : Word(text: card.word, tint: metric.tint) }
-        guard let value = glance.value else { return nil }
-        if let status = glance.status {
-            let tint = status == .normal ? Palette.better : status.isOutside ? Palette.info : Palette.label
-            return Word(text: status.title, symbol: status.symbol, tint: tint)
-        }
-        guard !metric.info.hasUsualRange, metric.scoreKind == nil,
-              let zone = MetricGaugeCard.scale(for: metric, glance: glance, app: app)?.zone(at: value) else { return nil }
-        return Word(text: zone.title, tint: metric.tint)
+        if let card { return card.word.isEmpty ? nil : Word(text: card.word, tint: metric.tint, spoken: card.word) }
+        guard metric.scoreKind == nil else { return nil }
+        return app.word(glance).map { Word(text: $0.text, symbol: $0.symbol, tint: $0.tone.color, spoken: $0.spoken) }
     }
 
     private func note(_ glance: MetricGlance, _ card: ScoreCard?) -> String? {

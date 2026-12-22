@@ -108,9 +108,8 @@ private struct FitnessVO2Card: View {
 
     var body: some View {
         let glance = app.health.glance(.vo2Max, on: app.day)
-        let points = FitnessReadings.points(app.health[.vo2Max], until: app.day)
         FitnessSmallCard(metric: .vo2Max, value: glance.valueText, note: note(glance.value), isKnown: glance.value != nil) {
-            if points.count > 1 { Sparkline(values: points, colors: MetricID.vo2Max.gradient).frame(maxWidth: .infinity, alignment: .trailing) }
+            if glance.hasLine { Sparkline(values: glance.line, colors: MetricID.vo2Max.gradient).frame(maxWidth: .infinity, alignment: .trailing) }
         }
     }
 
@@ -130,22 +129,14 @@ private struct FitnessRecoveryCard: View {
 
     var body: some View {
         let glance = app.health.glance(.heartRateRecovery, on: app.day)
-        let points = FitnessReadings.points(app.health[.heartRateRecovery], until: app.day)
         FitnessSmallCard(metric: .heartRateRecovery, value: glance.valueText, note: note(glance.value), isKnown: glance.value != nil) {
-            if points.count > 1 { Sparkline(values: points, colors: MetricID.heartRateRecovery.gradient).frame(maxWidth: .infinity, alignment: .trailing) }
+            if glance.hasLine { Sparkline(values: glance.line, colors: MetricID.heartRateRecovery.gradient).frame(maxWidth: .infinity, alignment: .trailing) }
         }
     }
 
     private func note(_ value: Double?) -> String {
         guard let value else { return tr("Needs a workout with a raised pulse", "Braucht ein Training mit erhöhtem Puls") }
         return HeartRateRecovery.Level(bpm: value).title + ". " + tr("Drop in the first minute", "Abfall in der ersten Minute")
-    }
-}
-
-/// Values that are only measured now and then, without the gaps between them.
-private enum FitnessReadings {
-    static func points(_ series: MetricSeries, until day: DayKey) -> [Double?] {
-        Array(series.values(from: day - 181, to: day).filter { $0 != nil }.suffix(24))
     }
 }
 

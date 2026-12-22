@@ -84,6 +84,43 @@ extension Biomarker {
         default: nil
         }
     }
+
+    /// These two rows are called a baseline, so they show the middle of 60 days and not the last night.
+    var isBaseline: Bool { id == "hrv" || id == "resting_heart_rate" }
+}
+
+/// What a row shows for a value that comes from Apple Health and not from a report.
+struct LabHealthValue {
+    let glance: MetricGlance
+    let isBaseline: Bool
+
+    /// "–" while a baseline is still being learned: the last night would be a different number under the same name.
+    var text: String { isBaseline ? glance.metric.text(glance.baseline) : glance.valueText }
+    var isKnown: Bool { isBaseline ? glance.baseline != nil : glance.value != nil }
+
+    var note: String? {
+        guard isBaseline else { return nil }
+        // The days that were measured, not the 60 that were looked at.
+        guard !isKnown else { return tr("Your baseline from \(glance.range.days) days", "Dein Basiswert aus \(glance.range.days) Tagen") }
+        let needed = ReadinessConstants.UsualRange.minimumDays
+        return tr("\(glance.range.days) of \(needed) days measured", "\(glance.range.days) von \(needed) Tagen gemessen")
+    }
+
+    var spoken: String {
+        let known: [String?] = isKnown ? [text, glance.trend?.word, note] : [note]
+        return known.compactMap { $0 }.joined(separator: ", ")
+    }
+}
+
+extension HealthCenter {
+    /// nil for markers that only a laboratory measures, and while there is no value. A baseline, or what is known of it so far,
+    /// stays when the last night is missing.
+    func labValue(_ marker: Biomarker) -> LabHealthValue? {
+        guard let metric = marker.healthMetric else { return nil }
+        let measured = LabHealthValue(glance: glance(metric, on: DayKey(Date())), isBaseline: marker.isBaseline)
+        let hasDays = measured.isBaseline && measured.glance.range.days > 0
+        return hasDays || measured.glance.value != nil ? measured : nil
+    }
 }
 
 extension AppModel {

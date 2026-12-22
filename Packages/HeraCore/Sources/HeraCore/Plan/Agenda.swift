@@ -17,12 +17,21 @@ public struct ActiveProgram: Sendable, Identifiable {
     public var id: String { program.key }
 }
 
+/// What a coming day holds for somebody who follows a training program.
+public enum PlannedTraining: Equatable, Sendable {
+    /// `count` sessions are planned, this is the first one.
+    case session(title: String, symbol: String, count: Int)
+    case rest
+}
+
 /// All running programs of the person on one day, with the times and rules filled in from Hera's own numbers.
 public struct Agenda: Sendable {
     public var day: DayKey
     public var days: [ProgramDay]
     public var items: [PlannedItem]
     public var titles: [String: String]
+    /// nil without a training program on this day: a program for better sleep has no rest days.
+    public var training: PlannedTraining?
 
     public init(_ programs: [ActiveProgram], on day: DayKey, today: DayKey, values: [MetricID: [DayKey: Double]], modes: [DayKey: DayMode] = [:], clock: DayClock) {
         self.day = day
@@ -33,6 +42,13 @@ public struct Agenda: Sendable {
         }.filter { $0.number != nil || $0.isPaused }
         items = ProgramDay.agenda(days)
         titles = Dictionary(programs.map { ($0.program.key, $0.program.title) }) { _, new in new }
+        let sessions = visible.filter(\.item.isTraining)
+        let running = Set(days.filter { $0.number != nil && !$0.isPaused }.map(\.program))
+        if let first = sessions.first {
+            training = .session(title: first.item.title, symbol: first.item.symbol, count: sessions.count)
+        } else if programs.contains(where: { running.contains($0.program.key) && $0.program.items.contains(where: \.isTraining) }) {
+            training = .rest
+        }
     }
 
     /// What still counts for "3 of 5 done".

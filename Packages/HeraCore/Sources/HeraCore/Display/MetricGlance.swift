@@ -5,15 +5,27 @@ import HeraReadiness
 /// Everything a row or tile shows about one metric on one day: the value, what is usual for the person, and a small line.
 /// The six vitals take their range from the Health Monitor, so a tile never contradicts it.
 public struct MetricGlance: Equatable, Identifiable, Sendable {
+    /// The word next to a value and the role of its colour.
+    public struct Word: Equatable, Sendable {
+        public var text: String
+        /// nil where the word says it all: "Good", "A little debt".
+        public var symbol: String?
+        public var tone: RangeTone
+        /// "Higher, worth a look", for people who can't see the colour.
+        public var spoken: String { [text, symbol == nil ? nil : tone.title].compactMap { $0 }.joined(separator: ", ") }
+    }
+
     public var metric: MetricID
     /// The day the value belongs to: the wanted day, or the last one before it that has a value.
     public var day: DayKey?
     public var value: Double?
     public var range: UsualRange
-    /// The last weeks, oldest first, for the small line.
+    /// The last weeks, oldest first, for the small line. Values that are measured now and then come without the days in between.
     public var line: [Double?]
     /// True when the value is from an earlier day.
     public var isOlder: Bool
+    /// Where the value has been heading lately. nil while there are too few values.
+    public var trend: RangeTrend?
 
     public var id: MetricID { metric }
     public var valueText: String { metric.text(value) }
@@ -22,6 +34,9 @@ public struct MetricGlance: Equatable, Identifiable, Sendable {
         return low...high
     }
 
+    /// One point is no line.
+    public var hasLine: Bool { line.count > 1 && line.contains { $0 != nil } }
+
     /// "Normal", "Lower". nil for metrics that don't get a word: more steps than usual are neither good nor bad.
     public var status: RangeStatus? {
         metric.info.hasUsualRange && value != nil && !isOlder ? range.status : nil
@@ -29,24 +44,59 @@ public struct MetricGlance: Equatable, Identifiable, Sendable {
 
     /// "Usually 43 ms", or nil while there is too little to compare with.
     public var usualText: String? {
-        guard range.days >= 7, let median = range.median else { return nil }
-        return tr("Usually \(metric.text(median))", "Sonst \(metric.text(median))")
+        baseline.map { tr("Usually \(metric.text($0))", "Sonst \(metric.text($0))") }
     }
 
-    /// - Parameter within: days to look at, `day` included. Weight and VO₂ max don't come every day.
-    public init(_ metric: MetricID, series: MetricSeries, tile: HealthMonitor.Tile? = nil, on day: DayKey, lineDays: Int = 28, within: Int? = nil) {
+    /// The middle of the last 60 days: the number people call their baseline. nil with fewer than seven days.
+    public var baseline: Double? { range.days >= ReadinessConstants.UsualRange.minimumDays ? range.median : nil }
+
+    /// The word next to the value: against the usual range, or on the metric's own scale where it has no usual range.
+    /// - Parameter isRunning: the day still goes on, so a number that grows until the evening isn't judged yet.
+    public func word(on scale: MetricScale?, isRunning: Bool = false) -> Word? {
+        guard let value else { return nil }
+        // Little energy in the evening is as it should be.
+        let isJudged = metric != .energy && !(isRunning && metric.info.movesAllDay)
+        if let status { return Word(text: status.title(for: metric), symbol: status.symbol, tone: isJudged ? status.tone(for: metric) : .quiet) }
+        guard !metric.info.hasUsualRange, let zone = scale?.zone(at: value), !zone.title.isEmpty else { return nil }
+        return Word(text: zone.title, tone: isJudged ? zone.tone.role : .quiet)
+    }
+
+    /// - Parameters:
+    ///   - within: days to look at, `day` included. Weight and VO₂ max don't come every day.
+    ///   - hrvKind: how HRV was measured, `RecoveryDay.hrvKind`. Only for the spread while there are few nights.
+    public init(_ metric: MetricID, series: MetricSeries, tile: HealthMonitor.Tile? = nil, on day: DayKey, lineDays: Int = 28, within: Int? = nil,
+                hrvKind: HRVKind? = nil) {
         self.metric = metric
-        let reach = within ?? (metric.info.daily == .latest ? 90 : 1)
+        let reach = within ?? (metric.info.daily == .latest || metric.info.isMeasuredNowAndThen ? 90 : 1)
         let latest = series.latest(on: day, within: reach)
         value = latest?.value
         self.day = latest?.day
         isOlder = latest.map { $0.day < day } ?? false
-        line = series.values(from: day - (lineDays - 1), to: day)
+        let end = latest?.day ?? day
         if let tile, tile.range.value != nil, !isOlder {
             range = tile.range
+        } else if let usual = UsualRange.of(metric, on: end, hrvKind: hrvKind ?? .sdnn, value: { series[$0] }) {
+            range = usual
         } else {
-            let end = latest?.day ?? day
             range = UsualRange(value: latest?.value, history: series.values(from: end - 60, to: end - 1).compactMap { $0 }, priorSD: nil)
         }
+        line = Self.line(metric, series: series, on: day, days: lineDays)
+        guard metric.info.isMeasuredNowAndThen else {
+            trend = range.trend
+            return
+        }
+        typealias Slow = ReadinessConstants.SlowTrend
+        let readings = series.readings(until: day)
+        let isFresh = readings.last.map { day - $0.day <= Slow.freshDays } ?? false
+        trend = isFresh ? RangeTrend.of(readings: readings, smallest: metric.info.minimumSpan * Slow.smallestShare) : nil
     }
+
+    /// The small line alone: every day of the last weeks, or only the readings of values that are measured now and then.
+    public static func line(_ metric: MetricID, series: MetricSeries, on day: DayKey, days: Int = 28) -> [Double?] {
+        guard metric.info.isMeasuredNowAndThen else { return series.values(from: day - (days - 1), to: day) }
+        return series.readings(until: day).suffix(lineReadings).map(\.value)
+    }
+
+    /// Points of the small line for values that are measured now and then: about half a year of a weekly weight.
+    private static let lineReadings = 24
 }

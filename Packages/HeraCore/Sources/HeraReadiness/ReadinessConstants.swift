@@ -43,6 +43,13 @@ public enum ReadinessConstants {
         public static let oxygen = 1.0
         /// Minutes. Own choice.
         public static let timeAsleep = 60.0
+        /// Minutes. Own choice: a watch only estimates the stages, so they swing by more than the body does.
+        public static let deepSleep = 15.0
+        public static let remSleep = 20.0
+        /// Minutes. Own choice.
+        public static let sleepLatency = 8.0
+        /// Minutes, for falling asleep and waking up. Own choice: weekends are often an hour later.
+        public static let sleepTimes = 45.0
         /// bpm, for daytime and walking heart rate. Own choice: days differ more than nights do.
         public static let daytimeHeartRate = 4.0
 
@@ -229,6 +236,21 @@ public enum ReadinessConstants {
         public static let minimumDays = 7
         /// Change of the weekly mean, in SDs, that counts as a trend: the smallest worthwhile change.
         public static let trend = 0.5
+    }
+
+    /// Where a value is heading that is measured now and then, such as weight. All numbers are an own choice.
+    public enum SlowTrend {
+        /// Days of readings that are looked at.
+        public static let windowDays = 90
+        /// The newest readings, or all of the last seven days when there are more.
+        public static let recentReadings = 3
+        public static let earlierReadings = 4
+        /// Three readings scatter more than a whole week, so they have to move twice as far as `UsualRange.trend`.
+        public static let change = 1.0
+        /// The smallest change that counts, as a share of the chart's smallest height: 0.5 kg, about 0.7 for VO₂max.
+        public static let smallestShare = 1.0 / 6
+        /// An older last value says nothing about where it is heading now.
+        public static let freshDays = 30
     }
 
     /// "Your body is busy with something."

@@ -88,6 +88,21 @@ public struct MetricInfo: Sendable {
     public let gauge: ClosedRange<Double>
     /// Has a personal usual range ("Normal", "Higher", "Lower").
     public let hasUsualRange: Bool
+
+    /// Where plus and minus meet. Only for values that can be both; charts draw a line there.
+    public var zero: Double? { if case .signed = format { 0 } else { nil } }
+
+    /// Weight, blood pressure, VO₂max: weeks can pass between two values, so the last one stays valid for a while and lines
+    /// leave out the days in between. Biological Age belongs here because it is worked out once a week.
+    public var isMeasuredNowAndThen: Bool { group == .body || (group == .fitness && daily == .latest) || id == .biologicalAge }
+
+    /// Still changes while the day goes on. Next to whole days it would look low, or calm, in the morning.
+    public var movesAllDay: Bool {
+        switch id {
+        case .strain, .nutrition, .energy, .stress, .daytimeStress, .daytimeHeartRate, .netEnergy: true
+        default: daily == .sum
+        }
+    }
 }
 
 public extension MetricID {
@@ -181,16 +196,16 @@ public enum MetricCatalog {
 
         m(.timeAsleep, .sleep, "Time asleep", "Schlafdauer", "", "bed.double.fill", .duration, .average, .higherIsBetter, span: 120, 300...660, usual: true),
         m(.timeInBed, .sleep, "Time in bed", "Zeit im Bett", "", "bed.double.circle", .duration, .average, .neutral, span: 120, 300...720),
-        m(.sleepLatency, .sleep, "Time to fall asleep", "Einschlafdauer", "", "hourglass.bottomhalf.filled", .duration, .average, .lowerIsBetter, span: 15, 0...60),
-        m(.remMinutes, .sleep, "REM sleep", "REM-Schlaf", "", "brain", .duration, .average, .neutral, span: 60, 0...180),
-        m(.deepMinutes, .sleep, "Deep sleep", "Tiefschlaf", "", "moon.zzz.fill", .duration, .average, .neutral, span: 60, 0...150),
+        m(.sleepLatency, .sleep, "Time to fall asleep", "Einschlafdauer", "", "hourglass.bottomhalf.filled", .duration, .average, .lowerIsBetter, span: 15, 0...60, usual: true),
+        m(.remMinutes, .sleep, "REM sleep", "REM-Schlaf", "", "brain", .duration, .average, .neutral, span: 60, 0...180, usual: true),
+        m(.deepMinutes, .sleep, "Deep sleep", "Tiefschlaf", "", "moon.zzz.fill", .duration, .average, .neutral, span: 60, 0...150, usual: true),
         m(.coreMinutes, .sleep, "Core sleep", "Leichter Schlaf", "", "moon", .duration, .average, .neutral, span: 60, 0...420),
         m(.awakeMinutes, .sleep, "Awake in the night", "Nachts wach", "", "eye", .duration, .average, .lowerIsBetter, span: 30, 0...120),
         m(.awakenings, .sleep, "Awakenings", "Aufgewacht", "", "eye.circle", .number(decimals: 0), .average, .lowerIsBetter, span: 5, 0...20),
         m(.sleepEfficiency, .sleep, "Sleep efficiency", "Schlafeffizienz", "%", "percent", .number(decimals: 0), .average, .higherIsBetter, span: 20, 60...100),
         m(.heartRateDip, .sleep, "Heart rate dip", "Puls-Absenkung", "%", "arrow.down.right", .number(decimals: 0), .average, .higherIsBetter, span: 10, 0...35),
-        m(.bedtime, .sleep, "Fell asleep", "Eingeschlafen", "", "moon.stars", .clock, .average, .neutral, span: 60, -240...240),
-        m(.wakeTime, .sleep, "Woke up", "Aufgewacht um", "", "sunrise", .clock, .average, .neutral, span: 60, 240...660),
+        m(.bedtime, .sleep, "Fell asleep", "Eingeschlafen", "", "moon.stars", .clock, .average, .neutral, span: 60, -240...240, usual: true),
+        m(.wakeTime, .sleep, "Woke up", "Aufgewacht um", "", "sunrise", .clock, .average, .neutral, span: 60, 240...660, usual: true),
         m(.sleepNeed, .sleep, "Sleep need", "Schlafbedarf", "", "target", .duration, .average, .neutral, span: 60, 360...660),
         m(.sleepBank, .sleep, "Sleep bank", "Schlafkonto", "h", "banknote", .signed(decimals: 1), .latest, .higherIsBetter, span: 4, -12...4),
         m(.sleepRegularity, .sleep, "Sleep regularity", "Schlafrhythmus", "%", "calendar.badge.clock", .number(decimals: 0), .latest, .higherIsBetter, span: 20, 30...100),

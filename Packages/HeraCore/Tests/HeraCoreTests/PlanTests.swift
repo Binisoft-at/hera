@@ -57,6 +57,29 @@ struct PlanTests {
         #expect(found > 0)
     }
 
+    @Test("A coming day shows the planned session, or rest when the training program has none")
+    func training() throws {
+        let today = DayKey(MomentTests.now, timeZone: MomentTests.zone), clock = DayClock(wake: ClockTime(minutes: 420), bed: ClockTime(minutes: 1_380))
+        let sleep = try #require(BuiltInProgram.morningLight.program(german: true)), cardio = try #require(BuiltInProgram.zone2.program(german: true))
+        var run = ProgramRun(program: cardio.key, start: today - today.weekday + 1)
+        func plans(_ programs: [ActiveProgram]) -> [PlannedTraining?] {
+            DayKey.range(today + 1, today + 7).map { Agenda(programs, on: $0, today: today, values: [:], clock: clock).training }
+        }
+        #expect(plans([]).allSatisfy { $0 == nil })
+        // Morning light has no workouts, so its days are no rest days either.
+        #expect(plans([ActiveProgram(program: sleep, run: ProgramRun(program: sleep.key, start: today - 3))]).allSatisfy { $0 == nil })
+        let week = plans([ActiveProgram(program: cardio, run: run)])
+        #expect(week.contains(.rest))
+        let sessions = week.compactMap { plan -> String? in
+            guard case .session(let title, let symbol, let count) = plan else { return nil }
+            #expect(!symbol.isEmpty && count > 0)
+            return title
+        }
+        #expect(!sessions.isEmpty && sessions.allSatisfy { !$0.isEmpty })
+        run.start = today + 30
+        #expect(plans([ActiveProgram(program: cardio, run: run)]).allSatisfy { $0 == nil })
+    }
+
     @Test("Ticking an item off shows up everywhere")
     func done() throws {
         let today = DayKey(MomentTests.now, timeZone: MomentTests.zone)

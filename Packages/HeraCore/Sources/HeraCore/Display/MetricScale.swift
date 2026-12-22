@@ -19,6 +19,23 @@ public struct MetricScale: Equatable, Sendable {
         case different
         /// Just an amount, more is neither good nor bad.
         case amount
+
+        /// The colour of the word next to the number: only the ends of a scale say something.
+        public var role: RangeTone {
+            switch self {
+            case .good: .usual
+            case .low: .watch
+            case .middle, .different, .amount: .quiet
+            }
+        }
+
+        init(outside role: RangeTone) {
+            self = switch role {
+            case .favourable: .different
+            case .watch: .low
+            case .quiet, .usual: .middle
+            }
+        }
     }
 
     public struct Zone: Equatable, Identifiable, Sendable {
@@ -83,9 +100,13 @@ public struct MetricScale: Equatable, Sendable {
         default:
             guard metric.info.hasUsualRange, let usual, usual.lowerBound < usual.upperBound else { return nil }
             // Someone whose usual lies beyond the common scale still gets all three zones.
-            let margin = (usual.upperBound - usual.lowerBound) / 2
-            let whole = min(range.lowerBound, usual.lowerBound - margin)...max(range.upperBound, usual.upperBound + margin)
-            return around(usual, in: whole, titles: (RangeStatus.lower.title, RangeStatus.normal.title, RangeStatus.higher.title))
+            // Unless nothing can exist beyond it: a scale never starts at minus eight minutes.
+            let margin = (usual.upperBound - usual.lowerBound) / 2, limits = UsualRange.limits(of: metric)
+            let low = max(min(range.lowerBound, usual.lowerBound - margin), limits.low ?? -.infinity)
+            let high = min(max(range.upperBound, usual.upperBound + margin), limits.high ?? .infinity)
+            let whole = low...high
+            return around(usual, in: whole, titles: (RangeStatus.lower.title(for: metric), RangeStatus.normal.title, RangeStatus.higher.title(for: metric)),
+                          tones: (Tone(outside: RangeStatus.lower.tone(for: metric)), Tone(outside: RangeStatus.higher.tone(for: metric))))
         }
     }
 
@@ -108,12 +129,13 @@ public struct MetricScale: Equatable, Sendable {
         return MetricScale(range: range, zones: zones, step: step, rounds: rounds)
     }
 
-    private static func around(_ band: ClosedRange<Double>, in range: ClosedRange<Double>, titles: (String, String, String)) -> MetricScale {
+    private static func around(_ band: ClosedRange<Double>, in range: ClosedRange<Double>, titles: (String, String, String),
+                               tones: (Tone, Tone) = (.different, .different)) -> MetricScale {
         MetricScale(range: range, zones: [
-            Zone(low: range.lowerBound, high: band.lowerBound, title: titles.0, tone: .different, step: 0),
+            Zone(low: range.lowerBound, high: band.lowerBound, title: titles.0, tone: tones.0, step: 0),
             Zone(low: band.lowerBound, high: band.upperBound, title: titles.1, tone: .good, step: 1),
-            Zone(low: band.upperBound, high: range.upperBound, title: titles.2, tone: .different, step: 2),
-        ], step: 0.001, rounds: false)
+            Zone(low: band.upperBound, high: range.upperBound, title: titles.2, tone: tones.1, step: 2),
+        ].filter { $0.low < $0.high }, step: 0.001, rounds: false)
     }
 }
 

@@ -149,9 +149,9 @@ struct SignalRow: View {
                     Text(glance.valueText).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
                     Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
                 }
-                if let rail = glance.range.rail { SignalRail(position: rail, isUsual: !glance.range.status.isOutside) }
+                if let rail = glance.range.rail { SignalRail(position: rail, tone: glance.range.tone(metric)) }
                 HStack {
-                    if let status = glance.status { Label(status.title, systemImage: status.symbol) }
+                    GlanceNote(glance: glance)
                     Spacer(minLength: Space.small)
                     if let usual = glance.usualText { Text(usual).monospacedDigit() }
                 }
@@ -168,7 +168,7 @@ struct SignalRow: View {
 /// The rail of the Health Monitor, lying down: low on the left, high on the right, usual in the middle third.
 struct SignalRail: View {
     let position: Double
-    let isUsual: Bool
+    let tone: RangeTone
 
     var body: some View {
         let place = CGFloat(min(max(position, 0), 1))
@@ -178,7 +178,7 @@ struct SignalRail: View {
                 Capsule().fill(Palette.track)
                 Rectangle().fill(Palette.better.opacity(0.3)).frame(width: width / 3).offset(x: width / 3)
                 Circle()
-                    .strokeBorder(isUsual ? Palette.better : Palette.info, lineWidth: 3)
+                    .strokeBorder(tone.color, lineWidth: 3)
                     .background(Circle().fill(Palette.card))
                     .frame(width: 14, height: 14)
                     .offset(x: (width - 14) * place)

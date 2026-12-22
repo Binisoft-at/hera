@@ -22,6 +22,19 @@ struct DayTimelineTests {
         #expect(line.doneCount == line.events.count)
     }
 
+    @Test("The sleep score stands next to the time asleep, and nothing stands in for a missing one")
+    func sleepScore() throws {
+        try HeraLanguage.$forced.withValue(true) {
+            let night = try #require(past.night), score = try #require(night.score.value)
+            let wake = try #require(DayTimeline(record: past, now: MomentTests.now).events.first { $0.kind == .wake })
+            #expect(wake.value == HeraFormat.duration(minutes: night.asleepMinutes))
+            #expect(wake.detail == "Geschlafen · Schlafwert \(MetricID.sleepScore.text(score))")
+            var unknown = past
+            unknown.night?.score.value = nil
+            #expect(DayTimeline(record: unknown, now: MomentTests.now).events.first { $0.kind == .wake }?.detail == "Geschlafen")
+        }
+    }
+
     @Test("Tonight's plan is marked as planned and disappears once its time has passed")
     func ahead() throws {
         let plan = try #require(MomentTests.moment().bedtime)

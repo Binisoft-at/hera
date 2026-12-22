@@ -6,8 +6,8 @@ import HeraCore
 struct TrendChart: View {
     let metric: MetricID
     let data: ChartData
-    /// The personal usual range, drawn as a soft band.
-    var usual: ClosedRange<Double>?
+    /// What was usual at the time, drawn as a soft band that moves with the days.
+    var usual = UsualBand()
     @State private var touched: Date?
 
     var body: some View {
@@ -27,7 +27,7 @@ struct TrendChart: View {
         HStack(alignment: .firstTextBaseline) {
             if let point = selected {
                 Text(metric.text(point.value)).font(.headline).foregroundStyle(Palette.text)
-                Text(caption(point)).font(.footnote).foregroundStyle(Palette.label)
+                Text(caption(point)).font(.footnote).foregroundStyle(Palette.label).lineLimit(1).minimumScaleFactor(0.75)
             } else if let average = data.average {
                 Text(tr("Average", "Schnitt")).font(.footnote).foregroundStyle(Palette.label)
                 Text(metric.text(average)).font(.footnote.weight(.semibold)).foregroundStyle(Palette.body)
@@ -38,7 +38,7 @@ struct TrendChart: View {
             Spacer(minLength: 0)
         }
         .monospacedDigit()
-        .frame(height: 22)
+        .frame(minHeight: 22)
     }
 
     private func change(_ difference: Double) -> some View {
@@ -49,15 +49,21 @@ struct TrendChart: View {
     }
 
     private func caption(_ point: ChartPoint) -> String {
-        guard data.bucketDays > 1 else { return HeraFormat.day(point.day) }
+        guard data.bucketDays > 1 else {
+            guard let range = usual.range(on: point.day) else { return HeraFormat.day(point.day) }
+            let low = metric.text(range.lowerBound, withUnit: false), high = metric.text(range.upperBound, withUnit: false)
+            return tr("\(HeraFormat.day(point.day)), usual \(low) to \(high)", "\(HeraFormat.day(point.day)), üblich \(low) bis \(high)")
+        }
         let end = min(point.day + (data.bucketDays - 1), data.to)
         return tr("\(HeraFormat.day(point.day)) – \(HeraFormat.day(end)), \(point.days) days with data",
                   "\(HeraFormat.day(point.day)) – \(HeraFormat.day(end)), \(point.days) Tage mit Daten")
     }
 
     private var chart: some View {
-        Chart {
-            if let usual { usualBand(usual) }
+        let band = bandPoints
+        return Chart {
+            ForEach(band) { point in usualArea(point) }
+            if let zero = metric.info.zero, axis.contains(zero) { zeroLine(zero) }
             ForEach(data.points) { point in line(point) }
             ForEach(data.points) { point in dot(point) }
             if let average = data.average { averageLine(average) }
@@ -65,7 +71,7 @@ struct TrendChart: View {
         }
         .chartLegend(.hidden)
         .chartXScale(domain: data.from.start()...data.to.end())
-        .chartYScale(domain: (data.axis.first ?? 0)...(data.axis.last ?? 1))
+        .chartYScale(domain: axis)
         .chartYAxis { yAxis }
         .chartXAxis { xAxis }
         .chartXSelection(value: $touched)
@@ -74,13 +80,35 @@ struct TrendChart: View {
         .accessibilityLabel(tr("\(metric.title), history", "\(metric.title), Verlauf"))
     }
 
+    private var axis: ClosedRange<Double> { (data.axis.first ?? 0)...(data.axis.last ?? 1) }
+
+    private var bandPoints: [UsualBand.Point] {
+        usual.clipped(to: axis).filter { $0.day >= data.from && $0.day <= data.to }
+    }
+
     private var lineStyle: LinearGradient { LinearGradient(colors: metric.gradient, startPoint: .leading, endPoint: .trailing) }
 
     private func moment(_ point: ChartPoint) -> Date { point.day.start().addingTimeInterval(Double(data.bucketDays) * 43_200) }
 
-    private func usualBand(_ range: ClosedRange<Double>) -> some ChartContent {
-        RectangleMark(yStart: .value("Low", range.lowerBound), yEnd: .value("High", range.upperBound))
-            .foregroundStyle(Palette.better.opacity(0.10))
+    private func usualArea(_ point: UsualBand.Point) -> some ChartContent {
+        AreaMark(x: .value("Day", bandMoment(point.day)), yStart: .value("Low", point.low), yEnd: .value("High", point.high),
+                 series: .value("Usual", point.segment))
+            .foregroundStyle(Palette.better.opacity(0.13))
+            .interpolationMethod(.monotone)
+            // One stop per day would stand between VoiceOver and the values.
+            .accessibilityHidden(true)
+    }
+
+    /// Noon, like the points of single days. The first and the last day reach to the edges of the chart.
+    private func bandMoment(_ day: DayKey) -> Date {
+        day == data.from ? day.start() : day == data.to ? day.end() : day.start().addingTimeInterval(43_200)
+    }
+
+    private func zeroLine(_ value: Double) -> some ChartContent {
+        RuleMark(y: .value("Zero", value))
+            .foregroundStyle(Palette.label)
+            .lineStyle(StrokeStyle(lineWidth: 1, dash: [5, 3]))
+            .accessibilityHidden(true)
     }
 
     private func line(_ point: ChartPoint) -> some ChartContent {
@@ -138,46 +166,6 @@ struct TrendChart: View {
         if data.to - data.from < 10 { return HeraFormat.shortWeekday(day.weekday) }
         if data.to - data.from > 300 { return String(HeraFormat.month(day.month).prefix(3)) }
         return HeraLanguage.isGerman ? "\(day.dayOfMonth).\(day.month)." : "\(day.dayOfMonth) \(HeraFormat.month(day.month).prefix(3))"
-    }
-}
-
-/// A small line without axes for lists, with the usual range behind it.
-struct Sparkline: View {
-    let values: [Double?]
-    let colors: [Color]
-    var usual: ClosedRange<Double>?
-
-    var body: some View {
-        Canvas { context, size in
-            let known = values.compactMap { $0 } + [usual?.lowerBound, usual?.upperBound].compactMap { $0 }
-            guard let low = known.min(), let high = known.max(), values.count > 1 else { return }
-            let span = max(high - low, 0.0001)
-            let inset: CGFloat = 4
-            func y(_ value: Double) -> CGFloat { inset + (size.height - 2 * inset) * CGFloat(1 - (value - low) / span) }
-            func x(_ index: Int) -> CGFloat { inset + (size.width - 2 * inset) * CGFloat(index) / CGFloat(values.count - 1) }
-            if let usual {
-                let rect = CGRect(x: 0, y: y(usual.upperBound), width: size.width, height: max(2, y(usual.lowerBound) - y(usual.upperBound)))
-                context.fill(Path(roundedRect: rect, cornerRadius: 3), with: .color(Palette.better.opacity(0.13)))
-            }
-            var path = Path()
-            var isDrawing = false
-            var last: CGPoint?
-            for (index, value) in values.enumerated() {
-                guard let value else { isDrawing = false; continue }
-                let point = CGPoint(x: x(index), y: y(value))
-                if isDrawing { path.addLine(to: point) } else { path.move(to: point) }
-                isDrawing = true
-                last = point
-            }
-            context.stroke(path, with: .linearGradient(Gradient(colors: colors), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)),
-                           style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-            if let last {
-                let dot = CGRect(x: last.x - 3, y: last.y - 3, width: 6, height: 6)
-                context.fill(Path(ellipseIn: dot), with: .color(colors.last ?? Palette.accent))
-            }
-        }
-        .frame(width: 88, height: 38)
-        .accessibilityHidden(true)
     }
 }
 

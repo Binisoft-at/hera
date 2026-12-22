@@ -147,7 +147,7 @@ struct BioAgeDial: View {
 struct VitalRail: View {
     /// 0 = bottom, 1 = top.
     let position: Double?
-    let isUsual: Bool
+    let tone: RangeTone
 
     var body: some View {
         GeometryReader { proxy in
@@ -157,7 +157,7 @@ struct VitalRail: View {
                 Rectangle().fill(Palette.better.opacity(0.28)).frame(height: height / 3).offset(y: height / 3)
                 if let position {
                     Circle()
-                        .strokeBorder(isUsual ? Palette.better : Palette.info, lineWidth: 3)
+                        .strokeBorder(tone.color, lineWidth: 3)
                         .background(Circle().fill(Palette.card))
                         .frame(width: 13, height: 13)
                         .offset(y: (height - 13) * (1 - position))

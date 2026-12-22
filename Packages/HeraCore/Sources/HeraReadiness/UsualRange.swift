@@ -30,11 +30,38 @@ public enum RangeStatus: String, Codable, CaseIterable, Sendable {
     }
 
     public var isOutside: Bool { self == .lower || self == .higher }
+
+    /// The word for a metric: times of the day are earlier or later, everything else is lower or higher.
+    public func title(for metric: MetricID) -> String {
+        guard case .clock = metric.info.format else { return title }
+        switch self {
+        case .lower: return tr("Earlier", "Früher")
+        case .higher: return tr("Later", "Später")
+        case .noData, .calibrating, .normal: return title
+        }
+    }
+
+    public func tone(for metric: MetricID) -> RangeTone {
+        switch self {
+        case .noData, .calibrating: return .quiet
+        case .normal: return .usual
+        case .lower, .higher:
+            let isHigher = self == .higher
+            switch metric {
+            // Going to bed earlier or later is a different day, not a better one.
+            case .bedtime, .wakeTime: return .quiet
+            // A cool wrist comes from a cool room, and falling asleep at once can mean that sleep is missing.
+            case .wristTemperature, .sleepLatency: return isHigher ? .watch : .quiet
+            case .hrv, .oxygen, .timeAsleep, .deepMinutes, .remMinutes: return isHigher ? .favourable : .watch
+            default: return isHigher == (metric.info.direction == .higherIsBetter) ? .favourable : .watch
+            }
+        }
+    }
 }
 
 /// The colour role of a status. There is no red: a single day is never an alarm.
 public enum RangeTone: String, Codable, CaseIterable, Sendable {
-    /// Gray: nothing to say yet.
+    /// Gray: nothing to say yet, or neither better nor worse.
     case quiet
     /// Green.
     case usual
@@ -42,6 +69,15 @@ public enum RangeTone: String, Codable, CaseIterable, Sendable {
     case favourable
     /// Amber: outside, in the other direction.
     case watch
+
+    /// What the colour says, for VoiceOver. nil where the word next to it says everything.
+    public var title: String? {
+        switch self {
+        case .quiet, .usual: nil
+        case .favourable: tr("favourable", "günstig")
+        case .watch: tr("worth a look", "einen Blick wert")
+        }
+    }
 }
 
 /// Direction of the last seven days against the usual value.
@@ -53,6 +89,15 @@ public enum RangeTrend: String, Codable, CaseIterable, Sendable {
         case .falling: tr("Falling this week", "Sinkt diese Woche")
         case .stable: tr("Stable this week", "Stabil diese Woche")
         case .rising: tr("Rising this week", "Steigt diese Woche")
+        }
+    }
+
+    /// The same word lab values use.
+    public var word: String {
+        switch self {
+        case .falling: tr("Falling", "Fallend")
+        case .stable: tr("Stable", "Stabil")
+        case .rising: tr("Rising", "Steigend")
         }
     }
 
@@ -85,9 +130,9 @@ public struct UsualRange: Codable, Equatable, Sendable {
     /// - Parameters:
     ///   - priorSD: typical spread that steadies the range while there are few days; nil to use only the person's own.
     ///   - usesLogarithm: compare on the ln scale (HRV). `priorSD` is then in ln units; all results are in the normal unit.
-    ///   - upperLimit: highest value that can exist, for example 100 %.
+    ///   - lowerLimit and upperLimit: ends of what can exist, for example 0 minutes and 100 %.
     public init(value: Double?, history: [Double], week: [Double] = [], priorSD: Double?, usesLogarithm: Bool = false,
-                upperLimit: Double? = nil) {
+                lowerLimit: Double? = nil, upperLimit: Double? = nil) {
         typealias C = ReadinessConstants.UsualRange
         func inward(_ x: Double) -> Double? {
             guard x.isFinite else { return nil }
@@ -103,7 +148,7 @@ public struct UsualRange: Codable, Equatable, Sendable {
         median = outward(baseline.median)
         let half = C.width * baseline.sdPredictive
         guard baseline.count >= C.minimumDays, half > 0 else { return }
-        low = outward(baseline.median - half)
+        low = max(outward(baseline.median - half), lowerLimit ?? -.infinity)
         high = min(outward(baseline.median + half), upperLimit ?? .infinity)
         if let shift = baseline.weekZ(week.compactMap(inward)) {
             // `weekZ` counts in half SDs, the trend rule in whole ones.
@@ -121,12 +166,19 @@ public struct UsualRange: Codable, Equatable, Sendable {
         of(metric, on: day, hrvKind: hrvKind) { series[$0] }
     }
 
-    static func of(_ metric: MetricID, on day: DayKey, hrvKind: HRVKind, value: (DayKey) -> Double?) -> UsualRange? {
+    public static func of(_ metric: MetricID, on day: DayKey, hrvKind: HRVKind, value: (DayKey) -> Double?) -> UsualRange? {
         guard metric.info.hasUsualRange else { return nil }
+        let limits = limits(of: metric)
         let past = DayKey.range(day - ReadinessConstants.Baseline.windowDays, day - 1).compactMap(value)
         let week = day.lastDays(ReadinessConstants.Baseline.weekDays).compactMap(value)
         return UsualRange(value: value(day), history: past, week: week, priorSD: priorSD(metric, hrvKind: hrvKind),
-                          usesLogarithm: metric == .hrv, upperLimit: metric == .oxygen ? 100 : nil)
+                          usesLogarithm: metric == .hrv, lowerLimit: limits.low, upperLimit: limits.high)
+    }
+
+    /// What can exist at all: no minutes below zero, no oxygen above 100 %. nil where nothing has to stop a range.
+    public static func limits(of metric: MetricID) -> (low: Double?, high: Double?) {
+        if case .duration = metric.info.format { return (0, nil) }
+        return (nil, metric == .oxygen ? 100 : nil)
     }
 
     static func priorSD(_ metric: MetricID, hrvKind: HRVKind) -> Double? {
@@ -139,6 +191,10 @@ public struct UsualRange: Codable, Equatable, Sendable {
         case .wristTemperature: return SD.wristTemperature
         case .oxygen: return SD.oxygen
         case .timeAsleep: return SD.timeAsleep
+        case .deepMinutes: return SD.deepSleep
+        case .remMinutes: return SD.remSleep
+        case .sleepLatency: return SD.sleepLatency
+        case .bedtime, .wakeTime: return SD.sleepTimes
         default: return nil
         }
     }
@@ -156,19 +212,7 @@ public struct UsualRange: Codable, Equatable, Sendable {
         return value - median
     }
 
-    public func tone(_ metric: MetricID) -> RangeTone {
-        switch status {
-        case .noData, .calibrating: return .quiet
-        case .normal: return .usual
-        case .lower, .higher:
-            let isGoodWhenHigher: Bool
-            switch metric {
-            case .hrv, .oxygen, .timeAsleep: isGoodWhenHigher = true
-            default: isGoodWhenHigher = metric.info.direction == .higherIsBetter
-            }
-            return (status == .higher) == isGoodWhenHigher ? .favourable : .watch
-        }
-    }
+    public func tone(_ metric: MetricID) -> RangeTone { status.tone(for: metric) }
 
     /// How much HRV moved within a week: 100 · SD / mean of ln(ms). For information only; a low value matters only
     /// when HRV is also low (Altini).

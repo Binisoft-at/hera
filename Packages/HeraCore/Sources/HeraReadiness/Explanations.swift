@@ -488,6 +488,10 @@ public extension UsualRange {
                       "\(title): \(shown). Hera kennt \(min(days, need)) von \(need) Tagen, die sie zum Vergleichen braucht.")
         }
         let range = tr("\(metric.text(low)) to \(metric.text(high))", "\(metric.text(low)) bis \(metric.text(high))")
+        if case .clock = metric.info.format, status.isOutside {
+            return status == .lower ? tr("\(title): \(shown), earlier than your usual range (\(range)).", "\(title): \(shown), früher als dein üblicher Bereich (\(range)).")
+                : tr("\(title): \(shown), later than your usual range (\(range)).", "\(title): \(shown), später als dein üblicher Bereich (\(range)).")
+        }
         switch status {
         case .lower: return tr("\(title): \(shown), lower than your usual range (\(range)).", "\(title): \(shown), niedriger als dein üblicher Bereich (\(range)).")
         case .higher: return tr("\(title): \(shown), higher than your usual range (\(range)).", "\(title): \(shown), höher als dein üblicher Bereich (\(range)).")
@@ -528,6 +532,23 @@ public extension UsualRange {
             return isHigher
                 ? tr("A longer night, often after short ones.", "Eine längere Nacht, oft nach kurzen.")
                 : tr("A shorter night. An earlier evening can make up for it.", "Eine kürzere Nacht. Ein früherer Abend kann das ausgleichen.")
+        case .deepMinutes:
+            return isHigher
+                ? tr("Often after a short night. A watch only estimates the stages.", "Oft nach einer kurzen Nacht. Eine Uhr schätzt die Schlafphasen nur.")
+                : tr("Linked with late caffeine or a later bedtime. Single nights vary a lot, and a watch only estimates the stages.",
+                     "Passt zu spätem Koffein oder einer späteren Schlafenszeit. Einzelne Nächte schwanken stark, und eine Uhr schätzt die Schlafphasen nur.")
+        case .remMinutes:
+            return isHigher
+                ? tr("Often after short nights. A watch only estimates the stages.", "Oft nach kurzen Nächten. Eine Uhr schätzt die Schlafphasen nur.")
+                : tr("Linked with getting up early or with alcohol. Single nights vary a lot, and a watch only estimates the stages.",
+                     "Passt zu frühem Aufstehen oder Alkohol. Einzelne Nächte schwanken stark, und eine Uhr schätzt die Schlafphasen nur.")
+        case .sleepLatency:
+            return isHigher
+                ? tr("Linked with late coffee or a busy head.", "Passt zu spätem Kaffee oder einem vollen Kopf.")
+                : tr("Falling asleep very quickly can mean you are short on sleep.", "Sehr schnelles Einschlafen kann heißen, dass dir Schlaf fehlt.")
+        case .bedtime, .wakeTime:
+            return tr("Steady times go along with calmer nights. Half an hour earlier or later costs little.",
+                      "Feste Zeiten gehen mit ruhigeren Nächten einher. Eine halbe Stunde früher oder später macht wenig aus.")
         default: return nil
         }
     }

@@ -1,7 +1,8 @@
 import SwiftUI
 import HeraCore
 
-/// The days as small capsules with what you did. Swipe it and the day in the middle is chosen; a tap does the same.
+/// The days as small capsules with what you did, and what a program plans for the next ones. Swipe it and the day in the middle
+/// is chosen; a tap does the same.
 struct FitnessDayStrip: View {
     @Environment(AppModel.self) private var app
     @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 92
@@ -61,20 +62,30 @@ struct FitnessDayStrip: View {
         if app.day == today { withAnimation(.snappy) { self.middle = today } } else { app.day = today }
     }
 
-    private func capsule(_ day: DayKey) -> some View {
+    @ViewBuilder private func capsule(_ day: DayKey) -> some View {
         let today = DayKey(Date())
-        return Button { app.day = day } label: {
-            FitnessDayCapsule(day: day, isSelected: day == app.day, isToday: day == today, activity: activity(day, today: today))
-                .frame(width: width, height: height)
+        let content = FitnessDayCapsule(day: day, isSelected: day == app.day, isToday: day == today, isAhead: day > today, activity: activity(day, today: today))
+            .frame(width: width, height: height)
+        if day > today {
+            // Nothing to open yet. A disabled button would fade the plan until nobody can read it.
+            content
+        } else {
+            Button { app.day = day } label: { content }
+                .buttonStyle(.plain)
+                // One request reads the week before and after, so every seventh day is enough.
+                .onAppear { if day.weekday == 4 { _ = app.health.record(day) } }
         }
-        .buttonStyle(.plain)
-        .disabled(day > today)
-        // One request reads the week before and after, so every seventh day is enough.
-        .onAppear { if day.weekday == 4, day <= today { _ = app.health.record(day) } }
     }
 
     private func activity(_ day: DayKey, today: DayKey) -> FitnessDayCapsule.Activity {
-        guard day <= today, let record = app.health.records[day] else { return .unknown }
+        if day > today {
+            switch app.agenda(on: day).training {
+            case .session(let title, let symbol, _): return .planned(title, symbol: symbol)
+            case .rest: return .plannedRest
+            case nil: return .unknown
+            }
+        }
+        guard let record = app.health.records[day] else { return .unknown }
         let kinds = record.workouts.map(\.kind)
         if let first = kinds.first { return .workouts(first, count: kinds.count) }
         return day == today ? .open : record.isEmpty ? .unknown : .rest
@@ -88,20 +99,27 @@ private struct FitnessDayCapsule: View {
         case rest
         /// Today, and nothing yet.
         case open
-        /// In the future, or nothing was recorded.
+        /// A coming day of a training program.
+        case planned(String, symbol: String)
+        case plannedRest
+        /// In the future without a plan, or nothing was recorded.
         case unknown
     }
 
     let day: DayKey
     let isSelected: Bool
     let isToday: Bool
+    let isAhead: Bool
     let activity: Activity
+
+    @ScaledMetric(relativeTo: .caption) private var ring: CGFloat = 22
 
     var body: some View {
         VStack(spacing: 5) {
             Text(HeraFormat.shortWeekday(day.weekday)).font(.caption2.weight(.medium)).foregroundStyle(isSelected ? Palette.card : Palette.label)
-            Text(verbatim: "\(day.dayOfMonth)").font(.headline).foregroundStyle(isSelected ? Palette.card : Palette.text).monospacedDigit()
-            symbol.frame(height: 22)
+            Text(verbatim: "\(day.dayOfMonth)").font(.headline).foregroundStyle(isSelected ? Palette.card : isAhead ? Palette.label : Palette.text)
+                .monospacedDigit()
+            symbol.frame(minHeight: 22)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(isSelected ? Palette.text : Palette.card, in: .capsule)
@@ -110,7 +128,12 @@ private struct FitnessDayCapsule: View {
         .contentShape(.capsule)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
-        .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
+        .accessibilityAddTraits(traits)
+    }
+
+    private var traits: AccessibilityTraits {
+        if isAhead { return [] }
+        return isSelected ? [.isSelected, .isButton] : .isButton
     }
 
     @ViewBuilder private var symbol: some View {
@@ -122,8 +145,19 @@ private struct FitnessDayCapsule: View {
                 .overlay(alignment: .topTrailing) { if count > 1 { badge(count) } }
         case .rest: Image(systemName: "zzz").font(.caption.weight(.semibold)).foregroundStyle(isSelected ? Palette.card : Palette.label)
         case .open: Image(systemName: "circle.dotted").font(.caption).foregroundStyle(isSelected ? Palette.card : Palette.label)
+        case .planned(_, let symbol): dashed(symbol, ScoreKind.strain.ink)
+        case .plannedRest: dashed("zzz", Palette.label)
         case .unknown: Circle().fill(isSelected ? Palette.card : Palette.track).frame(width: 4, height: 4)
         }
+    }
+
+    /// Dashed means planned, not done.
+    private func dashed(_ symbol: String, _ color: Color) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: ring * 0.45, weight: .semibold))
+            .foregroundStyle(color)
+            .frame(width: ring, height: ring)
+            .overlay { Circle().strokeBorder(color, style: StrokeStyle(lineWidth: 1.2, dash: [2.5, 2.5])) }
     }
 
     private func badge(_ count: Int) -> some View {
@@ -142,7 +176,9 @@ private struct FitnessDayCapsule: View {
             return date + ", " + (count == 1 ? kind.title : tr("\(count) workouts, first \(kind.title)", "\(count) Trainings, zuerst \(kind.title)"))
         case .rest: return date + ", " + tr("rest day", "Ruhetag")
         case .open: return date + ", " + tr("no workout yet", "noch kein Training")
-        case .unknown: return date + ", " + tr("nothing recorded", "nichts aufgezeichnet")
+        case .planned(let title, _): return date + ", " + tr("planned: \(title)", "geplant: \(title)")
+        case .plannedRest: return date + ", " + tr("rest day planned", "Ruhetag geplant")
+        case .unknown: return date + ", " + (isAhead ? tr("no workout planned", "kein Training geplant") : tr("nothing recorded", "nichts aufgezeichnet"))
         }
     }
 }

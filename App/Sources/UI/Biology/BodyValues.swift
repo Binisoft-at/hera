@@ -33,7 +33,7 @@ struct BodyValues: View {
     @State private var isChoosing = false
 
     private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 280 : 156), spacing: Space.medium)]
+        [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 280 : 156), spacing: Space.medium, alignment: .top)]
     }
 
     private var shown: [MetricID] {
@@ -50,7 +50,7 @@ struct BodyValues: View {
             }
             LazyVGrid(columns: columns, spacing: Space.medium) {
                 ForEach(metrics) { metric in
-                    if metric == .systolic { BloodPressureTile() } else { MetricTile(metric: metric) }
+                    if metric == .systolic { BloodPressureTile() } else { MetricTile(metric: metric, showsTrend: true) }
                 }
             }
             HStack(spacing: Space.medium) {
@@ -143,9 +143,10 @@ private struct BloodPressureTile: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 Text(note(upper?.day)).font(.caption).foregroundStyle(Palette.label).lineLimit(1).minimumScaleFactor(0.8)
+                if let trend = app.health.glance(.systolic, on: app.day).trend { TrendNote(trend: trend, subject: tr("Upper value", "Oberer Wert")) }
             }
             .padding(Space.medium)
-            .frame(maxWidth: .infinity, minHeight: 98, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: MetricTile.heightWithTrend, maxHeight: .infinity, alignment: .topLeading)
             .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
         }
         .pressable()

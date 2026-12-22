@@ -58,13 +58,19 @@ public struct MetricSeries: Codable, Equatable, Sendable {
     public func dictionary(from: DayKey? = nil, to: DayKey? = nil) -> [DayKey: Double] {
         guard let first else { return [:] }
         var result: [DayKey: Double] = [:]
-        for (index, value) in storage.enumerated() where !value.isNaN {
-            let day = first + index
-            if let from, day < from { continue }
-            if let to, day > to { continue }
-            result[day] = Double(value)
-        }
+        let start = max(0, from.map { $0 - first } ?? 0), end = min(storage.count - 1, to.map { $0 - first } ?? .max)
+        guard start <= end else { return [:] }
+        for index in start...end where !storage[index].isNaN { result[first + index] = Double(storage[index]) }
         return result
+    }
+
+    /// Only the days with a value, oldest first: for things that are measured now and then, where a line with every day would be
+    /// mostly gaps.
+    public func readings(until day: DayKey, within days: Int = 182) -> [(day: DayKey, value: Double)] {
+        guard let first else { return [] }
+        let start = max(0, day - (days - 1) - first), end = min(storage.count - 1, day - first)
+        guard start <= end else { return [] }
+        return (start...end).compactMap { storage[$0].isNaN ? nil : (first + $0, Double(storage[$0])) }
     }
 
     /// The newest value on or before a day.
@@ -210,8 +216,10 @@ public struct ChartData: Equatable, Sendable {
             }
             points.append(ChartPoint(day: from + start, value: mean, days: known.count, segment: segment))
         }
-        let low = points.map(\.value).min() ?? metric.info.gauge.lowerBound
-        let high = points.map(\.value).max() ?? metric.info.gauge.upperBound
+        // A value that can be plus or minus always shows where zero is.
+        let shown = points.map(\.value) + (points.isEmpty ? [] : [metric.info.zero].compactMap { $0 })
+        let low = shown.min() ?? metric.info.gauge.lowerBound
+        let high = shown.max() ?? metric.info.gauge.upperBound
         return ChartData(from: from, to: end, bucketDays: bucket, points: points, average: Stats.mean(values.compactMap { $0 }),
                          axis: axis(low: low, high: high, metric: metric),
                          previousAverage: range.days == nil ? nil : series.average(from: from - total, to: from - 1))

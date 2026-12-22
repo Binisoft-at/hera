@@ -9,6 +9,17 @@ struct MetricHistoryCard: View {
     @AppStorage("metric.range") private var range = ChartRange.month
     /// Last day of the chart. nil = today, so the page moves on after midnight.
     @State private var end: DayKey?
+    /// Worked out next to the page: every day of it looks at the 60 days before.
+    @State private var band: (request: BandRequest, value: UsualBand)?
+
+    private struct BandRequest: Equatable {
+        let metric: MetricID
+        let from: DayKey
+        let to: DayKey
+        let version: Int
+
+        func showsSameDays(as other: BandRequest) -> Bool { metric == other.metric && from == other.from && to == other.to }
+    }
 
     private var today: DayKey { DayKey(Date()) }
     private var last: DayKey { min(end ?? today, today) }
@@ -16,6 +27,8 @@ struct MetricHistoryCard: View {
     var body: some View {
         let series = app.health[metric]
         let data = ChartData.make(series, metric: metric, range: range, end: last)
+        let request = BandRequest(metric: metric, from: data.from, to: data.to, version: app.health.version)
+        let usual = shownBand(for: request)
         VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(tr("History", "Verlauf"))
             HeraCard {
@@ -23,7 +36,7 @@ struct MetricHistoryCard: View {
                     TrendChart(metric: metric, data: data, usual: usual)
                     if data.points.isEmpty { jump(series, data) }
                     controls(series, data)
-                    Text(caption(data))
+                    Text(caption(data, hasBand: !usual.points.isEmpty))
                         .font(.caption)
                         .foregroundStyle(Palette.label)
                         .fixedSize(horizontal: false, vertical: true)
@@ -35,11 +48,24 @@ struct MetricHistoryCard: View {
         .onChange(of: app.day) { _, day in show(day, data) }
         .onChange(of: metric) { end = nil }
         .onAppear { show(app.day, data) }
+        .task(id: request) { await loadBand(request, series) }
+    }
+
+    /// The band of other days would lie beside the line; for a moment there is none.
+    private func shownBand(for request: BandRequest) -> UsualBand {
+        guard let band, band.request.showsSameDays(as: request) else { return UsualBand() }
+        return band.value
     }
 
     /// Only for metrics that are compared with it; a score's "usual" would say nothing.
-    private var usual: ClosedRange<Double>? {
-        metric.info.hasUsualRange ? app.health.glance(metric, on: app.day).usual : nil
+    private func loadBand(_ request: BandRequest, _ series: MetricSeries) async {
+        guard request.metric.info.hasUsualRange, !series.isEmpty else { band = nil; return }
+        let kind = app.health.records[app.day]?.recovery.hrvKind
+        let value = await Task.detached(priority: .userInitiated) {
+            UsualBand(request.metric, series: series, from: request.from, to: request.to, hrvKind: kind)
+        }.value
+        guard !Task.isCancelled else { return }
+        band = (request, value)
     }
 
     // MARK: Controls
@@ -122,6 +148,11 @@ struct MetricHistoryCard: View {
         let isOtherYear = data.from.year != today.year
         let from = HeraFormat.day(data.from, withYear: isOtherYear), to = HeraFormat.day(data.to, withYear: data.to.year != today.year)
         return tr("\(from) to \(to)", "\(from) bis \(to)")
+    }
+
+    private func caption(_ data: ChartData, hasBand: Bool) -> String {
+        guard hasBand else { return caption(data) }
+        return caption(data) + " " + tr("The green band shows what was usual for you at the time.", "Das grüne Band zeigt, was jeweils für dich üblich war.")
     }
 
     /// How a point is made, so nobody reads a week as a day.

@@ -58,6 +58,39 @@ struct MetricPageTests {
         #expect(MetricScale.of(.hrv, usual: 40...60)?.zone(at: 70)?.tone == .different)
     }
 
+    @Test("Outside the usual range the gauge has the colour of the word next to the number")
+    func toneOfTheGauge() {
+        #expect(MetricScale.of(.hrv, usual: 40...60)?.zone(at: 30)?.tone == .low)
+        #expect(MetricScale.of(.restingHeartRate, usual: 50...58)?.zone(at: 65)?.tone == .low)
+        #expect(MetricScale.of(.bedtime, usual: -60...30)?.zone(at: 120)?.tone == .middle)
+        HeraLanguage.$forced.withValue(true) {
+            #expect(MetricScale.of(.bedtime, usual: -60...30)?.zones.map(\.title) == ["Früher", "Normal", "Später"])
+        }
+    }
+
+    @Test("A scale ends where nothing more can exist")
+    func limits() {
+        let latency = MetricScale.of(.sleepLatency, usual: 0...15), deep = MetricScale.of(.deepMinutes, usual: 10...70)
+        #expect(latency?.range == 0...60 && deep?.range.lowerBound == 0)
+        #expect(latency?.zones.map(\.step) == [1, 2] && latency?.zones.allSatisfy { $0.low < $0.high } == true)
+        #expect(latency?.zone(at: 0)?.tone == .good && latency?.zone(at: 30)?.tone == .low)
+        #expect(MetricScale.of(.oxygen, usual: 95...100)?.range == 88...100)
+        #expect(MetricScale.of(.oxygen, usual: 95...100)?.zone(at: 100)?.tone == .good)
+        // Hours before midnight are below zero and stay on the scale.
+        #expect(MetricScale.of(.bedtime, usual: -260...(-180))?.range.lowerBound == -300)
+        #expect(MetricScale.of(.wristTemperature, usual: 32...33)?.range.lowerBound == 31.5)
+    }
+
+    @Test("Plus and minus: zero is always on the chart")
+    func zero() {
+        let today = DayKey(Date())
+        #expect(MetricID.sleepBank.info.zero == 0 && MetricID.netEnergy.info.zero == 0 && MetricID.weight.info.zero == nil)
+        for value in [-6.0, 3] {
+            let chart = ChartData.make(MetricSeries([today: value, today - 1: value]), metric: .sleepBank, range: .month, end: today)
+            #expect(chart.axis.first ?? 1 <= 0 && chart.axis.last ?? -1 >= 0)
+        }
+    }
+
     @Test("Biological Age zones follow the curve")
     func bioZones() {
         let curve = [(4.0, 2.0), (6, 0.5), (7, -0.5), (8, -0.5), (9, 0.5), (10, 1)].map { BioCurvePoint(x: $0.0, years: $0.1) }

@@ -84,6 +84,62 @@ struct UsualRangeTests {
         #expect(make(.normal).tone(.hrv) == .usual && make(.calibrating).tone(.hrv) == .quiet && make(.noData).tone(.hrv) == .quiet)
     }
 
+    @Test("Deep sleep and REM: more is favourable. Times and a quick start are only different")
+    func tonesOfTheNight() {
+        #expect(RangeStatus.higher.tone(for: .deepMinutes) == .favourable && RangeStatus.lower.tone(for: .remMinutes) == .watch)
+        #expect(RangeStatus.higher.tone(for: .sleepLatency) == .watch && RangeStatus.lower.tone(for: .sleepLatency) == .quiet)
+        #expect(RangeStatus.lower.tone(for: .wristTemperature) == .quiet)
+        for status in [RangeStatus.lower, .higher] {
+            #expect(status.tone(for: .bedtime) == .quiet && status.tone(for: .wakeTime) == .quiet)
+        }
+        #expect(RangeStatus.normal.tone(for: .bedtime) == .usual)
+    }
+
+    @Test("Bed times around midnight are one line of numbers, and their words are earlier and later")
+    func times() throws {
+        let nights = series([-30, -10, 5, 20], today: 110)
+        let range = try #require(UsualRange.of(.bedtime, on: day, series: nights))
+        let low = try #require(range.low), high = try #require(range.high)
+        #expect(low < -30 && high > 20 && high < 110 && range.status == .higher)
+        HeraLanguage.$forced.withValue(false) {
+            #expect(range.status.title(for: .bedtime) == "Later" && RangeStatus.lower.title(for: .wakeTime) == "Earlier")
+            #expect(RangeStatus.higher.title(for: .hrv) == "Higher" && RangeStatus.normal.title(for: .bedtime) == RangeStatus.normal.title)
+            #expect(range.sentence(.bedtime).contains("later than your usual range"))
+        }
+        HeraLanguage.$forced.withValue(true) { #expect(range.sentence(.bedtime).contains("später als dein üblicher Bereich")) }
+    }
+
+    @Test("Minutes never go below zero")
+    func lowerLimit() throws {
+        let range = try #require(UsualRange.of(.sleepLatency, on: day, series: series([3, 5, 8, 4], today: 40)))
+        #expect(range.low == 0 && range.status == .higher)
+        #expect(UsualRange.of(.sleepLatency, on: day, series: series([3, 5, 8, 4], today: 0))?.status == .normal)
+    }
+
+    @Test("A weight every few days: the newest readings against the three months before")
+    func slowTrend() {
+        func trend(_ values: [Double], every days: Int = 4, smallest: Double = 0.5) -> RangeTrend? {
+            var readings: [(day: DayKey, value: Double)] = []
+            for (index, value) in values.enumerated() {
+                let back = (values.count - 1 - index) * days
+                readings.append((day - back, value))
+            }
+            return RangeTrend.of(readings: readings, smallest: smallest)
+        }
+        let steady = [80.2, 79.9, 80.1, 80.0, 80.3, 79.8]
+        #expect(trend(steady + [80.1, 80.0, 80.2]) == .stable)
+        #expect(trend(steady + [79.2, 79.0, 78.9]) == .falling)
+        #expect(trend(steady + [81.1, 81.3, 81.2]) == .rising)
+        // Larger than the scatter, but too small to mean anything.
+        #expect(trend([80, 80, 80, 80, 80, 80.3, 80.3, 80.3]) == .stable)
+        // Wide scatter: one kilogram more is nothing new.
+        #expect(trend([78, 82, 77, 83, 80, 79, 81, 81, 81]) == .stable)
+        #expect(trend([80, 80, 80, 84, 84, 84]) == nil)
+        #expect(trend([]) == nil)
+        // Seven readings, but only three of them within the last three months.
+        #expect(trend(steady + [84], every: 40) == nil)
+    }
+
     @Test func hrvStability() {
         #expect(isClose(UsualRange.hrvStability([42, 50, 35, 55, 40, 46, 33]), 4.93, 0.005))
         #expect(UsualRange.hrvStability([42, 0]) == nil)

@@ -4,7 +4,27 @@ import HeraCore
 extension HealthCenter {
     /// Value, usual range and small line of a metric on a day, ready to show.
     func glance(_ metric: MetricID, on day: DayKey) -> MetricGlance {
-        MetricGlance(metric, series: self[metric], tile: records[day]?.tiles.first { $0.metric == metric }, on: day)
+        MetricGlance(metric, series: self[metric], tile: records[day]?.tiles.first { $0.metric == metric }, on: day,
+                     hrvKind: records[day]?.recovery.hrvKind)
+    }
+}
+
+extension AppModel {
+    /// The word next to a value. Rows, tiles and the metric's own page all ask here.
+    func word(_ glance: MetricGlance) -> MetricGlance.Word? {
+        glance.word(on: MetricGaugeCard.scale(for: glance.metric, glance: glance, app: self), isRunning: isToday)
+    }
+}
+
+extension RangeTone {
+    /// Never the only sign: the word and its arrow stand next to it.
+    var color: Color {
+        switch self {
+        case .quiet: Palette.label
+        case .usual: Palette.better
+        case .favourable: Palette.info
+        case .watch: Palette.worse
+        }
     }
 }
 
@@ -13,11 +33,16 @@ struct MetricTile: View {
     let metric: MetricID
     /// The rail of the Health Monitor instead of the small line.
     var showsRail = false
+    /// One more line that says where the value is heading. For values that change over weeks.
+    var showsTrend = false
 
     @Environment(AppModel.self) private var app
 
+    private static let line = CGSize(width: 60, height: 26)
+    static let heightWithTrend: CGFloat = 116
+
     var body: some View {
-        let glance = app.health.glance(metric, on: app.day)
+        let glance = app.health.glance(metric, on: app.day), hasLine = !showsRail && glance.hasLine
         Button { app.open(.metric(metric)) } label: {
             HStack(alignment: .top, spacing: Space.small) {
                 VStack(alignment: .leading, spacing: 5) {
@@ -33,20 +58,24 @@ struct MetricTile: View {
                         .contentTransition(.numericText())
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    GlanceNote(glance: glance)
+                    VStack(alignment: .leading, spacing: 3) {
+                        GlanceNote(glance: glance)
+                        if showsTrend, let trend = glance.trend { TrendNote(trend: trend) }
+                    }
+                    // The small line has its own place, so long words don't run into it.
+                    .padding(.trailing, hasLine ? Self.line.width + 4 : 0)
                 }
                 Spacer(minLength: 0)
                 if showsRail {
-                    VitalRail(position: glance.range.rail, isUsual: !glance.range.status.isOutside).frame(height: 74)
+                    VitalRail(position: glance.range.rail, tone: glance.range.tone(metric)).frame(height: 74)
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if !showsRail, glance.line.contains(where: { $0 != nil }) {
-                    Sparkline(values: glance.line, colors: metric.gradient).frame(width: 60, height: 26).opacity(0.9)
-                }
+                if hasLine { Sparkline(values: glance.line, colors: metric.gradient, reference: metric.info.zero, size: Self.line).opacity(0.9) }
             }
             .padding(Space.medium)
-            .frame(maxWidth: .infinity, minHeight: 98, alignment: .topLeading)
+            // As high as its neighbour in the grid when that one needs two lines.
+            .frame(maxWidth: .infinity, minHeight: showsTrend ? Self.heightWithTrend : 98, maxHeight: .infinity, alignment: .topLeading)
             .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
         }
         .pressable()
@@ -72,7 +101,7 @@ struct MetricRow: View {
                     GlanceNote(glance: glance)
                 }
                 Spacer(minLength: Space.small)
-                Sparkline(values: glance.line, colors: metric.gradient, usual: metric.info.hasUsualRange ? glance.usual : nil)
+                Sparkline(values: glance.line, colors: metric.gradient, usual: metric.info.hasUsualRange ? glance.usual : nil, reference: metric.info.zero)
             }
             .padding(.vertical, 6)
             .contentShape(.rect)
@@ -94,9 +123,9 @@ struct GlanceNote: View {
             if glance.value == nil {
                 Text(app.health.isPreparing ? tr("Calculating", "Wird berechnet") : tr("No data", "Keine Daten")).foregroundStyle(Palette.label)
             } else if glance.isOlder, let day = glance.day {
-                Text(HeraFormat.relativeDay(day, today: DayKey(Date()))).foregroundStyle(Palette.label)
-            } else if let status = glance.status {
-                Label(status.title, systemImage: status.symbol).foregroundStyle(status == .normal ? Palette.better : status.isOutside ? Palette.info : Palette.label)
+                Text(older(day)).foregroundStyle(Palette.label)
+            } else if let word = app.word(glance) {
+                label(word).foregroundStyle(word.tone.color).accessibilityElement(children: .ignore).accessibilityLabel(word.spoken)
             } else if let usual = glance.usualText {
                 Text(usual).foregroundStyle(Palette.label)
             } else {
@@ -105,8 +134,41 @@ struct GlanceNote: View {
         }
         .font(.caption)
         .labelStyle(TightLabelStyle())
-        .lineLimit(1)
+        // Three lines beside the small line of a tile: "Below average · 12 December".
+        .lineLimit(3)
         .minimumScaleFactor(0.8)
+    }
+
+    /// "Good · Yesterday"
+    private func older(_ day: DayKey) -> String {
+        let date = HeraFormat.relativeDay(day, today: DayKey(Date()))
+        guard let word = app.word(glance) else { return date }
+        return word.text + " · " + date
+    }
+
+    @ViewBuilder private func label(_ word: MetricGlance.Word) -> some View {
+        if let symbol = word.symbol { Label(word.text, systemImage: symbol) } else { Text(word.text) }
+    }
+}
+
+/// "Stable", "Rising" or "Falling" with its arrow. Always grey: whether that is good depends on what the person wants.
+struct TrendNote: View {
+    let trend: RangeTrend
+    /// Which of two numbers it is about, for blood pressure.
+    var subject: String?
+
+    private var text: String {
+        guard let subject else { return trend.word }
+        return subject + ": " + trend.word.lowercased()
+    }
+
+    var body: some View {
+        Label(text, systemImage: trend.symbol)
+            .font(.caption)
+            .labelStyle(TightLabelStyle())
+            .foregroundStyle(Palette.label)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
     }
 }
 

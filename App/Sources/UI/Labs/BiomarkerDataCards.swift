@@ -122,9 +122,7 @@ struct BiomarkerRelatedCard: View {
 
     private func value(_ item: Biomarker, _ latest: LabPoint?) -> String {
         if let latest { return latest.result.shownValue(of: item, in: app.store.labUnit(item)) }
-        guard let metric = item.healthMetric else { return tr("No data", "Keine Daten") }
-        let glance = app.health.glance(metric, on: DayKey(Date()))
-        return glance.value == nil ? tr("No data", "Keine Daten") : glance.valueText
+        return app.health.labValue(item)?.text ?? tr("No data", "Keine Daten")
     }
 }
 

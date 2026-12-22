@@ -19,7 +19,7 @@ public struct StatusWord: Hashable, Sendable, Identifiable {
 /// Every list of status words in the app. The engines' modules decide which word applies; the words here are the same ones.
 public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
     case strain, recovery, sleep, stress, energy, nutrition
-    case usualRange, trainingLoad, weeklySets, muscleFreshness, vo2Max, heartRateRecovery
+    case usualRange, usualTime, trainingLoad, weeklySets, muscleFreshness, vo2Max, heartRateRecovery
     case sleepBank, sleepRegularity, confidence, biologicalAgeConfidence, scoreState
 
     public var id: String { rawValue }
@@ -33,6 +33,7 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
         case .energy: MetricID.energy.title
         case .nutrition: MetricID.nutrition.title
         case .usualRange: tr("Your usual range", "Dein üblicher Bereich")
+        case .usualTime: tr("Your usual time", "Deine übliche Zeit")
         case .trainingLoad: tr("Training load", "Trainingsbelastung")
         case .weeklySets: tr("Sets per week", "Sätze pro Woche")
         case .muscleFreshness: tr("Muscle freshness", "Muskelfrische")
@@ -62,6 +63,7 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
         case .heartRateRecovery: .heartRateRecovery
         case .sleepBank: .sleepBank
         case .sleepRegularity: .sleepRegularity
+        case .bedtime, .wakeTime: .usualTime
         default: metric.info.hasUsualRange ? .usualRange : nil
         }
     }
@@ -75,6 +77,7 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
         case .energy: Self.energyWords
         case .nutrition: Self.nutritionWords
         case .usualRange: Self.usualRangeWords
+        case .usualTime: Self.usualTimeWords
         case .trainingLoad: Self.loadWords
         case .weeklySets: Self.setWords
         case .muscleFreshness: Self.freshnessWords
@@ -139,11 +142,21 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
     private static let usualRangeWords = [
         w("Normal", "Normal", "", "", "Inside your usual range. About 87 of 100 ordinary days lie there.",
           "In deinem üblichen Bereich. Ungefähr 87 von 100 gewöhnlichen Tagen liegen dort."),
-        w("Lower", "Niedriger", "", "", "Below your usual range. That says different, not bad.", "Unter deinem üblichen Bereich. Das heißt anders, nicht schlecht."),
-        w("Higher", "Höher", "", "", "Above your usual range. That says different, not bad.", "Über deinem üblichen Bereich. Das heißt anders, nicht schlecht."),
+        w("Lower", "Niedriger", "", "", "Below your usual range. Blue means favourable, orange means worth a look. Neither is an alarm.",
+          "Unter deinem üblichen Bereich. Blau heißt günstig, bei Orange lohnt sich ein Blick. Beides ist kein Alarm."),
+        w("Higher", "Höher", "", "", "Above your usual range. Blue means favourable, orange means worth a look. Neither is an alarm.",
+          "Über deinem üblichen Bereich. Blau heißt günstig, bei Orange lohnt sich ein Blick. Beides ist kein Alarm."),
         w("Calibrating", "Lernt noch", "", "", "Hera needs at least 7 values to know what is usual for you.",
           "Hera braucht mindestens 7 Werte, um zu wissen, was bei dir üblich ist."),
         w("No data", "Keine Daten", "", "", "Nothing was recorded, or Hera may not read it.", "Es wurde nichts aufgezeichnet, oder Hera darf es nicht lesen."),
+    ]
+
+    private static let usualTimeWords = [
+        w("Normal", "Normal", "", "", "Inside the hours that are usual for you.", "In den Stunden, die bei dir üblich sind."),
+        w("Earlier", "Früher", "", "", "Before your usual time. That says different, not bad.", "Vor deiner üblichen Zeit. Das heißt anders, nicht schlecht."),
+        w("Later", "Später", "", "", "After your usual time. That says different, not bad.", "Nach deiner üblichen Zeit. Das heißt anders, nicht schlecht."),
+        w("Calibrating", "Lernt noch", "", "", "Hera needs at least 7 nights to know what is usual for you.",
+          "Hera braucht mindestens 7 Nächte, um zu wissen, was bei dir üblich ist."),
     ]
 
     private static let loadWords = [
