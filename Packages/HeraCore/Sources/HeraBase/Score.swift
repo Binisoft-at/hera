@@ -157,3 +157,18 @@ public struct ScoreResult: Codable, Equatable, Sendable {
     /// The whole number people see. Rounded in this one place.
     public var rounded: Int? { value.map { Int($0.rounded()) } }
 }
+
+/// How Hera looks right now.
+public enum BuddyMood: String, Codable, CaseIterable, Sendable {
+    case idle, thinking, speaking, happy, concerned, sleeping
+
+    /// Speed of her calm movement.
+    public var breathsPerSecond: Double {
+        switch self {
+        case .sleeping: 0.12
+        case .idle, .happy: 0.2
+        case .concerned: 0.24
+        case .thinking, .speaking: 0.4
+        }
+    }
+}

@@ -12,6 +12,11 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>de</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
@@ -42,6 +47,31 @@
 				<string>public.comma-separated-values-text</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>PDF</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.adobe.pdf</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>$(APP_BUNDLE_ID)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>hera</string>
+			</array>
+		</dict>
 	</array>
 	<key>LSApplicationCategoryType</key>
 	<string>$(APP_CATEGORY)</string>
@@ -49,6 +79,23 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(APP_BUNDLE_ID).refresh</string>
+		<string>$(APP_BUNDLE_ID).backfill</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Hera uses the camera to scan your lab report. The text is read on your iPhone and the picture is not uploaded.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Hera reads your heart, sleep, activity, body, nutrition and mindfulness data from Apple Health to work out your strain, recovery, sleep, stress, energy and biological age. Everything is calculated on your iPhone.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Hera saves the mindful minutes and moods you log in Hera to Apple Health. It never writes its own scores there.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_hera._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Hera sends your scores from your iPhone straight to your Mac over your own Wi-Fi, encrypted. Nothing goes to the internet.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -56,6 +103,9 @@
 	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
+		<string>fetch</string>
+		<string>processing</string>
 		<string>remote-notification</string>
 	</array>
 	<key>UILaunchScreen</key>

@@ -107,6 +107,7 @@ targets:
       - package: HeraCore
       - package: BinisoftKit
         product: BinisoftKit
+      - target: HeraWatchWidgets
     settings:
       base:
         PRODUCT_NAME: HeraWatch
@@ -126,6 +127,7 @@ targets:
     platform: iOS
     sources:
       - path: Widgets/Sources
+      - path: Widgets/Resources
       - path: Shared/WidgetBridge.swift
       - path: Shared/AppInfo.swift
     dependencies:
@@ -138,5 +140,30 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(WIDGETS_BUNDLE_ID)
         INFOPLIST_FILE: Config/Widgets/Info.plist
         CODE_SIGN_ENTITLEMENTS: Config/Widgets/HeraWidgets.entitlements
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+
+  # Watch complications and Smart Stack, embedded in the watch app. They read the snapshot the watch
+  # app writes to the watch's own App Group.
+  HeraWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: WatchWidgets/Sources
+      - path: WatchWidgets/Resources
+      - path: Shared/WidgetBridge.swift
+      - path: Shared/AppInfo.swift
+    dependencies:
+      - package: HeraCore
+      - package: BinisoftKit
+        product: BinisoftKitCore
+    settings:
+      base:
+        PRODUCT_NAME: HeraWatchWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(WATCH_WIDGETS_BUNDLE_ID)
+        INFOPLIST_FILE: Config/WatchWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/WatchWidgets/HeraWatchWidgets.entitlements
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "4"
         SKIP_INSTALL: YES
