@@ -310,7 +310,8 @@ final class HealthSync {
         if !result.missing.isEmpty { AppLog.warning("Health: \(result.missing.count) kinds of data couldn't be read", category: "health") }
         guard result.isUsable else { return false }
         for index in result.days.indices {
-            guard let earlier = stored[result.days[index].day] else { continue }
+            // A new day has nothing to keep, but what was made without a missing part goes.
+            let day = result.days[index], earlier = stored[day.day] ?? HealthDay(day: day.day, timeZoneID: day.timeZoneID)
             result.days[index].keep(Set(result.missing.keys), from: earlier)
         }
         do {

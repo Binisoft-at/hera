@@ -12,12 +12,12 @@ extension HealthReader {
     }
 
     /// Sleep that began before the days being read. A night written as one entry starts in the evening before, and without it the first
-    /// of these days would lose its fasting value. Empty when it can't be read.
-    func eveningSleep(before start: Date) async -> [SleepSegmentRecord] {
+    /// of these days would lose its fasting value.
+    func eveningSleep(before start: Date) async throws -> [SleepSegmentRecord] {
         let time = HKQuery.predicateForSamples(withStart: start.addingTimeInterval(-43_200), end: start, options: .strictStartDate)
         let query = HKSampleQueryDescriptor(predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis), predicate: time)],
                                             sortDescriptors: [SortDescriptor(\.startDate)])
-        return ((try? await query.result(for: store)) ?? []).compactMap { sample in
+        return try await query.result(for: store).compactMap { sample in
             guard let stage = HealthTypes.stage(sample.value) else { return nil }
             let source = sample.sourceRevision.source
             return SleepSegmentRecord(start: sample.startDate, end: sample.endDate, stage: stage, sourceID: source.bundleIdentifier, sourceName: source.name)

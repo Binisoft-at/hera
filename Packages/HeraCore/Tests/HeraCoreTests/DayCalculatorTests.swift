@@ -85,6 +85,34 @@ struct DayCalculatorTests {
         #expect(FullRunReason.first.notice == nil && FullRunReason.update.notice != nil && FullRunReason.settled.notice != nil)
     }
 
+    /// "Delete health data" once ended in "Hera knows you better now" at a later start.
+    @Test("After the health data were deleted, own days are calculated and nothing is announced", arguments: [true, false])
+    func deletedHealth(_ isCutOff: Bool) async throws {
+        var person = Person(startedOn: Self.today - 200)
+        person.answers = BioAnswers()
+        var inputs = CalculationInputs(person: person, now: Self.now, timeZone: Self.zone)
+        // Without anything of one's own the next visit only calculates the last days.
+        let empty = DayCalculator(store: MemoryDayStore())
+        _ = try await empty.run(from: Self.today - 1, inputs: inputs)
+        #expect(try await empty.fullRunReason(inputs) == nil)
+
+        inputs.checkIns = [Self.today - 30: CheckIn(energy: 3, body: 3, mood: 4)]
+        let store = MemoryDayStore(), calculator = DayCalculator(store: store)
+        #expect(try await calculator.fullRunReason(inputs) == .first)
+        if isCutOff {
+            let steps = AsyncStream<Double>.makeStream()
+            let run = Task { [inputs] in try await calculator.run(from: nil, inputs: inputs) { steps.continuation.yield($0) } }
+            for await _ in steps.stream { break }
+            run.cancel()
+            _ = try? await run.value
+        } else {
+            _ = try await calculator.run(from: nil, inputs: inputs)
+            #expect(await calculator.openWork() == nil)
+            #expect(try await store.records(from: Self.today - 30, to: Self.today).count == 31)
+        }
+        #expect(try await calculator.fullRunReason(inputs) == nil)
+    }
+
     @Test("Drinks from the journal explain the night and reach the chart in grams")
     func alcohol() async throws {
         let demo = DemoHealth(count: 40, now: Self.now, timeZone: Self.zone)

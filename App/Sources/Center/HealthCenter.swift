@@ -468,7 +468,6 @@ final class HealthCenter {
             setChangedScores(nil)
             version += 1
             WidgetBridge.erase()
-            MacLink.startOver()
             // The buddy and the watch know these numbers too.
             onResult?()
             AppLog.notice("Calculated data was deleted by the person", category: "store")

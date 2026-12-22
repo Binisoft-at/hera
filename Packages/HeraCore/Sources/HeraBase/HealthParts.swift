@@ -30,11 +30,17 @@ public enum HealthPart: Hashable, Sendable {
     }
 }
 
+public extension Set<HealthPart> {
+    /// With what is made from these parts: the fasting glucose needs the end of the night. It is read again together with the night, and
+    /// without the night it isn't right either.
+    var withDependents: Set<HealthPart> { contains(.sleep) ? union([.total(.glucoseFasting)]) : self }
+}
+
 public extension HealthDay {
     /// Takes over what an earlier reading knew about parts that couldn't be read this time. Without it a failed query would
     /// replace good values with a hole.
     mutating func keep(_ parts: Set<HealthPart>, from earlier: HealthDay) {
-        for part in parts {
+        for part in parts.withDependents {
             switch part {
             case .total(let metric): totals[metric] = earlier.totals[metric]
             case .heartRate: keep(\.heartRate, from: earlier)

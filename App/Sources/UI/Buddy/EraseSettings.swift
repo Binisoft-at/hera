@@ -84,10 +84,10 @@ struct EraseSettingsView: View {
             Text(tr("Health data on this device", "Gesundheitsdaten auf diesem Gerät"))
         } footer: {
             SettingsFooter(PlatformInfo.isMac
-                ? tr("All scores and values that came from your iPhone. If the link stays on, your iPhone sends them again.",
-                     "Alle Scores und Werte, die von deinem iPhone kamen. Bleibt die Verbindung an, schickt dein iPhone sie wieder.")
-                : tr("Everything Hera read from Apple Health, and all scores. Your entries, lab reports and Apple Health itself stay.",
-                     "Alles, was Hera aus Apple Health gelesen hat, und alle Scores. Deine Einträge, Laborbefunde und Apple Health selbst bleiben."))
+                ? tr("All days and scores that came from your iPhone. Lab reports, measurements and “Your details” stay. If the link stays on, your iPhone sends the days and scores again.",
+                     "Alle Tage und Scores, die von deinem iPhone kamen. Laborbefunde, Messwerte und „Deine Angaben“ bleiben. Bleibt die Verbindung an, schickt dein iPhone die Tage und Scores wieder.")
+                : tr("All days Hera read from Apple Health, and all scores. Your entries, lab reports and Apple Health itself stay. “Your details” stay too, for example birthday, height and weight, even if they came from Apple Health. “Delete everything” removes them.",
+                     "Alle Tage, die Hera aus Apple Health gelesen hat, und alle Scores. Deine Einträge, Laborbefunde und Apple Health selbst bleiben. Auch „Deine Angaben“ bleiben, zum Beispiel Geburtstag, Größe und Gewicht, selbst wenn sie aus Apple Health kamen. „Alles löschen“ entfernt sie."))
         }
     }
 
@@ -103,6 +103,8 @@ struct EraseSettingsView: View {
         done = nil
         Task {
             left = await app.health.eraseHealthData() ? [] : [Self.healthName]
+            // What the person entered stays, and its days need their results again.
+            if left.isEmpty { app.health.recalculateEverything() }
             isWorking = false
             done = tr("The health data on this device are deleted", "Die Gesundheitsdaten auf diesem Gerät sind gelöscht")
         }
@@ -127,6 +129,9 @@ struct EraseSettingsView: View {
             VStack(alignment: .leading, spacing: Space.small) {
                 SettingsFooter(tr("On this device: health data, scores, lab reports, measurements, your details, the chat and the reminders. Also on your other devices and in iCloud: journal, programs and goals. Nothing goes to the trash.",
                                   "Auf diesem Gerät: Gesundheitsdaten, Scores, Laborbefunde, Messwerte, deine Angaben, der Chat und die Erinnerungen. Auch auf deinen anderen Geräten und in iCloud: Journal, Programme und Ziele. Nichts davon landet im Papierkorb."))
+                if !PlatformInfo.isMac, app.macLink?.isOn == true {
+                    SettingsFooter(tr("Your Mac deletes its copies with the next transfer.", "Dein Mac löscht seine Kopien bei der nächsten Übertragung."))
+                }
                 SettingsFooter(tr("Apple Health and the data of your other Binisoft apps stay as they are. The keys are shared with those apps, so deleting them here removes them there too.",
                                   "Apple Health und die Daten deiner anderen Binisoft-Apps bleiben, wie sie sind. Die Schlüssel teilt Hera mit diesen Apps: Löschst du sie hier, fehlen sie auch dort."))
                 if isSure, hasKeys {

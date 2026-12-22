@@ -107,4 +107,19 @@ struct ReadingPlanTests {
         now.keep([.heartRate], from: earlier)
         #expect(now.heartRate[10] == 60 && now.heartRate.count == 1_500 && now.heartRate.known == 1)
     }
+
+    @Test("The fasting glucose belongs to the night it was made from")
+    func fasting() {
+        #expect(Set<HealthPart>([.sleep, .steps]).withDependents == [.sleep, .steps, .total(.glucoseFasting)])
+        #expect(Set<HealthPart>([.steps]).withDependents == [.steps])
+        var earlier = HealthDay(day: today), now = HealthDay(day: today)
+        earlier.totals = [.glucoseAverage: 95, .glucoseFasting: 91]
+        now.totals = [.glucoseAverage: 98]
+        now.keep([.sleep], from: earlier)
+        #expect(now.totals == [.glucoseAverage: 98, .glucoseFasting: 91])
+        // A new day without its night: a value made from half of it would be a guess.
+        now.totals[.glucoseFasting] = 120
+        now.keep([.sleep], from: HealthDay(day: today))
+        #expect(now.totals == [.glucoseAverage: 98])
+    }
 }

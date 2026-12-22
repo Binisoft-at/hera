@@ -58,7 +58,7 @@ public actor DayCalculator {
     static let openKey = "local.calculation.open"
 
     private struct State: Codable {
-        /// The history was calculated once more after the first six weeks, when the highest heart rate is known for good.
+        /// Everything that is stored was calculated after the first six weeks, when the highest heart rate is known for good.
         var isSettled = false
     }
 
@@ -70,7 +70,11 @@ public actor DayCalculator {
     /// nil when what is stored is up to date.
     public func fullRunReason(_ inputs: CalculationInputs) async throws -> FullRunReason? {
         let engines = try await store.storedEngines()
-        guard !engines.isEmpty else { return try await store.healthSpan() != nil ? .first : nil }
+        guard !engines.isEmpty else {
+            // Own entries and files of other apps count too. After "Delete health data" they are all there is.
+            let hasHealth = try await store.healthSpan() != nil, hasFiles = try await !store.fileDays().isEmpty
+            return hasHealth || hasFiles || inputs.firstOwnDay != nil ? .first : nil
+        }
         guard engines == [DayRun.engines] else { return .update }
         let state = await state()
         return !state.isSettled && inputs.today > inputs.person.startedOn + 42 ? .settled : nil
@@ -125,6 +129,9 @@ public actor DayCalculator {
         }
         let context = inputs.context(facts: facts, fileDays: fileDays, frozen: frozen, nightEnds: nightEnds)
         var run = DayRun(range: range, slim: before, memories: memories, context: context)
+        // Nothing is stored, for example because the health data were deleted. Then nothing is from the first six weeks either, and
+        // nobody has to hear later that earlier scores were calculated again.
+        if today > context.setupEnd, await !state().isSettled, try await store.storedEngines().isEmpty { try await note(isSettled: true) }
 
         var series = isFull ? [:] : try await store.allSeries()
         for metric in series.keys {
@@ -161,10 +168,8 @@ public actor DayCalculator {
         series[.biologicalAge] = bio.series
         series = series.filter { !$0.value.isEmpty }
         try await store.store(series: series)
-        if isFull {
-            // A complete run after the first six weeks fixes the history for good.
-            try await store.cache(try JSONEncoder().encode(State(isSettled: today > context.setupEnd)), for: Self.stateKey)
-        }
+        // A complete run after the first six weeks fixes the history for good.
+        if isFull { try await note(isSettled: today > context.setupEnd) }
         if let open, isFull || open.from.map({ $0 >= min(start, first ?? start) }) ?? false, await openWork() == open {
             try await store.cache(nil, for: Self.openKey)
         }
@@ -209,6 +214,8 @@ public actor DayCalculator {
     }
 
     // MARK: Helpers
+
+    private func note(isSettled: Bool) async throws { try await store.cache(try JSONEncoder().encode(State(isSettled: isSettled)), for: Self.stateKey) }
 
     private func state() async -> State {
         guard let data = try? await store.cached(Self.stateKey) else { return State() }

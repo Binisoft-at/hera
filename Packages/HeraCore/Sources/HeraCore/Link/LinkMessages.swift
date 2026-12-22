@@ -26,7 +26,7 @@ public struct LinkRow: Codable, Equatable, Sendable {
 }
 
 public enum LinkMessage: Equatable, Sendable {
-    /// `epoch` changes when the iPhone's data was deleted; `through` is the newest change this Mac has.
+    /// `epoch` changes when the iPhone's data was deleted or lost; `through` is the newest change this Mac has (`LinkPlace`).
     public struct Hello: Codable, Equatable, Sendable {
         public var version: Int
         public var name: String
@@ -43,15 +43,19 @@ public enum LinkMessage: Equatable, Sendable {
 
     public struct Rows: Codable, Equatable, Sendable {
         public var epoch: String
-        /// Delete everything before saving these rows.
+        /// The first piece of everything the iPhone has. What the Mac got before doesn't count as arrived any more.
         public var startsOver: Bool
+        /// The person deleted the health data on the iPhone, so the Mac deletes its copies before it saves these rows. An iPhone that
+        /// only lost its archive doesn't ask for that: the Mac may have the last copies then.
+        public var erases: Bool
         public var rows: [LinkRow]
         /// Everything up to this moment has arrived once these rows are saved.
         public var through: Date?
 
-        public init(epoch: String, startsOver: Bool, rows: [LinkRow], through: Date?) {
+        public init(epoch: String, startsOver: Bool, erases: Bool = false, rows: [LinkRow], through: Date?) {
             self.epoch = epoch
             self.startsOver = startsOver
+            self.erases = erases
             self.rows = rows
             self.through = through
         }
@@ -59,18 +63,21 @@ public enum LinkMessage: Equatable, Sendable {
 
     public struct Done: Codable, Equatable, Sendable {
         public var name: String
-        /// Lab reports and values the iPhone still has. A row that was deleted for good can't be sent, so the Mac removes its copy
-        /// of everything that isn't in here. nil from an older version of Hera: then nothing is removed.
-        public var kept: [String]?
+        /// Lab reports and values the person deleted for good, which leaves no row that could be sent (`LinkEntries`).
+        public var gone: [String]?
+        /// The unit the iPhone shows glucose in when nothing was chosen in Hera. The Mac can't ask Apple Health.
+        public var glucoseUnit: String?
 
-        public init(name: String, kept: [String]? = nil) {
+        public init(name: String, gone: [String]? = nil, glucoseUnit: String? = nil) {
             self.name = name
-            self.kept = kept
+            self.gone = gone
+            self.glucoseUnit = glucoseUnit
         }
     }
 
     /// Raised when the other side would read a message wrongly. Then both devices need the same version of Hera.
-    public static let version = 1
+    /// 2: the Mac only deletes what the person has deleted.
+    public static let version = 2
     /// A frame larger than this can't be ours.
     public static let largestFrame = 64 * 1_024 * 1_024
 

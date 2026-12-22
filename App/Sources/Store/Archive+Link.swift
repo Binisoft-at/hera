@@ -2,8 +2,11 @@ import Foundation
 import SwiftData
 import HeraCore
 
-/// Rows as they travel to the Mac. The Mac never calculates; it shows an exact copy of what the iPhone has.
+/// Rows as they travel to the Mac. The Mac never calculates; it shows a copy of what the iPhone has.
 extension Archive {
+    // "local.": both stay on their own device.
+    static let placeKey = "local.link.place", entriesKey = "local.link.entries"
+
     /// Minute-by-minute days are large and only needed for the charts of recent days.
     private static let rawDays = 60
 
@@ -54,7 +57,41 @@ extension Archive {
         return LinkBatch(tables, since: since, limit: limit)
     }
 
-    func save(copies: [LinkRow]) throws {
+    // MARK: Where the link stands
+
+    func linkPlace() throws -> LinkPlace { Packed.unpack(try cached(Self.placeKey)) ?? LinkPlace() }
+
+    /// iPhone: with an epoch, made before the first transfer.
+    func openLinkPlace() throws -> LinkPlace {
+        let known = try linkPlace()
+        var place = known
+        _ = place.begin()
+        if place != known { try cache(Packed.pack(place), for: Self.placeKey) }
+        return place
+    }
+
+    /// iPhone: lab reports and values that the person deleted for good.
+    func goneEntries() throws -> [String] {
+        let present = try modelContext.fetch(FetchDescriptor<LabReportRow>()).map(\.uuid.uuidString)
+            + modelContext.fetch(FetchDescriptor<MeasurementRow>()).map(\.uuid.uuidString)
+        let known = Packed.unpack(try cached(Self.entriesKey), as: LinkEntries.self) ?? LinkEntries()
+        var entries = known
+        let gone = entries.gone(present: present)
+        if entries != known { try cache(Packed.pack(entries), for: Self.entriesKey) }
+        return gone
+    }
+
+    // MARK: Mac
+
+    /// Saves what arrived, and only then how far that is.
+    func take(_ rows: LinkMessage.Rows) throws {
+        let place = try linkPlace().after(rows)
+        if rows.erases { try eraseCopies() }
+        try save(copies: rows.rows)
+        try cache(Packed.pack(place), for: Self.placeKey)
+    }
+
+    private func save(copies: [LinkRow]) throws {
         for copy in copies {
             let key = copy.key
             switch copy.table {
@@ -109,35 +146,40 @@ extension Archive {
         try modelContext.save()
     }
 
-    /// Ids of the lab reports and values that aren't in the trash. What was deleted for good leaves no row that could be sent.
-    func keptEntries() throws -> [String] {
-        try modelContext.fetch(FetchDescriptor<LabReportRow>(predicate: #Predicate { $0.deletedAt == nil })).map(\.uuid.uuidString)
-            + modelContext.fetch(FetchDescriptor<MeasurementRow>(predicate: #Predicate { $0.deletedAt == nil })).map(\.uuid.uuidString)
-    }
-
-    /// Removes copies of what the iPhone doesn't have any more.
-    func removeCopies(except kept: [String]) throws {
-        let kept = Set(kept)
-        for row in try modelContext.fetch(FetchDescriptor<LabReportRow>(predicate: #Predicate { $0.isCopy })) where !kept.contains(row.uuid.uuidString) {
+    /// Removes the copies of what the person deleted for good on the iPhone. Never what the iPhone just doesn't have: after a restore
+    /// these are the last copies.
+    func removeCopies(of gone: [String]) throws {
+        guard !gone.isEmpty else { return }
+        let gone = Set(gone)
+        for row in try modelContext.fetch(FetchDescriptor<LabReportRow>(predicate: #Predicate { $0.isCopy })) where gone.contains(row.uuid.uuidString) {
             modelContext.delete(row)
         }
-        for row in try modelContext.fetch(FetchDescriptor<MeasurementRow>(predicate: #Predicate { $0.isCopy })) where !kept.contains(row.uuid.uuidString) {
+        for row in try modelContext.fetch(FetchDescriptor<MeasurementRow>(predicate: #Predicate { $0.isCopy })) where gone.contains(row.uuid.uuidString) {
             modelContext.delete(row)
         }
         try modelContext.save()
     }
 
-    /// Before the first transfer, or after the iPhone's data was deleted. What only this Mac has stays: its own lab reports,
-    /// values and chat.
-    func eraseCopies() throws {
+    /// The person deleted the health data on the iPhone. Lab reports and values stay there, so they stay here too; `removeCopies` takes
+    /// those that were deleted with everything else. What only this Mac has stays as well: its own entries and the chat.
+    private func eraseCopies() throws {
         try modelContext.delete(model: DayRow.self)
         try modelContext.delete(model: HealthDayRow.self)
         try modelContext.delete(model: SeriesRow.self)
         try modelContext.delete(model: BioAgeRow.self)
-        try modelContext.delete(model: LabReportRow.self, where: #Predicate { $0.isCopy })
-        try modelContext.delete(model: MeasurementRow.self, where: #Predicate { $0.isCopy })
         try modelContext.delete(model: ProfileRow.self, where: #Predicate { $0.isCopy })
         try modelContext.delete(model: CacheRow.self, where: #Predicate { !$0.key.starts(with: "local.") })
         try modelContext.save()
+    }
+}
+
+extension ModelContext {
+    /// The person deletes the data of this archive: the next transfer starts over, and a Mac deletes its copies.
+    func endLink() throws {
+        let key = Archive.placeKey
+        guard let row = try fetch(FetchDescriptor<CacheRow>(predicate: #Predicate { $0.key == key })).first,
+              var place = Packed.unpack(row.payload, as: LinkPlace.self) else { return }
+        place.end()
+        row.payload = Packed.pack(place)
     }
 }

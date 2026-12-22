@@ -59,6 +59,11 @@ after a week or a deleted workout, are found with HealthKit's anchored queries (
 **Mac**: a mirror. It finds the iPhone on the same network (`_hera._tcp`, encrypted with a key both have through the
 Keychain, or with a code typed by hand) and shows its results. It calculates nothing.
 
+The Mac only deletes what the person has deleted (`LinkPlace`, `LinkEntries`): the iPhone names lab reports and values that are gone
+for good, and says so when the health data were deleted. What a restored or new iPhone just doesn't have stays on the Mac, because it
+can be the last copy. How far a transfer has got is kept in the archive on both sides, never in the settings: those come back with a
+backup, the archive doesn't.
+
 **Watch**: gets the snapshot from the phone, sends answers and check-ins back. No database of its own.
 
 ## The buddy

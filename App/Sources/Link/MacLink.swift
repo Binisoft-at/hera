@@ -43,7 +43,6 @@ final class MacLink {
     @ObservationIgnored private var hasMore = false
 
     private static let service = "_hera._tcp", onKey = "hera.link.on", lastKey = "hera.link.last", partnerKey = "hera.link.partner"
-    private static let throughKey = "hera.link.through", epochKey = "hera.link.epoch"
 
     init(archive: Archive) {
         self.archive = archive
@@ -86,15 +85,6 @@ final class MacLink {
         listen()
         #else
         look()
-        #endif
-    }
-
-    /// The next transfer brings everything once more, and the Mac forgets what it has before that.
-    static func startOver() {
-        #if os(iOS)
-        UserDefaults.standard.set(UUID().uuidString, forKey: epochKey)
-        #else
-        for key in [epochKey, throughKey] { UserDefaults.standard.removeObject(forKey: key) }
         #endif
     }
 
@@ -203,24 +193,19 @@ final class MacLink {
                 self.wire?.close()
                 self.wire = wire
                 state = .working
-                let defaults = UserDefaults.standard
-                try await wire.send(.hello(.init(name: Host.current().localizedName ?? "Mac", epoch: defaults.string(forKey: Self.epochKey),
-                                                 through: defaults.object(forKey: Self.throughKey) as? Date)))
+                let place = try await archive.linkPlace()
+                try await wire.send(.hello(.init(name: Host.current().localizedName ?? "Mac", epoch: place.epoch, through: place.through)))
                 var startedOver = false
                 while self.wire === wire {
                     switch try await wire.receive() {
                     case .hello(let hello): try hello.check()
                     case .rows(let rows):
-                        if rows.startsOver {
-                            try await archive.eraseCopies()
-                            startedOver = true
-                        }
-                        try await archive.save(copies: rows.rows)
-                        defaults.set(rows.epoch, forKey: Self.epochKey)
-                        if let through = rows.through { defaults.set(through, forKey: Self.throughKey) }
+                        if rows.startsOver { startedOver = true }
+                        try await archive.take(rows)
                         try await wire.send(.got(rows.rows.count))
                     case .done(let done):
-                        if let kept = done.kept { try await archive.removeCopies(except: kept) }
+                        if let gone = done.gone { try await archive.removeCopies(of: gone) }
+                        if let unit = done.glucoseUnit.flatMap(GlucoseUnit.init(rawValue:)) { GlucoseUnit.followHealth(unit) }
                         await onReceived?(startedOver)
                         finished(done.name)
                         AppLog.info("Hera Link: new numbers from the iPhone", category: "link")
@@ -320,18 +305,20 @@ final class MacLink {
                 try? await wire.send(.hello(.init(name: UIDeviceName.current)))
                 throw error
             }
-            let epoch = Self.epoch, isKnown = hello.epoch == epoch
-            var since = isKnown ? hello.through : nil, isFirst = !isKnown
+            // Before the rows: what comes back or is added in the meantime isn't gone.
+            let gone = try await archive.goneEntries(), place = try await archive.openLinkPlace(), start = place.start(for: hello)
+            var since = start.since, isFirst = start.startsOver
             while true {
                 let batch = try await archive.copies(since: since, limit: 40)
                 guard !batch.rows.isEmpty || isFirst else { break }
-                try await wire.send(.rows(.init(epoch: epoch, startsOver: isFirst, rows: batch.rows, through: batch.through)))
+                try await wire.send(.rows(.init(epoch: place.epoch ?? "", startsOver: isFirst, erases: isFirst && start.erases,
+                                                rows: batch.rows, through: batch.through)))
                 guard case .got = try await wire.receive() else { throw LinkError.unknownMessage }
                 isFirst = false
                 guard batch.hasMore else { break }
                 since = batch.through
             }
-            try await wire.send(.done(.init(name: UIDeviceName.current, kept: archive.keptEntries())))
+            try await wire.send(.done(.init(name: UIDeviceName.current, gone: gone, glucoseUnit: GlucoseUnit.usual.rawValue)))
             finished(hello.name)
             try? await Task.sleep(for: .seconds(1))
             wire.close()
@@ -342,12 +329,6 @@ final class MacLink {
             guard self.wire === wire else { return }
             failed(error)
         }
-    }
-
-    /// A new value makes the Mac forget everything before it saves new rows.
-    static var epoch: String {
-        if UserDefaults.standard.string(forKey: epochKey) == nil { startOver() }
-        return UserDefaults.standard.string(forKey: epochKey) ?? ""
     }
     #endif
 }

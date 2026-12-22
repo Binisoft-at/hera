@@ -87,7 +87,10 @@ struct HealthReader: Sendable {
                     }
                 }
             }
-            open = failed
+            guard attempt == 0 else { open = failed; break }
+            // In their order: what is made from another part comes after it.
+            let again = Set(failed.flatMap(\.parts)).withDependents
+            open = queries.filter { query in query.parts.contains { again.contains($0) } }
         }
         result.missingTypes = Set(open.map(\.type.identifier))
         result.isUsable = open.count * 2 < queries.count
@@ -292,12 +295,16 @@ struct HealthReader: Sendable {
             Query(.total(.glucoseAverage), .total(.glucoseVariability), .total(.glucoseInRange), .total(.glucoseFasting), type: HKQuantityType(.bloodGlucose)) { days in
                 let samples = try await quantities(.bloodGlucose, HealthTypes.glucose, span)
                 guard !samples.isEmpty else { return }
-                // Without the permission for food the fasting value only looks at the hour after waking up.
+                // Without the permission for food the fasting value only looks at the hour after waking up. When the question fails, it
+                // isn't known whether somebody has eaten, so all of this is asked again.
                 let evening = DateInterval(start: span.start.addingTimeInterval(-43_200), end: span.end)
-                let meals = ((try? await quantities(.dietaryEnergyConsumed, .kilocalorie(), evening)) ?? []).filter { $0.value > 0 }.map(\.start)
-                let sleep = await days.values.flatMap(\.sleep) + eveningSleep(before: span.start)
+                let meals = try await ifAsked { try await quantities(.dietaryEnergyConsumed, .kilocalorie(), evening) }.filter { $0.value > 0 }.map(\.start)
+                let before = try await ifAsked { try await eveningSleep(before: span.start) }
+                let sleep = days.values.flatMap(\.sleep) + before
                 for (day, samples) in Dictionary(grouping: samples, by: { key($0.start) }) {
                     let summary = Glucose.day(day, samples: samples, sleep: sleep, meals: meals, now: Date(), timeZone: days[day]?.timeZone ?? timeZone)
+                    // A first try without the night may have found something else.
+                    days[day]?.totals[.glucoseFasting] = nil
                     for (metric, value) in summary.metrics { days[day]?.totals[metric] = value }
                 }
             },
@@ -408,6 +415,11 @@ struct HealthReader: Sendable {
     }
 
     // MARK: Small query helpers
+
+    /// Nothing when the person was never asked about this type. Other failures stay failures.
+    private func ifAsked<Value>(_ read: () async throws -> [Value]) async throws -> [Value] {
+        do { return try await read() } catch let error as HKError where error.code == .errorAuthorizationNotDetermined || error.code == .errorNoData { return [] }
+    }
 
     private func collection(_ type: HKQuantityType, _ options: HKStatisticsOptions, _ span: DateInterval,
                             every interval: DateComponents, and extra: NSPredicate? = nil) async throws -> [HKStatistics] {

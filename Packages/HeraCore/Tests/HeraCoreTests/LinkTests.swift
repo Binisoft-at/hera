@@ -9,8 +9,8 @@ struct LinkTests {
         let row = LinkRow(table: "day", key: "2026-12-22", changedAt: Date(timeIntervalSince1970: 1_797_000_000.25), payload: Data((0..<300).map { UInt8($0 % 251) }),
                           fields: ["engines": "day.v2"])
         let messages: [LinkMessage] = [
-            .hello(.init(name: "Mac", epoch: nil, through: nil)), .rows(.init(epoch: "a", startsOver: true, rows: [row, row], through: row.changedAt)), .got(2),
-            .done(.init(name: "iPhone")), .done(.init(name: "iPhone", kept: ["a", "b"])),
+            .hello(.init(name: "Mac", epoch: nil, through: nil)), .rows(.init(epoch: "a", startsOver: true, erases: true, rows: [row, row], through: row.changedAt)), .got(2),
+            .done(.init(name: "iPhone")), .done(.init(name: "iPhone", gone: ["a", "b"], glucoseUnit: GlucoseUnit.millimoles.rawValue)),
         ]
         let stream = try messages.reduce(into: Data()) { $0.append(try $1.frame()) }
         var reader = LinkReader(), read: [LinkMessage] = [], position = 0
@@ -29,7 +29,7 @@ struct LinkTests {
         encoder.outputFormat = .binary
         let body = try encoder.encode(Old(name: "iPhone"))
         var reader = LinkReader()
-        #expect(try reader.feed(Data([0, 0, 0, UInt8(body.count + 1), 4]) + body) == [.done(.init(name: "iPhone", kept: nil))])
+        #expect(try reader.feed(Data([0, 0, 0, UInt8(body.count + 1), 4]) + body) == [.done(.init(name: "iPhone", gone: nil, glucoseUnit: nil))])
     }
 
     @Test("Foreign data is refused instead of filling the memory")
@@ -54,6 +54,130 @@ struct LinkTests {
         #expect(LinkKey(code: "7KQ2") == nil)
         #expect(LinkKey(code: "") == nil)
         #expect(LinkKey(code: "$$$$") == nil)
+    }
+}
+
+/// The Mac may have the last copies, so it only deletes what the person has deleted.
+@Suite("Hera Link: what the Mac deletes and what it keeps")
+struct LinkPlaceTests {
+    private let moment = Date(timeIntervalSince1970: 1_797_000_000.25)
+
+    /// The two archives and one transfer between them, the way the app does it. `lab` stands for lab reports and own values.
+    private struct Devices {
+        var iPhone = LinkPlace(), entries = LinkEntries(), lab: Set<String> = [], days: Set<String> = []
+        var mac = LinkPlace(), macLab: Set<String> = [], macDays: Set<String> = []
+
+        mutating func transfer(at moment: Date) throws -> LinkPlace.Start {
+            let gone = entries.gone(present: lab.sorted()), epoch = iPhone.begin()
+            let start = iPhone.start(for: .init(name: "Mac", epoch: mac.epoch, through: mac.through))
+            let rows = LinkMessage.Rows(epoch: epoch, startsOver: start.startsOver, erases: start.erases, rows: [], through: moment)
+            let next = try mac.after(rows)
+            if rows.erases { macDays = [] }
+            macLab.formUnion(lab)
+            macDays.formUnion(days)
+            mac = next
+            macLab.subtract(gone)
+            return start
+        }
+    }
+
+    private func linked() throws -> Devices {
+        var devices = Devices()
+        devices.lab = ["blood", "waist"]
+        devices.days = ["monday"]
+        #expect(try devices.transfer(at: moment) == .init(startsOver: true, erases: false))
+        #expect(devices.macLab == devices.lab && devices.macDays == devices.days)
+        #expect(try devices.transfer(at: moment + 1) == .init(since: moment, startsOver: false, erases: false))
+        #expect(devices.mac.through == moment + 1)
+        return devices
+    }
+
+    @Test("Only what was deleted for good goes from the Mac")
+    func deleted() throws {
+        var devices = try linked()
+        devices.lab = ["blood"]
+        _ = try devices.transfer(at: moment + 2)
+        #expect(devices.macLab == ["blood"])
+    }
+
+    @Test("A restored or new iPhone has an empty archive, and the Mac keeps the last copies", arguments: [1, 3])
+    func restored(_ transfers: Int) throws {
+        var devices = try linked()
+        (devices.iPhone, devices.entries, devices.lab, devices.days) = (LinkPlace(), LinkEntries(), [], [])
+        #expect(try devices.transfer(at: moment + 2) == .init(startsOver: true, erases: false))
+        // Also later, when the new archive has entries of its own and one of them is deleted.
+        devices.lab = ["new", "wrong"]
+        for number in 0..<transfers { _ = try devices.transfer(at: moment + 3 + Double(number)) }
+        devices.lab = ["new"]
+        _ = try devices.transfer(at: moment + 9)
+        #expect(devices.macLab == ["blood", "waist", "new"] && devices.macDays == ["monday"])
+        // Deleting the health data of the new archive says nothing about lab reports, and deleting everything only about its own.
+        devices.iPhone.end()
+        #expect(try devices.transfer(at: moment + 10) == .init(startsOver: true, erases: true))
+        #expect(devices.macLab == ["blood", "waist", "new"] && devices.macDays.isEmpty)
+        devices.iPhone.end()
+        devices.lab = []
+        _ = try devices.transfer(at: moment + 11)
+        #expect(devices.macLab == ["blood", "waist"])
+    }
+
+    @Test("An archive that comes back older doesn't delete what it never knew")
+    func older() throws {
+        var devices = try linked()
+        let backup = (devices.iPhone, devices.entries, devices.lab)
+        devices.lab.insert("newer")
+        _ = try devices.transfer(at: moment + 2)
+        (devices.iPhone, devices.entries, devices.lab) = backup
+        _ = try devices.transfer(at: moment + 3)
+        #expect(devices.macLab == ["blood", "waist", "newer"])
+    }
+
+    @Test("Deleting everything reaches a Mac that was off for a long time")
+    func everything() throws {
+        var devices = try linked()
+        for _ in 0..<2 {
+            devices.iPhone.end()
+            (devices.lab, devices.days) = ([], [])
+            _ = devices.iPhone.begin()
+        }
+        #expect(try devices.transfer(at: moment + 2).erases)
+        #expect(devices.macLab.isEmpty && devices.macDays.isEmpty)
+        #expect(try !devices.transfer(at: moment + 3).startsOver)
+    }
+
+    @Test("A Mac that lost or deleted its copies gets everything again")
+    func mac() throws {
+        var devices = try linked()
+        devices.mac.end()
+        // Rows that were still on their way would leave a gap.
+        #expect(throws: LinkError.unknownMessage) {
+            try devices.mac.after(.init(epoch: devices.iPhone.epoch ?? "", startsOver: false, rows: [], through: moment + 2))
+        }
+        #expect(try devices.transfer(at: moment + 3) == .init(startsOver: true, erases: false))
+        #expect(try devices.transfer(at: moment + 4) == .init(since: moment + 3, startsOver: false, erases: false))
+    }
+
+    @Test("Both notes survive being stored to the bit")
+    func stored() throws {
+        var place = LinkPlace(), entries = LinkEntries()
+        _ = place.begin()
+        place.end()
+        place = try place.after(.init(epoch: "a", startsOver: true, rows: [], through: moment))
+        _ = entries.gone(present: ["a"])
+        #expect(try JSONDecoder().decode(LinkPlace.self, from: JSONEncoder().encode(place)) == place && place.through == moment)
+        #expect(try JSONDecoder().decode(LinkEntries.self, from: JSONEncoder().encode(entries)) == entries)
+    }
+
+    @Test("The Mac shows glucose in the unit of the iPhone")
+    func unit() throws {
+        for unit in GlucoseUnit.allCases {
+            var reader = LinkReader()
+            guard case .done(let done)? = try reader.feed(LinkMessage.done(.init(name: "iPhone", glucoseUnit: unit.rawValue)).frame()).first else {
+                Issue.record("no message")
+                continue
+            }
+            #expect(done.glucoseUnit.flatMap(GlucoseUnit.init(rawValue:)) == unit)
+        }
     }
 }
 

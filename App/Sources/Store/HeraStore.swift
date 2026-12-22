@@ -195,8 +195,11 @@ final class HeraStore {
         erase(StrengthRow.self)
         erase(ChatRow.self)
         erase(ProfileRow.self)
-        // The rows are gone without a mark, so a Mac has to forget its copies.
-        MacLink.startOver()
+        // The rows are gone without a mark, so a Mac has to hear of it.
+        do { try context.endLink() } catch {
+            isComplete = false
+            AppLog.error("Ending the link failed: \(error.localizedDescription)", category: "store")
+        }
         person = Person(startedOn: DayKey(Date()))
         reload()
         save(.everything)

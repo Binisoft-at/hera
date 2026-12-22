@@ -143,7 +143,11 @@ actor Archive: DayStore {
                 modelContext.insert(BioAgeRow(week: result.week, payload: payload))
             }
         }
-        rows.values.forEach(modelContext.delete)
+        // A week without a result any more stays as an empty row, because the Mac only hears of rows that have changed.
+        for row in rows.values where row.payload != nil {
+            row.payload = nil
+            row.updatedAt = Date()
+        }
         try modelContext.save()
     }
 
@@ -240,14 +244,16 @@ actor Archive: DayStore {
 
     static let chatKey = "local.chat"
 
-    /// Settings → "Delete health data". Apple Health itself isn't touched, and the chat isn't health data.
+    /// Settings → "Delete health data". Apple Health itself isn't touched, and the chat isn't health data. What the link remembers stays
+    /// too, otherwise a Mac wouldn't hear that something was deleted.
     func eraseHealthData() throws {
         try modelContext.delete(model: HealthDayRow.self)
         try modelContext.delete(model: DayRow.self)
         try modelContext.delete(model: SeriesRow.self)
         try modelContext.delete(model: BioAgeRow.self)
-        let chat = Self.chatKey
-        try modelContext.delete(model: CacheRow.self, where: #Predicate { $0.key != chat })
+        let chat = Self.chatKey, place = Self.placeKey, entries = Self.entriesKey
+        try modelContext.delete(model: CacheRow.self, where: #Predicate { $0.key != chat && $0.key != place && $0.key != entries })
+        try modelContext.endLink()
         try modelContext.save()
     }
 }
