@@ -27,6 +27,8 @@ struct AskHeraBar: View {
         content
             .padding(.horizontal, isShort ? Space.medium : Space.large)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            // The system's glass lets large words of the page stand behind these two lines. The veil keeps them readable and the glass visible.
+            .background(Palette.card.opacity(0.6), in: .capsule)
             .contentShape(.rect)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         #else
