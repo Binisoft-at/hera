@@ -258,7 +258,12 @@ final class AppModel {
         TourSchedule().markSeen(HeraTour.catalog())
         tour = nil
         tourModel = nil
-        if !health.hasBeenAsked { sheet = .welcome }
+        guard needsWelcome else { return }
+        // A sheet can only come once the tour has gone.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(600))
+            if sheet == nil, tour == nil { sheet = .welcome }
+        }
     }
 
     // MARK: Links

@@ -57,7 +57,7 @@ public enum GuideSearch {
     }
 
     /// "Körperfett" is found with "korperfett" and "koerperfett", "VO₂max" with "vo2 max".
-    static func fold(_ text: String) -> String {
+    public static func fold(_ text: String) -> String {
         var result = text.lowercased()
         for (from, to) in [("ä", "a"), ("ö", "o"), ("ü", "u"), ("ae", "a"), ("oe", "o"), ("ue", "u"), ("ß", "ss"), ("₂", "2"),
                            ("vo2 max", "vo2max"), ("-", " "), ("\u{00A0}", " ")] {

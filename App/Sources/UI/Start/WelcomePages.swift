@@ -1,0 +1,183 @@
+import SwiftUI
+import UserNotifications
+import BinisoftKit
+import HeraCore
+
+// The single pages of the first minutes.
+
+/// Who Hera is, in three sentences.
+struct WelcomeHello: View {
+    var body: some View {
+        WelcomePage(mood: .happy, faceSize: 168, title: tr("Hello, I'm Hera", "Hallo, ich bin Hera"),
+                    text: tr("I read what your watch and your iPhone measure, and tell you calmly what it means for your day.",
+                             "Ich lese, was deine Uhr und dein iPhone messen, und sage dir in Ruhe, was es für deinen Tag heißt.")) {
+            HeraCard {
+                VStack(alignment: .leading, spacing: Space.large) {
+                    row("person.fill", tr("I compare you with yourself", "Ich vergleiche dich mit dir selbst"),
+                        tr("Your usual range counts, not an average of strangers.", "Es zählt dein üblicher Bereich und kein Durchschnitt fremder Menschen."))
+                    row("function", tr("I show how I calculate", "Ich zeige, wie ich rechne"),
+                        tr("Every number opens to its last part.", "Jede Zahl lässt sich bis zum letzten Teil öffnen."))
+                    row("lock.fill", tr("Your health stays with you", "Deine Gesundheit bleibt bei dir"),
+                        tr("Everything is calculated on your device. There is no Hera server.", "Alles wird auf deinem Gerät berechnet. Es gibt keinen Hera-Server."))
+                }
+            }
+            Text(tr("I'm not a medical device and don't replace a doctor.", "Ich bin kein Medizinprodukt und ersetze keine Ärztin und keinen Arzt."))
+                .font(.footnote).foregroundStyle(Palette.label).multilineTextAlignment(.center)
+        }
+    }
+
+    private func row(_ symbol: String, _ title: String, _ text: String) -> some View {
+        StartRow(symbol: symbol, title: title, detail: text, trailing: nil).padding(.vertical, -Space.small)
+    }
+}
+
+/// What Hera reads and why. Apple's question follows with the button below.
+struct WelcomeHealth: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        WelcomePage(title: HealthReading.title, text: HealthReading.intro) {
+            VStack(spacing: Space.section) {
+                state
+                GuideReadingGroups()
+                HeraCard {
+                    NavigationLink { GuideReadingPage() } label: {
+                        StartRow(symbol: "text.magnifyingglass", tint: Palette.label, title: tr("Read more", "Mehr dazu"),
+                                 detail: tr("What Hera writes, what she never reads, and how to change it later", "Was Hera schreibt, was sie nie liest und wie du es später änderst"))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var state: some View {
+        if app.health.isDemo {
+            note("sparkles", tr("This is the demo with a made-up person. Nothing is asked here.", "Das ist die Demo mit einer erfundenen Person. Hier wird nichts gefragt."))
+        } else {
+            #if os(iOS)
+            if app.health.sync?.phase == .unavailable {
+                note("heart.slash", tr("This device has no Apple Health. Journal, programs and lab values work all the same.", "Dieses Gerät hat kein Apple Health. Journal, Programme und Laborwerte gehen trotzdem."))
+            } else if app.health.hasBeenAsked {
+                note("checkmark.circle", tr("Apple has already asked you. ", "Apple hat dich schon gefragt. ") + HealthReading.changeLater)
+            } else {
+                note("hand.tap", HealthReading.beforeAsking)
+                if let problem = app.health.sync?.problems.first {
+                    note("exclamationmark.circle", tr("That didn't work yet: \(problem) Please try again.", "Das hat noch nicht geklappt: \(problem) Versuch es bitte noch einmal."))
+                }
+            }
+            #endif
+        }
+    }
+
+    private func note(_ symbol: String, _ text: String) -> some View {
+        HeraCard {
+            HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
+                Image(systemName: symbol).foregroundStyle(Palette.accent).accessibilityHidden(true)
+                StartText(text)
+            }
+        }
+    }
+}
+
+/// Only for reminders the person sets. Hera never knocks by herself.
+struct WelcomeNotifications: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var permission: UNAuthorizationStatus?
+    @State private var isAsking = false
+
+    var body: some View {
+        WelcomePage(mood: permission == .authorized ? .happy : .idle, title: tr("I only speak up when you ask me to", "Ich melde mich nur, wenn du willst"),
+                    text: tr("“Remind me of my magnesium at nine in the evening.” You tell me, I remember. There are no other notifications.",
+                             "„Erinnere mich um neun am Abend an mein Magnesium.“ Du sagst es mir, ich denke daran. Andere Mitteilungen gibt es nicht.")) {
+            HeraCard { content.frame(maxWidth: .infinity) }
+        }
+        .task(id: scenePhase) { await look() }
+        .animation(.snappy, value: permission)
+    }
+
+    @ViewBuilder private var content: some View {
+        if app.health.isDemo {
+            StartText(tr("In the demo, no notifications are sent.", "In der Demo werden keine Mitteilungen verschickt."))
+        } else {
+            switch permission {
+            case nil: ProgressView().padding(Space.medium)
+            case .notDetermined?:
+                Button(action: ask) {
+                    HStack(spacing: Space.small) {
+                        if isAsking { ProgressView().controlSize(.small) } else { Image(systemName: "bell") }
+                        Text(tr("Allow notifications", "Mitteilungen erlauben"))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(Palette.accent)
+                .disabled(isAsking)
+            case .denied?:
+                StartRow(symbol: "bell.slash", tint: Palette.label, title: tr("Switched off", "Ausgeschaltet"),
+                         detail: tr("You can allow them at any time in the system settings under Notifications, Hera.", "Du kannst sie jederzeit in den Systemeinstellungen unter Mitteilungen, Hera, erlauben."), trailing: nil)
+            default:
+                StartRow(symbol: "bell.fill", tint: Palette.better, title: tr("Allowed", "Erlaubt"),
+                         detail: tr("Set a reminder in the chat, for example.", "Erinnerungen stellst du zum Beispiel im Chat."), trailing: nil)
+            }
+        }
+    }
+
+    private func look() async {
+        guard !app.health.isDemo else { return }
+        permission = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    private func ask() {
+        guard !isAsking else { return }
+        isAsking = true
+        Task {
+            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            await look()
+            isAsking = false
+        }
+    }
+}
+
+/// Getting to know each other: the questionnaire now or later, the other apps, and Claude as a choice.
+struct WelcomePerson: View {
+    @Environment(AppModel.self) private var app
+
+    private var answered: Int { app.store.person.answers.values.count }
+
+    var body: some View {
+        WelcomePage(mood: answered > 0 ? .happy : .idle, title: tr("Let's get to know each other", "Lernen wir uns kennen"),
+                    text: tr("Some things no watch can measure. A few questions make your Biological Age and my advice more exact.",
+                             "Manches misst keine Uhr. Ein paar Fragen machen dein biologisches Alter und meinen Rat genauer.")) {
+            VStack(spacing: Space.section) {
+                HeraCard {
+                    NavigationLink(value: AppPlace.questionnaire) {
+                        StartRow(symbol: answered > 0 ? "checkmark" : "questionmark.bubble.fill", tint: answered > 0 ? Palette.better : Palette.accent,
+                                 title: answered > 0 ? tr("Go on with the questionnaire", "Fragebogen weiter ausfüllen") : tr("Fill in the questionnaire", "Fragebogen ausfüllen"),
+                                 detail: answered > 0 ? (answered == 1 ? tr("1 answer so far", "Bisher 1 Antwort") : tr("\(answered) answers so far", "Bisher \(answered) Antworten"))
+                                     : tr("A few minutes. Every question can be skipped, and it stays on this device.", "Ein paar Minuten. Jede Frage kannst du auslassen, und alles bleibt auf diesem Gerät."))
+                    }
+                    .buttonStyle(.plain)
+                }
+                VStack(alignment: .leading, spacing: Space.medium) {
+                    SectionTitle(tr("For later, if you like", "Für später, wenn du magst"))
+                    HeraCard(padding: 0) {
+                        VStack(spacing: 0) {
+                            NavigationLink(value: AppPlace.apps) {
+                                StartRow(symbol: "square.stack.3d.up.fill", tint: Palette.info, title: tr("Binisoft apps", "Binisoft-Apps"),
+                                         detail: tr("George, Nina, Serena and the others tell me more about your days.", "George, Nina, Serena und die anderen erzählen mir mehr über deine Tage."))
+                            }
+                            Hairline().padding(.leading, 64)
+                            StartRow(symbol: "bubble.left.and.text.bubble.right.fill", tint: ScoreKind.stress.ink, title: tr("Talk freely with Claude", "Frei reden mit Claude"),
+                                     detail: tr("I answer without the internet. If you want longer conversations, connect Claude in the settings. You decide what is sent.",
+                                                "Ich antworte ohne Internet. Für längere Gespräche verbindest du in den Einstellungen Claude. Du bestimmst, was gesendet wird."), trailing: nil)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, Space.large)
+                        .padding(.vertical, Space.small)
+                    }
+                }
+            }
+        }
+    }
+}

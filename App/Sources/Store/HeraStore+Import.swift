@@ -12,14 +12,15 @@ extension HeraStore {
                         measurements: measurements.map { MeasurementEntry(metric: $0.metric, day: $0.day, value: $0.value) })
     }
 
-    /// Takes over a checked file. One Undo takes everything back.
-    func apply(_ file: HeraFile) {
+    /// Takes over a checked file, with gym sessions and lab values from tables of their own. One Undo takes everything back.
+    func apply(_ file: HeraFile, strength: [StrengthSession] = [], labs table: LabCSV.Import? = nil) {
         let programKeys = file.programs.map(\.key), sessionKeys = file.sessions.map(\.key), goalKeys = file.goals.map(\.key), experimentKeys = file.experiments.map(\.key)
         let oldPrograms = programs.filter { programKeys.contains($0.id) && (!$0.isBuiltIn || $0.isRunning) }.map(\.program)
         let oldSessions = sessions.filter { sessionKeys.contains($0.key) }.map(\.content)
         let oldGoals = goals.filter { goalKeys.contains($0.key) }.map(\.content)
         let oldExperiments = experiments.filter { experimentKeys.contains($0.key) }.map(\.content)
         let newFactors = file.factors.map(\.journalFactor).filter { factors[$0.id] == nil }
+        let oldFactors = file.factors.map(\.journalFactor).compactMap { factors[$0.id] }
 
         file.factors.map(\.journalFactor).forEach(saveFactor)
         file.programs.forEach(saveProgram)
@@ -27,7 +28,8 @@ extension HeraStore {
         file.goals.forEach { saveGoal($0) }
         file.experiments.forEach { saveExperiment($0, startingOn: nil) }
         let undoMeasurements = write(file.measurements)
-        let labs = file.labImport(parser: LabReportParser(library: labLibrary, person: labPerson, today: DayKey(Date())), existing: labReports)
+        let undoStrength = write(strength)
+        let labs = table ?? file.labImport(parser: LabReportParser(library: labLibrary, person: labPerson, today: DayKey(Date())), existing: labReports)
         let known = Dictionary(labReports.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let undoLabs = write(labs?.apply(to: labReports).filter { known[$0.id] != $0 } ?? [])
         let now = Date()
@@ -44,19 +46,24 @@ extension HeraStore {
             let known = notes[day]?.text ?? ""
             if !known.contains(text) { setText(known.isEmpty ? text : known + "\n" + text, on: day) }
         }
-        let first = (file.measurements.map(\.day) + imported.map(\.day) + (labs == nil ? [] : [DayKey(Date())])).min()
+        let first = (file.measurements.map(\.day) + imported.map(\.day) + strength.map { DayKey($0.start) } + (labs == nil ? [] : [DayKey(Date())])).min()
         save(first.map { .scores(from: $0) } ?? .patterns)
 
         let count = file.programs.count + file.sessions.count + file.goals.count + file.experiments.count + file.factors.count + file.measurements.count + file.journal.count
-            + (labs.map { file.labs.count - $0.skipped.count } ?? 0)
+            + strength.count + (labs?.drafts.reduce(0) { $0 + $1.newCount } ?? 0)
         toasts.show(count == 1 ? tr("1 entry imported", "1 Eintrag importiert") : tr("\(count) entries imported", "\(count) Einträge importiert"),
                     symbol: "square.and.arrow.down.fill") { [weak self] in
             guard let self else { return }
             undoAnswers()
             undoMeasurements()
             undoLabs()
+            undoStrength()
             for (day, text) in oldTexts { setText(text, on: day) }
-            remove(programs: programKeys, sessions: sessionKeys, goals: goalKeys, experiments: experimentKeys, factors: newFactors.map(\.id))
+            // What was already here keeps its record with start day and ticks, and gets its old words back.
+            remove(programs: programKeys.filter { key in !oldPrograms.contains { $0.key == key } }, sessions: sessionKeys.filter { key in !oldSessions.contains { $0.key == key } },
+                   goals: goalKeys.filter { key in !oldGoals.contains { $0.key == key } }, experiments: experimentKeys.filter { key in !oldExperiments.contains { $0.key == key } },
+                   factors: newFactors.map(\.id))
+            oldFactors.forEach(saveFactor)
             oldPrograms.forEach(saveProgram)
             oldSessions.forEach(saveSession)
             oldGoals.forEach { self.saveGoal($0) }
