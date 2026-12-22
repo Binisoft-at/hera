@@ -41,7 +41,7 @@ final class OnDeviceBrain {
             let isFirst = usedTokens == 0 || session == nil
             var prompt = HeraPrompts.onDevicePrompt(question: question, context: context, includesFacts: true)
             if let retry { prompt += "\n\n" + retry }
-            if !isFirst, budget.mustRestart(usedTokens: usedTokens + budget.estimatedTokens(prompt)) { forget() }
+            if !isFirst, budget.mustRestart(usedTokens: usedTokens + estimatedTokens(prompt)) { forget() }
             let session = session(for: context)
             let check = AnswerCheck(facts: context.facts, question: question, today: context.day, isGerman: context.isGerman)
             var gate = SentenceGate(check: check), seen = "", shown = ""
@@ -70,7 +70,7 @@ final class OnDeviceBrain {
                 forget()
                 return nil
             }
-            usedTokens += budget.estimatedTokens(prompt) + budget.estimatedTokens(seen)
+            usedTokens += estimatedTokens(prompt) + estimatedTokens(seen)
             switch check.verdict(for: seen, attempt: attempt) {
             case .show:
                 retry = nil
@@ -94,7 +94,7 @@ final class OnDeviceBrain {
         let wanted = HeraPrompts.onDeviceInstructions(context)
         if let session, wanted == instructions { return session }
         instructions = wanted
-        usedTokens = budget.estimatedTokens(wanted)
+        usedTokens = estimatedTokens(wanted)
         let new = LanguageModelSession(instructions: wanted)
         session = new
         return new

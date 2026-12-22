@@ -34,23 +34,23 @@ final class HeraStore {
     @ObservationIgnored private var fingerprint = ""
 
     // Journal
-    internal(set) var journal = JournalBook()
-    internal(set) var answers: [JournalAnswer] = []
-    internal(set) var factors = FactorBook()
-    internal(set) var factorChoices: [String: FactorChoice] = [:]
-    internal(set) var notes: [DayKey: DayNoteValue] = [:]
+    var journal = JournalBook()
+    var answers: [JournalAnswer] = []
+    var factors = FactorBook()
+    var factorChoices: [String: FactorChoice] = [:]
+    var notes: [DayKey: DayNoteValue] = [:]
     // Plans
-    internal(set) var programs: [StoredProgram] = []
-    internal(set) var goals: [StoredPlan<GoalPlan>] = []
-    internal(set) var experiments: [StoredPlan<ExperimentPlan>] = []
-    internal(set) var sessions: [StoredPlan<ProgramItem>] = []
+    var programs: [StoredProgram] = []
+    var goals: [StoredPlan<GoalPlan>] = []
+    var experiments: [StoredPlan<ExperimentPlan>] = []
+    var sessions: [StoredPlan<ProgramItem>] = []
     // Body, only on this device
-    internal(set) var person: Person
-    internal(set) var measurements: [BodyMeasurement] = []
-    internal(set) var labReports: [LabReport] = []
-    internal(set) var strength: [StrengthSession] = []
+    var person: Person
+    var measurements: [BodyMeasurement] = []
+    var labReports: [LabReport] = []
+    var strength: [StrengthSession] = []
     // Choices that follow the person
-    internal(set) var layout = HomeLayout()
+    var layout = HomeLayout()
 
     init(context: ModelContext, toasts: ToastCenter) {
         self.context = context

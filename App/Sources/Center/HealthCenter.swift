@@ -257,7 +257,7 @@ final class HealthCenter {
             tonight = result.tonight
             version += 1
             let seconds = Date().timeIntervalSince(started)
-            AppLog.info("Calculated \(result.range.count) days in \(String(format: "%.1f", seconds)) s", category: "scores")
+            AppLog.info("Calculated \(result.range.upperBound - result.range.lowerBound + 1) days in \(String(format: "%.1f", seconds)) s", category: "scores")
             onResult?()
             if insights?.today != inputs.today { searchPatterns(after: .seconds(2)) }
         } catch is CancellationError {

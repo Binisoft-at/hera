@@ -118,7 +118,7 @@ final class BuddyCenter {
         case .nutrition: .nutrition
         case .biologicalAge: .biology
         default:
-            switch metric.group {
+            switch metric.info.group {
             case .sleep: .sleep
             case .food: .nutrition
             case .activity, .load, .fitness: .fitness

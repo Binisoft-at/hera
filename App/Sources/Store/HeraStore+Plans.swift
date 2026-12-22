@@ -52,7 +52,11 @@ extension HeraStore {
             guard let program = item.program(german: HeraLanguage.isGerman), seen.insert(program.key).inserted else { continue }
             stored.append(StoredProgram(program: program, state: .library, order: 1_000 + Double(stored.count), isBuiltIn: true))
         }
-        programs = stored.sorted { ($0.isFavourite ? 0 : 1, $0.order, $0.program.title) < ($1.isFavourite ? 0 : 1, $1.order, $1.program.title) }
+        programs = stored.sorted { (a: StoredProgram, b: StoredProgram) -> Bool in
+            if a.isFavourite != b.isFavourite { return a.isFavourite }
+            if a.order != b.order { return a.order < b.order }
+            return a.program.title < b.program.title
+        }
 
         goals = plans(PlanKind.goal)
         experiments = plans(PlanKind.experiment)

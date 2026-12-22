@@ -209,8 +209,8 @@ struct DayCurve: View {
         }
         .chartXScale(domain: domain)
         .chartYScale(domain: range)
-        .chartXAxis { HourAxis() }
-        .chartYAxis { PlainAxis() }
+        .chartXAxis { hourAxis }
+        .chartYAxis { plainAxis }
         .frame(height: 170)
     }
 }
@@ -239,8 +239,8 @@ struct DayBars: View {
         }
         .chartXScale(domain: domain)
         .chartYScale(domain: range)
-        .chartXAxis { HourAxis() }
-        .chartYAxis { PlainAxis() }
+        .chartXAxis { hourAxis }
+        .chartYAxis { plainAxis }
         .frame(height: 170)
     }
 }
@@ -275,7 +275,7 @@ struct HypnogramChart: View {
                 .cornerRadius(5)
         }
         .chartYScale(domain: Self.order.map(\.title))
-        .chartXAxis { HourAxis() }
+        .chartXAxis { hourAxis }
         .chartYAxis {
             AxisMarks(position: .leading) { value in
                 AxisValueLabel {
@@ -290,27 +290,23 @@ struct HypnogramChart: View {
     private func row(_ stage: SleepStageKind) -> String { (stage == .unspecified ? SleepStageKind.core : stage).title }
 }
 
-private struct HourAxis: AxisContent {
-    var body: some AxisContent {
-        AxisMarks(values: .automatic(desiredCount: 5)) { value in
-            AxisGridLine().foregroundStyle(Palette.hairline)
-            AxisValueLabel {
-                if let date = value.as(Date.self) {
-                    Text(ClockTime(date).text).font(.caption2).foregroundStyle(Palette.axis)
-                }
+@MainActor @AxisContentBuilder private var hourAxis: some AxisContent {
+    AxisMarks(values: .automatic(desiredCount: 5)) { value in
+        AxisGridLine().foregroundStyle(Palette.hairline)
+        AxisValueLabel {
+            if let date = value.as(Date.self) {
+                Text(ClockTime(date).text).font(.caption2).foregroundStyle(Palette.axis)
             }
         }
     }
 }
 
-private struct PlainAxis: AxisContent {
-    var body: some AxisContent {
-        AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
-            AxisGridLine().foregroundStyle(Palette.hairline)
-            AxisValueLabel {
-                if let number = value.as(Double.self) {
-                    Text(HeraFormat.number(number)).font(.caption2).foregroundStyle(Palette.axis)
-                }
+@MainActor @AxisContentBuilder private var plainAxis: some AxisContent {
+    AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
+        AxisGridLine().foregroundStyle(Palette.hairline)
+        AxisValueLabel {
+            if let number = value.as(Double.self) {
+                Text(HeraFormat.number(number)).font(.caption2).foregroundStyle(Palette.axis)
             }
         }
     }
