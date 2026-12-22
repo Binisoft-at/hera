@@ -43,7 +43,15 @@ jobs:
       - name: Pictures of every screen
         if: contains(github.event.head_commit.message, '[pictures]')
         continue-on-error: true
-        run: scripts/hera/pictures.sh
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        # "[only widgets:2 home:6 watch]" takes just these: iPhone screens with their number of pages, and whole devices.
+        run: |
+          only=$(printf '%s\n' "$MESSAGE" | sed -n 's/.*\[only \([^]]*\)\].*/\1/p' | head -n 1)
+          screens="" parts=""
+          for word in $only; do case "$word" in *:*) screens="$screens $word" ;; *) parts="$parts $word" ;; esac; done
+          [ -z "$screens" ] || { export PHONE="$screens"; parts="phone $parts"; }
+          scripts/hera/pictures.sh $parts
       - name: Keep logs and screenshots
         if: always()
         uses: actions/upload-artifact@v4
