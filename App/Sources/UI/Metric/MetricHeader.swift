@@ -1,0 +1,198 @@
+import SwiftUI
+import HeraCore
+
+/// Day, big number, one word and one sentence. Swiping sideways changes the day, like the arrows do.
+struct MetricHeader: View {
+    let metric: MetricID
+
+    @Environment(AppModel.self) private var app
+    @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 54
+
+    private var glance: MetricGlance { app.health.glance(metric, on: app.day) }
+
+    private var card: ScoreCard? {
+        guard let kind = metric.scoreKind, let record = app.health.record(app.day) else { return nil }
+        return record.card(kind)
+    }
+
+    var body: some View {
+        let glance = glance, card = card
+        VStack(alignment: .leading, spacing: Space.medium) {
+            MetricDayStepper()
+            // Side by side, or below each other with very large text.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
+                    number(glance)
+                    Spacer(minLength: Space.small)
+                    difference(glance, .trailing)
+                }
+                VStack(alignment: .leading, spacing: Space.small) {
+                    number(glance)
+                    difference(glance, .leading)
+                }
+            }
+            words(glance, card)
+            if let summary = card?.summary, !summary.isEmpty {
+                Text(summary)
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.body)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 4)
+        .contentShape(.rect)
+        .simultaneousGesture(swipe)
+        .animation(.snappy, value: app.day)
+    }
+
+    // MARK: Number
+
+    private func number(_ glance: MetricGlance) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(metric.text(glance.value, withUnit: false))
+                .font(.system(size: numberSize, weight: .semibold, design: .rounded))
+                .foregroundStyle(glance.value == nil ? Palette.label : Palette.text)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            if glance.value != nil, !unit.isEmpty {
+                Text(unit).font(.title3.weight(.medium)).foregroundStyle(Palette.label)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(metric.title)
+        .accessibilityValue(glance.value == nil ? tr("No data", "Keine Daten") : glance.valueText)
+    }
+
+    /// Times and durations carry their unit themselves.
+    private var unit: String {
+        switch metric.info.format {
+        case .number, .signed: metric.info.unit.text
+        case .duration, .clock: ""
+        }
+    }
+
+    /// Numbers that still move today: comparing them with whole days would always look low.
+    private var isRunning: Bool {
+        guard app.isToday else { return false }
+        switch metric {
+        case .strain, .nutrition, .energy, .stress, .netEnergy: return true
+        default: return metric.info.daily == .sum
+        }
+    }
+
+    @ViewBuilder private func difference(_ glance: MetricGlance, _ side: HorizontalAlignment) -> some View {
+        if isRunning {
+            VStack(alignment: side, spacing: 2) {
+                Text(tr("So far today", "Heute bisher")).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.body)
+                if let usual = glance.usualText { Text(usual).font(.caption).foregroundStyle(Palette.label) }
+            }
+            .monospacedDigit()
+            .lineLimit(1)
+            .accessibilityElement(children: .combine)
+        } else if let delta = MetricDelta(glance) {
+            VStack(alignment: side, spacing: 2) {
+                Label(delta.text, systemImage: delta.symbol)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Palette.body)
+                if let usual = glance.usualText { Text(usual).font(.caption).foregroundStyle(Palette.label) }
+            }
+            .monospacedDigit()
+            .lineLimit(1)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    // MARK: Words
+
+    @ViewBuilder private func words(_ glance: MetricGlance, _ card: ScoreCard?) -> some View {
+        let word = word(glance, card), note = note(glance, card)
+        if word != nil || note != nil {
+            HStack(spacing: Space.small) {
+                if let word { Pill(text: word.text, symbol: word.symbol, tint: word.tint) }
+                if let note { Text(note).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true) }
+            }
+        }
+    }
+
+    private struct Word {
+        var text: String
+        var symbol: String?
+        var tint: Color
+    }
+
+    private func word(_ glance: MetricGlance, _ card: ScoreCard?) -> Word? {
+        if let card { return card.word.isEmpty ? nil : Word(text: card.word, tint: metric.tint) }
+        guard let value = glance.value else { return nil }
+        if let status = glance.status {
+            let tint = status == .normal ? Palette.better : status.isOutside ? Palette.info : Palette.label
+            return Word(text: status.title, symbol: status.symbol, tint: tint)
+        }
+        guard !metric.info.hasUsualRange, metric.scoreKind == nil,
+              let zone = MetricGaugeCard.scale(for: metric, glance: glance, app: app)?.zone(at: value) else { return nil }
+        return Word(text: zone.title, tint: metric.tint)
+    }
+
+    private func note(_ glance: MetricGlance, _ card: ScoreCard?) -> String? {
+        if let card { return card.stateText }
+        if glance.value == nil { return tr("No data on this day", "Keine Daten an diesem Tag") }
+        guard glance.isOlder, let day = glance.day else { return nil }
+        let text = HeraFormat.relativeDay(day, today: DayKey(Date()))
+        return tr("Last value: \(text)", "Letzter Wert: \(text)")
+    }
+
+    // MARK: Swipe
+
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 28).onEnded { drag in
+            let width = drag.translation.width, height = drag.translation.height
+            guard abs(width) > 60, abs(width) > abs(height) * 1.8 else { return }
+            withAnimation(.snappy) { app.move(byDays: width < 0 ? 1 : -1) }
+        }
+    }
+}
+
+/// ‹ Today ›. The day in the middle opens the calendar.
+struct MetricDayStepper: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        HStack(spacing: 2) {
+            arrow("chevron.left", tr("Day before", "Tag davor"), -1)
+            Button { app.open(.dayPicker) } label: {
+                VStack(spacing: 1) {
+                    Text(HeraFormat.relativeDay(app.day, today: DayKey(Date())))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Palette.text)
+                    if app.day >= DayKey(Date()) - 6 {
+                        Text(HeraFormat.day(app.day)).font(.caption).foregroundStyle(Palette.label)
+                    }
+                }
+                .frame(minWidth: 110, minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(tr("Opens the calendar", "Öffnet den Kalender"))
+            arrow("chevron.right", tr("Day after", "Tag danach"), 1)
+                .disabled(app.isToday)
+                .opacity(app.isToday ? 0.35 : 1)
+        }
+        .frame(maxWidth: .infinity)
+        .sensoryFeedback(.selection, trigger: app.day)
+    }
+
+    private func arrow(_ symbol: String, _ label: String, _ days: Int) -> some View {
+        Button {
+            withAnimation(.snappy) { app.move(byDays: days) }
+        } label: {
+            Image(systemName: symbol)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(Palette.body)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}

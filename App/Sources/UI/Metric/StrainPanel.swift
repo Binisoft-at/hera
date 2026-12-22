@@ -1,0 +1,298 @@
+import SwiftUI
+import Charts
+import HeraCore
+
+/// Strain: how the day built up, where it should end, and what it was made of.
+struct StrainPanel: View {
+    let record: DayRecord
+    @Environment(AppModel.self) private var app
+
+    private var strain: StrainDay { record.strain }
+
+    var body: some View {
+        if strain.isKnown {
+            StrainCurveCard(record: record)
+            shares
+            zones
+        }
+        workouts
+        MetricReasons(card: app.scoreCard(.strain, in: record), footnote: strain.isKnown ? LoadInfo.strain.text : nil)
+        LoadWeeksCard()
+    }
+
+    // MARK: Shares
+
+    @ViewBuilder private var shares: some View {
+        let total = strain.cardioPoints + strain.muscularPoints
+        if total > 0 {
+            MetricPanel(tr("Heart and muscles", "Herz und Muskeln"), detail: tr("Load points of the day", "Belastungspunkte des Tages")) {
+                let heart = CGFloat(strain.cardioPoints / total)
+                GeometryReader { proxy in
+                    HStack(spacing: 3) {
+                        Capsule().fill(ScoreKind.strain.gradient[0]).frame(width: max(6, (proxy.size.width - 3) * heart))
+                        Capsule().fill(ScoreKind.strain.gradient[1].opacity(0.55))
+                    }
+                }
+                .frame(height: 12)
+                .accessibilityHidden(true)
+                HStack(alignment: .top, spacing: Space.large) {
+                    share(tr("Heart", "Herz"), "heart.fill", strain.cardioPoints, total, .cardioPoints)
+                    share(tr("Muscles", "Muskeln"), "dumbbell.fill", strain.muscularPoints, total, .muscularPoints)
+                }
+                if let sets = strain.hardSets, sets > 0 {
+                    Hairline()
+                    MetricLink(metric: .hardSets, value: MetricID.hardSets.text(sets), note: strain.liftedVolume.map { liftedText($0) })
+                }
+            }
+        }
+    }
+
+    private func liftedText(_ volume: Double) -> String {
+        let text = MetricID.liftedVolume.text(volume)
+        return tr("\(text) lifted", "\(text) bewegt")
+    }
+
+    private func share(_ title: String, _ symbol: String, _ points: Double, _ total: Double, _ metric: MetricID) -> some View {
+        Button { app.open(.metric(metric)) } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Label(title, systemImage: symbol).font(.footnote).foregroundStyle(Palette.label)
+                Text(HeraFormat.number(points)).font(.title3.weight(.semibold)).fontDesign(.rounded).foregroundStyle(Palette.text).monospacedDigit()
+                let percent = HeraFormat.number(100 * points / total)
+                Text(tr("\(percent)% of the day", "\(percent)\u{00A0}% des Tages")).font(.caption).foregroundStyle(Palette.label)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Zones
+
+    @ViewBuilder private var zones: some View {
+        if strain.zoneMinutes.dropFirst().contains(where: { $0 >= 0.5 }) {
+            MetricPanel(LoadInfo.zones.title, detail: tr("Minutes, all day", "Minuten, ganzer Tag"), info: LoadInfo.zones.text) {
+                ZoneBars(minutes: strain.zoneMinutes, names: HeartZone.allCases.map(\.title))
+                MetricNote(tr("Zone 0 only counts during workouts, or it would show your whole day.",
+                              "Zone 0 zählt nur im Training, sonst stünde hier dein ganzer Tag."))
+            }
+        }
+    }
+
+    // MARK: Workouts
+
+    @ViewBuilder private var workouts: some View {
+        MetricPanel(tr("Workouts", "Trainings")) {
+            if record.workouts.isEmpty {
+                Label(app.isToday ? tr("No workout yet today.", "Heute noch kein Training.") : tr("No workout on this day.", "Kein Training an diesem Tag."),
+                      systemImage: "figure.walk")
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.label)
+            } else {
+                ForEach(Array(record.workouts.enumerated()), id: \.element.id) { index, workout in
+                    if index > 0 { Hairline() }
+                    WorkoutRow(workout: workout, part: strain.parts.first { $0.workoutID == workout.id })
+                }
+            }
+        }
+    }
+}
+
+/// One workout with what it added to the day. Opens its page.
+struct WorkoutRow: View {
+    let workout: WorkoutRecord
+    let part: StrainPart?
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        Button { app.open(.workout(workout.id)) } label: {
+            HStack(spacing: Space.medium) {
+                SymbolBadge(symbol: workout.kind.symbol, tint: ScoreKind.strain.ink)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(app.workoutName(workout)).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
+                    Text(detail).font(.footnote).foregroundStyle(Palette.label)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: Space.small)
+                if let part {
+                    Text("+" + HeraFormat.number(part.share)).font(.subheadline.weight(.semibold)).foregroundStyle(ScoreKind.strain.ink).monospacedDigit()
+                }
+                Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var detail: String {
+        var parts = [ClockTime(workout.start).text, HeraFormat.duration(minutes: workout.activeMinutes)]
+        if let bpm = workout.averageHeartRate { parts.append(MetricID.daytimeHeartRate.text(bpm)) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// The day's curve with the target range behind it.
+private struct StrainCurveCard: View {
+    let record: DayRecord
+    @Environment(AppModel.self) private var app
+
+    private struct Step: Identifiable {
+        let date: Date
+        let value: Double
+        var id: Date { date }
+    }
+
+    private var strain: StrainDay { record.strain }
+
+    var body: some View {
+        MetricPanel(tr("Through the day", "Durch den Tag"), detail: targetText, info: LoadInfo.target.text) {
+            chart
+            if !record.target.isPaused { MetricNote(record.target.text(points: points)) }
+            if app.isToday, let hint = record.target.hint(points: points, sex: app.store.person.profile.sex) { MetricNote(hint) }
+            if record.target.isPaused { MetricNote(record.target.text(points: points)) }
+            if record.target.isStarter {
+                MetricNote(tr("Still a general target. Hera needs 14 days to know your training.",
+                              "Noch ein allgemeines Ziel. Hera braucht 14 Tage, um dein Training zu kennen."))
+            } else if !record.target.usesRecovery {
+                MetricNote(tr("Without recovery this morning, the target only follows your usual training.",
+                              "Ohne Erholungswert von heute früh richtet sich das Ziel nur nach deinem üblichen Training."))
+            }
+        }
+    }
+
+    private var points: Double { strain.loadPoints ?? 0 }
+    private var targetText: String { tr("Target \(record.target.rangeText)", "Ziel \(record.target.rangeText)") }
+
+    private var steps: [Step] {
+        let start = record.day.start(in: record.timeZone)
+        return [Step(date: start, value: 0)] + strain.curve.enumerated().map { index, value in
+            Step(date: start.addingTimeInterval(Double(index + 1) * 900), value: value)
+        }
+    }
+
+    private var top: Double { min(100, max(record.target.high, strain.score.value ?? 0, 40) + 10) }
+
+    private var chart: some View {
+        let start = record.day.start(in: record.timeZone), end = record.day.end(in: record.timeZone)
+        let tint = ScoreKind.strain.ink
+        return Chart {
+            RectangleMark(xStart: .value("From", start), xEnd: .value("To", end),
+                          yStart: .value("Low", record.target.low), yEnd: .value("High", record.target.high))
+                .foregroundStyle(tint.opacity(record.target.isPaused ? 0.05 : 0.13))
+            ForEach(steps) { step in
+                LineMark(x: .value("Time", step.date), y: .value("Strain", step.value))
+                    .foregroundStyle(tint)
+                    .lineStyle(StrokeStyle(lineWidth: 2.4, lineCap: .round))
+                    .interpolationMethod(.monotone)
+            }
+            if let last = steps.last {
+                PointMark(x: .value("Time", last.date), y: .value("Strain", last.value)).foregroundStyle(tint).symbolSize(46)
+            }
+        }
+        .chartXScale(domain: start...end)
+        .chartYScale(domain: 0...top)
+        .chartXAxis { hours }
+        .chartYAxis { percent }
+        .frame(height: 180)
+        .accessibilityLabel(tr("Strain through the day", "Belastung durch den Tag"))
+        .accessibilityValue(MetricID.strain.text(strain.score.value) + ", " + targetText)
+    }
+
+    private var hours: some AxisContent {
+        AxisMarks(values: .stride(by: .hour, count: 6)) { value in
+            AxisGridLine().foregroundStyle(Palette.hairline)
+            AxisValueLabel {
+                if let date = value.as(Date.self) { Text(ClockTime(date, timeZone: record.timeZone).text).font(.caption2).foregroundStyle(Palette.axis) }
+            }
+        }
+    }
+
+    private var percent: some AxisContent {
+        AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
+            AxisGridLine().foregroundStyle(Palette.hairline)
+            AxisValueLabel {
+                if let number = value.as(Double.self) { Text(HeraFormat.number(number)).font(.caption2).foregroundStyle(Palette.axis) }
+            }
+        }
+    }
+}
+
+/// Load of the last eight weeks, heart below and muscles on top, always seven days up to the chosen one.
+struct LoadWeeksCard: View {
+    @Environment(AppModel.self) private var app
+
+    private struct Week: Identifiable {
+        let index: Int
+        let last: DayKey
+        let cardio: Double
+        let muscular: Double
+        var id: Int { index }
+        var isEmpty: Bool { cardio + muscular <= 0 }
+    }
+
+    private var weeks: [Week] {
+        let cardio = app.health[.cardioLoad], muscular = app.health[.muscularLoad]
+        return (0..<8).map { index in
+            let day = app.day - (7 - index) * 7
+            return Week(index: index, last: day, cardio: cardio[day] ?? 0, muscular: muscular[day] ?? 0)
+        }
+    }
+
+    var body: some View {
+        let weeks = weeks
+        if weeks.contains(where: { !$0.isEmpty }) {
+            MetricPanel(tr("The last weeks", "Die letzten Wochen"), detail: tr("Load points in 7 days", "Belastungspunkte in 7 Tagen"),
+                        info: LoadInfo.cardioLoad.text + "\n\n" + LoadInfo.muscularLoad.text) {
+                chart(weeks)
+                HStack(spacing: Space.large) {
+                    legend(tr("Heart", "Herz"), ScoreKind.strain.gradient[0])
+                    legend(tr("Muscles", "Muskeln"), ScoreKind.strain.gradient[1].opacity(0.55))
+                }
+                if let record = app.health.records[app.day] {
+                    Hairline()
+                    MetricLink(metric: .cardioLoad, value: record.cardioLoad.status.title, note: record.cardioLoad.text)
+                    MetricLink(metric: .muscularLoad, value: record.muscularLoad.status.title, note: record.muscularLoad.text)
+                }
+            }
+        }
+    }
+
+    private func chart(_ weeks: [Week]) -> some View {
+        Chart(weeks) { week in
+            BarMark(x: .value("Week", name(week)), y: .value("Heart", week.cardio), width: .ratio(0.62))
+                .foregroundStyle(ScoreKind.strain.gradient[0].opacity(week.index == 7 ? 1 : 0.6))
+            BarMark(x: .value("Week", name(week)), y: .value("Muscles", week.muscular), width: .ratio(0.62))
+                .foregroundStyle(ScoreKind.strain.gradient[1].opacity(week.index == 7 ? 0.55 : 0.3))
+        }
+        .chartXAxis {
+            AxisMarks { value in
+                AxisValueLabel {
+                    if let text = value.as(String.self) { Text(text).font(.caption2).foregroundStyle(Palette.axis) }
+                }
+            }
+        }
+        .chartYAxis {
+            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
+                AxisGridLine().foregroundStyle(Palette.hairline)
+                AxisValueLabel {
+                    if let number = value.as(Double.self) { Text(HeraFormat.number(number)).font(.caption2).foregroundStyle(Palette.axis) }
+                }
+            }
+        }
+        .frame(height: 150)
+        .accessibilityLabel(tr("Load of the last eight weeks", "Belastung der letzten acht Wochen"))
+    }
+
+    /// The last day of the week, "12.6."
+    private func name(_ week: Week) -> String { "\(week.last.dayOfMonth).\(week.last.month)." }
+
+    private func legend(_ title: String, _ color: Color) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 9, height: 9)
+            Text(title).font(.caption).foregroundStyle(Palette.label)
+        }
+        .accessibilityHidden(true)
+    }
+}

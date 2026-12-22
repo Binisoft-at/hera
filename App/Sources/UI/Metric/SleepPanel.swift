@@ -1,0 +1,239 @@
+import SwiftUI
+import HeraCore
+
+/// Sleep: the night itself, its stages, how long it was against the need, and what it adds up to over two weeks.
+struct SleepPanel: View {
+    let record: DayRecord
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        if let night = record.night {
+            NightCard(night: night)
+            SleepAmountCard(night: night)
+            SleepStagesCard(night: night)
+            MetricReasons(card: app.scoreCard(.sleep, in: record), footnote: SleepAbout.score)
+            SleepDetailsCard(night: night)
+            SleepBankCard(night: night)
+        } else {
+            HeraCard {
+                MetricSourceHint(title: tr("No sleep recorded", "Kein Schlaf aufgezeichnet"), symbol: "bed.double",
+                                 source: tr("Wear your watch to bed or let a sleep app write to Apple Health.",
+                                            "Trag deine Uhr im Bett oder lass eine Schlaf-App in Apple Health schreiben."))
+            }
+        }
+        naps
+        if app.isToday, let plan = app.health.tonight.bedtime { BedtimeCard(plan: plan) }
+        origin
+    }
+
+    @ViewBuilder private var naps: some View {
+        if !record.naps.isEmpty {
+            MetricPanel(tr("Naps", "Nickerchen"), detail: tr("They count towards the next night", "Sie zählen zur nächsten Nacht")) {
+                ForEach(record.naps, id: \.start) { nap in
+                    let from = ClockTime(nap.start, timeZone: record.timeZone).text, to = ClockTime(nap.end, timeZone: record.timeZone).text
+                    MetricLink(metric: .napMinutes, title: tr("\(from) to \(to)", "\(from) bis \(to)"), value: HeraFormat.duration(minutes: nap.asleepMinutes))
+                }
+            }
+        }
+    }
+
+    /// The number is Serena's, and the page says so.
+    private var origin: some View {
+        HeraCard {
+            HStack(alignment: .top, spacing: Space.medium) {
+                SymbolBadge(symbol: "moon.zzz.fill", tint: ScoreKind.sleep.ink)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(tr("Serena's sleep score", "Der Schlafwert von Serena")).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    Text(tr("Hera calculates your nights the way Serena does. With the same nights and the same goal, both apps show the same number.",
+                            "Hera berechnet deine Nächte so wie Serena. Mit denselben Nächten und demselben Ziel zeigen beide Apps dieselbe Zahl."))
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.body)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The hypnogram with the four times of the night.
+private struct NightCard: View {
+    let night: SleepNight
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        MetricPanel(tr("The night", "Die Nacht"), detail: source) {
+            HypnogramChart(parts: night.spans.map { HypnogramChart.Part(start: $0.start, end: $0.end, stage: $0.stage) })
+            Hairline()
+            MetricFacts(facts: [
+                MetricFact(title: tr("Fell asleep", "Eingeschlafen"), value: time(night.fellAsleep), metric: .bedtime),
+                MetricFact(title: tr("Woke up", "Aufgewacht"), value: time(night.wokeUp), metric: .wakeTime),
+                MetricFact(title: tr("In bed", "Im Bett"), value: HeraFormat.duration(minutes: night.inBedMinutes), metric: .timeInBed),
+            ])
+            Text(night.headline).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func time(_ date: Date) -> String { ClockTime(date, timeZone: night.timeZone).text }
+
+    private var source: String? {
+        guard let name = night.sourceName else { return tr("From your own times", "Aus deinen eigenen Zeiten") }
+        return tr("Recorded by \(name)", "Aufgezeichnet von \(name)")
+    }
+}
+
+/// Asleep against the need, and what the need is made of.
+private struct SleepAmountCard: View {
+    let night: SleepNight
+    @Environment(AppModel.self) private var app
+
+    private var need: Double { Double(night.need.totalMinutes) }
+    private var gap: Double { night.asleepMinutes - need }
+
+    var body: some View {
+        MetricPanel(tr("Asleep and needed", "Geschlafen und gebraucht"), info: SleepAbout.need) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(HeraFormat.duration(minutes: night.asleepMinutes))
+                    .font(.title2.weight(.semibold)).fontDesign(.rounded).foregroundStyle(Palette.text).monospacedDigit()
+                Text(tr("of \(HeraFormat.duration(minutes: need))", "von \(HeraFormat.duration(minutes: need))")).font(.subheadline).foregroundStyle(Palette.label)
+                Spacer(minLength: 0)
+            }
+            MetricAmountBar(value: night.asleepMinutes, end: max(need, night.asleepMinutes), tint: ScoreKind.sleep.ink)
+            MetricNote(sentence)
+            Hairline()
+            SleepNeedRows(need: night.need)
+            MetricLink(metric: .sleepNeed, value: HeraFormat.duration(minutes: need))
+        }
+    }
+
+    private var sentence: String {
+        let text = HeraFormat.duration(minutes: abs(gap))
+        if abs(gap) < 5 { return tr("Just what you needed.", "Genau, was du gebraucht hast.") }
+        return gap < 0 ? tr("\(text) less than you needed.", "\(text) weniger, als du gebraucht hast.")
+            : tr("\(text) more than you needed.", "\(text) mehr, als du gebraucht hast.")
+    }
+}
+
+/// The parts of the need as a small sum.
+struct SleepNeedRows: View {
+    let need: SleepNeedParts
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.small) {
+            ForEach(need.parts) { part in
+                HStack {
+                    Text(part.kind.title).foregroundStyle(Palette.body)
+                    Spacer(minLength: Space.small)
+                    Text(amount(part)).fontWeight(.medium).foregroundStyle(Palette.text).monospacedDigit()
+                }
+                .font(.subheadline)
+                .accessibilityElement(children: .combine)
+            }
+            MetricNote(need.summary)
+        }
+    }
+
+    private func amount(_ part: SleepNeedParts.Part) -> String {
+        let text = HeraFormat.duration(minutes: Double(abs(part.minutes)))
+        if part.kind == .base { return text }
+        return (part.minutes < 0 ? "−" : "+") + text
+    }
+}
+
+/// The need alone, for its own page.
+struct SleepNeedCard: View {
+    let night: SleepNight
+
+    var body: some View {
+        MetricPanel(tr("How it adds up", "So setzt er sich zusammen"), info: SleepAbout.need) { SleepNeedRows(need: night.need) }
+    }
+}
+
+/// Deep, REM, core and awake: minutes, share, the healthy range and the person's own usual.
+struct SleepStagesCard: View {
+    let night: SleepNight
+    @Environment(AppModel.self) private var app
+
+    private static let stages: [(stage: SleepStageKind, metric: MetricID)] = [
+        (.deep, .deepMinutes), (.rem, .remMinutes), (.core, .coreMinutes),
+    ]
+
+    var body: some View {
+        if let stages = night.stages {
+            MetricPanel(tr("Stages", "Schlafphasen"), detail: tr("The band is the healthy share", "Das Band ist der gesunde Anteil"),
+                        info: tr("A watch guesses stages from movement and heart rate. Single nights are rough, a few weeks say more.",
+                                 "Eine Uhr schätzt Schlafphasen aus Bewegung und Puls. Einzelne Nächte sind ungenau, ein paar Wochen sagen mehr.")) {
+                ForEach(Self.stages, id: \.metric) { item in
+                    row(item.stage, item.metric, minutes(item.stage, stages), stages)
+                    Hairline()
+                }
+                MetricLink(metric: .awakeMinutes, value: HeraFormat.duration(minutes: night.awakeMinutes), note: awakeText)
+                if let minutes = stages.minutesToREM {
+                    ValueRow(title: tr("First REM sleep after", "Erster REM-Schlaf nach"), value: HeraFormat.duration(minutes: minutes))
+                }
+            }
+        } else {
+            HeraCard {
+                MetricNote(tr("Your device recorded no sleep stages this night. Deep and REM sleep then don't count, and the other parts share their points.",
+                              "Dein Gerät hat in dieser Nacht keine Schlafphasen aufgezeichnet. Tief- und REM-Schlaf zählen dann nicht, die anderen Teile teilen sich die Punkte."))
+            }
+        }
+    }
+
+    private func minutes(_ stage: SleepStageKind, _ stages: SleepStages) -> Double {
+        switch stage {
+        case .deep: stages.deepMinutes
+        case .rem: stages.remMinutes
+        default: stages.coreMinutes
+        }
+    }
+
+    private func row(_ stage: SleepStageKind, _ metric: MetricID, _ minutes: Double, _ stages: SleepStages) -> some View {
+        let share = stages.share(of: stage) ?? 0, healthy = stages.healthyRange(of: stage)
+        return Button { app.open(.metric(metric)) } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    Circle().fill(HypnogramChart.color(stage)).frame(width: 9, height: 9)
+                    Text(stage.title).foregroundStyle(Palette.body)
+                    Spacer(minLength: Space.small)
+                    Text(HeraFormat.duration(minutes: minutes)).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
+                    Text(percent(share)).foregroundStyle(Palette.label).monospacedDigit()
+                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
+                }
+                .font(.subheadline)
+                MetricAmountBar(value: share, end: 80, tint: HypnogramChart.color(stage), target: healthy, height: 9)
+                HStack {
+                    if let healthy { Text(tr("Healthy: \(span(healthy))", "Gesund: \(span(healthy))")) }
+                    Spacer(minLength: Space.small)
+                    if let usual = usual(metric) { Text(tr("Usually \(usual)", "Sonst \(usual)")) }
+                }
+                .font(.caption)
+                .foregroundStyle(Palette.label)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func percent(_ value: Double) -> String {
+        let number = HeraFormat.number(value)
+        return tr("\(number)%", "\(number)\u{00A0}%")
+    }
+
+    private func span(_ range: ClosedRange<Double>) -> String {
+        HeraFormat.number(range.lowerBound) + "–" + percent(range.upperBound)
+    }
+
+    /// The average of the 30 days before, from a week of nights on.
+    private func usual(_ metric: MetricID) -> String? {
+        let series = app.health[metric], from = night.day - 30, to = night.day - 1
+        guard series.values(from: from, to: to).compactMap({ $0 }).count >= 7, let average = series.average(from: from, to: to) else { return nil }
+        return HeraFormat.duration(minutes: average)
+    }
+
+    private var awakeText: String {
+        let count = night.awakenings
+        return count == 1 ? tr("Once awake", "Einmal wach") : tr("\(count) times awake", "\(count)-mal wach")
+    }
+}
