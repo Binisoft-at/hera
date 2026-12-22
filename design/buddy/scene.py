@@ -14,7 +14,7 @@ def srgb(h, a=1.0):
 import os
 EXTRA = os.environ.get("EXTRA", "band").split(",")
 BODY, LIGHT, SHADE, FACE = 0xF37392, 0xFFB2C1, 0xC9496C, 0x17213B
-WARM, WARM_EDGE, BRAND = 0xFFE3A6, 0xFF9A5C, 0xCF426F
+WARM, WARM_EDGE, BRAND = 0xFFE9BC, 0xFF9A5C, 0xCF426F
 
 def clear():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -44,10 +44,10 @@ def put(p, **k):
         if s is None: print("no input", name); continue
         s.default_value = value
 
-def skin(name="skin", glow=False, dim=1.0):
+def skin(name="skin", glow=False, dim=1.0, low=0xDF4757, high=0xF77F8A):
     """Matte satin with a very fine grain, a little light under the surface and a soft light edge."""
     m, t, p = nodes(name)
-    put(p, Base_Color=srgb(BODY), Roughness=0.62, Subsurface_Weight=0.22, Subsurface_Scale=0.05, Sheen_Weight=0.35, Sheen_Roughness=0.42)
+    put(p, Base_Color=srgb(BODY), Roughness=0.66, Subsurface_Weight=0.20, Subsurface_Scale=0.05, Sheen_Weight=0.60, Sheen_Roughness=0.36)
     p.inputs["Subsurface Radius"].default_value = (1.0, 0.38, 0.34)
     p.inputs["Sheen Tint"].default_value = srgb(0xFFE1E8)
     p.inputs["Specular IOR Level"].default_value = 0.32
@@ -58,19 +58,19 @@ def skin(name="skin", glow=False, dim=1.0):
     L.new(noise.outputs["Fac"] if "Fac" in noise.outputs else noise.outputs[0], bump.inputs["Height"]); L.new(bump.outputs["Normal"], p.inputs["Normal"])
     # Deeper colour towards the bottom and the edge, as in the reference.
     sep = N.new("ShaderNodeSeparateXYZ"); L.new(co.outputs["Object"], sep.inputs[0])
-    ramp = N.new("ShaderNodeMapRange"); ramp.inputs["From Min"].default_value = -0.5; ramp.inputs["From Max"].default_value = 0.45
+    ramp = N.new("ShaderNodeMapRange"); ramp.inputs["From Min"].default_value = -0.35; ramp.inputs["From Max"].default_value = 0.40
     L.new(sep.outputs["Z"], ramp.inputs["Value"])
     mix = N.new("ShaderNodeMix"); mix.data_type = "RGBA"
-    mix.inputs[6].default_value = srgb(0xF4657F); mix.inputs[7].default_value = srgb(0xFF879C)
+    mix.inputs[6].default_value = srgb(low); mix.inputs[7].default_value = srgb(high)
     L.new(ramp.outputs[0], mix.inputs[0])
     colour = mix.outputs[2]
     if glow:
         a = N.new("ShaderNodeAttribute"); a.attribute_name = "glow"
-        g = N.new("ShaderNodeMix"); g.data_type = "RGBA"; g.inputs[7].default_value = srgb(0xFF7A55)
+        g = N.new("ShaderNodeMix"); g.data_type = "RGBA"; g.inputs[7].default_value = srgb(0xFF8450)
         L.new(a.outputs["Fac"], g.inputs[0]); L.new(colour, g.inputs[6]); colour = g.outputs[2]
-        k = N.new("ShaderNodeMath"); k.operation = "MULTIPLY"; k.inputs[1].default_value = 0.42 * dim
+        k = N.new("ShaderNodeMath"); k.operation = "MULTIPLY"; k.inputs[1].default_value = 0.62 * dim
         L.new(a.outputs["Fac"], k.inputs[0]); L.new(k.outputs[0], p.inputs["Emission Strength"])
-        p.inputs["Emission Color"].default_value = srgb(0xFF6A45)
+        p.inputs["Emission Color"].default_value = srgb(0xFF7038)
     L.new(colour, p.inputs["Base Color"])
     return m
 
@@ -86,12 +86,12 @@ def warm(name, strength, edge=None, along=False):
         r.interpolation_type = "SMOOTHSTEP"
         L.new(sep.outputs["X"], r.inputs["Value"]); L.new(r.outputs[0], p.inputs["Emission Strength"])
         r2 = N.new("ShaderNodeMapRange"); r2.inputs["From Min"].default_value = -0.45; r2.inputs["From Max"].default_value = 0.05; L.new(sep.outputs["X"], r2.inputs["Value"])
-        mix = N.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.inputs[6].default_value = srgb(0xFFB39A); mix.inputs[7].default_value = srgb(WARM)
+        mix = N.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.inputs[6].default_value = srgb(0xFB9A86); mix.inputs[7].default_value = srgb(WARM)
         L.new(r2.outputs[0], mix.inputs[0]); L.new(mix.outputs[2], p.inputs["Base Color"]); L.new(mix.outputs[2], p.inputs["Emission Color"])
     return m
 
 def dark():
-    m, t, p = nodes("face"); put(p, Base_Color=srgb(FACE), Roughness=0.38); p.inputs["Specular IOR Level"].default_value = 0.35
+    m, t, p = nodes("face"); put(p, Base_Color=srgb(0x14101F), Roughness=0.45); p.inputs["Specular IOR Level"].default_value = 0.18
     return m
 
 def build(pose, kind="figure"):
@@ -100,22 +100,22 @@ def build(pose, kind="figure"):
     root = bpy.data.objects.new("root", None); bpy.context.collection.objects.link(root)
     top = bpy.data.objects.new("body_root", None); bpy.context.collection.objects.link(top); top.parent = root
     v, f = body.mesh()
-    sk, sg = skin(), skin("belly", glow=True, dim=pose.get("glow", 1))
+    sk, sg = skin(low=0xF0727F, high=0xFB8E99), skin("belly", glow=True, dim=pose.get("glow", 1))
     o = mesh("body", v, f, sg, smooth=6, parent=top)
     # The glow around the small heart and along the band, painted on the belly.
-    hx, hz, hs = 0.0, (-0.128 if not avatar else -0.17), 0.222
+    hx, hz, hs = 0.0, (-0.122 if not avatar else -0.17), 0.236
     bx = np.linspace(-0.45, 0.52, 100); line = np.c_[bx, S.band_line(bx)]
-    d1 = np.hypot(v[:, 0] - hx, (v[:, 2] - hz)) / 0.155
+    d1 = np.hypot(v[:, 0] - hx, (v[:, 2] - hz)) / 0.175
     d2 = np.min(np.hypot(v[:, None, 0] - line[None, :, 0], v[:, None, 2] - line[None, :, 1]), 1) / 0.055
     right = np.clip((v[:, 0] + 0.30) / 0.45, 0, 1)
     g = np.clip((np.exp(-d1 ** 2 * 1.1) if not avatar or 'heart' in EXTRA else 0) + (0.55 * np.exp(-d2 ** 2) * right if not avatar or 'band' in EXTRA else 0), 0, 1) * (v[:, 1] < 0.02)
     a = o.data.attributes.new("glow", "FLOAT", "POINT"); a.data.foreach_set("value", (g * pose.get("glow", 1)).astype(np.float32))
     k = pose.get("glow", 1)
-    if not avatar or "band" in EXTRA: v, f = S.band(body); mesh("band", v, f, warm("band", 0.92 * k, along=True), smooth=3, parent=top)
-    if not avatar or "heart" in EXTRA: v, f = S.small_heart(body, (hx, hz), hs); mesh("small_heart", v, f, warm("heart", 0.70 * k), smooth=2, parent=top)
+    if not avatar or "band" in EXTRA: v, f = S.band(body); mesh("band", v, f, warm("band", 0.66 * k, along=True), smooth=3, parent=top)
+    if not avatar or "heart" in EXTRA: v, f = S.small_heart(body, (hx, hz), hs); mesh("small_heart", v, f, warm("heart", 0.60 * k), smooth=2, parent=top)
     ink = dark()
     big = 1.32 if avatar else 1.0
-    ex, ez, w, h = 0.122 * (1.10 if avatar else 1), 0.170, 0.051 * big, 0.099 * (1.24 if avatar else 1)
+    ex, ez, w, h = 0.142 * (1.05 if avatar else 1), 0.165, 0.062 * big, 0.116 * (1.24 if avatar else 1)
     look = pose.get("look", (0, 0))
     for side, name in ((-1, "eye_L"), (1, "eye_R")):
         eye = pose.get("eyes", "open")
@@ -124,16 +124,17 @@ def build(pose, kind="figure"):
         elif eye == "smile": v, f = S.curve_on_face(body, side * ex, ez + 0.014, 0.082 * big, -0.030, 0.0105 * big)
         else: v, f = S.curve_on_face(body, side * ex, ez, 0.084 * big, 0.026, 0.0105 * big)
         mesh(name, v, f, ink, smooth=1, parent=top)
-    mw, mb, sk_ = pose.get("mouth", (0.120, 0.030, 0))
-    v, f = S.curve_on_face(body, look[0] * 0.6, 0.068 - (0.012 if avatar else 0), mw * (1.18 if avatar else 1), mb * (1.1 if avatar else 1), 0.0098 * big, sk_)
+    mw, mb, sk_ = pose.get("mouth", (0.140, 0.036, 0))
+    v, f = S.curve_on_face(body, look[0] * 0.6, 0.068 - (0.012 if avatar else 0), mw * (1.18 if avatar else 1), mb * (1.1 if avatar else 1), 0.0112 * big, sk_)
     mesh("mouth", v, f, ink, smooth=1, parent=top)
     if not avatar:
         for side, key in ((-1, "left"), (1, "right")):
             v, f = S.arm(body, side, **pose[key]); mesh("arm_" + "LR"[side > 0], v, f, sk, smooth=3, parent=top)
             v, f = S.foot(side); mesh("foot_" + "LR"[side > 0], v, f, sk, smooth=3, parent=root)
     # Lean and tilt around the feet.
-    top.location = (0, 0, -0.45 + pose.get("lift", 0)); 
-    for c in top.children: c.location = (0, 0, 0.45)
+    pivot = 0 if avatar else 0.45
+    top.location = (0, 0, -pivot + pose.get("lift", 0))
+    for c in top.children: c.location = (0, 0, pivot)
     top.rotation_euler = (math.radians(pose.get("lean", 0)), math.radians(pose.get("tilt", 0)), math.radians(pose.get("turn", 0)))
     return root
 
@@ -144,15 +145,15 @@ def area(name, where, to, size, power, colour):
     return o
 
 def light(power=1.0):
-    area("key", (-1.7, -2.3, 2.7), (0, 0, 0.05), 1.7, 112 * power, 0xFFF6F2)
-    area("fill", (2.7, -2.0, 0.2), (0, 0, 0), 2.6, 34 * power, 0xFFD2D8)
-    area("front", (-0.3, -4.0, -0.5), (0, 0, -0.1), 3.0, 34 * power, 0xFFE9E2)
-    area("edge_R", (2.0, 1.5, 1.2), (0, 0, 0.1), 1.2, 95 * power, 0xFFD6E2)
-    area("edge_L", (-2.1, 1.4, 1.4), (0, 0, 0.1), 1.2, 80 * power, 0xFFE8EC)
-    area("top", (0, 0.9, 2.6), (0, 0, 0.2), 1.6, 42 * power, 0xFFEFF2)
+    area("key", (0.9, -2.6, 2.6), (0.05, 0, 0.15), 1.5, 92 * power, 0xFFF3EE)
+    area("fill", (2.8, -2.0, 0.4), (0, 0, 0), 2.4, 38 * power, 0xFFDCE0)
+    area("front", (-0.3, -4.0, -0.5), (0, 0, -0.1), 3.0, 20 * power, 0xFFE9E2)
+    area("edge_R", (2.0, 1.3, 1.5), (0, 0, 0.1), 1.1, 135 * power, 0xFFD9EA)
+    area("edge_L", (-2.0, 1.2, 1.7), (0, 0, 0.1), 1.1, 105 * power, 0xFFE6E8)
+    area("top", (0, 0.7, 2.6), (0, 0, 0.2), 1.5, 66 * power, 0xFFEFF2)
     w = bpy.data.worlds.new("w"); bpy.context.scene.world = w
     if not w.node_tree: w.use_nodes = True
-    b = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND"); b.inputs[0].default_value = srgb(0xFFDDDC); b.inputs[1].default_value = 0.27 * power
+    b = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND"); b.inputs[0].default_value = srgb(0xFFD0CE); b.inputs[1].default_value = 0.22 * power
 
 def camera(scale, centre=(0, 0)):
     c = bpy.data.cameras.new("c"); c.type = "ORTHO"; c.ortho_scale = scale
@@ -177,6 +178,6 @@ if __name__ == "__main__":
     names, kind, px, samples, out = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
     for pose in (POSES if names == "all" else names.split(",")):
         clear(); root = build(POSES[pose], kind); light()
-        if kind == "avatar": camera(1.12, (0, 0.0))
-        else: camera({"figure": 1.48, "icon": 1.46, "round": 1.62}[kind], (0, -0.045))
+        if kind == "avatar": camera(1.22, (0, 0.0))
+        else: camera(1.56, (0, -0.045))
         render(px, samples, out.replace("{}", pose))

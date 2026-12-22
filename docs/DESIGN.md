@@ -64,6 +64,12 @@ face up to 64 points, the whole figure above) and `BuddyCard`.
 - While the person types, she is small or not there. With very large text she stands above the words.
 - VoiceOver skips her. Whatever she shows is also written there.
 
+## App icon
+
+`design/icon-1024.png` is the owner's approved picture. iPhone, iPad and the App Store get exactly this file. `python design/icon.py` makes the
+icons of the Mac (rounded, with room around it) and the Watch (more ground around her, so the circle doesn't touch her hands). Nobody draws,
+sharpens or recolours her. There is no version of our own for the dark and the tinted Home Screen; iOS makes those from the same picture.
+
 ## How she talks
 
 Warm, grown-up, concrete, short. German with "du". One sentence says what the numbers show, a second one may offer help.

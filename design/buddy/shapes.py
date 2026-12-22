@@ -5,7 +5,7 @@ from scipy import ndimage, sparse
 from scipy.sparse.linalg import spsolve
 from skimage import measure
 
-WIDTH_TO_HEIGHT = 1.03
+WIDTH_TO_HEIGHT = 1.12
 DEPTH = 0.335         # how far the belly comes towards the camera
 N = 260               # samples along the height of the heart
 
@@ -18,7 +18,7 @@ def bezier(p0, p1, p2, p3, n=120):
 def heart_outline():
     """Right half from the notch to the lower point, then mirrored: both lobes are equal."""
     P = [np.array(p, float) for p in [
-        (0.0, 0.345), (0.075, 0.455), (0.165, 0.50), (0.265, 0.50),
+        (0.0, 0.318), (0.065, 0.440), (0.150, 0.50), (0.255, 0.50),
         (0.42, 0.50), (0.525, 0.375), (0.525, 0.195),
         (0.525, -0.10), (0.315, -0.345), (0.115, -0.462),
         (0.050, -0.50), (0.0, -0.50), (0.0, -0.50)]]
@@ -34,14 +34,14 @@ class Heart:
 
     def __init__(self):
         self.h = 1.0 / N
-        half_w, half_h = 0.60, 0.58
+        half_w, half_h = 0.64, 0.58
         self.xs = np.arange(-half_w, half_w + self.h / 2, self.h)
         self.zs = np.arange(-half_h, half_h + self.h / 2, self.h)
         X, Z = np.meshgrid(self.xs, self.zs, indexing="ij")
         inside = measure.points_in_poly(np.c_[X.ravel(), Z.ravel()], heart_outline()).reshape(X.shape)
         # A soft notch: close it a little, then open for the lower point.
         d = ndimage.distance_transform_edt(~inside) - ndimage.distance_transform_edt(inside)
-        d = ndimage.gaussian_filter(d, 0.018 * N) * self.h
+        d = ndimage.gaussian_filter(d, 0.013 * N) * self.h
         inside = d < 0
         self.sdf = d
         index = -np.ones(inside.shape, int)
@@ -119,7 +119,7 @@ def arm(body, side, shoulder, elbow, wrist, point, thumb, size=1.0):
     s, e, w = (np.array(p, float) * [side, 1, 1] for p in (shoulder, elbow, wrist))
     p = np.array(point, float) * [side, 1, 1]; p /= np.linalg.norm(p)
     t = np.array(thumb, float) * [side, 1, 1]; t /= np.linalg.norm(t)
-    r = 0.056 * size
+    r = 0.066 * size
     palm = w + p * 0.050 * size
     tip = palm + p * 0.060 * size
     root = palm - p * 0.014 * size + t * 0.030 * size
@@ -133,28 +133,29 @@ def arm(body, side, shoulder, elbow, wrist, point, thumb, size=1.0):
 
 def foot(side):
     """A short soft oval with a stub of a leg that disappears in the body."""
-    x = 0.200 * side
+    x = 0.215 * side
     return from_cones([
-        ((x * 0.88, 0.03, -0.34), (x * 0.95, 0.00, -0.490), 0.060, 0.064, 0.05),
-        ((x * 0.80, -0.03, -0.522), (x * 1.26, -0.03, -0.522), 0.070, 0.066, 0.05),
-        ((x * 1.02, -0.09, -0.524), (x * 1.04, 0.03, -0.522), 0.066, 0.066, 0.05),
+        ((x * 0.88, 0.03, -0.34), (x * 0.95, 0.00, -0.490), 0.068, 0.072, 0.05),
+        ((x * 0.80, -0.03, -0.522), (x * 1.27, -0.03, -0.522), 0.078, 0.074, 0.05),
+        ((x * 1.02, -0.09, -0.524), (x * 1.04, 0.03, -0.522), 0.074, 0.072, 0.05),
     ], pad=0.06)
 
 
 def band_line(x):
     """The height of the band's middle: low at the left of the picture, rising to the right."""
     x = np.asarray(x, float)
+    x = x / 1.087
     return -0.302 + 0.20 * x + 0.60 * x ** 2 + 0.45 * x ** 3
 
 
 def band(body, lift=0.0105, step=0.0042):
     """A thin raised ribbon that runs right around the body and becomes narrower to the right."""
-    axes = [np.arange(-0.56, 0.56, step), np.arange(-0.40, 0.12, step), np.arange(-0.44, 0.12, step)]
+    axes = [np.arange(-0.60, 0.60, step), np.arange(-0.40, 0.12, step), np.arange(-0.44, 0.12, step)]
     X, Y, Z = np.meshgrid(*axes, indexing="ij")
     level = body.level(X[:, 0, :].ravel(), Z[:, 0, :].ravel()).reshape(X.shape[0], X.shape[2])
     g = level[:, None, :] - (Y / DEPTH) ** 2
     slope = np.sqrt(sum(d ** 2 for d in np.gradient(g, step)))
-    end = np.clip((0.505 - X) / 0.20, 0, 1); end = np.sin(end * np.pi / 2)   # runs out before the right edge
+    end = np.clip((0.545 - X) / 0.22, 0, 1); end = np.sin(end * np.pi / 2)   # runs out before the right edge
     away = np.clip(-g / np.maximum(slope, 0.6), -0.2, 0.2) - lift * end + 0.004 * (1 - end)
     lean = np.sqrt(1 + (0.20 + 1.2 * X + 1.35 * X ** 2) ** 2)
     half = 0.0375 * (1 - 0.36 * np.clip((X + 0.05) / 0.55, 0, 1) ** 1.5) * end - 0.004 * (1 - end)
@@ -189,16 +190,16 @@ def tube(points, radius, n=16):
                       step=radius / 4.5, pad=radius)
 
 
-def eye_open(body, x, z, w, h, look=(0, 0)):
-    """A dark upright capsule, slightly curved outwards."""
+def eye_open(body, x, z, w, h, look=(0, 0), n=40):
+    """A dark upright oval, slightly curved outwards, lying on the face."""
     x, z = x + look[0], z + look[1]
-    c = on_face(body, x, z, 0.0)
-    a, b = c + [0, 0, -(h - w) / 2], c + [0, 0, (h - w) / 2]
-    a[1], b[1] = body.front(a[0], a[2])[0], body.front(b[0], b[2])[0]
-    v, f = from_cones([(a, b, w / 2, w / 2)], step=w / 26, pad=0.004)
-    mid = (a[1] + b[1]) / 2 + (v[:, 2] - c[2]) * (b[1] - a[1]) / max(h - w, 1e-6)
-    v[:, 1] = mid + (v[:, 1] - mid) * 0.55
-    return v, f
+    u, a = np.meshgrid(np.linspace(0, np.pi, n), np.linspace(0, 2 * np.pi, n, endpoint=False), indexing="ij")
+    px, pz = x + np.sin(u) * np.cos(a) * w / 2, z + np.cos(u) * h / 2
+    py = body.front(px.ravel(), pz.ravel()).reshape(px.shape) - np.sin(u) * np.sin(a) * w * 0.26
+    v = np.c_[px.ravel(), py.ravel(), pz.ravel()]
+    i, j = np.meshgrid(np.arange(n - 1), np.arange(n), indexing="ij"); k = (j + 1) % n
+    q = np.stack([i * n + j, i * n + k, (i + 1) * n + k, (i + 1) * n + j], -1).reshape(-1, 4)
+    return v, np.vstack([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
 
 
 def curve_on_face(body, x, z, width, bend, radius, skew=0.0, n=15):
