@@ -8,10 +8,11 @@ with Hera's values. Claude turns it into a numbered claude.ai checklist and tick
 |---|---|
 | App Store name | **Hera - Your Health Buddy** |
 | Home-screen name | Hera |
-| GitHub repo | `Binisoft-at/hera` (private) |
+| GitHub repo | `Binisoft-at/hera` (public, so CI is free) |
 | Bundle ID (iOS + macOS) = SKU | `at.binisoft.hera` |
 | Watch app | `at.binisoft.hera.watchkitapp` (ships inside the iOS app) |
 | Widgets | `at.binisoft.hera.widgets` |
+| Watch complications | `at.binisoft.hera.watchkitapp.widgets` |
 | Own iCloud container | `iCloud.at.binisoft.hera` |
 | Shared iCloud container / App Group | `iCloud.at.binisoft.shared` / `group.at.binisoft.shared` (exist – only tick them) |
 | Shared keychain group | `$(AppIdentifierPrefix)at.binisoft.shared` (no portal step) |
@@ -21,7 +22,7 @@ All identifiers are defined in [`Config/Base.xcconfig`](../Config/Base.xcconfig)
 
 ## Steps (short form)
 
-1. **GitHub** – private repo `Binisoft-at/hera`, attached to the session.
+1. **GitHub** – public repo `Binisoft-at/hera`, attached to the session.
 2. **Portal** – iCloud container `iCloud.at.binisoft.hera`; App IDs `at.binisoft.hera`
    (App Groups, iCloud with CloudKit, Push Notifications; groups/containers configured),
    `at.binisoft.hera.watchkitapp` (same), `at.binisoft.hera.widgets` (App Groups).

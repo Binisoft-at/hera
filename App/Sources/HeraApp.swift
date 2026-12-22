@@ -14,6 +14,7 @@ struct HeraApp: App {
 
     init() {
         AppLog.bootstrap(appName: AppInfo.name)
+        SystemLanguage.follow()
         HeraLanguage.load()
         BinisoftTips.configure()
         let opened = Persistence.open()

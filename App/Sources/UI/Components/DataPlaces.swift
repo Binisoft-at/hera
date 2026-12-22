@@ -1,0 +1,125 @@
+import SwiftUI
+import BinisoftKit
+import HeraCore
+
+extension SyncMonitor {
+    /// "An · zuletzt vor 5 Minuten": the kit's one-line state in the app's language.
+    var stateText: String {
+        guard HeraLanguage.isGerman else { return summary }
+        let german: [String: String] = [
+            "Off – data can't be saved": "Aus, Daten können nicht gespeichert werden", "Off – demo data": "Aus, Demodaten", "Off – this device only": "Aus, nur auf diesem Gerät",
+            "Off – sign in to iCloud": "Aus, melde dich bei iCloud an", "Off – iCloud is restricted": "Aus, iCloud ist eingeschränkt",
+            "iCloud needs attention – open Settings → your name": "iCloud braucht dich: Einstellungen → dein Name",
+            "Not uploading – iCloud storage full": "Lädt nicht hoch, iCloud-Speicher voll", "Not uploading": "Lädt nicht hoch", "Not syncing": "Synchronisiert nicht",
+            "Syncing…": "Synchronisiert …", "On": "An",
+        ]
+        if let known = german[summary] { return known }
+        guard case .iCloud = state.mode, let last = state.lastSync else { return summary }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = Locale(identifier: "de_AT")
+        return "An, zuletzt " + formatter.localizedString(for: last, relativeTo: Date())
+    }
+
+    /// What is wrong and what helps, or nil.
+    var problemText: String? {
+        guard let error = state.lastError else { return nil }
+        guard HeraLanguage.isGerman else { return error }
+        let text = error.lowercased()
+        if text.contains("schema") { return "iCloud kennt Heras Datenarten noch nicht (das CloudKit-Schema ist noch nicht in Produktion). Deine Daten sind auf diesem Gerät sicher und synchronisieren, sobald das erledigt ist." }
+        if text.contains("storage is full") || text.contains("quota") { return "Dein iCloud-Speicher ist voll. Hera synchronisiert wieder, sobald Platz ist." }
+        if text.contains("sign in") { return "Melde dich in den Einstellungen bei iCloud an, um zu synchronisieren." }
+        if text.contains("network") || text.contains("online") { return "Kein Netz. Hera synchronisiert, sobald du wieder online bist." }
+        if text.contains("setting up") { return "iCloud richtet Heras Speicher gerade ein. Das erledigt sich mit der nächsten Synchronisierung." }
+        return error
+    }
+}
+
+/// "Where is my data, who can read it, what does it cost?" in plain words.
+struct DataPlacesView: View {
+    @Environment(AppModel.self) private var app
+
+    private struct Fact: Identifiable {
+        let id: String
+        let title: String
+        let text: String
+    }
+
+    var body: some View {
+        HeraPage(spacing: Space.section) {
+            group(tr("Your health data", "Deine Gesundheitsdaten"), health)
+            group(tr("Your entries", "Deine Einträge"), entries)
+            group(tr("What can leave your device", "Was dein Gerät verlassen kann"), leaving)
+            group(tr("Deleting", "Löschen"), deleting)
+            VStack(alignment: .leading, spacing: Space.medium) {
+                SectionTitle(tr("On this device", "Auf diesem Gerät"))
+                HeraCard {
+                    ValueRow(title: "iCloud", value: app.sync.stateText, symbol: "icloud.fill", tint: Palette.info)
+                    if let problem = app.sync.problemText { Text(problem).font(.footnote).foregroundStyle(Palette.worse) }
+                    if let span = app.health.span {
+                        ValueRow(title: tr("Health history", "Gesundheitsverlauf"), value: tr("\(span.upperBound - span.lowerBound + 1) days", "\(span.upperBound - span.lowerBound + 1) Tage"),
+                                 symbol: "calendar", tint: ScoreKind.recovery.ink)
+                    }
+                }
+            }
+        }
+        .navigationTitle(tr("Where your data lives", "Wo deine Daten sind"))
+        .inlineNavigationTitle()
+    }
+
+    private func group(_ title: String, _ facts: [Fact]) -> some View {
+        VStack(alignment: .leading, spacing: Space.medium) {
+            SectionTitle(title)
+            HeraCard {
+                VStack(alignment: .leading, spacing: Space.large) {
+                    ForEach(facts) { fact in
+                        HStack(alignment: .top, spacing: Space.medium) {
+                            SymbolBadge(symbol: fact.id)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(fact.title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                                Text(fact.text).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+    }
+
+    private var health: [Fact] {
+        [
+            Fact(id: "iphone", title: tr("Only on your iPhone", "Nur auf deinem iPhone"),
+                 text: tr("Everything from Apple Health, all scores, lab values and your questionnaire stay in a database on this device. They are not in iCloud and not in its backup.",
+                          "Alles aus Apple Health, alle Scores, Laborwerte und dein Fragebogen bleiben in einer Datenbank auf diesem Gerät. Sie sind weder in iCloud noch in dessen Backup.")),
+            Fact(id: "function", title: tr("Calculated on the device", "Auf dem Gerät berechnet"),
+                 text: tr("Your iPhone works out every number itself. There is no Hera server.", "Dein iPhone rechnet jede Zahl selbst aus. Es gibt keinen Hera-Server.")),
+            Fact(id: "laptopcomputer.and.iphone", title: tr("Straight to your Mac", "Direkt auf deinen Mac"),
+                 text: tr("If you switch it on, the iPhone sends its results encrypted over your own Wi-Fi to your Mac.", "Wenn du es einschaltest, schickt das iPhone die Ergebnisse verschlüsselt über dein eigenes WLAN an deinen Mac.")),
+        ]
+    }
+
+    private var entries: [Fact] {
+        [
+            Fact(id: "icloud.fill", title: tr("In your private iCloud", "In deiner privaten iCloud"),
+                 text: tr("Journal answers, programs, goals and your arrangement sync through your own iCloud. Only your Apple Account can read them.",
+                          "Journal-Antworten, Programme, Ziele und deine Anordnung synchronisieren über deine eigene iCloud. Nur dein Apple-Account kann sie lesen.")),
+            Fact(id: "eurosign.circle", title: tr("Free", "Gratis"), text: tr("This uses a little of your iCloud storage and nothing else.", "Das braucht ein wenig von deinem iCloud-Speicher und sonst nichts.")),
+            Fact(id: "doc.text.magnifyingglass", title: tr("Imports", "Importe"), text: tr("Files and lab reports are read on this device and not uploaded.", "Dateien und Laborbefunde werden auf diesem Gerät gelesen und nicht hochgeladen.")),
+        ]
+    }
+
+    private var leaving: [Fact] {
+        [
+            Fact(id: "bubble.left.and.text.bubble.right", title: "Claude",
+                 text: tr("Off until you switch it on and agree. Then your question and the numbers needed for it go to Anthropic, with your own key. Settings show exactly what is sent.",
+                          "Aus, bis du es einschaltest und zustimmst. Dann gehen deine Frage und die dafür nötigen Werte an Anthropic, mit deinem eigenen Schlüssel. In den Einstellungen siehst du genau, was gesendet wird.")),
+            Fact(id: "waveform", title: "ElevenLabs", text: tr("Only if you add a key: the spoken text of a session goes there, never your health values.", "Nur wenn du einen Schlüssel einträgst: Der Sprechtext einer Einheit geht dorthin, nie deine Gesundheitswerte.")),
+        ]
+    }
+
+    private var deleting: [Fact] {
+        [Fact(id: "trash", title: tr("Really gone", "Wirklich weg"),
+              text: tr("Settings → Delete removes the health data on this device, or everything including iCloud. Apple Health itself is never changed.",
+                       "Einstellungen → Löschen entfernt die Gesundheitsdaten auf diesem Gerät oder alles samt iCloud. Apple Health selbst bleibt unverändert."))]
+    }
+}

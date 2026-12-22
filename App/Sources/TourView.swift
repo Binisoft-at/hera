@@ -51,7 +51,7 @@ private struct PracticePage: View {
 
     var body: some View {
         MainPages()
-            .tourCoach(steps: steps, snapshot: snapshot, startAt: startAt, onClose: onFinish)
+            .modifier(TourGuide(steps: steps, snapshot: snapshot, startAt: startAt, onClose: onFinish))
     }
 
     private var snapshot: HeraTourSnapshot {

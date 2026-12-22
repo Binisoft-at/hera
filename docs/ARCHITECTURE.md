@@ -1,48 +1,58 @@
-# Hera – architecture
+# Hera: architecture
 
 ```
-Packages/HeraCore   logic without Apple frameworks: CSV format, import plans, tour catalog,
-                       widget summary. Swift Testing, runs on Linux in CI.
-Shared/                compiled into the app, the Mac app and the watch app:
-  Item, Folder         SwiftData models (CloudKit rules: defaults, optional relationships with inverses, nothing unique)
-  ItemStore            every change goes through here: order, timestamps, soft delete, save, widget snapshot
-  Persistence          opens the store via BinisoftKit ModelStore (+ the tour's practice store)
-  DemoData             sample data for -Demo launches and the tour (in-memory, never synced)
-  WidgetBridge         the small snapshot in the shared App Group (also compiled into the widgets)
-App/Sources            iOS + macOS app (targets Hera and HeraMac, one source tree)
-  AppModel             UI state: tab / sidebar, the one sheet, toasts, tour, launch arguments
-  RootView             iPhone/iPad tab bar with bottom accessory; Mac split view; sheets; tour
-  ItemListView         Items / Done / Recently Deleted, swipe actions, context menus, empty states
-  Editors              item and folder editors, the central "+" sheet
-  ImportView           own CSV, AI import (prompt → CSV → preview → import), export
-  SettingsView         appearance, tour, hints, iCloud & data, import/export, app log, version
-  TourView             the tour: ItemListView on the practice store + the coach card
-Watch/Sources          watch app: open items, check off, add by voice (syncs on its own)
-Widgets/Sources        "Open items" widget (Home Screen, Lock Screen)
-Vendor/BinisoftKit     shared kit (synced from the handbook)
+Packages/HeraCore     everything that can be calculated or decided, without Apple frameworks. Tests run on Linux.
+  HeraBase            days, metrics, units, language (tr("English", "Deutsch"))
+  HeraLoad            strain, zones, training load, muscles          HeraReadiness  recovery, stress, energy
+  HeraSleep           wraps Serena's engine                          HeraBio        biological age, body values
+  HeraLabs            reading and rating lab reports                 HeraJournal    questions, what helps, experiments
+  HeraPrograms        plans, sessions, the Hera file                 HeraBuddy      what the buddy says and may do
+  HeraGuide           explanations and sources                       HeraCore       the day, plan, demo person, link, tour
+Packages/SerenaCore   Serena's sleep engine, unchanged: both apps show the same sleep score
+Shared/               design, charts, faces, widget bridge (app, watch, widgets)
+App/Sources           iPhone, iPad and Mac, one source tree
+  Health/             Apple Health: permissions, reading, background updates
+  Center/             HealthCenter runs the engines and publishes results
+  Store/              SwiftData: HeraStore (synced), Archive (device only), demo
+  Buddy/              on-device model, optional Claude client, chat
+  Link/               watch and Mac connections
+  UI/                 the pages, one folder per area
+Watch/, WatchWidgets/, Widgets/   watch app, complications, widgets: show a snapshot, never calculate
 ```
 
-## Data and sync
+## One number, one owner
 
-- SwiftData, `ModelConfiguration("Hera", groupContainer: .none, cloudKitDatabase:
-  .private("iCloud.at.binisoft.hera"))` – the container name comes from Info.plist
-  (`AppCloudKitContainer`), set from `Config/Base.xcconfig`.
-- Debug builds push the full CloudKit schema once; `cloudkit/schema.ckdb` is the same schema for
-  the CloudKit schema workflow.
-- Without iCloud (unsigned CI builds, no entitlement) the same store runs on the device only;
-  Settings → iCloud & Data says so.
-- The watch app uses the same models and store code and syncs through the same container.
-- The shared App Group only gets `Hera/snapshot.json` (open count, next titles) for the widget.
-- Deleting moves items to Recently Deleted (30 days); every delete shows Undo; ⌘Z and shake work for
-  every change because the window's undo manager is attached to the model context.
+Each score is calculated in exactly one place and stored once per calendar day; every page, widget and watch face reads that
+result. Sleep belongs to Serena's engine, Recovery to Hera. Recovery is fixed from noon on so that it doesn't move all day.
 
-## Design
+## Where data lives
 
-Native SwiftUI on iOS/macOS/watchOS 26. Liquid Glass only for floating controls (bottom accessory,
-toasts, tour coach); content on plain lists and cards. One accent colour (AccentColor asset, from
-the icon) for primary actions. Appearance System / Light / Dark.
+| Data | Where | Leaves the device? |
+|---|---|---|
+| Apple Health values, scores, lab values, questionnaire | SwiftData, device only (`cloudKitDatabase: .none`), excluded from backup | Only to the owner's Mac, over the local network, when switched on |
+| Journal, programs, goals, arrangement | SwiftData in the private database of `iCloud.at.binisoft.hera` | The owner's iCloud |
+| Snapshot for widgets and watch | shared App Group, WatchConnectivity | No |
+| Day files of the other apps | `iCloud.at.binisoft.shared`, read only | The owner's iCloud |
+| Claude and ElevenLabs keys | iCloud Keychain (shared access group) | Only to the service they belong to |
 
-## Launch arguments (screenshots in CI)
+Apple Health data never goes to iCloud (App Store guideline 5.1.3). The first read goes newest day first, so the last weeks
+are there after moments while years of history follow in the background.
 
-`-Demo` (sample data in memory) with `-DemoScreen items|done|trash|search|create|new|edit|import|settings`,
-`-Tour`, `-TourStep <id>`, `-ResetTour`. The screens CI captures are listed in `Config/ci.env`.
+**Mac**: a mirror. It finds the iPhone on the same network (`_hera._tcp`, encrypted with a key both have through the
+Keychain, or with a code typed by hand) and shows its results. It calculates nothing.
+
+**Watch**: gets the snapshot from the phone, sends answers and check-ins back. No database of its own.
+
+## The buddy
+
+Fixed texts from the engines first, then Apple's on-device model, then Claude if the owner has added a key and agreed. The
+numbers always come from the engines; a language model only words them. Changes are shown as a proposal and need a tap.
+
+## Changing the synced models
+
+`scripts/hera/schema.py` writes `cloudkit/schema.ckdb` → CloudKit schema workflow → deploy to Production → TestFlight. New fields
+have a default; nothing synced is renamed or removed. Device-only models can change freely.
+
+## Launch arguments
+
+`-Demo` (made-up person, in memory), `-DemoScreen <name>`, `-Tour`, `-TourStep <id>`. CI's list is in `Config/ci.env`.

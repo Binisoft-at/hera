@@ -4,26 +4,31 @@
 
 App Store name **Hera - Your Health Buddy** · home-screen name **Hera** · bundle ID `at.binisoft.hera`
 
-Hera is the Binisoft template app: a small list app for iPhone, iPad, Mac and Apple Watch with a
-widget. It exists so that every new Binisoft app starts with the same structure, the same CI and the
-same building blocks. `tools/new-app.sh` in the [Binisoft handbook](https://github.com/Binisoft-at/binisoft-handbook)
-copies it and renames everything.
+Hera reads your health data and tells you three things first: **Strain, Recovery and Sleep**. Behind them are stress, energy,
+nutrition, muscles, training plans, lab values and a biological age. German first, English on request. iPhone, iPad, Mac,
+Apple Watch and widgets.
+
+Hera is not a medical device. Her numbers are careful estimates, and every one of them can be opened to see how it is made.
 
 ## What's in it
 
-- **Items in folders** – add, edit, check off, reorder, swipe actions, context menus, Recently Deleted
-  (30 days) with Undo on every delete, ⌘Z and shake to undo.
-- **One central +** – everything you can create, plus "Import my data".
-- **Import & export** – your own CSV directly, the AI import (copy a prompt → any AI writes the CSV →
-  preview → import, safe to repeat) and a CSV export. Format: [docs/IMPORT.md](docs/IMPORT.md).
-- **Interactive tour** – runs on a practice page, steps tick themselves off, opens once after install,
-  later only "What's new"; replay from Settings and Help → Hera Tour. See [docs/TOUR.md](docs/TOUR.md).
-- **TipKit hints**, **in-app log with "Copy log"**, **Settings** with iCloud sync status and
-  "Where your data lives".
-- **iPhone/iPad**: tab bar (sidebar on iPad) with a bottom accessory. **Mac**: split view, menu
-  commands, keyboard shortcuts. **Apple Watch**: open items, check off, add by voice. **Widget**: what's next.
-- **Sync**: SwiftData in the private database of `iCloud.at.binisoft.hera`. No server, no account.
-- Liquid Glass for floating controls only, content on plain cards, one accent colour, light/dark/system.
+- **Home**: the three rings, stress, energy, the day's plan and a daily note from the Hera Buddy.
+- **Journal**: morning and evening questions, own questions, and what really helped you after a few weeks.
+- **Fitness**: load over time, muscles, zones, and **programs** (own ones, built-in ones, or written by another AI and
+  imported as CSV) with spoken guidance.
+- **Biology**: biological age with its range, lab reports from photo or PDF, body values, how sure Hera is.
+- **Hera Buddy**: explains the page you are on. Works on the device; Claude only with your own key and your consent.
+- **One central +** for everything new, "Import my data" on every empty page, Undo on every change.
+- **Tour**, hints, "Where your data lives", an app log you can copy.
+
+How the numbers are made: [docs/ALGORITHMS.md](docs/ALGORITHMS.md). What other Binisoft apps can add:
+[docs/SISTER-APPS.md](docs/SISTER-APPS.md).
+
+## Privacy in short
+
+Apple Health data, scores and lab values stay in a database on the device, outside iCloud. Journal, programs and goals sync
+through the owner's private iCloud. There is no Hera server and no analytics. This repository contains no personal data;
+everything in demo mode is made up.
 
 ## Repo layout
 
@@ -32,15 +37,16 @@ copies it and renames everything.
 | `project.yml` | XcodeGen spec. `Hera.xcodeproj` is generated, never committed |
 | `Makefile` | `make test`, `make check`, `make generate`, `make build-ios`, `make build-mac`, `make build-watch`, `make open` |
 | `Config/` | `Base.xcconfig` (every identifier), `ci.env` (CI settings), Info.plist + entitlements per platform |
-| `Packages/HeraCore` | All logic that needs no Apple frameworks (CSV, import plan, tour catalog, widget summary). Swift Testing, runs on Linux |
+| `Packages/HeraCore` | All logic that needs no Apple frameworks: scores, labs, programs, journal, buddy, import. Swift Testing, runs on Linux |
 | `Shared/` | SwiftData models, the store every change goes through, persistence, demo data, widget bridge |
 | `App/Sources`, `App/Resources` | iOS + macOS app (one source tree, two targets) |
 | `Watch/` | Apple Watch app (embedded in the iOS app) |
 | `Widgets/` | Home and Lock Screen widgets |
+| `Packages/SerenaCore` | The sleep engine of the Binisoft app Serena, unchanged |
 | `Vendor/BinisoftKit` | Shared Binisoft kit – synced from the handbook, never edited here |
 | `scripts/ci`, `.github/workflows` | CI – synced from the handbook, never edited here |
 | `cloudkit/schema.ckdb` | CloudKit schema (imported by the CloudKit schema workflow) |
-| `docs/` | [SETUP](docs/SETUP.md), [ARCHITECTURE](docs/ARCHITECTURE.md), [IMPORT](docs/IMPORT.md), [TOUR](docs/TOUR.md) |
+| `docs/` | [SETUP](docs/SETUP.md), [ARCHITECTURE](docs/ARCHITECTURE.md), [IMPORT](docs/IMPORT.md), [TOUR](docs/TOUR.md), [ALGORITHMS](docs/ALGORITHMS.md), [SISTER-APPS](docs/SISTER-APPS.md) |
 | `.binisoft-handbook` | The handbook version this app follows |
 
 ## Build and check
@@ -66,3 +72,8 @@ and set `DEVELOPMENT_TEAM`.
 - **App Store Connect status** (manual): processing state of the latest builds.
 
 Setup (portal, App Store Connect, secrets, CloudKit): [docs/SETUP.md](docs/SETUP.md).
+
+## Rights
+
+© Binisoft. All rights reserved. The code is public so that it can be read and checked; that is not a licence to use, copy or
+publish it. Security reports: [SECURITY.md](SECURITY.md). Notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

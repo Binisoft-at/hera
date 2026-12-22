@@ -1,34 +1,25 @@
-# Hera – tour
+# The tour
 
-The interactive tour runs the real Items screen on a separate practice store (in memory, never
-synced) with a coach card on top. Each step ticks itself off once the practice page shows it was done.
+Hera herself leads through the app on a practice page with a made-up person. Each step is something to do and ticks itself off
+once it is done (`TourGuide.swift`; the steps are in `Packages/HeraCore/Sources/HeraCore/HeraTour.swift`).
 
-- Opens by itself **once after install**; after an update that added steps it shows only those as
-  **"What's new"**; otherwise never by itself.
-- Replay: Settings → Replay the Tour, the ••• menu on iPhone, Help → Hera Tour on the Mac.
-- While it is open, Mac menu commands (⌘N …) act on the practice page.
+- Opens once after install, then asks for Apple Health. After an update it shows only the new steps.
+- Replay: Settings, or Help → Hera Tour on the Mac.
 
-## Steps
-
-The catalog is `Packages/HeraCore/Sources/HeraCore/HeraTour.swift`:
-
-| id | Teaches | Ticks off when |
+| Step | Teaches | Done when |
 |---|---|---|
-| welcome | – | Let's Go |
-| create | the central + | the create sheet is open |
-| add | New Item | an item was added |
-| done | check off | an item is done |
-| undo | delete + Undo | an item went to the trash and came back |
-| reorder | drag to reorder | the order changed |
-| edit | the editor | the editor is open |
-| everywhere | sync, Mac, watch, widget, Settings | Continue |
-| finish | where to replay | Done |
+| welcome | what this is | tapped on |
+| rings | Strain, Recovery, Sleep | a score is open |
+| how | how each number is made | tapped on |
+| day | swipe or calendar | the day changed |
+| journal | answer a question | an answer is there |
+| create | the + button | the sheet is open |
+| import | let another AI write a plan | the import is open |
+| programs | start a program | one runs |
+| biology | biological age, lab reports | the page is open |
+| buddy | ask Hera | the chat is open |
+| yours | favourites and arrangement | a favourite changed |
+| wrist | watch and widgets | tapped on |
+| finish | where to replay | tapped on |
 
-## Adding a step for a new feature
-
-1. Add a `TourStep` with `since: HeraTour.version + 1` at the end of its topic, with a `body`
-   (touch) and a `macBody` (pointer, menus, shortcuts) and a goal over `HeraTourSnapshot`
-   (add a field there if needed and fill it in `TourView.PracticePage.snapshot`).
-2. Bump `HeraTour.version`.
-3. `make check` – the Core tests check the catalog.
-4. People who took the tour before see only the new steps as "What's new".
+New feature: add a step with `since: version + 1`, raise `version`, run the tests.
