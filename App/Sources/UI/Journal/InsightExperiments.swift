@@ -17,7 +17,7 @@ struct InsightExperiments: View {
             ForEach(open) { item in ExperimentCard(item: item) }
             waiting
         }
-        ideas(open)
+        ideas
         if !filed.isEmpty { filedSection(filed) }
     }
 
@@ -46,44 +46,24 @@ struct InsightExperiments: View {
 
     // MARK: Ideas
 
-    /// Nothing that is being tried right now.
-    @ViewBuilder private func ideas(_ open: [ExperimentItem]) -> some View {
-        let busy = Set(open.map(\.factor.id))
-        let ideas = ExperimentPlan.ideas(factors: app.store.factors, smokes: app.health.currentBioAge?.smokesNow == true).filter { !busy.contains($0.factor) }
-        if !ideas.isEmpty {
+    @ViewBuilder private var ideas: some View {
+        let all = ExperimentIdeaRow.open(app)
+        if !all.isEmpty {
             VStack(alignment: .leading, spacing: Space.small) {
                 SectionTitle(tr("Ideas to try", "Ideen zum Ausprobieren"))
                 HeraCard(padding: 0) {
                     VStack(spacing: 0) {
-                        ForEach(ideas) { idea in
-                            if idea.key != ideas.first?.key { Hairline().padding(.leading, 60) }
-                            row(idea)
+                        ForEach(all) { idea in
+                            if idea.key != all.first?.key { Hairline().padding(.leading, 60) }
+                            Button { app.open(.experiment(key: idea.key)) } label: {
+                                ExperimentIdeaRow(idea: idea).padding(.horizontal, Space.large).padding(.vertical, Space.small).contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
             }
         }
-    }
-
-    private func row(_ idea: ExperimentPlan) -> some View {
-        let factor = app.store.factors[idea.factor]
-        return Button { app.open(.experiment(key: idea.key)) } label: {
-            HStack(spacing: Space.medium) {
-                SymbolBadge(symbol: factor?.symbol ?? "flask", tint: factor?.group.rowTint ?? Palette.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(factor.map { ExperimentText.goal(idea.change.goal, $0) } ?? idea.question).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                    Text(tr("\(idea.outcome.title), 2 × \(idea.testDays) days", "\(idea.outcome.title), 2 × \(idea.testDays) Tage")).font(.caption).foregroundStyle(Palette.label)
-                }
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Palette.label).accessibilityHidden(true)
-            }
-            .padding(.horizontal, Space.large)
-            .frame(minHeight: 60)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: Filed

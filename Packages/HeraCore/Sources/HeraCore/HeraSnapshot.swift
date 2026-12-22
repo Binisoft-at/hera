@@ -161,12 +161,25 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         guard let other else { return false }
         // Faces show minutes, and the widgets' file keeps no fractions of a second.
         func minute(_ date: Date?) -> Double { date.map { ($0.timeIntervalSince1970 / 60).rounded(.down) } ?? 0 }
+        // In small steps with their types: as one long sum it takes the compiler so long that it gives up on a busy machine.
         func face(_ snapshot: HeraSnapshot) -> [String] {
-            snapshot.scores.map { "\($0.result.kind.rawValue) \($0.result.rounded ?? -1) \($0.result.state.hasNumber) \($0.word)" }
-                + snapshot.plan.map { "\($0.id) \($0.title) \($0.isDone) \(minute($0.time)) \(($0.minutes ?? 0).rounded())" }
-                + snapshot.questions.map { "\($0.id) \($0.title) \($0.answer ?? -1) \($0.step ?? -1) \($0.start ?? -1)" }
-                + [snapshot.day.text, snapshot.questionsDay?.text ?? "", snapshot.headline, snapshot.insight, "\(snapshot.isGerman)", "\(minute(snapshot.bedtime))",
-                   snapshot.strainTarget.map { "\($0.lowerBound.rounded(.down))–\($0.upperBound.rounded(.down))" } ?? ""]
+            var parts: [String] = []
+            for score in snapshot.scores {
+                let result = score.result, number: Int = result.rounded ?? -1
+                parts.append("\(result.kind.rawValue) \(number) \(result.state.hasNumber) \(score.word)")
+            }
+            for item in snapshot.plan {
+                let length: Double = (item.minutes ?? 0).rounded()
+                parts.append("\(item.id) \(item.title) \(item.isDone) \(minute(item.time)) \(length)")
+            }
+            for question in snapshot.questions {
+                let numbers: [Double] = [question.answer ?? -1, question.step ?? -1, question.start ?? -1]
+                parts.append("\(question.id) \(question.title) \(numbers)")
+            }
+            parts += [snapshot.day.text, snapshot.questionsDay?.text ?? "", snapshot.headline, snapshot.insight]
+            parts += ["\(snapshot.isGerman)", "\(minute(snapshot.bedtime))"]
+            parts.append(snapshot.strainTarget.map { "\($0.lowerBound.rounded(.down))–\($0.upperBound.rounded(.down))" } ?? "")
+            return parts
         }
         return face(self) == face(other)
     }
@@ -237,7 +250,7 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
                         "Deine Belastung ist bisher 12\u{00A0}%, das Ziel heute ist 49–69\u{00A0}%. Da ist noch Platz, weniger ist auch in Ordnung."),
             energy: curve.map { CurvePoint(date: time($0.hour), value: $0.value, isForecast: time($0.hour) > now) },
             questions: [
-                Question(id: "alcohol", title: tr("Alcohol", "Alkohol"), symbol: "wineglass", step: 1, unit: tr("drinks", "Gläser")),
+                Question(id: "alcohol", title: tr("Alcohol", "Alkohol"), symbol: "wineglass", step: 1, unit: tr("drinks", "Getränke")),
                 Question(id: "lateMeal", title: tr("Late meal", "Spätes Essen"), symbol: "fork.knife", answer: 0),
             ],
             plan: [

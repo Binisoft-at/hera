@@ -108,6 +108,17 @@ struct TextTests {
         }
         #expect(notes(.hrv, Sample.night(day, hrv: 30, heartRate: 55)).first == .hrvLower)
         #expect(notes(.hrv, Sample.night(day, hrv: 43, readings: 2, heartRate: 55)) == [.hrvUsual, .hrvFewReadings])
+        // A little more than usual that still moves the score isn't called usual.
+        var higher = ScoreDriver?.none
+        for hrv in stride(from: 43.0, through: 60, by: 0.25) where higher == nil {
+            var nights = Sample.history()
+            nights[day] = Sample.night(day, hrv: hrv, heartRate: 55)
+            let result = RecoveryEngine.day(day, nights: nights, sleepScores: Sample.sleepScores(today: 83))
+            guard let driver = result.score.drivers.first(where: { $0.id == RecoveryDriver.hrv.rawValue }), driver.effect >= 1.5 else { continue }
+            higher = driver
+            #expect(!result.notes(for: driver).contains(.hrvUsual))
+        }
+        #expect(higher != nil)
         #expect(notes(.hrv, Sample.night(day, heartRate: 55)) == [.hrvMissing])
         #expect(notes(.sleepingHeartRate, Sample.night(day, hrv: 43, heartRate: 62)).first == .heartRateHigher)
         #expect(notes(.sleepingHeartRate, Sample.night(day, hrv: 43)) == [.heartRateMissing])

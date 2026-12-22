@@ -15,7 +15,8 @@ public extension BioQuestionnaire {
         switch question.id {
         case .birthDay, .sex, .nicotineTypes: return text
         case .smoking: return with("Smoking", "Rauchen")
-        case .conditions: return with("Conditions", "Krankheiten")
+        // "None of these" needs the list of the question above it.
+        case .conditions: return answer.choices == ["none"] ? tr("Conditions: None", "Krankheiten: Keine") : with("Conditions", "Krankheiten")
         case .height: return with("Height", "Größe")
         case .weight: return with("Weight", "Gewicht")
         case .waist: return with("Waist", "Taille")
@@ -40,7 +41,8 @@ public extension BioQuestionnaire {
         case .strengthSessions: return with("Strength training", "Krafttraining")
         case .strengthMinutes: return tr("\(text) each", "je \(text)")
         case .stress: return with("Stress", "Stress")
-        case .support: return with("People to rely on", "Verlass")
+        // The answers read "Auf mehrere" in German.
+        case .support: return tr("People to rely on: \(text)", "Verlass " + text.prefix(1).lowercased() + text.dropFirst())
         case .lonely: return with("Lonely", "Einsam")
         case .medicines: return with("Medicines", "Medikamente")
         case .supplements: return with("Supplements", "Nahrungsergänzung")

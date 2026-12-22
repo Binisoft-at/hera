@@ -27,6 +27,7 @@ struct AutomaticTests {
         inEnglish {
             #expect(JournalReading(factorID: "noise50", measured: 49.6, threshold: 50, value: .no).text == "49\u{00A0}dB")
             #expect(JournalReading(factorID: "stress50", measured: 58.4, threshold: 50, value: .yes).text == "58\u{00A0}points")
+            #expect(JournalReading(factorID: "stress50", measured: 18.7, threshold: 50).text == "19\u{00A0}points", "Home shows 19 too")
             #expect(JournalReading(factorID: "proteinGoal", measured: 90, threshold: 120, value: .no).text == "90 of 120\u{00A0}g")
         }
     }
@@ -214,7 +215,7 @@ struct AutomaticTests {
     @Test func rowTexts() {
         func text(_ id: String, _ facts: JournalDayFacts) -> String? { reading(id, facts)?.text }
         inEnglish {
-            #expect(text("steps10k", facts { $0.metrics[.steps] = 8_420.7 }) == "8,420 of 10,000\u{00A0}steps")
+            #expect(text("steps10k", facts { $0.metrics[.steps] = 8_420.7 }) == "8,421 of 10,000\u{00A0}steps", "rounded like on the page of the steps")
             #expect(text("steps10k", facts { $0.metrics[.steps] = 12_310 }) == "12,310\u{00A0}steps")
             #expect(text("steps10k", facts { $0.metrics[.steps] = 9_999.9 }) == "9,999 of 10,000\u{00A0}steps")
             #expect(text("lateBedtime", facts { $0.night = JournalNight(fellAsleep: at("23:00"), minutesLaterThanUsual: -20) }) == "20\u{00A0}min earlier than usual")

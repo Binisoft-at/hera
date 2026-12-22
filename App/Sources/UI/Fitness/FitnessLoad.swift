@@ -54,7 +54,8 @@ private struct FitnessLoadCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(.isButton)
-        .overlay(alignment: .topTrailing) { FitnessInfoButton(info: info).padding(4) }
+        // On one line with the title.
+        .overlay(alignment: .topTrailing) { FitnessInfoButton(info: info).padding(.top, 8).padding(.trailing, 4) }
         .animation(.snappy, value: load)
     }
 
@@ -74,15 +75,16 @@ private struct FitnessLoadCard: View {
 
     /// Where the scale starts and ends, at the two open ends of the arc.
     private var ends: some View {
-        HStack {
-            Text(verbatim: "0")
-            Spacer(minLength: 0)
-            Text(HeraFormat.number(scaleEnd))
+        let size = min(dial, 168)
+        return HStack(spacing: size * 0.26) {
+            Text(verbatim: "0").frame(width: size * 0.32)
+            Text(HeraFormat.number(scaleEnd)).frame(width: size * 0.32)
         }
         .font(.caption2)
         .foregroundStyle(Palette.axis)
         .monospacedDigit()
-        .frame(width: min(dial, 168) * 0.66)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
     }
 
     // MARK: Numbers
@@ -107,8 +109,7 @@ private struct FitnessLoadCard: View {
 
     private var footer: String {
         guard !isLearning, let band = load.band else { return load.status.explanation }
-        return tr("Optimal: \(HeraFormat.number(band.lowerBound)) – \(HeraFormat.number(band.upperBound))",
-                  "Optimal: \(HeraFormat.number(band.lowerBound)) – \(HeraFormat.number(band.upperBound))")
+        return "Optimal: \(HeraFormat.number(band.lowerBound))–\(HeraFormat.number(band.upperBound))"
     }
 
     private var symbol: String {

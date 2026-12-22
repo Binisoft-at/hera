@@ -41,7 +41,7 @@ struct ConfidenceBar: View {
     let confidence: Double
     let tint: Color
 
-    /// Ends of the words "too low", "fair", "good" and "strong".
+    /// Ends of the words "too low", "fair", "good" and "high".
     static let parts: [ClosedRange<Double>] = [0...40, 40...60, 60...80, 80...100]
 
     static func percent(_ value: Double) -> String { HeraFormat.number(value) + tr("%", "\u{00A0}%") }

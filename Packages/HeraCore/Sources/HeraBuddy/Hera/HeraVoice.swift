@@ -155,7 +155,7 @@ struct HeraVoice {
         var verdict: String?, feeling = BuddyFeeling.neutral
         if let score, let value = score.number {
             let word = ScoreWord(.sleep, value)?.text ?? ""
-            verdict = tr("Your sleep score is \(score.valueText), \(word).", "Dein Schlafwert ist \(score.valueText), \(word).")
+            verdict = tr("Your sleep score is \(score.valueText), \(word).", ScoreWord.german("Dein Schlafwert", score.valueText, word))
             if value.rounded() >= 85 { feeling = .praise }
             if value.rounded() < 50 { verdict = join(verdict, tr("One night says little.", "Eine Nacht sagt wenig.")) }
         }
@@ -252,12 +252,12 @@ struct HeraVoice {
         func points(_ fact: BuddyFact) -> String { HeraFormat.number(abs(fact.effect ?? 0)) }
         switch (best, worst) {
         case (let best?, let worst?):
-            return (tr("Biggest plus: \(best.label.text), \(points(best)) points. Biggest minus: \(worst.label.text), \(points(worst)) points.",
-                       "Größtes Plus: \(best.label.text), \(points(best)) Punkte. Größtes Minus: \(worst.label.text), \(points(worst)) Punkte."), [best.id, worst.id])
+            return (tr("Biggest plus: \(best.label.text), \(points(best))\u{00A0}points. Biggest minus: \(worst.label.text), \(points(worst))\u{00A0}points.",
+                       "Größtes Plus: \(best.label.text), \(points(best))\u{00A0}Punkte. Größtes Minus: \(worst.label.text), \(points(worst))\u{00A0}Punkte."), [best.id, worst.id])
         case (let best?, nil):
-            return (tr("Biggest plus: \(best.label.text), \(points(best)) points.", "Größtes Plus: \(best.label.text), \(points(best)) Punkte."), [best.id])
+            return (tr("Biggest plus: \(best.label.text), \(points(best))\u{00A0}points.", "Größtes Plus: \(best.label.text), \(points(best))\u{00A0}Punkte."), [best.id])
         case (nil, let worst?):
-            return (tr("Biggest minus: \(worst.label.text), \(points(worst)) points.", "Größtes Minus: \(worst.label.text), \(points(worst)) Punkte."), [worst.id])
+            return (tr("Biggest minus: \(worst.label.text), \(points(worst))\u{00A0}points.", "Größtes Minus: \(worst.label.text), \(points(worst))\u{00A0}Punkte."), [worst.id])
         case (nil, nil): return nil
         }
     }
@@ -276,15 +276,15 @@ struct HeraVoice {
         switch ScoreBand(value) {
         case .high:
             feeling = .praise
-            short = tr("Recovery is \(fact.valueText), high.", "Deine Erholung ist \(fact.valueText), hoch.")
+            short = tr("Recovery is \(fact.valueText), high.", "Deine Erholung ist mit \(fact.valueText) hoch.")
             advice = isOver ? nil : say(calm: tr("Your body looks ready for more today.", "Dein Körper wirkt heute bereit für mehr."),
                                         direct: tr("A hard session fits today.", "Eine harte Einheit passt heute."),
                                         playful: tr("The stairs should be nervous.", "Die Stiegen sollten sich warm anziehen."))
         case .medium:
-            short = tr("Recovery is \(fact.valueText), medium.", "Deine Erholung ist \(fact.valueText), mittel.")
+            short = tr("Recovery is \(fact.valueText), medium.", "Deine Erholung ist mit \(fact.valueText) mittel.")
             advice = isOver ? nil : tr("A normal day fits.", "Ein normaler Tag passt.")
         case .low:
-            short = tr("Recovery is \(fact.valueText), low.", "Deine Erholung ist \(fact.valueText), niedrig.")
+            short = tr("Recovery is \(fact.valueText), low.", "Deine Erholung ist mit \(fact.valueText) niedrig.")
             advice = isOver ? say(calm: tr("An early night would suit you.", "Ein früher Abend würde dir guttun."), direct: tr("Go to bed early.", "Geh früh ins Bett."),
                                   playful: tr("Pyjamas are an excellent plan.", "Der Pyjama ist ein ausgezeichneter Plan."))
                 : say(calm: tr("An easier day would suit you. How do you feel?", "Ein leichterer Tag würde dir guttun. Wie fühlst du dich?"),
@@ -345,10 +345,10 @@ struct HeraVoice {
         }
         let band = ScoreBand(value)
         let text = switch band {
-        case .low: tr("Stress is \(fact.valueText), low. Your body is calm.", "Stress ist \(fact.valueText), niedrig. Dein Körper ist ruhig.")
-        case .medium: tr("Stress is \(fact.valueText), medium.", "Stress ist \(fact.valueText), mittel.")
+        case .low: tr("Stress is \(fact.valueText), low. Your body is calm.", "Dein Stress ist mit \(fact.valueText) niedrig. Dein Körper ist ruhig.")
+        case .medium: tr("Stress is \(fact.valueText), medium.", "Dein Stress ist mit \(fact.valueText) mittel.")
         case .high: tr("Stress is \(fact.valueText), high. That can also be sport, heat or joy. A few slow breaths may help.",
-                       "Stress ist \(fact.valueText), hoch. Das kann auch Sport, Hitze oder Freude sein. Ein paar langsame Atemzüge können helfen.")
+                       "Dein Stress ist mit \(fact.valueText) hoch. Das kann auch Sport, Hitze oder Freude sein. Ein paar langsame Atemzüge können helfen.")
         }
         return HeraInsight(topic: .stress, rank: band == .high ? 58 : 38, title: ScoreKind.stress.title,
                            line: BuddyLine(symbol: ScoreKind.stress.symbol, text: text, why: [fact.id], action: .openScreen(.stress)),

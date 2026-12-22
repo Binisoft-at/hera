@@ -221,3 +221,33 @@ struct ExperimentPhaseBar: View {
         .frame(width: width, height: 6)
     }
 }
+
+/// An idea for an experiment: what to do, what might change, and how long it takes.
+struct ExperimentIdeaRow: View {
+    let idea: ExperimentPlan
+
+    @Environment(AppModel.self) private var app
+
+    /// Nothing that is being tried right now.
+    @MainActor static func open(_ app: AppModel) -> [ExperimentPlan] {
+        let busy = Set(app.store.startedExperiments.filter { !$0.stored.isFinished }.map(\.factor.id))
+        return ExperimentPlan.ideas(factors: app.store.factors, smokes: app.health.currentBioAge?.smokesNow == true).filter { !busy.contains($0.factor) }
+    }
+
+    var body: some View {
+        let factor = app.store.factors[idea.factor]
+        HStack(spacing: Space.medium) {
+            SymbolBadge(symbol: factor?.symbol ?? "flask", tint: factor?.group.rowTint ?? Palette.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(factor.map { ExperimentText.goal(idea.change.goal, $0) } ?? idea.question).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
+                Text(tr("\(idea.outcome.title), 2 × \(idea.testDays) days", "\(idea.outcome.title), 2 × \(idea.testDays) Tage")).font(.caption).foregroundStyle(Palette.label)
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Palette.label).accessibilityHidden(true)
+        }
+        .frame(minHeight: 44)
+        .contentShape(.rect)
+    }
+}

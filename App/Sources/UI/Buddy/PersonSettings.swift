@@ -123,11 +123,7 @@ struct PersonSettingsView: View {
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: Space.small)
-            Button(action: remove) {
-                Image(systemName: "minus.circle").foregroundStyle(Palette.danger).frame(width: 44, height: 44).contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(tr("Forget \(name)", "\(name) vergessen"))
+            SettingsRemoveButton(name: tr("Forget \(name)", "\(name) vergessen"), action: remove)
         }
     }
 

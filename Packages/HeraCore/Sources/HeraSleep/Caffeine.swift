@@ -188,16 +188,17 @@ public struct CaffeineDay: Codable, Equatable, Sendable {
     /// The day total for the daily history. Left out without a drink: Hera can't tell "none" from "not logged".
     public var metrics: [MetricID: Double] { total > 0 ? [.caffeine: total] : [:] }
 
-    /// "About 41 mg will be left at 23:00. May matter." After bedtime it's about the night that is running.
+    /// "About 41 mg of caffeine will be left at 23:00. May matter." After bedtime it's about the night that is running.
     public func bedtimeText(now: Date) -> String {
+        let amount = MetricID.caffeine.text(atBedtime)
         guard now < bedtime else {
             guard atBedtime >= 0.5 else { return tr("There is no caffeine left in your body.", "In deinem Körper ist kein Koffein mehr.") }
-            return tr("About \(MetricID.caffeine.text(atBedtime)) will still be in your body tonight. \(level.title).",
-                      "Heute Nacht sind noch etwa \(MetricID.caffeine.text(atBedtime)) in deinem Körper. \(level.title).")
+            return tr("About \(amount) of caffeine will still be in your body tonight. \(level.title).",
+                      "Heute Nacht sind noch etwa \(amount) Koffein in deinem Körper. \(level.title).")
         }
-        let time = ClockTime(bedtime, timeZone: timeZone).text, amount = MetricID.caffeine.text(atBedtime)
+        let time = ClockTime(bedtime, timeZone: timeZone).text
         guard atBedtime >= 0.5 else { return tr("No caffeine will be left at \(time).", "Um \(time) ist kein Koffein mehr übrig.") }
-        return tr("About \(amount) will be left at \(time). \(level.title).", "Um \(time) sind noch etwa \(amount) übrig. \(level.title).")
+        return tr("About \(amount) of caffeine will be left at \(time). \(level.title).", "Um \(time) sind noch etwa \(amount) Koffein übrig. \(level.title).")
     }
 
     /// Whether another drink still fits.

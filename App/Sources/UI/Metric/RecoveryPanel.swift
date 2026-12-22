@@ -39,9 +39,9 @@ struct RecoveryPanel: View {
                 if index > 0 { Hairline() }
                 SignalRow(metric: metric, day: record.day)
             }
-            if let sleep = record.night?.score.value {
+            if record.night?.score.value != nil {
                 if !shown.isEmpty { Hairline() }
-                MetricLink(metric: .sleepScore, value: MetricID.sleepScore.text(sleep), note: record.night?.band.title)
+                SignalRow(metric: .sleepScore, day: record.day)
             }
         }
     }
@@ -138,18 +138,22 @@ struct SignalRow: View {
     let metric: MetricID
     let day: DayKey
     @Environment(AppModel.self) private var app
+    /// One width for all symbols, so the names start below each other.
+    @ScaledMetric(relativeTo: .subheadline) private var symbolWidth: CGFloat = 22
 
     var body: some View {
         let glance = app.health.glance(metric, on: day)
         Button { app.open(.metric(metric)) } label: {
             VStack(alignment: .leading, spacing: Space.small) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-                    Label(metric.title, systemImage: metric.symbol).font(.subheadline).foregroundStyle(Palette.body)
+                    Image(systemName: metric.symbol).font(.subheadline).foregroundStyle(Palette.body).frame(width: symbolWidth).accessibilityHidden(true)
+                    Text(metric.title).font(.subheadline).foregroundStyle(Palette.body)
                     Spacer(minLength: Space.small)
                     Text(glance.valueText).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
                     Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
                 }
-                if let rail = glance.range.rail { SignalRail(position: rail, tone: glance.range.tone(metric)) }
+                // Without a usual range of its own the word next to it means something else, so the dot stays neutral.
+                if let rail = glance.range.rail { SignalRail(position: rail, tone: glance.status == nil ? .quiet : glance.range.tone(metric)) }
                 HStack {
                     GlanceNote(glance: glance)
                     Spacer(minLength: Space.small)

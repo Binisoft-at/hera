@@ -31,7 +31,10 @@ struct AllMetricsView: View {
         ScrollView {
             // Lazy, because every row reads four weeks of values.
             LazyVStack(alignment: .leading, spacing: Space.section) {
-                ChipRow(items: Filter.choices, selection: $filter, title: { $0.title }).padding(.horizontal, -Space.large)
+                ChipRow(items: Filter.choices, selection: $filter, title: { $0.title })
+                    .padding(.horizontal, -Space.large)
+                    // The chips are taller to the finger than to the eye, so the gap below them looked twice as large.
+                    .padding(.bottom, -Space.medium)
                 if app.health.isPreparing { MetricPlaceholder() } else { content }
             }
             .padding(.horizontal, Space.large)

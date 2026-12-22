@@ -178,8 +178,7 @@ private struct JournalQuestions: View {
                         .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
                 }
                 .pressable()
-                Text(tr("Only yes and no answers. They count half until you confirm them.",
-                        "Nur Ja- und Nein-Antworten. Sie zählen halb, bis du sie bestätigst."))
+                Text(tr("Only yes and no. They count half until you confirm them.", "Nur Ja und Nein. Sie zählen halb, bis du sie bestätigst."))
                     .font(.caption)
                     .foregroundStyle(Palette.label)
                     .multilineTextAlignment(.center)

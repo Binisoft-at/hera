@@ -19,8 +19,9 @@ struct NutritionPanel: View {
         } else {
             calories
             MacroCard(macros: food.macros)
-            amounts
-            MetricReasons(card: app.scoreCard(.nutrition, in: record), footnote: food.alcoholText)
+            let card = app.scoreCard(.nutrition, in: record)
+            MetricReasons(card: card, footnote: food.alcoholText)
+            amounts(besides: card)
         }
         water
         CaffeineCard(record: record)
@@ -70,10 +71,12 @@ struct NutritionPanel: View {
 
     // MARK: Other nutrients
 
-    @ViewBuilder private var amounts: some View {
-        let shown: [MetricID] = [.fiber, .sugar, .saturatedFat, .sodium, .potassium].filter { food.intake[$0] != nil }
+    /// Only what the score doesn't show with its amount already.
+    @ViewBuilder private func amounts(besides card: ScoreCard) -> some View {
+        let graded = Set(card.rows.filter(\.isAvailable).compactMap(\.metric))
+        let shown: [MetricID] = [.fiber, .sugar, .saturatedFat, .sodium, .potassium].filter { food.intake[$0] != nil && !graded.contains($0) }
         if !shown.isEmpty {
-            MetricPanel(tr("Fibre, sugar and salt", "Ballaststoffe, Zucker und Salz")) {
+            MetricPanel(tr("Other nutrients", "Weitere Nährstoffe")) {
                 ForEach(Array(shown.enumerated()), id: \.element) { index, metric in
                     if index > 0 { Hairline() }
                     MetricLink(metric: metric, value: metric.text(food.intake[metric]), note: usual(metric))
@@ -85,7 +88,7 @@ struct NutritionPanel: View {
     private func usual(_ metric: MetricID) -> String? {
         let from = record.day - 30, to = record.day - 1
         guard let average = app.health[metric].average(from: from, to: to) else { return nil }
-        return tr("Average of 30 days: \(metric.text(average))", "Schnitt aus 30 Tagen: \(metric.text(average))")
+        return tr("30-day average: \(metric.text(average))", "30-Tage-Schnitt: \(metric.text(average))")
     }
 
     // MARK: Water

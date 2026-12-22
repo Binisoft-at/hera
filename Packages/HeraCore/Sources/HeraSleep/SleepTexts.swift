@@ -331,8 +331,8 @@ public extension SleepBank {
         case .balanced:
             tr("In the last two weeks you slept what you need.", "In den letzten zwei Wochen hast du geschlafen, was du brauchst.")
         case .low:
-            tr("You're \(debt) short. One slightly earlier night makes up for it.",
-               "Dir fehlen \(debt). Eine etwas frühere Nacht gleicht das aus.")
+            tr("You're \(debt) short. Two or three slightly earlier nights make up for it.",
+               "Dir fehlen \(debt). Zwei, drei etwas frühere Nächte gleichen das aus.")
         case .moderate:
             tr("You're \(debt) short. Go to bed a little earlier for a few nights.",
                "Dir fehlen \(debt). Geh ein paar Nächte lang etwas früher ins Bett.")

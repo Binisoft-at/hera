@@ -54,6 +54,23 @@ struct JournalDisplayTests {
         #expect(JournalDayProgress(answered: 0, asked: 0).share == 0)
     }
 
+    @Test("While the day goes on, a number without an answer says so")
+    func soFar() throws {
+        func text(_ id: String, _ measured: Double, _ threshold: Double?, _ value: JournalValue? = nil, isRunning: Bool = true) throws -> String? {
+            JournalRow(day: day, factor: try factor(id), reading: JournalReading(factorID: id, measured: measured, threshold: threshold, value: value))
+                .measuredText(isRunning: isRunning)
+        }
+        try HeraLanguage.$forced.withValue(true) {
+            #expect(try text("nutrition67", 99, 67) == "Bisher 99\u{00A0}Punkte", "reached, but the evening can still change it")
+            #expect(try text("stress50", 18.7, 50) == "Bisher 19\u{00A0}Punkte")
+            #expect(try text("steps10k", 4_744, 10_000)?.hasPrefix("4.744 von 10.000") == true, "says it by itself")
+            #expect(try text("daylight20", 33, 20, .yes)?.contains("Bisher") == false)
+            #expect(try text("nutrition67", 99, 67, isRunning: false)?.contains("Bisher") == false)
+            let caffeine = JournalRow(day: day, factor: try factor("caffeine"), reading: JournalReading(factorID: "caffeine", measured: 170))
+            #expect(caffeine.sourceText == "Bisher 170\u{00A0}mg")
+        }
+    }
+
     @Test("Plus and minus move in full steps and never below none")
     func steps() throws {
         let caffeine = try factor("caffeine"), melatonin = try factor("melatonin"), late = try factor("lateMeal")

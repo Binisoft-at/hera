@@ -15,7 +15,7 @@ public struct AppsBoard: Equatable, Sendable {
             switch self {
             case .active: tr("Connected", "Verbunden")
             case .quiet: tr("Quiet", "Länger still")
-            case .neverSeen: tr("Not seen yet", "Noch nie gesehen")
+            case .neverSeen: tr("Not connected", "Nicht verbunden")
             }
         }
 

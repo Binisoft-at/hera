@@ -53,6 +53,15 @@ public enum FactSheet {
         }.prefix(maxCount))
     }
 
+    /// The facts behind one of Hera's own answers, in the order she names them. She knows them, so nothing has to be looked for in the text.
+    /// What has no number is in the sentence already.
+    public static func behind(_ message: BuddyMessage, facts: [BuddyFact], maxCount: Int = 6) -> [BuddyFact] {
+        var seen = Set<String>()
+        return Array(message.why.compactMap { facts[id: $0] }.filter { fact in
+            !fact.isMissing && fact.valueText.contains(where: \.isNumber) && seen.insert(fact.label.text + "|" + fact.valueText).inserted
+        }.prefix(maxCount))
+    }
+
     /// The text as whole words: "Strain" isn't in "Restraint".
     private static func word(_ text: String) -> String {
         "(?<![\\p{L}\\p{N}])" + NSRegularExpression.escapedPattern(for: text) + "(?![\\p{L}\\p{N}])"

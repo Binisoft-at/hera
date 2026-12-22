@@ -62,6 +62,18 @@ struct MomentTests {
         }
     }
 
+    @Test("The buddy names the same points and the same sleep as the page", arguments: [ScoreKind.recovery, .stress, .energy, .sleep, .nutrition])
+    func sameNumbers(_ kind: ScoreKind) throws {
+        for record in Self.records.suffix(10) {
+            let facts = Self.moment(record).facts
+            for row in record.card(kind).rows where row.isAvailable {
+                guard let fact = facts.first(where: { $0.id == HeraFactID.driver(kind, row.id) }) else { continue }
+                #expect(fact.effect.map { Int($0.rounded()) } == row.points, "\(row.id) on \(record.day)")
+            }
+            if kind == .energy, let night = record.night { #expect(facts.first { $0.id == HeraFactID.driver(.energy, EnergyDriver.charge.rawValue) }?.number == night.asleepMinutes) }
+        }
+    }
+
     @Test("A day without anything says so instead of showing zeros")
     func empty() throws {
         let day = DayKey(Self.now, timeZone: Self.zone)

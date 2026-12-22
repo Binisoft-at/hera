@@ -83,6 +83,28 @@ struct PlanTests {
         #expect(try plan([], bed: 0.5).item.timeText == "14:00")
     }
 
+    @Test("What comes next is never a step from this morning while the evening still has one")
+    func next() throws {
+        let today = DayKey(MomentTests.now, timeZone: MomentTests.zone), clock = DayClock(wake: ClockTime(minutes: 420), bed: ClockTime(minutes: 1_380))
+        func item(_ key: String, _ hour: Int?) -> ProgramItem {
+            ProgramItem(key: key, kind: .habit, title: key, schedule: ItemSchedule(times: hour.map { [.clock(ClockTime(minutes: $0 * 60))] } ?? []))
+        }
+        let program = Program(key: "p", title: "P", items: [item("up", 7), item("walk", 12), item("dim", 22), item("water", nil)])
+        var active = ActiveProgram(program: program, run: ProgramRun(program: "p", start: today))
+        func next(_ hour: Double) -> String? {
+            Agenda([active], on: today, today: today, values: [:], clock: clock).next(in: "p", at: Int(hour * 60))?.item.key
+        }
+        #expect(next(6) == "up" && next(7.9) == "up" && next(8.5) == "walk" && next(15) == "dim")
+        // Without a time it is possible all day.
+        #expect(next(23.5) == "water")
+        active.run.set(DoneMark(item: "dim", day: today))
+        active.run.set(DoneMark(item: "water", day: today))
+        #expect(next(15) == "up", "Nothing else is left")
+        for key in ["up", "walk"] { active.run.set(DoneMark(item: key, day: today)) }
+        #expect(next(15) == nil)
+        #expect(Agenda([active], on: today, today: today, values: [:], clock: clock).next(in: "other", at: 0) == nil)
+    }
+
     @Test("A coming day shows the planned session, or rest when the training program has none")
     func training() throws {
         let today = DayKey(MomentTests.now, timeZone: MomentTests.zone), clock = DayClock(wake: ClockTime(minutes: 420), bed: ClockTime(minutes: 1_380))

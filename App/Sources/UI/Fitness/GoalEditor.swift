@@ -74,7 +74,7 @@ struct GoalEditor: View {
     private func nowText(_ metric: MetricID) -> String {
         guard let value = current(metric) else { return tr("No value yet", "Noch kein Wert") }
         if case .latest = metric.info.daily { return tr("Latest: \(metric.text(value))", "Zuletzt: \(metric.text(value))") }
-        return tr("Average of 7 days: \(metric.text(value))", "Schnitt aus 7 Tagen: \(metric.text(value))")
+        return tr("Counts for the goal: \(metric.text(value)) on average", "Zählt fürs Ziel: im Schnitt \(metric.text(value))")
     }
 
     private func dateCard(_ draft: GoalDraft) -> some View {
@@ -228,7 +228,7 @@ private struct GoalPreviewCard: View {
         HeraCard {
             HStack(alignment: .center, spacing: Space.medium) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(tr("From today", "Von heute aus")).font(.footnote.weight(.medium)).foregroundStyle(Palette.label)
+                    Text(tr("To your goal", "Bis zum Ziel")).font(.footnote.weight(.medium)).foregroundStyle(Palette.label)
                     if let current {
                         Text(GoalHelp.distanceText(draft.goal, metric: draft.metric, current: current))
                             .font(.title3.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit().contentTransition(.numericText())

@@ -24,7 +24,7 @@ struct GuideView: View {
     private var contents: some View {
         Group {
             welcome
-            group(tr("Scores", "Scores"), tr("Made of several values, open to the last step.", "Aus mehreren Werten gemacht, offen bis zum letzten Schritt."), GuideIndex.scores)
+            group(tr("Scores", "Scores"), tr("Made of several values. You can see every step.", "Aus mehreren Werten berechnet. Du siehst jeden Schritt."), GuideIndex.scores)
             group(tr("Good to understand", "Gut zu verstehen"), nil, GuideIndex.basics)
             group(tr("Metrics", "Messwerte"), tr("What each one is, why it matters and what moves it.", "Was sie sind, warum sie zählen und was sie bewegt."), GuideIndex.groups)
             group(tr("Hera and your data", "Hera und deine Daten"), nil, GuideIndex.more)

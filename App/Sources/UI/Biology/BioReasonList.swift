@@ -129,9 +129,7 @@ struct BioReasonDetail: View {
             if !isOwnPage { values }
             if let detail {
                 if detail.curve.count > 2 { BioCurveChart(row: row, detail: detail, gramsPerDrink: gramsPerDrink) }
-                VStack(alignment: .leading, spacing: Space.small) {
-                    ForEach(BioTexts.weightReasons(detail), id: \.self) { reason in NoteLine(symbol: "scalemass", text: reason) }
-                }
+                weight(BioTexts.weightReasons(detail))
                 sources(detail.sources)
             }
             if !isOwnPage {
@@ -153,6 +151,18 @@ struct BioReasonDetail: View {
             ValueRow(title: tr("You", "Du"), value: row.value == nil ? tr("No value yet", "Noch kein Wert") : row.text(gramsPerDrink: gramsPerDrink),
                      note: result.window(of: row))
             if let typical = row.typicalText, let peers = result.peers(of: row) { ValueRow(title: peers.title, value: typical) }
+        }
+    }
+
+    @ViewBuilder private func weight(_ reasons: [String]) -> some View {
+        if !reasons.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(tr("Why it counts this much", "Warum es so viel zählt")).font(.footnote.weight(.semibold)).foregroundStyle(Palette.body)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(reasons, id: \.self) { reason in
+                    Text(reason).font(.footnote).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
     }
 
@@ -181,7 +191,7 @@ private struct BioCurveChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(tr("Years by value", "Jahre je nach Wert")).font(.caption).foregroundStyle(Palette.label)
+            Text(tr("Years older or younger", "Jahre älter oder jünger")).font(.caption).foregroundStyle(Palette.label)
             Chart {
                 RuleMark(y: .value("Typical", 0)).foregroundStyle(Palette.axis.opacity(0.6)).lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 4]))
                 ForEach(Array(detail.curve.enumerated()), id: \.offset) { _, point in line(point) }
@@ -192,9 +202,10 @@ private struct BioCurveChart: View {
             .chartXAxis { xAxis }
             .chartYAxis { yAxis }
             .frame(height: 150)
+            Text(row.gaugeUnit).font(.caption).foregroundStyle(Palette.label)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(tr("Curve: years by value", "Kurve: Jahre je nach Wert"))
+        .accessibilityLabel(tr("Curve: years older or younger. \(row.gaugeUnit)", "Kurve: Jahre älter oder jünger. \(row.gaugeUnit)"))
         .accessibilityValue(row.text(gramsPerDrink: gramsPerDrink) + ", " + BioTexts.years(row.years))
     }
 
@@ -214,8 +225,11 @@ private struct BioCurveChart: View {
         PointMark(x: .value("Value", point.x), y: .value("Years", point.years))
             .symbolSize(110)
             .foregroundStyle(YearsText.color(row.years))
-            .annotation(position: .top, spacing: 4) {
+            // Inside the chart also at its edge, and readable where the curve runs behind it.
+            .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                 Text(tr("You", "Du")).font(.caption2.weight(.semibold)).foregroundStyle(Palette.text)
+                    .padding(.horizontal, 3)
+                    .background(Palette.card.opacity(0.85), in: .capsule)
             }
     }
 
@@ -227,11 +241,17 @@ private struct BioCurveChart: View {
         }
     }
 
+    /// Four lines over four years or more stand on whole years.
+    private var decimals: Int {
+        let years = detail.curve.map(\.years) + [0]
+        return (years.max() ?? 0) - (years.min() ?? 0) >= 4 ? 0 : 1
+    }
+
     private var yAxis: some AxisContent {
         AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
             AxisGridLine().foregroundStyle(Palette.hairline)
             AxisValueLabel {
-                if let number = value.as(Double.self) { Text(HeraFormat.signed(number, decimals: 1)).font(.caption2).foregroundStyle(Palette.axis) }
+                if let number = value.as(Double.self) { Text(HeraFormat.signed(number, decimals: decimals)).font(.caption2).foregroundStyle(Palette.axis) }
             }
         }
     }

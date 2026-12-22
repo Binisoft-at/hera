@@ -28,7 +28,7 @@ struct DayTimelineTests {
             let night = try #require(past.night), score = try #require(night.score.value)
             let wake = try #require(DayTimeline(record: past, now: MomentTests.now).events.first { $0.kind == .wake })
             #expect(wake.value == HeraFormat.duration(minutes: night.asleepMinutes))
-            #expect(wake.detail == "Geschlafen · Schlafwert \(MetricID.sleepScore.text(score))")
+            #expect(wake.detail == "Schlaf\u{00A0}\(MetricID.sleepScore.text(score))", "the name the ring has")
             var unknown = past
             unknown.night?.score.value = nil
             #expect(DayTimeline(record: unknown, now: MomentTests.now).events.first { $0.kind == .wake }?.detail == "Geschlafen")

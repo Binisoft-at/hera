@@ -7,49 +7,77 @@ struct EnergyPage: View {
 
     var body: some View {
         TimelineView(.everyMinute) { timeline in
-            let now = snapshot.energyNow(at: timeline.date)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(ScoreKind.energy.metric.text(now)).font(.title2.weight(.semibold).monospacedDigit())
-                        if let now { Text(LevelBand(now).title).font(.headline).foregroundStyle(ScoreKind.energy.ink) }
-                        Spacer(minLength: 0)
-                    }
-                    .accessibilityElement(children: .combine)
+            page(at: timeline.date)
+        }
+        .watchTitle(ScoreKind.energy.title)
+        .navigationDestination(for: ScoreKind.self) { ScorePage(snapshot: snapshot, kind: $0) }
+    }
+
+    private func page(at date: Date) -> some View {
+        let now = snapshot.energyNow(at: date), isCurrent = snapshot.isCurrent(at: date)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(ScoreKind.energy.metric.text(now)).font(.title2.weight(.semibold).monospacedDigit())
+                    if let now { Text(LevelBand(now).title).font(.headline).foregroundStyle(ScoreKind.energy.ink) }
+                    Spacer(minLength: 0)
+                }
+                .accessibilityElement(children: .combine)
+                if isCurrent {
                     if snapshot.energy.count > 1 {
                         VStack(spacing: 2) {
-                            curve(at: timeline.date).frame(height: 54)
+                            curve(at: date).frame(height: 54)
                             times
                         }
                     }
-                    HStack {
-                        ScoreRing(score: snapshot.result(.stress, at: timeline.date), size: 44, lineWidth: 5)
-                        VStack(alignment: .leading) {
-                            Text(ScoreKind.stress.title).font(.footnote.weight(.medium)).foregroundStyle(ScoreKind.stress.ink)
-                            Text(snapshot.isCurrent(at: timeline.date) ? snapshot.score(.stress)?.word ?? "" : "").font(.footnote)
-                        }
-                    }
-                    if let bedtime = snapshot.bedtime, snapshot.isCurrent(at: timeline.date) {
-                        Label(tr("Lights out at \(ClockTime(bedtime).text)", "Licht aus um \(ClockTime(bedtime).text)"), systemImage: ScoreKind.sleep.symbol)
-                            .font(.footnote).foregroundStyle(ScoreKind.sleep.ink)
-                    }
+                } else {
+                    // Yesterday's curve would look like today's.
+                    Text(tr("Last update: \(HeraFormat.day(snapshot.day))", "Letzter Stand: \(HeraFormat.day(snapshot.day))"))
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
-                .besidePageDots()
+                NavigationLink(value: ScoreKind.stress) { stress(at: date, word: isCurrent ? snapshot.score(.stress)?.word ?? "" : "") }.buttonStyle(.plain)
+                if isCurrent, !endsAtBedtime, let bedtime = snapshot.bedtime { lightsOut(bedtime).font(.footnote) }
             }
+            .besidePageDots()
         }
-        .watchTitle(ScoreKind.energy.title)
+    }
+
+    private func stress(at date: Date, word: String) -> some View {
+        HStack {
+            ScoreRing(score: snapshot.result(.stress, at: date), size: 44, lineWidth: 5)
+            VStack(alignment: .leading) {
+                Text(ScoreKind.stress.title).font(.footnote.weight(.medium)).foregroundStyle(ScoreKind.stress.ink).accessibilityHidden(true)
+                if !word.isEmpty { Text(word).font(.footnote) }
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(.rect)
+    }
+
+    private func lightsOut(_ bedtime: Date) -> some View {
+        Text(tr("Lights out at \(ClockTime(bedtime).text)", "Licht aus um \(ClockTime(bedtime).text)")).foregroundStyle(ScoreKind.sleep.ink)
+    }
+
+    /// The forecast runs until the light goes out. Then that time stands right below its end and needs no line of its own.
+    private var endsAtBedtime: Bool {
+        guard snapshot.energy.count > 1, let bedtime = snapshot.bedtime, let last = snapshot.energy.last else { return false }
+        return last.isForecast && abs(bedtime.timeIntervalSince(last.date)) <= 1_800
     }
 
     /// The first and the last hour of the curve, so its length means something.
     private var times: some View {
         HStack {
-            Text((snapshot.energy.first?.date).map { ClockTime($0).text } ?? "")
+            Text((snapshot.energy.first?.date).map { ClockTime($0).text } ?? "").foregroundStyle(.secondary).accessibilityHidden(true)
             Spacer(minLength: 0)
-            Text((snapshot.energy.last?.date).map { ClockTime($0).text } ?? "")
+            if endsAtBedtime, let bedtime = snapshot.bedtime {
+                lightsOut(bedtime)
+            } else {
+                Text((snapshot.energy.last?.date).map { ClockTime($0).text } ?? "").foregroundStyle(.secondary).accessibilityHidden(true)
+            }
         }
         .font(.caption2.monospacedDigit())
-        .foregroundStyle(.secondary)
-        .accessibilityHidden(true)
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
     }
 
     private func curve(at now: Date) -> some View {
@@ -63,18 +91,15 @@ struct EnergyPage: View {
             ground.move(to: CGPoint(x: 0, y: size.height - 0.5))
             ground.addLine(to: CGPoint(x: size.width, y: size.height - 0.5))
             context.stroke(ground, with: .color(Palette.track), lineWidth: 1)
-            for isForecast in [false, true] {
-                var path = Path()
-                // The dashed part starts where the measured one ends.
-                let part = points.enumerated().filter { $0.element.isForecast == isForecast || (isForecast && $0.offset + 1 < points.count && points[$0.offset + 1].isForecast) }
-                for (index, point) in part.map(\.element).enumerated() {
-                    if index == 0 { path.move(to: place(point.date, point.value)) } else { path.addLine(to: place(point.date, point.value)) }
-                }
-                context.stroke(path, with: .color(ScoreKind.energy.gradient[1].opacity(isForecast ? 0.6 : 1)),
-                               style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: isForecast ? [2, 5] : []))
-            }
-            if let value = snapshot.energyNow(at: now) {
-                let middle = place(min(max(now, first), last), value)
+            var measured = points.filter { !$0.isForecast }.map { place($0.date, $0.value) }
+            let forecast = points.filter(\.isForecast), dot = snapshot.energyNow(at: now).map { place(min(max(now, first), last), $0) }
+            // Up to the dot, unless the iPhone has been silent for so long that the dot is on the forecast already.
+            if let dot, forecast.first.map({ $0.date > now }) ?? true { measured.append(dot) }
+            let ahead = Array(measured.suffix(1)) + forecast.map { place($0.date, $0.value) }
+            let color = ScoreKind.energy.gradient[1]
+            context.stroke(Path { $0.addLines(measured) }, with: .color(color), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+            context.stroke(Path { $0.addLines(ahead) }, with: .color(color.opacity(0.6)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [2, 5]))
+            if let middle = dot {
                 context.fill(Path(ellipseIn: CGRect(x: middle.x - 4, y: middle.y - 4, width: 8, height: 8)), with: .color(.white))
             }
         }

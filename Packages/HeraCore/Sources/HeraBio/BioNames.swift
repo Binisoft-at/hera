@@ -201,7 +201,7 @@ public extension BioDataStatus {
 public extension BioConfidenceLevel {
     var title: String {
         switch self {
-        case .strong: tr("Strong", "Stark")
+        case .strong: tr("High", "Hoch")
         case .good: tr("Good", "Gut")
         case .fair: tr("Fair", "Mittel")
         case .tooLow: tr("Too low", "Zu niedrig")

@@ -58,7 +58,7 @@ struct WorkoutPulseCard: View {
 
     private func zoneName(_ zone: HeartZone) -> String {
         let range = anchors.bpmRange(of: zone)
-        guard let low = range.low else { return "\(zone.rawValue) · \(zone.title)" }
+        guard let low = range.low else { return "\(zone.rawValue) · \(range.high.map { tr("below", "unter") + " \($0 + 1)" } ?? zone.title)" }
         return "\(zone.rawValue) · \(tr("from", "ab")) \(low)"
     }
 

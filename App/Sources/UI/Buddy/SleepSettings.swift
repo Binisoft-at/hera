@@ -84,7 +84,7 @@ struct SleepSettingsView: View {
                 Image(systemName: "alarm").font(.footnote).foregroundStyle(ScoreKind.sleep.ink).accessibilityLabel(tr("with alarm", "mit Wecker"))
             }
             Spacer(minLength: Space.small)
-            Text(verbatim: "\(morning.bedtime.text) – \(morning.wake.text)").monospacedDigit().foregroundStyle(Palette.label)
+            Text(verbatim: "\(morning.bedtime.text)–\(morning.wake.text)").monospacedDigit().foregroundStyle(Palette.label)
         }
         .accessibilityElement(children: .combine)
     }
@@ -103,11 +103,7 @@ struct SleepSettingsView: View {
                     }
                     .accessibilityElement(children: .combine)
                     Spacer(minLength: Space.small)
-                    Button { person.wrappedValue.sleep.oneOffs.removeAll { $0.day == exception.day } } label: {
-                        Image(systemName: "minus.circle").foregroundStyle(Palette.danger).frame(width: 44, height: 44).contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(tr("Remove", "Entfernen"))
+                    SettingsRemoveButton(name: tr("Remove", "Entfernen")) { person.wrappedValue.sleep.oneOffs.removeAll { $0.day == exception.day } }
                 }
             }
             NavigationLink {

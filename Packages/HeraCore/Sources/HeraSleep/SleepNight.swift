@@ -200,9 +200,11 @@ public struct SleepBank: Codable, Equatable, Sendable {
 
     /// Serena's lines: up to 2 hours is little debt, more than 5 hours is a lot. A quarter of an hour counts as nothing.
     public var level: Level {
-        if balanceMinutes >= SleepTrends.balancedMinutes { return .surplus }
-        if debtMinutes < SleepTrends.balancedMinutes { return .balanced }
-        switch SleepDebt.Level(minutes: debtMinutes) {
+        // In whole minutes, as people read it: "2h" is never "less than 2 h".
+        let balance = balanceMinutes.rounded(), debt = debtMinutes.rounded()
+        if balance >= SleepTrends.balancedMinutes { return .surplus }
+        if debt < SleepTrends.balancedMinutes { return .balanced }
+        switch SleepDebt.Level(minutes: debt) {
         case .low: return .low
         case .moderate: return .moderate
         case .high: return .high
@@ -237,15 +239,18 @@ public struct SleepRhythm: Codable, Equatable, Sendable {
     public var monthIndex: Double?
     /// Pairs of days in a row behind `index`.
     public var dayPairs: Int
+    /// The same for `monthIndex`. nil in nights that were stored before Hera kept it.
+    public var monthPairs: Int?
     /// Usual spread (standard deviation) of falling asleep and waking up over 14 days, in minutes.
     public var bedtimeSpread: Double?
     public var wakeSpread: Double?
 
-    public init(index: Double? = nil, monthIndex: Double? = nil, dayPairs: Int = 0, bedtimeSpread: Double? = nil,
-                wakeSpread: Double? = nil) {
+    public init(index: Double? = nil, monthIndex: Double? = nil, dayPairs: Int = 0, monthPairs: Int? = nil,
+                bedtimeSpread: Double? = nil, wakeSpread: Double? = nil) {
         self.index = index
         self.monthIndex = monthIndex
         self.dayPairs = dayPairs
+        self.monthPairs = monthPairs
         self.bedtimeSpread = bedtimeSpread
         self.wakeSpread = wakeSpread
     }

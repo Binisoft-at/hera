@@ -82,8 +82,9 @@ public struct HeraMoment: Sendable {
     public var facts: [BuddyFact] {
         var facts: [BuddyFact] = []
         for kind in ScoreKind.allCases {
-            let titles = Dictionary(record.card(kind, workoutNames: workoutNames).rows.map { ($0.id, $0.id) }) { a, _ in a }
-            facts += HeraFacts.score(record.result(kind), day: day, typical: usual(kind.metric)) { id in
+            let rows = record.card(kind, workoutNames: workoutNames).rows
+            let titles = Dictionary(rows.map { ($0.id, $0.id) }) { a, _ in a }
+            facts += HeraFacts.score(asShown(record.result(kind), rows), day: day, typical: usual(kind.metric)) { id in
                 titles[id].map { id in .both { record.card(kind, workoutNames: workoutNames).rows.first { $0.id == id }?.title ?? id } }
             }
         }
@@ -125,6 +126,25 @@ public struct HeraMoment: Sendable {
         }
         if let labs { facts += HeraFacts.labs(total: labs.total, outside: labs.outside, reportDay: labs.day) }
         return facts
+    }
+
+    /// The parts of a score with the numbers of its page: whole points that add up to the score. Energy counts in quarter hours, and where
+    /// another page has the exact number, that one counts.
+    private func asShown(_ result: ScoreResult, _ rows: [ScoreCard.Row]) -> ScoreResult {
+        guard result.kind != .strain else { return result }
+        var result = result
+        let points = Dictionary(rows.compactMap { row in row.points.map { (row.id, Double($0)) } }) { a, _ in a }
+        for index in result.drivers.indices {
+            let id = result.drivers[index].id
+            if let whole = points[id] { result.drivers[index].effect = whole }
+            guard result.kind == .energy else { continue }
+            switch EnergyDriver(rawValue: id) {
+            case .charge: result.drivers[index].value = record.night?.asleepMinutes ?? result.drivers[index].value
+            case .strain: result.drivers[index].value = record.strain.score.value ?? result.drivers[index].value
+            default: break
+            }
+        }
+        return result
     }
 
     /// What the buddy may talk about besides the scores.

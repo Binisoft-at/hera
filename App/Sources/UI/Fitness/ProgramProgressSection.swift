@@ -66,18 +66,81 @@ struct ProgramProgressSection: View {
     }
 }
 
-/// One column per week, as high as the share that was done. Weeks to come are only a dot. Tap a column for the numbers.
+/// How much of each week was done. A short program has a line per week with its numbers, a long one a column per week; a tap on
+/// one shows its numbers.
 private struct ProgramWeekBars: View {
     let weeks: [ProgramWeekProgress]
     let weekCount: Int?
 
     @State private var chosen: Int?
+    @ScaledMetric(relativeTo: .subheadline) private var nameWidth: CGFloat = 66
+    @ScaledMetric(relativeTo: .footnote) private var amountWidth: CGFloat = 70
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var count: Int { max(weekCount ?? weeks.count, weeks.count, 1) }
 
     var body: some View {
+        // Two or four thin columns would leave most of the card empty.
+        if count <= 4 { lines } else { columns }
+    }
+
+    // MARK: Lines
+
+    private var lines: some View {
+        VStack(alignment: .leading, spacing: Space.medium) {
+            ForEach(1...count, id: \.self) { number in line(number) }
+            ForEach(weeks.filter { $0.adherence.partly + $0.adherence.leftOut > 0 }) { week in words(week) }
+        }
+    }
+
+    private func line(_ number: Int) -> some View {
+        let week = weeks.first { $0.number == number }
+        let share = week?.adherence.share ?? 0
+        // With very large text the two names would leave no room for the bar.
+        let isStacked = typeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: Space.small))
+        return layout {
+            Text(tr("Week \(number)", "Woche \(number)"))
+                .font(.subheadline)
+                .foregroundStyle(week == nil ? Palette.label : Palette.text)
+                .frame(width: isStacked ? nil : nameWidth, alignment: .leading)
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(week == nil ? Palette.track.opacity(0.35) : Palette.track)
+                    if share > 0 { Capsule().fill(ScoreKind.recovery.barGradient).frame(width: max(10, proxy.size.width * CGFloat(share))) }
+                }
+            }
+            .frame(height: 10)
+            Text(amount(week))
+                .font(.footnote)
+                .foregroundStyle(week == nil ? Palette.label : Palette.body)
+                .monospacedDigit()
+                .frame(width: isStacked ? nil : amountWidth, alignment: .trailing)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("Week \(number)", "Woche \(number)"))
+        .accessibilityValue(week?.text ?? tr("Not yet", "Noch nicht"))
+    }
+
+    private func amount(_ week: ProgramWeekProgress?) -> String {
+        guard let week else { return tr("to come", "kommt noch") }
+        guard week.adherence.planned > 0 else { return "–" }
+        return tr("\(week.adherence.done) of \(week.adherence.planned)", "\(week.adherence.done) von \(week.adherence.planned)")
+    }
+
+    private func words(_ week: ProgramWeekProgress) -> some View {
+        Text(tr("Week \(week.number): \(week.text)", "Woche \(week.number): \(week.text)")).font(.footnote).foregroundStyle(Palette.label).contentTransition(.opacity)
+    }
+
+    // MARK: Columns
+
+    private var columns: some View {
         VStack(alignment: .leading, spacing: Space.small) {
             ScrollView(.horizontal) {
                 HStack(alignment: .bottom, spacing: Space.small) {
-                    ForEach(1...max(weekCount ?? weeks.count, weeks.count, 1), id: \.self) { number in column(number) }
+                    ForEach(1...count, id: \.self) { number in column(number) }
                 }
             }
             .scrollIndicators(.never)
@@ -85,7 +148,7 @@ private struct ProgramWeekBars: View {
             // The current weeks are what counts, also in a long program.
             .defaultScrollAnchor(weeks.count > 6 ? .trailing : .leading)
             if let week = weeks.first(where: { $0.number == (chosen ?? weeks.last?.number) }) {
-                Text(tr("Week \(week.number): \(week.text)", "Woche \(week.number): \(week.text)")).font(.footnote).foregroundStyle(Palette.label).contentTransition(.opacity)
+                words(week)
             }
         }
         .sensoryFeedback(.selection, trigger: chosen)

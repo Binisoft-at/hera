@@ -3624,8 +3624,8 @@
    "note": "<2.6 mmol/L (100 mg/dL): 2026 ACC/AHA goal at borderline or intermediate risk, equal to the ESC goal at moderate risk. High risk <1.8, very high risk <1.4 mmol/L (ESC values from a search summary, table not opened).",
    "source": "https://www.acc.org/About-ACC/Press-Releases/2026/03/13/18/01/ACCAHA-Issue-Updated-Guideline-For-Managing-Lipids-Cholesterol",
    "bySex": null,
-   "text_en": "Goal without a known high risk: below 2.6 mmol/L (100 mg/dL). With a high risk below 1.8, with a very high risk below 1.4 mmol/L.",
-   "text_de": "Ziel ohne bekanntes hohes Risiko: unter 2,6 mmol/L (100 mg/dL). Bei hohem Risiko unter 1,8, bei sehr hohem unter 1,4 mmol/L."
+   "text_en": "Goal without a known high risk: below 100 mg/dL (2.6 mmol/L). High risk: below 70 mg/dL (1.8 mmol/L). Very high risk: below 55 mg/dL (1.4 mmol/L).",
+   "text_de": "Ziel ohne bekanntes hohes Risiko: unter 100 mg/dL (2,6 mmol/L). Hohes Risiko: unter 70 mg/dL (1,8 mmol/L). Sehr hohes Risiko: unter 55 mg/dL (1,4 mmol/L)."
   },
   "higherIsWorse": true,
   "lowerIsWorse": false,
@@ -3660,7 +3660,7 @@
     "title": "Know your personal goal",
     "text": "European guidelines set stricter goals the higher the overall heart risk. Ask your doctor for your risk class rather than aiming at one number.",
     "title_de": "Kenne dein persönliches Ziel",
-    "text_de": "Europäische Leitlinien setzen strengere Ziele, je höher das Herzrisiko insgesamt ist. Frag ärztlich nach deiner Risikogruppe, statt auf eine Zahl zu zielen."
+    "text_de": "Europäische Leitlinien setzen strengere Ziele, je höher das Herzrisiko insgesamt ist. Frag deine Ärztin oder deinen Arzt nach deiner Risikogruppe, statt auf eine Zahl zu zielen."
    }
   ],
   "related": [
@@ -3867,8 +3867,8 @@
    "note": "ESC secondary goal at moderate risk <3.4 mmol/L (130 mg/dL); high risk <2.6; very high risk <2.2.",
    "source": "https://academic.oup.com/eurheartj/article/41/1/111/5556353",
    "bySex": null,
-   "text_en": "Goal without a known high risk: below 3.4 mmol/L (130 mg/dL). High risk below 2.6, very high risk below 2.2 mmol/L.",
-   "text_de": "Ziel ohne bekanntes hohes Risiko: unter 3,4 mmol/L (130 mg/dL). Hohes Risiko unter 2,6, sehr hohes unter 2,2 mmol/L."
+   "text_en": "Goal without a known high risk: below 130 mg/dL (3.4 mmol/L). High risk: below 100 mg/dL (2.6 mmol/L). Very high risk: below 85 mg/dL (2.2 mmol/L).",
+   "text_de": "Ziel ohne bekanntes hohes Risiko: unter 130 mg/dL (3,4 mmol/L). Hohes Risiko: unter 100 mg/dL (2,6 mmol/L). Sehr hohes Risiko: unter 85 mg/dL (2,2 mmol/L)."
   },
   "higherIsWorse": true,
   "lowerIsWorse": false,
@@ -4216,8 +4216,8 @@
    "note": "ESC secondary goals: <1.00 g/L at moderate, <0.80 at high, <0.65 at very high risk.",
    "source": "https://academic.oup.com/eurheartj/article/41/1/111/5556353",
    "bySex": null,
-   "text_en": "Goal without a known high risk: below 1.00 g/L (100 mg/dL). High risk below 0.80, very high risk below 0.65 g/L.",
-   "text_de": "Ziel ohne bekanntes hohes Risiko: unter 1,00 g/L (100 mg/dL). Hohes Risiko unter 0,80, sehr hohes unter 0,65 g/L."
+   "text_en": "Goal without a known high risk: below 100 mg/dL (1.00 g/L). High risk: below 80 mg/dL (0.80 g/L). Very high risk: below 65 mg/dL (0.65 g/L).",
+   "text_de": "Ziel ohne bekanntes hohes Risiko: unter 100 mg/dL (1,00 g/L). Hohes Risiko: unter 80 mg/dL (0,80 g/L). Sehr hohes Risiko: unter 65 mg/dL (0,65 g/L)."
   },
   "higherIsWorse": true,
   "lowerIsWorse": false,
@@ -4974,8 +4974,8 @@
    "note": "Below 5.6 mmol/L (100 mg/dL) is normal in the ADA criteria; WHO uses 6.1 mmol/L (110 mg/dL).",
    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12690183",
    "bySex": null,
-   "text_en": "Below 5.6 mmol/L (100 mg/dL) counts as normal in the American criteria. The WHO draws the line at 6.1 mmol/L (110 mg/dL).",
-   "text_de": "Unter 5,6 mmol/L (100 mg/dL) gilt in den USA als normal. Die WHO zieht die Grenze bei 6,1 mmol/L (110 mg/dL)."
+   "text_en": "Below 100 mg/dL (5.6 mmol/L) counts as normal in the American criteria. The WHO draws the line at 110 mg/dL (6.1 mmol/L).",
+   "text_de": "Unter 100 mg/dL (5,6 mmol/L) gilt in den USA als normal. Die WHO zieht die Grenze bei 110 mg/dL (6,1 mmol/L)."
   },
   "higherIsWorse": true,
   "lowerIsWorse": true,

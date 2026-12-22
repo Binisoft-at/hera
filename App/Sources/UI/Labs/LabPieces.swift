@@ -49,14 +49,15 @@ extension LabChange {
     }
 }
 
-/// Three bands with a point: below, inside and above the range. Without a range only a quiet, empty field.
+/// Three bands with a point: below, inside and above the range. Without a range the place stays empty, because bands without a point say nothing.
 struct LabBandMark: View {
     let band: LabBand
 
     var body: some View {
         Canvas { context, size in
+            guard let inside = band.inside else { return }
             let gap: CGFloat = 2
-            for part in parts {
+            for part in parts(inside) {
                 let top = size.height * CGFloat(1 - part.range.upperBound)
                 let bottom = size.height * CGFloat(1 - part.range.lowerBound)
                 let rect = CGRect(x: 0, y: top + gap / 2, width: size.width, height: max(2, bottom - top - gap))
@@ -78,9 +79,7 @@ struct LabBandMark: View {
         var isInside: Bool
     }
 
-    private var parts: [Part] {
-        let third = 1.0 / 3
-        guard let inside = band.inside else { return [0...third, third...2 * third, 2 * third...1].map { Part(range: $0, isInside: false) } }
+    private func parts(_ inside: ClosedRange<Double>) -> [Part] {
         var parts = [Part(range: inside, isInside: true)]
         if inside.lowerBound > 0 { parts.append(Part(range: 0...inside.lowerBound, isInside: false)) }
         if inside.upperBound < 1 { parts.append(Part(range: inside.upperBound...1, isInside: false)) }

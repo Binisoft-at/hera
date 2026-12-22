@@ -92,12 +92,13 @@ struct QuestionnaireStart: View {
     }
 
     private func topic(_ state: QuestionBlockState) -> some View {
-        HStack(spacing: Space.medium) {
+        // In line with the title: some answers need three or four lines.
+        HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
             Image(systemName: symbol(state)).font(.title3).foregroundStyle(state.isDone ? Palette.better : state.due.isEmpty ? Palette.axis : Palette.info)
             VStack(alignment: .leading, spacing: 2) {
                 Text(state.block.title.text).font(.body).foregroundStyle(Palette.text)
                 if !isFirstTime, let summary = state.summary {
-                    Text(summary).font(.footnote).foregroundStyle(Palette.label).lineLimit(2)
+                    Text(summary).font(.footnote).foregroundStyle(Palette.label)
                 }
             }
             .multilineTextAlignment(.leading)

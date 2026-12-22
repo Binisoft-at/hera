@@ -45,6 +45,7 @@ struct AskHeraBar: View {
                     Text(secondLine)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(Self.questionLines)
                         .id(secondLine)
                         .transition(.opacity)
                 }
@@ -55,6 +56,13 @@ struct AskHeraBar: View {
         .animation(.snappy, value: secondLine)
         .animation(.snappy, value: isShort)
     }
+
+    /// The sidebar of the Mac is narrower than an iPhone, but it has room upwards.
+    #if os(macOS)
+    private static let questionLines = 2
+    #else
+    private static let questionLines = 1
+    #endif
 
     /// Next to the tabs there is only room for a few words.
     private var isShort: Bool {

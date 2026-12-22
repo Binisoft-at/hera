@@ -1,11 +1,12 @@
 import SwiftUI
 import HeraCore
 
-/// What the person reads before anything may leave the device: what is sent, to whom, how long it is kept and who pays.
-/// It comes back when something changes that the last yes didn't cover.
-struct ClaudeConsentSections: View {
+/// What the person reads before anything may leave the device: what is sent, to whom, how long it is kept, who pays, and below that
+/// every value a question would take along right now. It comes back when something changes that the last yes didn't cover.
+struct ClaudeConsentView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @State private var report: SentReport?
 
     private var model: ClaudeModel { ClaudeModel.known(app.buddy.settings.cloudModelID) ?? .standard }
     private var hides: Bool { app.buddy.settings.hidesHealthDataFromCloud }
@@ -13,33 +14,45 @@ struct ClaudeConsentSections: View {
     private var isRenewal: Bool { app.buddy.settings.usesCloud }
 
     var body: some View {
-        Section {
-            VStack(alignment: .leading, spacing: Space.medium) {
-                HStack(spacing: Space.medium) {
-                    BuddyFace(mood: .speaking, size: 52)
+        SettingsForm(title: tr("Agree", "Zustimmen")) {
+            Section { question }
+            HoldBackSection()
+            if let report {
+                SentValuesSection(title: tr("What Claude would get now", "Was Claude jetzt bekommen würde"), report: report)
+            } else {
+                Section {
+                    EmptyHint(symbol: "tray", title: tr("Nothing to send yet", "Noch nichts zu senden"),
+                              message: tr("Hera has no numbers for today yet. A question would go out without any.",
+                                          "Hera hat für heute noch keine Werte. Eine Frage ginge ohne Werte hinaus."))
+                }
+            }
+        }
+        // A bar, not an inset: the list fades out behind it instead of running through the buttons.
+        .safeAreaBar(edge: .bottom, spacing: 0) { buttons }
+        .task(id: [hides, app.moment != nil]) { report = app.buddy.report("") }
+    }
+
+    private var question: some View {
+        VStack(alignment: .leading, spacing: Space.medium) {
+            HStack(spacing: Space.medium) {
+                BuddyFace(mood: .speaking, size: 52)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(HeraCloud.consentTitle()).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-                if isRenewal {
-                    Text(tr("You changed something, so I ask again.", "Du hast etwas geändert, darum frage ich noch einmal."))
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Palette.worse)
-                }
-                ForEach(Array(HeraCloud.consentText(model: model, hidesHealthData: hides).enumerated()), id: \.offset) { index, paragraph in
-                    row(symbol(index), paragraph)
+                    Text(tr("Model: \(model.name)", "Modell: \(model.name)")).font(.footnote).foregroundStyle(Palette.label)
                 }
             }
-            .padding(.vertical, Space.small)
-        }
-        ClaudeModelSection()
-        HoldBackSection()
-        Section {
-            NavigationLink { SentDataView() } label: {
-                SettingsLabel(title: tr("What Claude would get", "Was Claude bekommen würde"), symbol: "eye", tint: Palette.info)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            if isRenewal {
+                Text(tr("You changed something, so I ask again.", "Du hast etwas geändert, darum frage ich noch einmal."))
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Palette.worse)
+            }
+            ForEach(Array(HeraCloud.consentText(model: model, hidesHealthData: hides).enumerated()), id: \.offset) { index, paragraph in
+                row(symbol(index), paragraph)
             }
         }
-        buttons
+        .padding(.vertical, Space.small)
     }
 
     /// The paragraphs come in this order: what is sent, what never is, how long it is kept, who pays.
@@ -61,28 +74,35 @@ struct ClaudeConsentSections: View {
     }
 
     private var buttons: some View {
-        Section {
+        VStack(spacing: 0) {
             Button { agree() } label: {
-                Text(tr("Allow", "Erlauben")).fontWeight(.semibold).foregroundStyle(canAgree ? Palette.card : Palette.label).frame(maxWidth: .infinity, minHeight: 34)
+                Text(tr("Allow", "Erlauben"))
+                    .font(.headline)
+                    .foregroundStyle(canAgree ? Palette.card : Palette.label)
+                    .frame(maxWidth: 420, minHeight: 36)
             }
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
             .controlSize(.large)
+            .tint(Palette.accent)
             .disabled(!canAgree)
             Button { decline() } label: {
-                Text(tr("Not now", "Nicht jetzt")).frame(maxWidth: .infinity, minHeight: 34).contentShape(.rect)
+                Text(tr("Not now", "Nicht jetzt")).font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(.plain)
             .foregroundStyle(Palette.accent)
         }
-        .listRowBackground(Color.clear)
+        .padding(.horizontal, Space.large)
+        .padding(.top, Space.medium)
+        .frame(maxWidth: .infinity)
     }
 
     private var canAgree: Bool { BuddyCenter.allowsCloud && !app.buddy.isDemo }
 
     private func agree() {
         app.buddy.settings.cloudModelID = model.id
-        withAnimation(.snappy) { app.buddy.agreeToCloud() }
+        app.buddy.agreeToCloud()
+        dismiss()
     }
 
     /// "Not now" also ends an older yes. The key stays, so nothing has to be pasted again.

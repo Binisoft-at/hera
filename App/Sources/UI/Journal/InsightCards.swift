@@ -40,14 +40,10 @@ struct InsightFindingCard: View {
                 Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Palette.label).rotationEffect(.degrees(isOpen ? 180 : 0)).padding(.top, 4)
                     .accessibilityHidden(true)
             }
-            Text(InsightText.sentence(card, factors: app.store.factors.all))
-                .font(.subheadline)
-                .foregroundStyle(Palette.body)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: Space.small) {
-                InsightTierPill(tier: result.tier)
-                Text(InsightText.days(result, factor)).font(.caption).foregroundStyle(Palette.label)
+            if saysMore(factor) { sentence }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.small) { strength(result, factor) }
+                VStack(alignment: .leading, spacing: 6) { strength(result, factor) }
             }
             if let since = InsightText.since(result, today: DayKey(Date())) {
                 Label(since, systemImage: "clock").font(.caption).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
@@ -55,6 +51,23 @@ struct InsightFindingCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
+    }
+
+    @ViewBuilder private func strength(_ result: InsightResult, _ factor: JournalFactor) -> some View {
+        InsightTierPill(tier: result.tier)
+        Text(InsightText.days(result, factor)).font(.caption).foregroundStyle(Palette.label)
+    }
+
+    /// Mostly the headline, the link and the days in one sentence, so it waits until the card is open. Two habits that can't be told
+    /// apart and medicine say something that the headline doesn't.
+    private func saysMore(_ factor: JournalFactor) -> Bool { card.factorIDs.count > 1 || factor.isMedicine }
+
+    private var sentence: some View {
+        Text(InsightText.sentence(card, factors: app.store.factors.all))
+            .font(.subheadline)
+            .foregroundStyle(Palette.body)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func names(_ factor: JournalFactor) -> String {
@@ -80,6 +93,7 @@ struct InsightFindingCard: View {
 
     @ViewBuilder private func details(_ result: InsightResult, _ factor: JournalFactor) -> some View {
         Hairline()
+        if !saysMore(factor) { sentence }
         ComparisonBars(metric: result.metric,
                        first: .init(title: words(result).with, value: result.averageWith, days: result.daysWith, tint: result.metric.tint),
                        second: .init(title: words(result).without, value: result.averageWithout, days: result.daysWithout, tint: Palette.label.opacity(0.6)))
@@ -177,9 +191,16 @@ struct InsightWeekCard: View {
     private func row(_ item: JournalWeek.Item, _ factor: JournalFactor) -> some View {
         HStack(alignment: .top, spacing: Space.medium) {
             SymbolBadge(symbol: factor.symbol, tint: factor.group.rowTint, size: 28)
-            Text(JournalWeek.text(item, factor)).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(InsightText.headline(item.result, factor)).font(.subheadline).foregroundStyle(Palette.body)
+                Text(item.daysThisWeek == 1 ? tr("1 day this week", "1 Tag diese Woche") : tr("\(item.daysThisWeek) days this week", "\(item.daysThisWeek) Tage diese Woche"))
+                    .font(.caption)
+                    .foregroundStyle(Palette.label)
+            }
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -222,7 +243,8 @@ struct InsightAlmostReady: View {
             SymbolBadge(symbol: factor.symbol, tint: factor.group.rowTint)
             VStack(alignment: .leading, spacing: 5) {
                 Text(factor.title.text).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                SegmentBar(share: result.readiness, tint: Palette.accent).frame(maxWidth: 220)
+                // Something is still missing in every row here, so no bar looks finished.
+                SegmentBar(share: min(result.readiness, 0.9), tint: Palette.accent).frame(maxWidth: 220)
                 Text(result.missingText).font(.caption).foregroundStyle(Palette.label)
             }
             .fixedSize(horizontal: false, vertical: true)

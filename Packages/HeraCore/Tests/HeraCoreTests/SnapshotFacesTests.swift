@@ -1,0 +1,53 @@
+import Foundation
+import HeraBase
+import HeraReadiness
+import Testing
+@testable import HeraCore
+
+@Suite("What fits on a widget or a watch face")
+struct SnapshotFacesTests {
+    private let noon = DayKey(Date(timeIntervalSince1970: 1_773_140_400)).start() + 12 * 3_600
+
+    private func plan(_ items: [(key: String, hour: Double?, isDone: Bool)]) -> HeraSnapshot {
+        let start = DayKey(noon).start()
+        return HeraSnapshot(day: DayKey(noon), updatedAt: noon, plan: items.map { item in
+            .init(program: "p", key: item.key, title: item.key, symbol: "circle", time: item.hour.map { start + $0 * 3_600 }, isDone: item.isDone)
+        })
+    }
+
+    @Test("Only whole sentences, and at least one")
+    func sentences() {
+        var snapshot = HeraSnapshot(day: DayKey(noon), updatedAt: noon)
+        #expect(snapshot.insight(upTo: 90).isEmpty)
+        snapshot.insight = "Deine Belastung ist bisher 12\u{00A0}%, das Ziel heute ist 49–69\u{00A0}%. Da ist noch Platz, weniger ist auch in Ordnung."
+        #expect(snapshot.insight(upTo: 95) == "Deine Belastung ist bisher 12\u{00A0}%, das Ziel heute ist 49–69\u{00A0}%.")
+        #expect(snapshot.insight(upTo: 130) == snapshot.insight)
+        #expect(snapshot.insight(upTo: 5) == "Deine Belastung ist bisher 12\u{00A0}%, das Ziel heute ist 49–69\u{00A0}%.")
+        snapshot.insight = "Licht aus um 22:45. Das ist ein guter Schritt."
+        #expect(snapshot.insight(upTo: 20) == "Licht aus um 22:45.")
+        snapshot.insight = "Am 22. Dezember geht es weiter. Bis dann"
+        #expect(snapshot.insight(upTo: 34) == "Am 22. Dezember geht es weiter.")
+        #expect(snapshot.insight(upTo: 60) == snapshot.insight)
+    }
+
+    @Test("What comes next is first, what is done last")
+    func order() {
+        let snapshot = plan([("wake", 6.75, false), ("light", 7, true), ("walk", nil, false), ("coffee", 11.5, false), ("bed", 22, false)])
+        #expect(snapshot.planAhead(at: noon).map(\.key) == ["walk", "coffee", "bed", "wake", "light"])
+        #expect(snapshot.planAhead(at: noon + 10.5 * 3_600).map(\.key) == ["walk", "bed", "wake", "coffee", "light"])
+        #expect(plan([]).planAhead(at: noon).isEmpty)
+    }
+
+    @Test("The word belongs to the number that is shown")
+    func words() {
+        var snapshot = HeraSnapshot.sample(now: noon)
+        #expect(snapshot.word(.recovery, at: noon) == snapshot.score(.recovery)?.word)
+        #expect(snapshot.word(.recovery, at: noon + 86_400).isEmpty)
+        for hours in [0.0, 4, 9] {
+            let energy = snapshot.energyNow(at: noon + hours * 3_600)
+            #expect(snapshot.word(.energy, at: noon + hours * 3_600) == energy.map { LevelBand($0).title })
+        }
+        snapshot.scores = [.init(result: .missing(.recovery, .nothingRecorded, engine: "none"), word: "Hoch")]
+        #expect(snapshot.word(.recovery, at: noon).isEmpty && snapshot.word(.sleep, at: noon).isEmpty)
+    }
+}

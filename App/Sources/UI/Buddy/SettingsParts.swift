@@ -88,11 +88,52 @@ struct SettingsPlaceRow: View {
             HStack(spacing: Space.small) {
                 label
                 // The same as the chevrons the system draws in the rows around it.
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).padding(.trailing, 2).accessibilityHidden(true)
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Takes a row away. The symbol stands at the edge, under the chevrons of the other rows.
+struct SettingsRemoveButton: View {
+    /// For VoiceOver: what goes.
+    let name: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "minus.circle").foregroundStyle(Palette.danger).frame(width: 44, height: 44, alignment: .trailing).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name)
+    }
+}
+
+/// Opens in place, with the grey chevron of the rows around it. The system draws this one in the text colour and ignores a tint.
+struct QuietDisclosureStyle: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: Space.small) {
+            Button {
+                withAnimation(.snappy) { configuration.isExpanded.toggle() }
+            } label: {
+                HStack(spacing: Space.small) {
+                    configuration.label
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
+                        .padding(.trailing, 2)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(configuration.isExpanded ? tr("open", "aufgeklappt") : tr("closed", "zugeklappt"))
+            if configuration.isExpanded { configuration.content }
+        }
     }
 }
 

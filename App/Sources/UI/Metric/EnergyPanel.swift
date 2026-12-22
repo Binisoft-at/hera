@@ -75,7 +75,7 @@ struct EnergyPanel: View {
         if let start = energy.curve.first?.value, let now = energy.score.value, !rows.isEmpty {
             let most = rows.map { abs($0.points) }.max() ?? 1
             let reasons = app.scoreCard(.energy, in: record).rows
-            MetricPanel(tr("What is behind it", "Was dahintersteckt"), detail: tr("What the night gave and the day took", "Was die Nacht gebracht und der Tag gebraucht hat"),
+            MetricPanel(tr("What is behind it", "Was dahintersteckt"), detail: tr("First what filled it, then what used it", "Erst was auflädt, dann was verbraucht"),
                         info: explanation(rows)) {
                 total(tr("Before the night", "Vor der Nacht"), start)
                 ForEach(rows) { row in
@@ -91,10 +91,11 @@ struct EnergyPanel: View {
     }
 
     private func total(_ title: String, _ value: Double) -> some View {
-        HStack {
+        HStack(spacing: Space.small) {
             Text(title).foregroundStyle(Palette.body)
-            Spacer(minLength: Space.small)
+            Spacer(minLength: 0)
             Text(MetricID.energy.text(value)).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
+            EnergyArrow().hidden()
         }
         .font(.subheadline)
         .accessibilityElement(children: .combine)
@@ -102,6 +103,13 @@ struct EnergyPanel: View {
 
     private func explanation(_ rows: [PointRow]) -> String {
         rows.compactMap { row in EnergyDriver(rawValue: row.id).map { $0.title + ": " + $0.detail } }.joined(separator: "\n\n")
+    }
+}
+
+/// Every row keeps the room for it, also the rows without a page: so all numbers of the sum end below each other.
+private struct EnergyArrow: View {
+    var body: some View {
+        Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
     }
 }
 
@@ -121,13 +129,16 @@ private struct EnergyRow: View {
             Button { app.open(.metric(metric)) } label: {
                 HStack(spacing: Space.small) {
                     content
-                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
+                    EnergyArrow()
                 }
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
         } else {
-            content
+            HStack(spacing: Space.small) {
+                content
+                EnergyArrow().hidden()
+            }
         }
     }
 

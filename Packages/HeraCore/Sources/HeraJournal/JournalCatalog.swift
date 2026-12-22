@@ -93,8 +93,8 @@ public enum JournalCatalog {
     }
 
     private static let zeroToThree = JournalAnswerType.scale(low: 0, high: 3)
-    private static let oneIsLow = LocalText("1 = very low, 5 = very good", "1 = sehr niedrig, 5 = sehr gut")
-    private static let fiveIsStrong = LocalText("1 = not at all, 5 = very strong", "1 = gar nicht, 5 = sehr stark")
+    private static let oneIsLow = LocalText("1 = very low, 5\u{00A0}=\u{00A0}very\u{00A0}good", "1 = sehr niedrig, 5\u{00A0}=\u{00A0}sehr\u{00A0}gut")
+    private static let fiveIsStrong = LocalText("1 = not at all, 5\u{00A0}=\u{00A0}very\u{00A0}strong", "1 = gar nicht, 5\u{00A0}=\u{00A0}sehr\u{00A0}stark")
     private static let zeroIsNone = LocalText("0 = none, 3 = strong", "0 = keine, 3 = stark")
 
     public static let all: [JournalFactor] = asked + measured
@@ -288,7 +288,7 @@ public enum JournalCatalog {
         // Below 25 % strain without a workout: an ordinary day of walking stays under it (design choice).
         measure("restDay", "Rest day", "Ruhetag", note: LocalText("No workout, strain below 25%", "Kein Training, Belastung unter 25 %"), "sofa.fill",
                 target: JournalTarget(.below, 25, unit: percent), not: movementParts, movement: true),
-        measure("focusTime", "Focused work", "Konzentrierte Arbeit", "timer",
+        measure("focusTime", "Focus time", "Fokuszeit", "timer",
                 answer: amount(minutes, step: 25, start: 50, max: 1_440, effect: 60), not: energyParts + [.focusUnits]),
         measure("spending", "Money spent", "Ausgaben", "eurosign.circle.fill",
                 answer: amount(euros, step: 10, start: 20, max: 1_000_000, effect: 50), not: [.spending]),

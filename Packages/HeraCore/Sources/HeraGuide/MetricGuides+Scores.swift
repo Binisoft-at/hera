@@ -34,7 +34,7 @@ extension MetricGuide {
     static let recovery = MetricGuide(
         .recovery,
         whatItIs: both("How your last night compares with your own normal, from 0 to 100%. An ordinary night gives about 60%, so 60% is good news.",
-                       "Wie deine letzte Nacht im Vergleich mit deinem eigenen Normal war, von 0 bis 100 %. Eine gewöhnliche Nacht ergibt ungefähr 60 %. 60 % sind also eine gute Nachricht."),
+                       "Wie deine letzte Nacht im Vergleich mit deinen üblichen Nächten war, von 0 bis 100 %. Eine gewöhnliche Nacht ergibt ungefähr 60 %. 60 % sind also eine gute Nachricht."),
         whyItMatters: both("After hard training, a short night, alcohol or an infection, heart rate and HRV in sleep often move away from your normal. Recovery puts these signals into one number that helps you plan the day.",
                            "Nach hartem Training, einer kurzen Nacht, Alkohol oder bei einem Infekt weichen Puls und HRV im Schlaf oft von deinem Normal ab. Die Erholung fasst diese Signale in einer Zahl zusammen, die dir beim Planen des Tages hilft."),
         howToImprove: [

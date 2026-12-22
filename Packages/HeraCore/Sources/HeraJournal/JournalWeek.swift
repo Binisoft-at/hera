@@ -57,7 +57,9 @@ public struct JournalWeek: Codable, Equatable, Sendable {
             let count = daysWith(result)
             if count > 0, result.isGood != nil { items.append(Item(result: result, daysThisWeek: count)) }
         }
-        let asked = factors.filter { !$0.isAutomatic }
+        // The journal counts its own questions. The check-in only stands in for them when nothing else is asked.
+        let own = factors.filter { !$0.isAutomatic }, checkIn = Set(JournalCatalog.checkIn.map(\.id))
+        let questions = own.filter { !checkIn.contains($0.id) }, asked = questions.isEmpty ? own : questions
         return JournalWeek(weekStart: day.weekStart, lastDay: day,
                            helped: Array(items.filter { $0.result.isGood == true }.prefix(limit)),
                            hurt: Array(items.filter { $0.result.isGood == false }.prefix(limit)),

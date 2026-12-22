@@ -79,7 +79,7 @@ struct GuideReadingGroups: View {
             } label: {
                 StartRow(symbol: group.symbol, tint: ScoreKind.recovery.ink, title: group.title.text, detail: group.why.text, trailing: nil)
             }
-            .tint(Palette.axis)
+            .disclosureGroupStyle(QuietDisclosureStyle())
         }
     }
 

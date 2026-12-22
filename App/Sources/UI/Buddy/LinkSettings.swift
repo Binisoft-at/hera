@@ -126,10 +126,12 @@ private struct LinkCodeSection: View {
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                     .privacySensitive()
-                CopyRow(title: tr("Copy code", "Code kopieren"), text: link.key.code)
+                // In one row with the code: only a tap on the words copies.
+                CopyRow(title: tr("Copy code", "Code kopieren"), text: link.key.code).buttonStyle(.borderless).padding(.vertical, Space.small)
             } label: {
                 SettingsLabel(title: tr("Show the code of this device", "Code dieses Geräts zeigen"), symbol: "key.fill", tint: Palette.label)
             }
+            .disclosureGroupStyle(QuietDisclosureStyle())
             HStack(spacing: Space.small) {
                 field
                 Button(tr("Use", "Übernehmen")) { use() }.disabled(typed.isEmpty)

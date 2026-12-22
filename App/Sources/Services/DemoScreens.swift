@@ -109,6 +109,8 @@ struct DemoSettingsPage: View {
     var body: some View {
         switch name {
         case "claude": ClaudeSettingsView()
+        case "consent": ClaudeConsentView()
+        case "sent": SentDataView()
         case "buddy": BuddySettingsView()
         case "voice": VoiceSettingsView()
         case "health": HealthSettingsView()

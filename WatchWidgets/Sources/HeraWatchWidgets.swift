@@ -47,10 +47,8 @@ private struct ScoreFace: View {
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(entry.kind.ink)
                 .widgetCurvesContent()
-                .widgetLabel {
-                    Gauge(value: result.value ?? 0, in: 0...100) { Text(entry.kind.title) }
-                        .tint(Gradient(colors: entry.kind.gradient))
-                }
+                // The name instead of a bar: on a face in one colour nothing else says which number this is.
+                .widgetLabel(entry.kind.title)
                 .privacySensitive()
                 .widgetURL(FaceLink.url(entry.kind))
                 .accessibilityLabel(entry.kind.title)

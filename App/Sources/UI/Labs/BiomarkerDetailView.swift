@@ -193,6 +193,7 @@ private struct BiomarkerPage: View {
             } label: {
                 Label(tr("More", "Mehr"), systemImage: "ellipsis")
             }
+            .toolbarMenu()
         }
     }
 }

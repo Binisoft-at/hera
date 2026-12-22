@@ -59,8 +59,15 @@ extension ScoreKind {
         }
     }
 
-    var ringGradient: AngularGradient {
-        AngularGradient(colors: gradient + [gradient[1]], center: .center, startAngle: .degrees(0), endAngle: .degrees(360))
+    /// The round cap at the start of a ring lies just before 0°, where the gradient would show the colour of its end. So the first colour
+    /// begins again halfway through the empty part.
+    /// - Parameter share: how much of the ring is lit, 0…1.
+    func ringGradient(filled share: Double) -> AngularGradient {
+        let turn = (1 + min(1, max(0, share))) / 2
+        return AngularGradient(stops: [
+            Gradient.Stop(color: gradient[0], location: 0), Gradient.Stop(color: gradient[1], location: 0.5),
+            Gradient.Stop(color: gradient[1], location: turn), Gradient.Stop(color: gradient[0], location: turn),
+        ], center: .center, startAngle: .degrees(0), endAngle: .degrees(360))
     }
 
     var barGradient: LinearGradient { LinearGradient(colors: gradient, startPoint: .leading, endPoint: .trailing) }

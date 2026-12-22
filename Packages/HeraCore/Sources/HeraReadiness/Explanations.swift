@@ -85,7 +85,7 @@ func capitalized(_ text: String) -> String { text.prefix(1).uppercased() + text.
 public enum RecoveryNote: String, Codable, CaseIterable, Sendable {
     case hrvHigher, hrvUsual, hrvLower, hrvSaturated, hrvFewReadings, hrvMissing, hrvTooNew
     case heartRateLower, heartRateUsual, heartRateHigher, heartRateFallback, heartRateMissing
-    case weekHigher, weekLower
+    case weekHigher, weekLower, slightlyBetter, slightlyWorse
     case sleepBetter, sleepUsual, sleepWorse, sleepMissing
     case checkInBetter, checkInUsual, checkInWorse, checkInMissing
     case guardQuiet, breathingRaised, temperatureRaised, oxygenLow, guardMissing
@@ -129,6 +129,8 @@ public enum RecoveryNote: String, Codable, CaseIterable, Sendable {
         case .weekLower:
             tr("Over the last seven days it was lower than usual. The week counts 40%.",
                "In den letzten sieben Tagen war der Wert niedriger als üblich. Die Woche zählt 40\u{00A0}%.")
+        case .slightlyBetter: tr("A little better than usual for you, night and week together.", "Nacht und Woche zusammen etwas besser als bei dir üblich.")
+        case .slightlyWorse: tr("A little worse than usual for you, night and week together.", "Nacht und Woche zusammen etwas schlechter als bei dir üblich.")
         case .sleepBetter: tr("Better than a normal good night.", "Besser als eine normale gute Nacht.")
         case .sleepUsual: tr("About like a normal good night.", "Etwa wie eine normale gute Nacht.")
         case .sleepWorse: tr("Below a normal good night.", "Schwächer als eine normale gute Nacht.")
@@ -192,14 +194,16 @@ public extension RecoveryDay {
         let reading = readings[driver.id]
         let night = direction(reading?.z ?? 0), week = direction((reading?.weekZ ?? 0) / 2)
         let weekNote: [RecoveryNote] = week != 0 && week != night ? [week > 0 ? .weekHigher : .weekLower] : []
+        // Neither stands out alone, but together they moved the score. "As usual" next to "+3" would not fit.
+        let together: RecoveryNote? = night == 0 && week == 0 && abs(driver.effect) >= 1.5 ? (driver.effect > 0 ? .slightlyBetter : .slightlyWorse) : nil
         switch id {
         case .hrv:
             guard driver.isAvailable else { return [hrvKind == nil ? .hrvMissing : .hrvTooNew] }
-            return [night > 0 ? .hrvHigher : night < 0 ? .hrvLower : .hrvUsual] + weekNote
+            return [night > 0 ? .hrvHigher : night < 0 ? .hrvLower : together ?? .hrvUsual] + weekNote
                 + (isSaturated ? [.hrvSaturated] : []) + (hrvReadings <= 3 ? [.hrvFewReadings] : [])
         case .sleepingHeartRate, .restingHeartRate:
             guard driver.isAvailable else { return [.heartRateMissing] }
-            return [night > 0 ? .heartRateHigher : night < 0 ? .heartRateLower : .heartRateUsual] + weekNote
+            return [night > 0 ? .heartRateHigher : night < 0 ? .heartRateLower : together ?? .heartRateUsual] + weekNote
                 + (id == .restingHeartRate ? [.heartRateFallback] : [])
         case .sleep:
             guard let value = driver.value, let typical = driver.typical else { return [.sleepMissing] }
@@ -393,7 +397,7 @@ public extension EnergyDriver {
         case .awake: tr("Being awake", "Wach sein")
         case .strain: tr("Strain", "Belastung")
         case .stress: MetricID.daytimeStress.title
-        case .focus: tr("Focused work", "Fokusarbeit")
+        case .focus: MetricID.focusUnits.title
         case .mindful: tr("Mindful minutes", "Achtsame Minuten")
         }
     }

@@ -11,7 +11,7 @@ struct BioAgeMethod: View {
             SectionTitle(GuideHeading.howItIsCalculated.title)
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.large) {
-                    Text(BioTexts.meaning).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+                    paragraph(BioTexts.meaning)
                     if let guide = ScoreGuide.guide(for: .biologicalAge) {
                         ForEach(Array(guide.steps.enumerated()), id: \.offset) { index, step in tip(step, number: index + 1) }
                         if isOpen { rest(guide).transition(.opacity) }
@@ -42,9 +42,8 @@ struct BioAgeMethod: View {
             SymbolBadge(symbol: tip.symbol, tint: number == nil ? Palette.label : Palette.accent)
             VStack(alignment: .leading, spacing: 2) {
                 Text(number.map { "\($0). \(tip.title.text)" } ?? tip.title.text).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
-                Text(tip.text.text).font(.subheadline).foregroundStyle(Palette.body)
+                WholeText { Text(tip.text.text).font(.subheadline).foregroundStyle(Palette.body) }
             }
-            // The full width first: a text as narrow as its own lines can lose the last one to rounding.
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -84,6 +83,29 @@ struct BioAgeMethod: View {
     }
 
     private func paragraph(_ text: String) -> some View {
-        Text(text).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+        WholeText { Text(text).font(.subheadline).foregroundStyle(Palette.body) }.fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Keeps the last line of a long text. When the widest line ends in a hyphen, a text can say it is narrower than it is; drawn that
+/// narrow it needs one line more than it asked for and ends in "…". So it is asked again with the width it named until the height holds.
+private struct WholeText: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first.map { settled($0, width: proposal.width) } ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let text = subviews.first else { return }
+        text.place(at: bounds.origin, proposal: ProposedViewSize(settled(text, width: proposal.width ?? bounds.width)))
+    }
+
+    private func settled(_ text: LayoutSubview, width: CGFloat?) -> CGSize {
+        var size = text.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        for _ in 0..<4 {
+            let again = text.sizeThatFits(ProposedViewSize(width: size.width, height: nil))
+            guard again.height > size.height else { break }
+            size = again
+        }
+        return size
     }
 }

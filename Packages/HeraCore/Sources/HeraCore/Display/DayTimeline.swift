@@ -70,10 +70,10 @@ public struct DayTimeline: Equatable, Sendable {
         timeZone = zone
         var all: [DayEvent] = []
         if let night = record.night {
-            let asleep = tr("Time asleep", "Geschlafen")
-            let score = night.score.value.map { MetricID.sleepScore.text($0) }.map { tr("Sleep score \($0)", "Schlafwert \($0)") }
+            // The score has the name it has on the ring. It also says what the hours at the end of the row are.
+            let score = night.score.value.map { MetricID.sleepScore.title + "\u{00A0}" + MetricID.sleepScore.text($0) }
             all.append(DayEvent("wake", .wake, night.wokeUp, "sun.horizon.fill", tr("Woke up", "Aufgewacht"), value: HeraFormat.duration(minutes: night.asleepMinutes),
-                                detail: [asleep, score].compactMap { $0 }.joined(separator: " · ")))
+                                detail: score ?? tr("Time asleep", "Geschlafen")))
         }
         for workout in record.workouts { all.append(Self.event(workout, name: names[workout.id])) }
         for nap in record.naps {

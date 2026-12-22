@@ -213,7 +213,7 @@ private struct WhatIsReadSection: View {
                     .font(.footnote)
                     .fixedSize(horizontal: false, vertical: true)
                 } label: { SettingsLabel(title: group.title.text, symbol: group.symbol, tint: ScoreKind.recovery.ink) }
-                    .tint(Palette.axis)
+                    .disclosureGroupStyle(QuietDisclosureStyle())
             }
         } header: {
             Text(HealthReading.title)

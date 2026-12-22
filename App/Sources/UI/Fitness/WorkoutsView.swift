@@ -58,7 +58,7 @@ struct WorkoutsView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(maxWidth: 300)
+            .frame(maxWidth: 420)
         }
     }
 
@@ -188,7 +188,12 @@ struct WorkoutListRow: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(when).font(.footnote).foregroundStyle(Palette.body)
                     if let rate = entry.workout.averageHeartRate {
-                        Label(MetricID.restingHeartRate.text(rate), systemImage: "heart.fill").font(.caption).foregroundStyle(Palette.label).labelStyle(.titleAndIcon)
+                        HStack(spacing: 3) {
+                            Image(systemName: "heart.fill").imageScale(.small).accessibilityHidden(true)
+                            Text(MetricID.restingHeartRate.text(rate))
+                        }
+                        .font(.caption)
+                        .foregroundStyle(Palette.label)
                     }
                 }
                 .multilineTextAlignment(.trailing)
@@ -202,10 +207,11 @@ struct WorkoutListRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// "Today", "Tuesday", or the date with its weekday.
+    /// "Today", "Tuesday", or a short date with its weekday. The group above has the month and the year.
     private var when: String {
         let today = DayKey(Date())
         guard today - entry.day > 6 else { return HeraFormat.relativeDay(entry.day, today: today) }
-        return HeraFormat.shortWeekday(entry.day.weekday) + ", " + HeraFormat.day(entry.day)
+        let month = HeraFormat.month(entry.day.month).prefix(3)
+        return HeraFormat.shortWeekday(entry.day.weekday) + ",\u{00A0}" + tr("\(entry.day.dayOfMonth)\u{00A0}\(month)", "\(entry.day.dayOfMonth).\(entry.day.month).")
     }
 }

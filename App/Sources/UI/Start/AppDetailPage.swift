@@ -77,7 +77,7 @@ struct AppDetailPage: View {
     private var log: some View {
         HeraCard {
             Button { app.open(.importData(.choose)) } label: {
-                StartRow(symbol: "square.and.arrow.down", tint: sibling.tint, title: tr("Bring your whole training log", "Ganzes Trainingslog holen"),
+                StartRow(symbol: "square.and.arrow.down", tint: sibling.tint, title: tr("Bring all your workouts", "Alle Trainings holen"),
                          detail: app.store.strength.isEmpty ? tr("Export it in George as CSV, then import it here", "In George als CSV exportieren, dann hier importieren")
                              : tr("\(app.store.strength.count) sessions are here already", "\(app.store.strength.count) Trainings sind schon da"))
             }

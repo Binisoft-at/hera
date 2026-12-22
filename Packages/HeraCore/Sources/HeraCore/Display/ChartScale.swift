@@ -47,7 +47,13 @@ public extension ChartData {
         let top = max(last + extra, bottom + least)
         for step in timeSteps {
             let start = (bottom / step + 1e-9).rounded(.down) * step
-            if start + 3 * step >= top - 1e-9 { return (0..<4).map { (start + Double($0) * step) / factor } }
+            guard start + 3 * step >= top - 1e-9 else { continue }
+            var lines = (0..<4).map { start + Double($0) * step }
+            // A balance that is only below zero needs no empty line above it, and one above zero none below.
+            if metric.isHoursAsTime, 2 * step >= least {
+                if last <= lines[2] { lines.removeLast() } else if first >= lines[1] { lines.removeFirst() }
+            }
+            return lines.map { $0 / factor }
         }
         return nil
     }

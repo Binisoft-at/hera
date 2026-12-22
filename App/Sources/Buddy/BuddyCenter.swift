@@ -300,11 +300,11 @@ final class BuddyCenter {
 
     private func answer(_ question: String, _ context: BuddyContext) async {
         let reply = HeraAnswers.reply(to: question, context: context, region: Locale.current.region?.identifier)
-        guard let task = reply.task else { return add(reply.message.paragraphs, .templates, context) }
+        guard let task = reply.task else { return add(reply.message, context) }
         for brain in BrainLadder.steps(for: task, settings: settings, availability: availability) {
             guard !Task.isCancelled else { return }
             switch brain {
-            case .templates: return add(reply.message.paragraphs, .templates, context)
+            case .templates: return add(reply.message, context)
             case .onDevice:
                 if let text = await onDevice.answer(question, context: context, onText: { self.draft = $0 }), !Task.isCancelled { return add(text, .onDevice, context) }
             case .cloud:
@@ -324,6 +324,11 @@ final class BuddyCenter {
             draft = ""
             activity = nil
         }
+    }
+
+    /// Hera's own words, with the numbers behind them.
+    private func add(_ message: BuddyMessage, _ context: BuddyContext) {
+        chat.add(ChatMessage(role: .buddy, text: message.paragraphs, date: Date(), brain: .templates, facts: FactSheet.behind(message, facts: context.facts)))
     }
 
     private func add(_ text: String, _ brain: BrainKind, _ context: BuddyContext) {

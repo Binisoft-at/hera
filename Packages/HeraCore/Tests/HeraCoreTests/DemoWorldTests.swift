@@ -17,7 +17,9 @@ struct DemoWorldTests {
         #expect(world.running.count == 2)
         for (program, run) in world.running {
             #expect(run.marks.count > 3, "\(program.title)")
+            #expect(run.marks.allSatisfy { ($0.at ?? .distantPast) < Self.now }, "nothing is done before its time")
         }
+        #expect(world.running.contains { $0.run.marks.contains { $0.day == DayKey(Self.now, timeZone: Self.zone) } }, "a day at 15:00 has a morning behind it")
         #expect(world.answers.allSatisfy { JournalCatalog.factor($0.factorID) != nil || $0.factorID == world.customFactor.id })
         let engine = LabStatusEngine(library: .shared, person: LabPerson(world.person.profile))
         let history = LabHistory(reports: world.reports, engine: engine)

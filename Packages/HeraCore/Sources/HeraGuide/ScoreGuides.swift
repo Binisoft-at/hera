@@ -118,7 +118,7 @@ public struct ScoreGuide: Hashable, Sendable, Identifiable {
 
     static let recovery = ScoreGuide(
         .recovery,
-        question: both("How does last night compare with your own normal?", "Wie war die letzte Nacht im Vergleich mit deinem eigenen Normal?"),
+        question: both("How does last night compare with your own normal?", "Wie war die letzte Nacht, verglichen mit deinen üblichen Nächten?"),
         steps: [
             tip("ruler", "Learn your normal", "Dein Normal kennenlernen",
                 "For each signal Hera takes the middle of your last 60 days and how much it usually varies.",
@@ -286,7 +286,7 @@ public struct ScoreGuide: Hashable, Sendable, Identifiable {
                            "Eine Belastung von 30 % nimmt ungefähr ein Fünftel vom Rest, 75 % fast die Hälfte.")),
             ScorePart("stress", both("Stress", "Stress"), weight: nil,
                       both("Only the part above 25, so a calm day costs nothing extra.", "Nur der Teil über 25, darum kostet ein ruhiger Tag nichts extra.")),
-            ScorePart("focus", both("Focused work", "Fokusarbeit"), weight: nil,
+            ScorePart("focus", both("Focus time", "Fokuszeit"), weight: nil,
                       both("About 2% per power hour from Theo, at most eight a day.", "Ungefähr 2 % pro Power-Hour aus Theo, höchstens acht am Tag.")),
             ScorePart("mindful", both("Mindful minutes", "Achtsame Minuten"), weight: nil,
                       both("A small plus, at most 3 points a day.", "Ein kleines Plus, höchstens 3 Punkte am Tag.")),
@@ -379,8 +379,8 @@ public struct ScoreGuide: Hashable, Sendable, Identifiable {
                 "If everything is typical for your age and sex, you stay there: 0 years difference.",
                 "Ist alles typisch für dein Alter und Geschlecht, bleibst du dort: 0 Jahre Unterschied."),
             tip("chart.xyaxis.line", "Look up each habit", "Jede Gewohnheit nachschlagen",
-                "Large studies show how strongly steps, sleep or fitness go along with risk. Hera turns this into years.",
-                "Große Studien zeigen, wie stark Schritte, Schlaf oder Fitness mit dem Risiko zusammenhängen. Hera macht daraus Jahre."),
+                "Large studies show how steps, sleep or fitness go along with risk. Hera turns this into years.",
+                "Große Studien zeigen, wie Schritte, Schlaf oder Fitness mit dem Risiko zusammenhängen. Hera macht daraus Jahre."),
             tip("square.on.square", "Take out what overlaps", "Überschneidungen herausrechnen",
                 "Fit people often walk more and have a lower pulse. So that nothing counts twice, related items count less.",
                 "Fitte Menschen gehen oft mehr und haben einen ruhigeren Puls. Damit nichts doppelt zählt, zählen verwandte Punkte weniger."),

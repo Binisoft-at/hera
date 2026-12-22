@@ -10,7 +10,7 @@ struct FitnessStrengthSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
-            SectionTitle(tr("Strength", "Kraft"), detail: tr("Sets and weights from George", "Sätze und Gewichte aus George"))
+            SectionTitle(tr("Strength", "Kraft"), detail: source)
             if hasSets {
                 FitnessGrid {
                     FitnessTotalCard(metric: .hardSets, span: span, title: tr("Total sets", "Sätze gesamt"))
@@ -20,6 +20,11 @@ struct FitnessStrengthSection: View {
             FitnessFreshnessCard(muscles: muscles)
         }
         .task(id: Request(day: app.day, version: app.health.version, sessions: app.store.strength.count)) { await calculate() }
+    }
+
+    /// The choice of the period stands above, over another section.
+    private var source: String {
+        hasSets ? tr("From George, last \(span.title)", "Aus George, letzte \(span.title)") : tr("Sets and weights from George", "Sätze und Gewichte aus George")
     }
 
     private var hasSets: Bool { !app.health[.hardSets].isEmpty || !app.health[.liftedVolume].isEmpty }

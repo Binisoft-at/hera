@@ -33,7 +33,10 @@ struct MetricPageTests {
             #expect(sleep.zones.last?.tone == .good)
             #expect(sleep.zones.map(\.low) == [0, 55, 70, 85])
             #expect(MetricScale.of(.strain)?.zones.allSatisfy { $0.tone == .amount } == true)
-            #expect(MetricScale.of(.sleepBank)?.zone(at: -6)?.title == SleepBank(balanceMinutes: -360, debtMinutes: 360, needMinutes: 480, nights: []).title)
+            for minutes in stride(from: -720.0, through: 240, by: 0.7) {
+                let bank = SleepBank(balanceMinutes: minutes, debtMinutes: max(0, -minutes), needMinutes: 480, nights: [])
+                #expect(MetricScale.of(.sleepBank)?.zone(at: minutes / 60)?.title == bank.title, "\(minutes)")
+            }
         }
     }
 
@@ -119,6 +122,10 @@ struct MetricPageTests {
             }
         }
         #expect(BioScale.of(.hrv, in: result) == nil)
+        // The ends of a range come out of a curve and are told in round numbers.
+        let steps = try #require(BioScale.of(.steps, in: result))
+        let numbers = steps.lines.flatMap { $0.text.split(whereSeparator: { !$0.isNumber && $0 != "," && $0 != "." }).map { $0.filter(\.isNumber) } }.filter { !$0.isEmpty }
+        #expect(!numbers.isEmpty && numbers.allSatisfy { $0 == "0" || $0.hasSuffix("00") }, "\(numbers)")
     }
 
     private static func set(_ name: String, _ kg: Double?, _ reps: Int, _ muscles: [MuscleShare], _ kind: StrengthSession.SetKind = .working) -> StrengthSession.SetEntry {
@@ -140,6 +147,10 @@ struct MetricPageTests {
             #expect(delta(.bedtime, usual: -60, today: -30)?.text == "30m später")
             #expect(delta(.timeAsleep, usual: 420, today: 395)?.text == "−25m")
             #expect(delta(.oxygen, usual: 97, today: 97.2)?.text == "Wie sonst")
+            // Both read 56, although they are half a beat apart; and 7h 0m next to 7h 1m is a minute.
+            #expect(delta(.restingHeartRate, usual: 55.6, today: 56.4)?.text == "Wie sonst" && delta(.restingHeartRate, usual: 55.6, today: 56.4)?.symbol == "equal")
+            #expect(delta(.timeAsleep, usual: 420.4, today: 420.6)?.text == "+1m")
+            #expect(delta(.sleepBank, usual: -1, today: -1.5)?.text == "−30m" && delta(.sleepBank, usual: -1, today: -1.004)?.text == "Wie sonst")
         }
         #expect(MetricDelta(MetricGlance(.hrv, series: MetricSeries([day: 40]), on: day)) == nil)
     }

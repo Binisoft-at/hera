@@ -19,7 +19,7 @@ struct BiologyView: View {
         }
         .navigationTitle(tr("Biology", "Biologie"))
         .toolbar {
-            ToolbarItem(placement: .primaryAction) { menu(result) }
+            ToolbarItem(placement: .primaryAction) { menu(result).toolbarMenu() }
         }
         .sheet(item: $picture) { picture in ShareBioAgeSheet(picture: picture) }
         .task(id: result?.id) { if AppModel.opensBioAgePicture { picture = result.flatMap(BioAgePicture.init) } }

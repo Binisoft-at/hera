@@ -72,6 +72,9 @@ struct ExperimentForm: View {
                 startSection(factor)
                 questionSection
                 summary(factor)
+            } else if stored == nil {
+                // An idea fills in the whole form, so it must not replace a plan that is already stored.
+                ideasSection
             }
             if let stored { deleteSection(stored) }
         }
@@ -124,6 +127,25 @@ struct ExperimentForm: View {
             }
         }
         .listRowBackground(Palette.card)
+    }
+
+    /// A first idea is easier than an empty page. It fills in everything, and all of it can still be changed.
+    @ViewBuilder private var ideasSection: some View {
+        let ideas = ExperimentIdeaRow.open(app)
+        if !ideas.isEmpty {
+            Section(tr("Ideas to try", "Ideen zum Ausprobieren")) {
+                ForEach(ideas) { idea in
+                    Button {
+                        guard let new = ExperimentDraft(key: idea.key, factors: app.store.factors, today: today) else { return }
+                        withAnimation(.snappy) { draft = new }
+                    } label: {
+                        ExperimentIdeaRow(idea: idea)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .listRowBackground(Palette.card)
+        }
     }
 
     private var hasOther: Bool {

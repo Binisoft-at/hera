@@ -144,6 +144,22 @@ public struct JournalReading: Codable, Equatable, Identifiable, Sendable {
         return Stats.clamp(measured / threshold, 0, 1)
     }
 
+    /// Limits, nothing to aim for: "19 points", never "19 of 50".
+    private static let limits: Set<String> = ["noise50", "stress50", "jetLag"]
+
+    /// There is a goal to reach, and it isn't reached (yet). `text` then names both numbers.
+    public var isBelowGoal: Bool {
+        guard let measured, let threshold, !Self.limits.contains(factorID) else { return false }
+        return JournalCatalog.factor(factorID)?.target?.rule == .atLeast && measured < threshold
+    }
+
+    /// Rounded like on every other page, so the same number never reads differently in the journal. Only where that would reach a limit
+    /// that isn't reached it goes down: 49.6 dB would read 50 with the answer "no", and 9,999.9 steps "10,000 of 10,000".
+    private static func shown(_ measured: Double, below limit: Double?) -> Double {
+        guard let limit, measured < limit, measured.rounded() >= limit else { return measured.rounded() }
+        return measured.rounded(.down)
+    }
+
     /// "8,420 of 10,000 steps", "47 dB", "None". nil without a measured value.
     public var text: String? {
         guard let factor = JournalCatalog.factor(factorID) else { return nil }
@@ -154,17 +170,14 @@ public struct JournalReading: Codable, Equatable, Identifiable, Sendable {
             let amount = target.unit.text(abs(measured).rounded())
             return measured < 0 ? amount + tr(" earlier than usual", " früher als sonst") : amount + tr(" later than usual", " später als sonst")
         case "lateWorkout": return target.unit.text((measured * 10).rounded() / 10) + tr(" before sleep", " vor dem Einschlafen")
-        case "noise50", "stress50", "jetLag":
-            // Nothing to aim for, so no "47 of 50". Below the limit rounded down, or 49.6 dB would read 50 with the answer "no".
-            return target.unit.text(measured.rounded(measured < threshold ?? 0 ? .down : .toNearestOrAwayFromZero))
         default: break
         }
-        guard target.rule == .atLeast, let threshold, measured < threshold else { return target.unit.text(measured.rounded()) }
-        // Rounded down, so a goal that isn't reached never reads "10,000 of 10,000".
+        let shown = Self.shown(measured, below: target.rule == .atLeast ? threshold : nil)
+        guard isBelowGoal, let threshold else { return target.unit.text(shown) }
         let goal = target.unit.text(threshold.rounded(.up))
         // "von 10.000 Schritten": German plurals in -e get an -n here.
         let ending = HeraLanguage.isGerman && goal.hasSuffix("e") ? "n" : ""
-        return HeraFormat.number(measured.rounded(.down)) + tr(" of ", " von ") + goal + ending
+        return HeraFormat.number(shown) + tr(" of ", " von ") + goal + ending
     }
 }
 

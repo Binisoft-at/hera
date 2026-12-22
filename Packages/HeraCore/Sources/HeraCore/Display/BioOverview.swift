@@ -111,6 +111,33 @@ public extension BioRow {
         default: HeraFormat.number(value)
         }
     }
+
+    /// What the numbers of `gaugeText` count, for the axis of a chart: "Cigarettes a day".
+    var gaugeUnit: String {
+        func inUnit(_ unit: String) -> String { title + " in " + unit }
+        return switch unit {
+        case .hours: tr("Sleep a night", "Schlaf pro Nacht")
+        case .stepsPerDay: tr("Steps a day", "Schritte am Tag")
+        case .metHoursPerWeek: tr("MET-hours a week", "MET-Stunden pro Woche")
+        case .minutesPerWeek: tr("Minutes a week", "Minuten pro Woche")
+        case .beatsPerMinute: tr("Beats a minute", "Schläge pro Minute")
+        case .waistToHeight: tr("Waist in % of your height", "Taille in % deiner Größe")
+        case .score: tr("Points out of 100", "Punkte von 100")
+        case .cigarettesPerDay: tr("Cigarettes a day", "Zigaretten am Tag")
+        case .yearsSinceQuitting: tr("Years smoke-free", "Jahre rauchfrei")
+        case .gramsPerDay: tr("Drinks a week", "Getränke pro Woche")
+        case .years: tr("Age of your blood in years", "Alter deines Bluts in Jahren")
+        case .bodyMassIndex: "BMI"
+        case .regularity, .percent: inUnit("%")
+        case .vo2: inUnit("ml/kg/min")
+        case .kilograms: inUnit("kg")
+        case .mmHg: inUnit("mmHg")
+        case .mmolPerLiter: inUnit("mmol/l")
+        case .mgPerDeciliter: inUnit("mg/dl")
+        case .nmolPerLiter: inUnit("nmol/l")
+        case .logHazard: title
+        }
+    }
 }
 
 public extension BioItemID {

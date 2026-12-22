@@ -88,6 +88,24 @@ struct FitnessDisplayTests {
         }
     }
 
+    @Test("The same shift of several items is said once")
+    func sharedShift() {
+        let program = Program(key: "p", title: "P", items: [ProgramItem(key: "dim", kind: .habit, title: "Dim"), ProgramItem(key: "calm", kind: .habit, title: "Calm")])
+        func text(_ actions: [RuleAction]) -> String { ProgramRule(key: "r", conditions: [.mode(.sick)], actions: actions).thenText(in: program) }
+        #expect(text([.shift(.item("dim"), minutes: -30), .shift(.item("calm"), minutes: -30)]) == tr("“Dim” and “Calm” start 30 min earlier", "„Dim“ und „Calm“ beginnen 30 min früher"))
+        #expect(text([.shift(.item("dim"), minutes: -30), .shift(.item("calm"), minutes: 15)]).contains(tr(", and ", ", und ")))
+        #expect(text([.shift(.item("dim"), minutes: -30)]) == tr("“Dim” starts 30 min earlier", "„Dim“ beginnt 30 min früher"))
+    }
+
+    @Test("Parts of a score that are missing for the same reason are named together")
+    func gaps() {
+        func row(_ id: String, _ detail: String, _ isAvailable: Bool = false) -> ScoreCard.Row { ScoreCard.Row(id: id, title: id.uppercased(), detail: detail, isAvailable: isAvailable) }
+        let rows = [row("a", "x", true), row("b", "log"), row("c", "later"), row("d", "log"), row("e", ""), row("f", "")]
+        let card = ScoreCard(result: ScoreResult(kind: .nutrition, value: 70, state: .ready, engine: "test"), word: "", summary: "", rows: rows)
+        #expect(card.gaps.map(\.reason) == ["log"] && card.gaps.first?.names == "B, D")
+        #expect(ScoreCard(result: card.result, word: "", summary: "", rows: Array(rows.prefix(3))).gaps.isEmpty)
+    }
+
     @Test("All conditions and actions have words")
     func words() {
         let program = Program(key: "p", title: "P", items: [ProgramItem(key: "tempo", kind: .session, title: "Tempo"), ProgramItem(key: "easy", kind: .session, title: "Locker")])

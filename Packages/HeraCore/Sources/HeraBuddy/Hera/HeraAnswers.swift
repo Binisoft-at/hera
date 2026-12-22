@@ -221,11 +221,15 @@ public enum HeraAnswers {
         if let word = ScoreWord(kind, value) {
             let isSurprise = asksLow && !word.isLow || asksHigh && !word.isHigh
             opening = isSurprise ? tr("\(kind.title) is \(fact.valueText), so it's \(word.text).", "\(subject) ist \(fact.valueText), also \(word.text).")
-                : tr("\(kind.title) is \(fact.valueText), \(word.text).", "\(subject) ist \(fact.valueText), \(word.text).")
+                : tr("\(kind.title) is \(fact.valueText), \(word.text).", ScoreWord.german(subject, fact.valueText, word.text))
         }
         var lines = [BuddyLine(symbol: kind.symbol, text: opening, why: [fact.id], action: action)]
         let parts = voice.context.facts.filter { $0.id.hasPrefix("\(kind.rawValue).driver.") }
-        let drivers = parts.filter { abs($0.effect ?? 0) >= 1 }.sorted { abs($0.effect ?? 0) > abs($1.effect ?? 0) }.prefix(3)
+        // Parts with the same whole points keep the order of the page.
+        let drivers = parts.filter { abs($0.effect ?? 0) >= 1 }.enumerated().sorted { first, second in
+            let one = abs(first.element.effect ?? 0).rounded(), other = abs(second.element.effect ?? 0).rounded()
+            return one == other ? first.offset < second.offset : one > other
+        }.prefix(3).map(\.element)
         for driver in drivers {
             let points = HeraFormat.signed(driver.effect ?? 0)
             let usual = driver.number == nil ? nil : driver.typical.map { driver.text(of: $0) }
@@ -233,7 +237,7 @@ public enum HeraAnswers {
             let comparison = usual.map { $0 == driver.valueText ? tr("about as usual", "fast wie sonst") : tr("usually \($0)", "sonst \($0)") }
             let values = driver.number == nil ? "" : " \(driver.valueText)," + (comparison.map { " \($0)," } ?? "")
             let unit = abs(driver.effect ?? 0).rounded() == 1 ? tr("point", "Punkt") : tr("points", "Punkte")
-            lines.append(BuddyLine(symbol: driver.metric?.symbol ?? kind.symbol, text: "\(driver.label.text):\(values) \(points) \(unit).", why: [driver.id]))
+            lines.append(BuddyLine(symbol: driver.metric?.symbol ?? kind.symbol, text: "\(driver.label.text):\(values) \(points)\u{00A0}\(unit).", why: [driver.id]))
         }
         if drivers.isEmpty {
             let text = kind == .stress

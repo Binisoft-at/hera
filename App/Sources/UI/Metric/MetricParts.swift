@@ -7,9 +7,11 @@ extension AppModel {
         let names = Dictionary(record.workouts.map { ($0.id, workoutName($0)) }) { first, _ in first }
         return record.card(kind, workoutNames: names)
     }
+}
 
-    /// A row about the metric whose page is open leads nowhere, so it has no arrow.
-    func isOnPage(of metric: MetricID) -> Bool { paths[tab]?.last == .metric(metric) }
+extension EnvironmentValues {
+    /// The metric whose page this is, also after a chip changed it. A row about it leads nowhere, so it has no arrow.
+    @Entry var openMetric: MetricID? = nil
 }
 
 /// A heading, a card and, behind the info button, two sentences that explain it.
@@ -56,10 +58,15 @@ struct MetricPanel<Content: View>: View {
     }
 }
 
+extension String {
+    /// "7h 52m" stays on one line.
+    var keepingTimes: String { replacingOccurrences(of: #"(\d+h) (\d+m)"#, with: "$1\u{00A0}$2", options: .regularExpression) }
+}
+
 /// Quiet small text that may take as many lines as it needs.
 struct MetricNote: View {
     let text: String
-    init(_ text: String) { self.text = text }
+    init(_ text: String) { self.text = text.keepingTimes }
 
     var body: some View {
         Text(text)
@@ -125,9 +132,10 @@ struct MetricLink: View {
     let value: String
     var note: String?
     @Environment(AppModel.self) private var app
+    @Environment(\.openMetric) private var openMetric
 
     var body: some View {
-        if app.isOnPage(of: metric) {
+        if openMetric == metric {
             row.frame(minHeight: 44)
         } else {
             Button { app.open(.metric(metric)) } label: {
@@ -219,7 +227,11 @@ struct MetricExtras: View {
         case .sleepBank, .sleepRegularity, .sleepNeed:
             MetricDayReader { record in
                 if let night = record.night {
-                    if metric == .sleepNeed { SleepNeedCard(night: night) } else { SleepBankCard(night: night) }
+                    switch metric {
+                    case .sleepNeed: SleepNeedCard(night: night)
+                    case .sleepBank: SleepBankCard(night: night)
+                    default: SleepRhythmCard(night: night)
+                    }
                 }
             }
         case .deepMinutes, .remMinutes, .coreMinutes, .awakeMinutes:

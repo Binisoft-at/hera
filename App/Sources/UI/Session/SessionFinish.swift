@@ -132,7 +132,7 @@ private struct SessionCelebration: View {
             Circle().stroke(Palette.track, lineWidth: 8).frame(width: 148, height: 148)
             Circle()
                 .trim(from: 0, to: share)
-                .stroke(ScoreKind.recovery.ringGradient, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .stroke(ScoreKind.recovery.ringGradient(filled: share), style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .frame(width: 148, height: 148)
             BuddyFace(mood: isQuiet ? .idle : .happy, size: 96)

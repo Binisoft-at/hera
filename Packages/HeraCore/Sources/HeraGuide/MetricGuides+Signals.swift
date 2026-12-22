@@ -6,7 +6,7 @@ extension MetricGuide {
         whatItIs: both("HRV is heart rate variability: how much the pauses between your heartbeats differ, in milliseconds. Hera takes the middle value while you sleep.",
                        "HRV ist die Herzratenvariabilität: wie stark sich die Pausen zwischen deinen Herzschlägen unterscheiden, in Millisekunden. Hera nimmt den mittleren Wert, während du schläfst."),
         whyItMatters: both("A value near your own normal usually means that your body is coping well with training and everyday life. After hard days, alcohol, short nights or infections it is often lower.",
-                           "Ein Wert nahe an deinem eigenen Normal heißt meist, dass dein Körper gut mit Training und Alltag zurechtkommt. Nach harten Tagen, Alkohol, kurzen Nächten oder Infekten ist er oft niedriger."),
+                           "Ein Wert nahe an dem, was bei dir üblich ist, heißt meist, dass dein Körper gut mit Training und Alltag zurechtkommt. Nach harten Tagen, Alkohol, kurzen Nächten oder Infekten ist er oft niedriger."),
         howToImprove: [
             tip("moon.fill", "Sleep long and regularly", "Schlaf lang und regelmäßig",
                 "It is the simplest way to steady nights and a steady HRV.",

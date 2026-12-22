@@ -35,7 +35,7 @@ private struct FitnessWeekCard: View {
                     .contentTransition(.numericText())
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                Text(note(week)).font(.caption).foregroundStyle(Palette.label).lineLimit(2, reservesSpace: true)
+                Text(note).font(.caption).foregroundStyle(Palette.label).lineLimit(2, reservesSpace: true)
                 bars(week)
             }
             .padding(Space.medium)
@@ -48,11 +48,11 @@ private struct FitnessWeekCard: View {
         .accessibilityHint(tr("Opens the history", "Öffnet den Verlauf"))
     }
 
-    private func note(_ week: [Double?]) -> String {
-        let known = week.compactMap { $0 }
-        guard known.count > 2 else { return tr("No comparison yet", "Noch kein Vergleich") }
-        let average = metric.text(known.reduce(0, +) / Double(known.count))
-        return tr("Average of 7 days: \(average)", "Schnitt aus 7 Tagen: \(average)")
+    /// The same number as on the metric's own page: a day that still goes on doesn't pull it down.
+    private var note: String {
+        let week = ChartData.make(app.health[metric], metric: metric, range: .week, end: app.day)
+        guard week.points.count > 2, let average = week.average else { return tr("No comparison yet", "Noch kein Vergleich") }
+        return tr("7-day average: \(metric.text(average))", "7-Tage-Schnitt: \(metric.text(average))")
     }
 
     private func bars(_ week: [Double?]) -> some View {

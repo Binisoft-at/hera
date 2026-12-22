@@ -21,6 +21,16 @@ public enum InsightText {
         }
     }
 
+    /// What the headline doesn't say yet, for rows below each other: "Likely 3 to 11 points, the next morning. 20 days with, 40 without."
+    /// That a pattern is no proof stands once below the rows. nil without a finding.
+    public static func brief(_ result: InsightResult, _ factor: JournalFactor) -> String? {
+        guard result.tier.isFinding, let estimate = result.estimate, let outcome = JournalOutcome.of(result.metric) else { return nil }
+        let unit = unit(result.metric).plural.text, space = unit == "%" && !HeraLanguage.isGerman || unit.isEmpty ? "" : "\u{00A0}"
+        let range = range(estimate, result.metric) + space + unit
+        let text = tr("Likely \(range), \(outcome.momentText). ", "Wahrscheinlich \(range), \(outcome.momentText). ") + days(result, factor) + "."
+        return factor.isMedicine ? text + " " + medicineNote : text
+    }
+
     /// The text of a card. Factors that can't be told apart get one sentence together. `factors` = catalogue and own factors.
     public static func sentence(_ card: InsightCard, factors: [JournalFactor]) -> String {
         guard let first = card.results.first else { return "" }

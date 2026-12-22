@@ -18,12 +18,12 @@ extension BloodPressureLevel {
         }
     }
 
-    /// Goes with the word, so colour is never the only sign.
+    /// Goes with the word, so colour is never the only sign. No slanted arrow: next to the other tiles it would say "rising".
     var symbol: String {
         switch self {
         case .notElevated: "checkmark"
-        case .elevated: "arrow.up.right"
-        case .high: "arrow.up"
+        case .elevated: "arrow.up"
+        case .high: "arrow.up.circle.fill"
         }
     }
 }
@@ -60,6 +60,8 @@ struct PressureLevelMark: View {
 /// Both numbers in one tile, as people say them: "122 to 78".
 struct BloodPressureTile: View {
     @Environment(AppModel.self) private var app
+    /// As in MetricTile, so the numbers of a row stand on one line.
+    @ScaledMetric(relativeTo: .footnote) private var titleHeight: CGFloat = 20
 
     var body: some View {
         let pressure = app.health.bloodPressure(on: app.day)
@@ -70,6 +72,7 @@ struct BloodPressureTile: View {
                     .foregroundStyle(MetricID.systolic.tint)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .frame(minHeight: titleHeight)
                 // Number and unit in one size, like in the tiles next to it.
                 Text(pressure.map { $0.latestText + "\u{00A0}mmHg" } ?? "–")
                     .font(.title2.weight(.semibold))
@@ -102,7 +105,6 @@ struct BloodPressureTile: View {
 /// The level on the page of the two numbers: the middle value of several days on the home scale of the guideline, or what is missing for it.
 struct BloodPressureCard: View {
     @Environment(AppModel.self) private var app
-    @State private var showsWords = false
 
     var body: some View {
         if let pressure = app.health.bloodPressure(on: app.day) {
@@ -144,7 +146,7 @@ struct BloodPressureCard: View {
     }
 
     private var words: some View {
-        DisclosureGroup(isExpanded: $showsWords) {
+        StatusWordsRow {
             VStack(alignment: .leading, spacing: Space.medium) {
                 ForEach(StatusTopic.bloodPressure.words) { word in
                     VStack(alignment: .leading, spacing: 2) {
@@ -156,11 +158,6 @@ struct BloodPressureCard: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, Space.small)
-        } label: {
-            Text(tr("What the words mean", "Was die Wörter bedeuten")).font(.footnote.weight(.medium)).foregroundStyle(Palette.accent)
         }
-        .tint(Palette.accent)
     }
 }

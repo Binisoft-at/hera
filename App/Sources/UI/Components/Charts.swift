@@ -187,7 +187,7 @@ struct DayCurve: View {
         }
         .chartXScale(domain: domain)
         .chartYScale(domain: range)
-        .chartXAxis { hourAxis }
+        .chartXAxis { hourAxis(domain) }
         .chartYAxis { plainAxis }
         .frame(height: 170)
     }
@@ -217,14 +217,24 @@ struct DayBars: View {
         }
         .chartXScale(domain: domain)
         .chartYScale(domain: range)
-        .chartXAxis { hourAxis }
+        .chartXAxis { hourAxis(domain) }
         .chartYAxis { plainAxis }
         .frame(height: 170)
     }
 }
 
-@MainActor @AxisContentBuilder private var hourAxis: some AxisContent {
-    AxisMarks(values: .automatic(desiredCount: 5)) { value in
+/// The hours people think in: midnight, six, noon, six. Every third or every hour when the time is shorter. None right at the end,
+/// where its label would run into the numbers of the other axis.
+private func clockHours(_ domain: ClosedRange<Date>) -> [Date] {
+    let calendar = Calendar.current, seconds = domain.upperBound.timeIntervalSince(domain.lowerBound)
+    guard seconds > 0, let first = calendar.dateInterval(of: .hour, for: domain.lowerBound)?.start else { return [] }
+    let step = seconds > 16 * 3_600 ? 6 : seconds > 6 * 3_600 ? 3 : 1
+    return stride(from: first, through: domain.upperBound.addingTimeInterval(-seconds / 10), by: 3_600)
+        .filter { $0 >= domain.lowerBound && calendar.component(.hour, from: $0) % step == 0 }
+}
+
+@MainActor @AxisContentBuilder private func hourAxis(_ domain: ClosedRange<Date>) -> some AxisContent {
+    AxisMarks(values: clockHours(domain)) { value in
         AxisGridLine().foregroundStyle(Palette.hairline)
         AxisValueLabel {
             if let date = value.as(Date.self) {

@@ -58,9 +58,11 @@ struct ChartScaleTests {
         #expect(ChartData.axis(low: 400, high: 500, metric: .timeAsleep).allSatisfy { $0.truncatingRemainder(dividingBy: 30) == 0 })
         for (low, high) in [(-6.0, 0.0), (-1.8, 0), (-0.2, 0.9), (0, 3.2)] {
             let bank = ChartData.axis(low: low, high: high, metric: .sleepBank)
-            #expect(bank.count == 4 && bank.first! <= low && bank.last! >= high)
+            #expect((3...4).contains(bank.count) && bank.first! <= low && bank.last! >= high)
             #expect(bank.allSatisfy { abs(($0 * 60).rounded() - $0 * 60) < 1e-6 && Int(($0 * 60).rounded()) % 5 == 0 }, "\(bank)")
         }
+        // Only debt: the space above zero would be empty.
+        #expect(ChartData.axis(low: -3.5, high: 0, metric: .sleepBank) == [-4, -2, 0])
         #expect(ChartData.axis(low: .nan, high: 3, metric: .timeAsleep).isEmpty)
         var weight = ChartData.make(MetricSeries([today: 78, today - 1: 86]), metric: .weight, range: .week, end: today, openDay: today)
         weight.axis = [75, 80, 85, 90]
@@ -73,7 +75,7 @@ struct ChartScaleTests {
     func before() {
         #expect(MetricDelta.comparedWithBefore(3.2, .hrv) == "3 more than before" && MetricDelta.comparedWithBefore(-3.2, .hrv) == "3 less than before")
         #expect(MetricDelta.comparedWithBefore(12, .bedtime) == "12m later than before" && MetricDelta.comparedWithBefore(-12, .timeAsleep) == "12m less than before")
-        #expect(MetricDelta.comparedWithBefore(-0.5, .sleepBank) == "30m less than before")
+        #expect(MetricDelta.comparedWithBefore(-0.5, .sleepBank) == "30m lower than before")
         #expect(MetricDelta.comparedWithBefore(0.2, .hrv) == "the same as before" && MetricDelta.comparedWithBefore(.nan, .hrv).isEmpty)
         HeraLanguage.$forced.withValue(true) { #expect(MetricDelta.comparedWithBefore(-75, .wakeTime) == "1h 15m früher als davor") }
     }
@@ -81,9 +83,14 @@ struct ChartScaleTests {
     @Test("Noon isn't compared with a whole day, and a usual day of nothing isn't mentioned")
     func usual() {
         func series(_ value: Double) -> MetricSeries { MetricSeries(Dictionary(uniqueKeysWithValues: (0..<30).map { (today - $0, value) })) }
-        #expect(MetricGlance(.steps, series: series(9_000), on: today).usualTextOfWholeDay == "Usually 9,000 in a whole day")
+        #expect(MetricGlance(.steps, series: series(9_000), on: today).usualTextOfWholeDay
+            == "Usually\u{00A0}9,000 in\u{00A0}a\u{00A0}whole day")
         HeraLanguage.$forced.withValue(true) {
-            #expect(MetricGlance(.energy, series: series(18), on: today).usualTextOfWholeDay == "Sonst 18\u{00A0}% am Abend")
+            #expect(MetricGlance(.energy, series: series(18), on: today).usualTextOfWholeDay == "Sonst\u{00A0}18\u{00A0}% am\u{00A0}Abend")
+            let training = MetricGlance(.exerciseMinutes, series: series(65), on: today)
+            #expect(training.usualText(isRunning: true) == "Sonst\u{00A0}1h\u{00A0}5m am\u{00A0}ganzen Tag", "breaks before the last words, not within the number")
+            #expect(training.usualText(isRunning: false) == "Sonst 1h 5m")
+            #expect(MetricGlance(.hrv, series: series(50), on: today).usualText(isRunning: true) == "Sonst 50\u{00A0}ms", "a night is over in the morning")
         }
         #expect(MetricGlance(.zones45Minutes, series: series(0), on: today).usualText == nil)
         #expect(MetricGlance(.steps, series: MetricSeries([today: 5]), on: today).usualTextOfWholeDay == nil)

@@ -148,7 +148,7 @@ Sources:
 | Being awake | – | The largest part of a normal day. |
 | Strain | – | A Strain of 30% takes about a fifth of what is left, 75% almost half. |
 | Stress | – | Only the part above 25, so a calm day costs nothing extra. |
-| Focused work | – | About 2% per power hour from Theo, at most eight a day. |
+| Focus time | – | About 2% per power hour from Theo, at most eight a day. |
 | Mindful minutes | – | A small plus, at most 3 points a day. |
 
 Not included, and why:
@@ -215,7 +215,7 @@ Sources:
 *At which age does an average person of your sex have the same risk as you?*
 
 1. **Start at your real age** If everything is typical for your age and sex, you stay there: 0 years difference.
-2. **Look up each habit** Large studies show how strongly steps, sleep or fitness go along with risk. Hera turns this into years.
+2. **Look up each habit** Large studies show how steps, sleep or fitness go along with risk. Hera turns this into years.
 3. **Take out what overlaps** Fit people often walk more and have a lower pulse. So that nothing counts twice, related items count less.
 4. **Add blood, if you have it** Nine blood values are compared with what is typical for your age. They count fully for 3 months and then less, until nothing is left after a year.
 5. **Say how sure it is** You see a likely range and a confidence. Below 40% there is no number.

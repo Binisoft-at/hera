@@ -137,7 +137,7 @@ private struct DeviceVoiceSection: View {
 
     var body: some View {
         Section {
-            ForEach(SpeechLanguage.allCases, id: \.self) { language in
+            ForEach(HeraLanguage.isGerman ? [SpeechLanguage.german, .english] : [.english, .german], id: \.self) { language in
                 NavigationLink { DeviceVoicePage(voices: voices, language: language) } label: {
                     VoiceRow(title: language.voiceTitle, symbol: "speaker.wave.2", tint: ScoreKind.stress.ink, value: name(language))
                 }

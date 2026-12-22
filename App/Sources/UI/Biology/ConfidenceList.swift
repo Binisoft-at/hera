@@ -70,11 +70,17 @@ struct ConfidenceRow: View {
         return nil
     }
 
+    /// A value of the blood test is called like on its own page and in the list of lab values.
+    private var title: String {
+        guard PhenoMarker(rawValue: check.id) != nil, let marker = check.marker else { return check.title }
+        return app.store.labLibrary[marker]?.name ?? check.title
+    }
+
     private var text: some View {
         HStack(spacing: Space.medium) {
             SymbolBadge(symbol: check.symbol, tint: check.status.isCurrent ? Palette.better : Palette.label)
             VStack(alignment: .leading, spacing: 3) {
-                Text(check.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
+                Text(title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                 Text(check.detail).font(.footnote).foregroundStyle(Palette.label)
                 if !check.status.isCurrent { pill.padding(.top, 2) }
                 if case .live(let help)? = check.step { Text(help).font(.footnote).foregroundStyle(Palette.body) }
@@ -101,7 +107,7 @@ struct ConfidenceRow: View {
         }
         .buttonStyle(.plain)
         .help(step.actionTitle)
-        .accessibilityLabel(step.actionTitle + ": " + check.title)
+        .accessibilityLabel(step.actionTitle + ": " + title)
     }
 }
 

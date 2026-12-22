@@ -94,7 +94,7 @@ struct ProgramDetailView: View {
                 .sensoryFeedback(.selection, trigger: stored.isFavourite)
         }
         ToolbarItem(placement: .primaryAction) {
-            Menu(tr("More", "Mehr"), systemImage: "ellipsis") { menu(stored) }
+            Menu(tr("More", "Mehr"), systemImage: "ellipsis") { menu(stored) }.toolbarMenu()
         }
     }
 

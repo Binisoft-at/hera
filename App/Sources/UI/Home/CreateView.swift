@@ -11,10 +11,10 @@ struct CreateView: View {
         HeraPage(spacing: Space.large) {
             LazyVGrid(columns: HomeGrid.columns(typeSize), spacing: Space.medium) {
                 tile(checkIn)
-                tile(Entry(.newMeasurement(nil), tr("Measurement", "Messwert"), tr("Weight, blood pressure, waist", "Gewicht, Blutdruck, Taille"), "ruler.fill", ScoreKind.recovery.ink))
+                tile(Entry(.newMeasurement(nil), tr("Measurement", "Messwert"), tr("Weight, blood pressure", "Gewicht oder Blutdruck"), "ruler.fill", ScoreKind.recovery.ink))
                 tile(Entry(.labScan, tr("Lab report", "Laborbefund"), tr("Photo or PDF", "Foto oder PDF"), "testtube.2", ScoreKind.stress.ink))
                 NavigationLink { StartSessionView() } label: {
-                    TileLabel(title: tr("Start a session", "Einheit starten"), text: tr("Breathing, movement, calm", "Atmen, Bewegung, Ruhe"), symbol: "play.fill", tint: ScoreKind.strain.ink)
+                    TileLabel(title: tr("Start a session", "Einheit starten"), text: tr("Breathing, movement", "Atmen oder Bewegung"), symbol: "play.fill", tint: ScoreKind.strain.ink)
                 }
                 .pressable()
             }
@@ -151,7 +151,7 @@ private struct TileLabel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
-            SymbolBadge(symbol: symbol, tint: tint, size: 44)
+            SymbolBadge(symbol: symbol, tint: tint, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline).foregroundStyle(Palette.text)
                 Text(text).font(.footnote).foregroundStyle(Palette.label)
@@ -160,8 +160,8 @@ private struct TileLabel: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(Space.large)
-        // As high as its neighbour when that one needs two lines.
-        .frame(maxWidth: .infinity, minHeight: 128, maxHeight: .infinity, alignment: .topLeading)
+        // As high as its neighbour when that one needs two lines. Low enough that the half open page shows that a list follows.
+        .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .topLeading)
         .background(Palette.card, in: .rect(cornerRadius: Space.corner, style: .continuous))
     }
 }

@@ -14,6 +14,7 @@ struct SleepPanel: View {
             MetricReasons(card: app.scoreCard(.sleep, in: record), footnote: SleepAbout.score)
             SleepDetailsCard(night: night)
             SleepBankCard(night: night)
+            SleepRhythmCard(night: night)
         } else {
             HeraCard {
                 MetricSourceHint(title: tr("No sleep recorded", "Kein Schlaf aufgezeichnet"), symbol: "bed.double",
@@ -165,6 +166,7 @@ struct SleepNeedCard: View {
 struct SleepStagesCard: View {
     let night: SleepNight
     @Environment(AppModel.self) private var app
+    @Environment(\.openMetric) private var openMetric
 
     private static let stages: [(stage: SleepStageKind, metric: MetricID)] = [
         (.deep, .deepMinutes), (.rem, .remMinutes), (.core, .coreMinutes),
@@ -181,6 +183,7 @@ struct SleepStagesCard: View {
                 }
                 MetricLink(metric: .awakeMinutes, value: HeraFormat.duration(minutes: night.awakeMinutes), note: awakeText)
                 if let minutes = stages.minutesToREM {
+                    Hairline()
                     ValueRow(title: tr("First REM sleep after", "Erster REM-Schlaf nach"), value: HeraFormat.duration(minutes: minutes))
                 }
             }
@@ -201,7 +204,7 @@ struct SleepStagesCard: View {
     }
 
     private func row(_ stage: SleepStageKind, _ metric: MetricID, _ minutes: Double, _ stages: SleepStages) -> some View {
-        let share = stages.share(of: stage) ?? 0, healthy = stages.healthyRange(of: stage), isOpen = app.isOnPage(of: metric)
+        let share = stages.share(of: stage) ?? 0, healthy = stages.healthyRange(of: stage), isOpen = openMetric == metric
         return Button { app.open(.metric(metric)) } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {

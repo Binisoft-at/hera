@@ -64,6 +64,14 @@ public struct Agenda: Sendable {
 
     public var doneCount: Int { counted.count { $0.state == .done } }
 
+    /// What comes next in one program. The same rule as the buddy's, so both name the same step: the first open one that isn't over for
+    /// more than an hour, else the first open one. A coffee that is over for today only when nothing else is left.
+    /// - Parameter minute: minutes since the day's midnight.
+    public func next(in program: String, at minute: Int) -> PlannedItem? {
+        let open = visible.filter { $0.program == program && $0.item.kind.counts && $0.state != .done }, left = open.filter { !$0.isEnough }
+        return left.first { $0.waitsForWorkout || ($0.minute.map { $0 > minute - 60 } ?? true) } ?? left.first ?? open.first
+    }
+
     /// For the buddy: only what can be ticked off. A coffee that is over for today is no next step, unless it is all that is left.
     public func plan(timeZone: TimeZone) -> [HeraPlanItem] {
         let steps = visible.filter { $0.item.kind.counts }, hasMore = steps.contains { $0.state != .done && !$0.isEnough }

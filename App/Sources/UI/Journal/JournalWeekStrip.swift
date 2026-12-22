@@ -17,8 +17,8 @@ struct JournalWeekStrip: View {
             // Both weeks are there while they change, so they lie on top of each other.
             ZStack { days.id(week).transition(slide) }
         }
-        .frame(maxWidth: 760)
         .padding(.horizontal, Space.large)
+        .frame(maxWidth: 760)
         .padding(.bottom, Space.small)
         .frame(maxWidth: .infinity)
         .clipped()

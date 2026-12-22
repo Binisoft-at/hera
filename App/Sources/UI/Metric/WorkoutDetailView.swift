@@ -185,7 +185,8 @@ private struct WorkoutContent: View {
                     Spacer(minLength: 0)
                 }
                 .accessibilityElement(children: .combine)
-                MetricAmountBar(value: part.share, end: 100, tint: ScoreKind.strain.ink)
+                // The whole track is the day's strain, as the line above says.
+                MetricAmountBar(value: part.share, end: max(record.strain.score.value ?? 100, part.share), tint: ScoreKind.strain.ink)
                 MetricFacts(facts: [
                     MetricFact(title: MetricID.cardioPoints.title, value: HeraFormat.number(part.cardioPoints)),
                     MetricFact(title: MetricID.muscularPoints.title, value: HeraFormat.number(part.muscularPoints)),

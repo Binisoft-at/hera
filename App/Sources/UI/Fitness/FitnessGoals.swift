@@ -120,8 +120,8 @@ struct FitnessGoalRow: View {
         if !goal.isFinished, let days = progress.daysLeft {
             switch days {
             case 0: text += " " + (goal.content.by == DayKey(Date()) ? tr("Today is the last day.", "Heute ist der letzte Tag.") : tr("The date has passed.", "Das Datum ist vorbei."))
-            case 1: text += " " + tr("1 day left.", "Noch 1 Tag.")
-            default: text += " " + tr("\(days) days left.", "Noch \(days) Tage.")
+            case 1: text += " " + tr("1\u{00A0}day left.", "Noch 1\u{00A0}Tag.")
+            default: text += " " + tr("\(days)\u{00A0}days left.", "Noch \(days)\u{00A0}Tage.")
             }
         }
         return unbroken(text)

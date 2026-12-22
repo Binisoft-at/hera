@@ -23,9 +23,11 @@ struct MetricGauge: View {
     /// Shorter words for both ends. With them the value has no label, for a card that already says it above.
     var ends: ((Double) -> String)?
 
+    private static let gauge = HeraCore.TickGauge(ticks: 56)
+
     var body: some View {
         VStack(spacing: 6) {
-            TickGaugeView(value: value, range: scale.range, color: { shade($0) })
+            TickGaugeView(value: value, range: scale.range, color: { shade($0) }, gauge: Self.gauge)
             labels
         }
         .accessibilityElement(children: .ignore)
@@ -42,17 +44,25 @@ struct MetricGauge: View {
         return color.opacity(0.45 + 0.55 * Double(zone.step) / Double(scale.zones.count - 1))
     }
 
+    /// The middle of the raised tick, so the number stands exactly below it.
     private var place: Double? {
-        value.flatMap { Geometry.fraction($0, scale.range.lowerBound, scale.range.upperBound) }
+        value.flatMap { Self.gauge.marker($0, scale.range) }.map { (Double($0) + 0.5) / Double(Self.gauge.ticks) }
+    }
+
+    /// "15" and "65" at the ends, also where values have a decimal.
+    private func end(_ value: Double) -> String {
+        if let ends { return ends(value) }
+        let shown = text(value)
+        return shown.hasSuffix(",0") || shown.hasSuffix(".0") ? String(shown.dropLast(2)) : shown
     }
 
     private var labels: some View {
-        let share = ends == nil ? place : nil, short = ends ?? text
+        let share = ends == nil ? place : nil
         return ZStack {
             HStack {
-                Text(short(scale.range.lowerBound)).opacity((share ?? 1) < 0.22 ? 0 : 1)
+                Text(end(scale.range.lowerBound)).opacity((share ?? 1) < 0.22 ? 0 : 1)
                 Spacer()
-                Text(short(scale.range.upperBound)).opacity((share ?? 0) > 0.78 ? 0 : 1)
+                Text(end(scale.range.upperBound)).opacity((share ?? 0) > 0.78 ? 0 : 1)
             }
             .foregroundStyle(Palette.axis)
             if let share, let value {
@@ -91,7 +101,6 @@ struct MetricGaugeCard: View {
     let metric: MetricID
 
     @Environment(AppModel.self) private var app
-    @State private var showsWords = false
 
     /// The scale with everything it is compared with: the usual range, the usual week or people of the same age.
     @MainActor static func scale(for metric: MetricID, glance: MetricGlance, app: AppModel) -> MetricScale? {
@@ -117,16 +126,10 @@ struct MetricGaugeCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let more = background(glance) {
-                        Text(more).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+                        Text(more.keepingTimes).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
                     }
                     if let topic = StatusTopic.topic(for: metric) {
-                        DisclosureGroup(isExpanded: $showsWords) {
-                            words(topic).padding(.top, Space.small)
-                        } label: {
-                            Text(tr("What the words mean", "Was die Wörter bedeuten")).font(.footnote.weight(.medium)).foregroundStyle(Palette.accent)
-                                .frame(minHeight: 44)
-                        }
-                        .tint(Palette.accent)
+                        StatusWordsRow { words(topic) }
                     }
                 }
             }
@@ -177,6 +180,33 @@ struct MetricGaugeCard: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+        }
+    }
+}
+
+/// "What the words mean": one quiet row at the end of a card that opens below itself.
+struct StatusWordsRow<Content: View>: View {
+    @ViewBuilder var content: Content
+    @State private var isOpen = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.medium) {
+            Button { withAnimation(.snappy) { isOpen.toggle() } } label: {
+                HStack(spacing: Space.small) {
+                    Text(tr("What the words mean", "Was die Wörter bedeuten")).font(.footnote.weight(.medium))
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.down").font(.caption.weight(.semibold)).rotationEffect(.degrees(isOpen ? 180 : 0)).accessibilityHidden(true)
+                }
+                .foregroundStyle(Palette.accent)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            // Easy to hit, but not taller than its line. The card's own edge is wider than the gap above, so a little more goes off below.
+            .padding(.top, -8)
+            .padding(.bottom, -12)
+            .accessibilityHint(isOpen ? tr("Hides them", "Blendet sie aus") : tr("Shows them", "Zeigt sie"))
+            if isOpen { content.frame(maxWidth: .infinity, alignment: .leading) }
         }
     }
 }

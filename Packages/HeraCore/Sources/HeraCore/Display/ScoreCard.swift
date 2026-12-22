@@ -62,6 +62,25 @@ public struct ScoreCard: Equatable, Identifiable, Sendable {
     }
 }
 
+public extension ScoreCard {
+    /// Parts that can't be judged for one and the same reason.
+    struct Gap: Equatable, Identifiable, Sendable {
+        public var reason: String
+        public var rows: [Row]
+        public var id: String { reason }
+        public var names: String { rows.map(\.title).joined(separator: ", ") }
+    }
+
+    /// Two or more parts with the same reason, so it is said once with their names instead of again in every row.
+    var gaps: [Gap] {
+        var gaps: [Gap] = []
+        for row in rows where !row.isAvailable && !row.detail.isEmpty {
+            if let index = gaps.firstIndex(where: { $0.reason == row.detail }) { gaps[index].rows.append(row) } else { gaps.append(Gap(reason: row.detail, rows: [row])) }
+        }
+        return gaps.filter { $0.rows.count > 1 }
+    }
+}
+
 public extension ScoreState {
     /// A note next to the number. Rings and the watch use a shorter one.
     var longNote: String? {

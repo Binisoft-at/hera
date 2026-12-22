@@ -38,6 +38,8 @@ struct FaceEntry: TimelineEntry {
         return result
     }
 
+    func word(_ kind: ScoreKind) -> String { snapshot?.word(kind, at: date) ?? "" }
+
     var isCurrent: Bool { snapshot?.isCurrent(at: date) ?? false }
 
     /// Now, every half hour while energy changes, and midnight.

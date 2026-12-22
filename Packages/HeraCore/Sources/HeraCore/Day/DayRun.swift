@@ -12,7 +12,7 @@ import HeraSleep
 /// come in stretches.
 public struct DayRun {
     /// Versions of all engines together. Another text means the stored results are older than the code.
-    public static let engines = ["day.v4", StrainEngine.version, RecoveryEngine.version, SleepEngine.version, StressEngine.version,
+    public static let engines = ["day.v5", StrainEngine.version, RecoveryEngine.version, SleepEngine.version, StressEngine.version,
                                  EnergyEngine.version, NutritionEngine.version].joined(separator: "+")
     /// Days before the range that are needed as slim days.
     public static let slimDaysBefore = SleepEngine.historyDays + 1
@@ -173,7 +173,7 @@ public struct DayRun {
                                hasFatigueCard: fatigue != nil, loadRatio: past.loadRatio[day], expenditure: past.expenditure[day],
                                strengthSessions: past.strengthSessions[day] ?? 0, workouts: workouts, utcOffset: offset,
                                wornMinutes: strain.heartRateMinutes, cardioZones: strain.cardioZones, regularity: night?.regularity.monthIndex,
-                               regularityPairs: night?.regularity.dayPairs ?? 0, journal: journal)
+                               regularityPairs: night.map { $0.regularity.monthPairs ?? $0.regularity.dayPairs } ?? 0, journal: journal)
         strains[day - 1] = nil
         past.forget(before: day - Self.memoryDays)
         return (record, memory)

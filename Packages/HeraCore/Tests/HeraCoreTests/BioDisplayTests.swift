@@ -120,6 +120,8 @@ struct BioDisplayTests {
             if let value = row.value { #expect(gauge.contains(value), "\(row.id)") }
             #expect(!row.gaugeText(gauge.lowerBound, gramsPerDrink: 14).isEmpty)
         }
+        #expect(result.allRows.first { $0.item.id == .smoking }?.gaugeUnit == "Cigarettes a day")
+        #expect(result.allRows.first { $0.item.id == .vo2max }?.gaugeUnit == "VO₂max in ml/kg/min")
     }
 
     @Test("Buttons, slider and keyboard give clean numbers")
@@ -177,6 +179,9 @@ struct BioDisplayTests {
         #expect(line("alcohol", other) == tr("No alcohol", "Kein Alkohol"))
         other[.smoking] = .choice("never", on: Self.today)
         #expect(line("nicotine", other) == tr("Smoking: Never", "Rauchen: Nie"))
+        other[.support] = .choice("several", on: Self.today)
+        other[.conditions] = .choices(["none"], on: Self.today)
+        HeraLanguage.$forced.withValue(true) { #expect(line("mind", other) == "Verlass auf mehrere" && line("health", other) == "Krankheiten: Keine") }
     }
 
     @Test("The questionnaire knows where to go on, and taps give the right answers")

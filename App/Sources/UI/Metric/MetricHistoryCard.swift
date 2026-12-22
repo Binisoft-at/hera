@@ -171,6 +171,7 @@ struct MetricHistoryCard: View {
         guard data.bucketDays > 1 else {
             switch metric.info.daily {
             case .sum: return tr("Each point is one day's total.", "Jeder Punkt ist die Summe eines Tages.")
+            case .average where metric == .energy: return tr("Each point is the evening of a day.", "Jeder Punkt ist der Stand am Abend.")
             case .average: return tr("Each point is one day.", "Jeder Punkt ist ein Tag.")
             case .latest: return tr("Each point is the last value of a day.", "Jeder Punkt ist der letzte Wert eines Tages.")
             }

@@ -101,7 +101,7 @@ struct DataPlacesView: View {
             Fact(id: "iphone", title: tr("Only on your iPhone", "Nur auf deinem iPhone"),
                  text: tr("Everything from Apple Health, all scores, lab values and your questionnaire stay in a database on this device. They are not in iCloud and not in its backup.",
                           "Alles aus Apple Health, alle Scores, Laborwerte und dein Fragebogen bleiben in einer Datenbank auf diesem Gerät. Sie sind weder in iCloud noch in dessen Backup.")),
-            Fact(id: "externaldrive.badge.exclamationmark", title: tr("Before you change your iPhone", "Bevor du das iPhone wechselst"), text: Self.noBackup),
+            Fact(id: "square.and.arrow.up", title: tr("Before you change your iPhone", "Bevor du das iPhone wechselst"), text: Self.noBackup),
             Fact(id: "function", title: tr("Calculated on the device", "Auf dem Gerät berechnet"),
                  text: tr("Your iPhone works out every number itself. There is no Hera server.", "Dein iPhone rechnet jede Zahl selbst aus. Es gibt keinen Hera-Server.")),
             Fact(id: "laptopcomputer.and.iphone", title: tr("Straight to your Mac", "Direkt auf deinen Mac"),

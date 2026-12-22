@@ -101,6 +101,16 @@ private struct FitnessSmallCard<Extra: View>: View {
     }
 }
 
+/// The small line from edge to edge of a card, like the charts in the cards next to it.
+private struct FitnessWideLine: View {
+    let values: [Double?]
+    let colors: [Color]
+
+    var body: some View {
+        GeometryReader { proxy in Sparkline(values: values, colors: colors, size: proxy.size) }.frame(height: 40)
+    }
+}
+
 /// VO₂max with the plain word for the person's age, and the last half year as a line.
 private struct FitnessVO2Card: View {
     @Environment(AppModel.self) private var app
@@ -108,7 +118,7 @@ private struct FitnessVO2Card: View {
     var body: some View {
         let glance = app.health.glance(.vo2Max, on: app.day)
         FitnessSmallCard(metric: .vo2Max, value: glance.valueText, note: note(glance.value), isKnown: glance.value != nil) {
-            if glance.hasLine { Sparkline(values: glance.line, colors: MetricID.vo2Max.gradient).frame(maxWidth: .infinity, alignment: .trailing) }
+            if glance.hasLine { FitnessWideLine(values: glance.line, colors: MetricID.vo2Max.gradient) }
         }
     }
 
@@ -131,7 +141,7 @@ private struct FitnessRecoveryCard: View {
     var body: some View {
         let glance = app.health.glance(.heartRateRecovery, on: app.day)
         FitnessSmallCard(metric: .heartRateRecovery, value: glance.valueText, note: note(glance.value), isKnown: glance.value != nil) {
-            if glance.hasLine { Sparkline(values: glance.line, colors: MetricID.heartRateRecovery.gradient).frame(maxWidth: .infinity, alignment: .trailing) }
+            if glance.hasLine { FitnessWideLine(values: glance.line, colors: MetricID.heartRateRecovery.gradient) }
         }
     }
 
@@ -143,7 +153,7 @@ private struct FitnessRecoveryCard: View {
 
 // MARK: Focus
 
-/// Where the cardio minutes of the last four weeks went: easy, hard, very hard. The line marks what endurance training usually looks like.
+/// Where the cardio minutes of the last four weeks went: easy, hard, very hard. The outline marks what endurance training usually looks like.
 private struct FitnessFocusCard: View {
     let focus: CardioFocus?
 
@@ -172,6 +182,9 @@ private struct FitnessFocusCard: View {
         VStack(spacing: Space.medium) {
             ForEach(CardioFocus.Bucket.allCases, id: \.self) { bucket in row(bucket, focus) }
         }
+        // VoiceOver reads the range with every row.
+        Text(tr("The outline shows what is usual in endurance training.", "Der Rahmen zeigt, was im Ausdauertraining üblich ist."))
+            .font(.caption).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
         if let missing = focus.missing {
             Text(missing.hint).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
         }

@@ -33,9 +33,18 @@ struct HomeView: View {
         }
         .sensoryFeedback(.selection, trigger: app.day)
         .task(id: app.day) { await watchForEmptyDay() }
-        .navigationTitle(HomeDate.short(app.day))
+        .navigationTitle(barTitle)
         .inlineNavigationTitle()
         .toolbar { tools }
+    }
+
+    /// The bar of a Mac always shows its title. "Today" would stand right above "Today, 22 Dec", so it waits until that has left the screen.
+    private var barTitle: String {
+        #if os(macOS)
+        isScrolled ? HomeDate.short(app.day) : HeraTab.home.title
+        #else
+        HomeDate.short(app.day)
+        #endif
     }
 
     /// Rings, or what to do when there is nothing to put into them.

@@ -183,7 +183,6 @@ struct BiomarkerAboutCard: View {
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.top, Space.small)
         }
     }
 }

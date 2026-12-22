@@ -37,9 +37,12 @@ struct MetricTile: View {
     var showsTrend = false
 
     @Environment(AppModel.self) private var app
+    /// Symbols are not all equally high. With one height for the title, the numbers of a row stand on one line.
+    @ScaledMetric(relativeTo: .footnote) private var titleHeight: CGFloat = 20
 
     private static let line = CGSize(width: 60, height: 26)
-    static let heightWithTrend: CGFloat = 116
+    private static let height: CGFloat = 104
+    static let heightWithTrend: CGFloat = 120
 
     var body: some View {
         let glance = app.health.glance(metric, on: app.day), hasLine = !showsRail && glance.hasLine
@@ -51,6 +54,7 @@ struct MetricTile: View {
                     .foregroundStyle(metric.tint)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .frame(minHeight: titleHeight)
                 HStack(alignment: .top, spacing: Space.small) {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(glance.valueText)
@@ -73,12 +77,17 @@ struct MetricTile: View {
                     }
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
-                if hasLine { Sparkline(values: glance.line, colors: metric.gradient, reference: metric.info.zero, size: Self.line).opacity(0.9) }
-            }
+            // Its own height. Told to fit into the height of the tile, the number would get smaller in one tile and not in the next.
+            .fixedSize(horizontal: false, vertical: true)
             .padding(Space.medium)
             // As high as its neighbour in the grid when that one needs two lines.
-            .frame(maxWidth: .infinity, minHeight: showsTrend ? Self.heightWithTrend : 98, maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: showsTrend ? Self.heightWithTrend : Self.height, maxHeight: .infinity, alignment: .topLeading)
+            // In the corner of the tile, clear of a long value such as "46,1 ml/kg/min".
+            .overlay(alignment: .bottomTrailing) {
+                if hasLine {
+                    Sparkline(values: glance.line, colors: metric.gradient, reference: metric.info.zero, size: Self.line).opacity(0.9).padding(Space.medium)
+                }
+            }
             .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
         }
         .pressable()
@@ -131,7 +140,7 @@ struct GlanceNote: View {
                 Text(older(day)).foregroundStyle(Palette.label)
             } else if let word = app.word(glance) {
                 label(word).foregroundStyle(word.tone.color).accessibilityElement(children: .ignore).accessibilityLabel(word.spoken)
-            } else if let usual = glance.usualText {
+            } else if let usual = glance.usualText(isRunning: app.isToday) {
                 Text(usual).foregroundStyle(Palette.label)
             } else {
                 Text(verbatim: " ")

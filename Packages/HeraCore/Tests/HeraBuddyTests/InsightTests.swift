@@ -19,7 +19,7 @@ import Testing
     @Test func morningInGerman() {
         let briefing = HeraInsights.briefing(Sample.context(at: "08:00", german: true))
         #expect(briefing.title == "Guten Morgen")
-        #expect(briefing.lines[0].text == "Du hast 7h 32m geschlafen. Dein Schlafwert ist 84\u{00A0}%, gut.")
+        #expect(briefing.lines[0].text == "Du hast 7h 32m geschlafen. Dein Schlafwert ist mit 84\u{00A0}% gut.")
         #expect(briefing.lines[3].text == "Eines für heute: Evening stretch.")
     }
 
@@ -59,9 +59,21 @@ import Testing
     }
 
     @Test func theOwnTopicOfAScreenComesFirst() {
-        #expect(HeraInsights.hint(Sample.context(.sleep, at: "14:00")).body.hasPrefix("You slept 7h 32m."))
+        #expect(HeraInsights.summary(Sample.context(.sleep, at: "14:00")).body.hasPrefix("You slept 7h 32m."))
         #expect(HeraInsights.hint(Sample.context(.sleep, at: "20:00")).body.hasPrefix("Lights out at 22:45"))
         #expect(HeraInsights.hint(Sample.context(.programs, at: "14:00")).body.hasPrefix("Next on your plan"))
+    }
+
+    /// A score's page shows its number, word and sentence at the top. Hera's line right below says something else, as long as she knows something else.
+    @Test func thePageIsNotRepeated() {
+        for kind in ScoreKind.allCases {
+            let context = Sample.context(.of(kind), at: "14:00"), hint = HeraInsights.hint(context), summary = HeraInsights.summary(context)
+            guard summary.lines.count > 1 else { continue }
+            #expect(!hint.lines.flatMap(\.why).contains(HeraFactID.score(kind)), "\(hint.body)")
+            #expect(summary.lines.first?.text != hint.lines.first?.text)
+        }
+        let alone = HeraInsights.hint(Sample.context(.recovery, facts: HeraFacts.score(Sample.recovery(74), day: Sample.day)))
+        #expect(alone.body.hasPrefix("Recovery is 74%"))
     }
 
     @Test func nothingHardWhileThereIsAnAlert() {
@@ -168,13 +180,29 @@ import Testing
     @Test func whyIsMyRecoveryLow() {
         let low = reply("Why is my recovery low?", facts: HeraFacts.score(Sample.recovery(31), day: Sample.day))
         #expect(low.kind == .complete)
-        #expect(low.message.lines.map(\.text) == ["Recovery is 31%, low.", "HRV asleep: 58\u{00A0}ms, usually 52\u{00A0}ms, +8 points.", "Sleep: 71%, −5 points."])
+        #expect(low.message.lines.map(\.text) == ["Recovery is 31%, low.", "HRV asleep: 58\u{00A0}ms, usually 52\u{00A0}ms, +8\u{00A0}points.", "Sleep: 71%, −5\u{00A0}points."])
         #expect(reply("Why is my recovery so low?").message.lines.first?.text == "Recovery is 74%, so it's high.")
         #expect(reply("Warum ist meine Erholung niedrig?").message.lines.first?.text == "Deine Erholung ist 74\u{00A0}%, also hoch.")
+        #expect(reply("Warum ist meine Erholung so?").message.lines.first?.text == "Deine Erholung ist mit 74\u{00A0}% hoch.")
+        // "Mit" doesn't come twice.
+        #expect(ScoreWord.german("Deine Ernährung", "40\u{00A0}%", "mit Luft nach oben") == "Deine Ernährung ist 40\u{00A0}%, mit Luft nach oben.")
         #expect(reply("Why is my recovery low?", facts: []).kind == .incomplete && reply("Why is my energy low?").kind == .incomplete)
         let level = ScoreResult(kind: .energy, value: 50, state: .ready, drivers: [ScoreDriver(id: "sleep", metric: .sleepScore, effect: 0.4)], engine: "t")
         #expect(reply("Why is my energy like this?", facts: HeraFacts.score(level, day: Sample.day)).message.body == "Energy is 50%, medium. Nothing stands out: every part is close to your usual.")
         #expect(reply("Why is my stress high?").message.body.contains("tension in your body"))
+    }
+
+    /// The chips under an answer are the facts she used, in her order: not another score's sleep that only has the same name.
+    @Test func chipsAreTheReasons() {
+        let result = ScoreResult(kind: .recovery, value: 68, state: .ready, drivers: [
+            ScoreDriver(id: "hrv", metric: .hrv, value: 59, typical: 58, effect: 3), ScoreDriver(id: "pulse", metric: .sleepingHeartRate, value: 53, typical: 53, effect: 3.4),
+            ScoreDriver(id: "sleep", metric: .sleepScore, value: 90, effect: 2), ScoreDriver(id: "oxygen", metric: .oxygen, value: 97, effect: 0.2)], engine: "t")
+        let sleep = ScoreResult(kind: .energy, value: 60, state: .ready, drivers: [ScoreDriver(id: "charge", metric: .timeAsleep, value: 431, effect: 40)], engine: "t")
+        let facts = HeraFacts.score(sleep, day: Sample.day) { _ in LocalText("Sleep", "Schlaf") } + HeraFacts.score(result, day: Sample.day)
+        let answer = reply("Why is my recovery like this?", facts: facts).message
+        #expect(FactSheet.behind(answer, facts: facts).map(\.id) == ["recovery", "recovery.driver.hrv", "recovery.driver.pulse", "recovery.driver.sleep"])
+        #expect(FactSheet.behind(answer, facts: facts, maxCount: 2).count == 2 && FactSheet.behind(answer, facts: []).isEmpty)
+        #expect(FactSheet.behind(reply("Who sees my data?").message, facts: Sample.facts()).isEmpty)
     }
 
     @Test func howMuchShouldITrain() {

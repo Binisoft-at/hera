@@ -136,7 +136,7 @@ struct FitnessView: View {
         ToolbarItem(placement: .topBarTrailing) { more }
         #else
         ToolbarItem(placement: .navigation) { calendar }
-        ToolbarItem(placement: .primaryAction) { more }
+        ToolbarItem(placement: .primaryAction) { more.toolbarMenu() }
         #endif
     }
 

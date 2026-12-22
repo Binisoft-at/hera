@@ -78,7 +78,9 @@ struct ProgramStartCard: View {
         let first = HeraFormat.relativeDay(start, today: today)
         let from: String = start == today + 1 ? tr("Tomorrow", "Morgen") : start > today + 1 ? "\(HeraFormat.weekday(start.weekday)), \(HeraFormat.day(start))" : first
         guard let days = stored.program.days else { return from }
-        return tr("\(from), until \(HeraFormat.day(start + days - 1))", "\(from), bis \(HeraFormat.day(start + days - 1))")
+        // Next to the date picker there is room for half of it, so it breaks between the two dates and not inside one.
+        let end = HeraFormat.day(start + days - 1).replacingOccurrences(of: " ", with: "\u{00A0}")
+        return tr("\(from), until\u{00A0}\(end)", "\(from), bis\u{00A0}\(end)")
     }
 }
 

@@ -68,7 +68,7 @@ struct ProgramRunningCard: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(stored.program.title).font(.headline).foregroundStyle(Palette.text)
                         if let active = stored.active { Text(active.stateText(today: today)).font(.subheadline).foregroundStyle(Palette.body) }
-                        Text(note(items, today: today)).font(.footnote).foregroundStyle(Palette.label)
+                        Text(note(items, next: agenda.next(in: stored.id, at: ClockTime(Date()).minutes), today: today)).font(.footnote).foregroundStyle(Palette.label)
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
@@ -83,11 +83,14 @@ struct ProgramRunningCard: View {
     private func isPaused(_ today: DayKey) -> Bool { stored.run?.pause(on: today) != nil }
     private func symbol(_ today: DayKey) -> String { isPaused(today) ? "pause.fill" : stored.category.symbol }
 
-    private func note(_ items: [PlannedItem], today: DayKey) -> String {
+    private func note(_ items: [PlannedItem], next: PlannedItem?, today: DayKey) -> String {
         if isPaused(today) { return tr("It goes on where you stopped.", "Es geht weiter, wo du aufgehört hast.") }
         if let start = stored.run?.start, start > today { return stored.program.summary }
         guard !items.isEmpty else { return tr("Nothing planned today", "Heute ist nichts geplant") }
-        guard let next = items.first(where: { $0.state == .open }) else { return tr("All done for today", "Für heute alles erledigt") }
+        // What is still open may be voluntary, and the ring counts only what the day asks for.
+        guard let next, items.contains(where: { $0.state == .open || $0.state == .partly }) else {
+            return tr("All done for today", "Für heute alles erledigt")
+        }
         let done = items.count { $0.state == .done }
         return tr("\(done) of \(items.count) today. Next: \(next.item.title)", "\(done) von \(items.count) heute. Als Nächstes: \(next.item.title)")
     }

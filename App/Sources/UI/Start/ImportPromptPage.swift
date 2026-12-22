@@ -2,7 +2,7 @@ import SwiftUI
 import BinisoftKit
 import HeraCore
 
-/// Three steps: copy a text, give it to any AI, bring the answer back.
+/// Four steps: copy a text, give it to any AI, bring the answer back, look at it and import.
 struct ImportPromptPage: View {
     let kind: ImportPromptKind
     @Environment(AppModel.self) private var app
@@ -15,7 +15,7 @@ struct ImportPromptPage: View {
         HeraPage(spacing: Space.section) {
             header
             if case .plan = kind { wishCard }
-            if case .plan = kind, !facts.isEmpty { factsCard }
+            if case .plan = kind { factsRow }
             copyCard
             answerCard
         }
@@ -30,7 +30,7 @@ struct ImportPromptPage: View {
     private var header: some View {
         HStack(alignment: .top, spacing: Space.medium) {
             SymbolBadge(symbol: kind.symbol, tint: kind.tint, size: 44)
-            StartText(kind.summary + " " + tr("You copy a text into your AI and bring its answer back.", "Du kopierst einen Text in deine KI und holst ihre Antwort zurück."))
+            StartText(kind.summary)
         }
     }
 
@@ -71,30 +71,21 @@ struct ImportPromptPage: View {
         return PersonFact.known(profile: store.person.profile, series: app.health.series, goals: goals, programs: programs, today: DayKey(Date()))
     }
 
-    private var factsCard: some View {
-        VStack(alignment: .leading, spacing: Space.medium) {
-            SectionTitle(tr("What may the AI know about you?", "Was darf die KI über dich wissen?"),
-                         detail: tr("Only what you switch on is added.", "Nur was du einschaltest, kommt dazu."),
-                         actionTitle: chosen.isEmpty ? tr("All", "Alle") : tr("None", "Keine")) {
-                withAnimation(.snappy) { chosen = chosen.isEmpty ? Set(facts.map(\.id)) : [] }
-            }
-            StartList(items: facts, inset: Space.large) { fact in
-                Toggle(isOn: choice(fact.id)) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(fact.title).font(.subheadline).foregroundStyle(Palette.text)
-                        Text(fact.value).font(.footnote).foregroundStyle(Palette.label)
-                    }
+    /// A dozen switches would push the steps far down, so they have their own page.
+    @ViewBuilder private var factsRow: some View {
+        let known = facts
+        if !known.isEmpty {
+            HeraCard(padding: 0) {
+                NavigationLink { ImportFactsPage(facts: known, chosen: $chosen) } label: {
+                    StartRow(symbol: "person.crop.circle", tint: Palette.info, title: tr("What may the AI know about you?", "Was darf die KI über dich wissen?"),
+                             detail: chosen.isEmpty ? tr("Nothing so far. Choose what helps it.", "Bisher nichts. Wähl aus, was ihr hilft.")
+                                 : tr("\(chosen.count) of \(known.count) values go along", "\(chosen.count) von \(known.count) Angaben gehen mit"))
                 }
-                .toggleStyle(.switch)
-                .tint(Palette.accent)
+                .buttonStyle(.plain)
+                .padding(.horizontal, Space.large)
                 .padding(.vertical, Space.small)
-                .frame(minHeight: 48)
             }
         }
-    }
-
-    private func choice(_ id: String) -> Binding<Bool> {
-        Binding { chosen.contains(id) } set: { isOn in if isOn { chosen.insert(id) } else { chosen.remove(id) } }
     }
 
     private var text: String {
@@ -116,8 +107,10 @@ struct ImportPromptPage: View {
                     StartStep(number: 1, title: tr("Copy the prompt", "Prompt kopieren"),
                               text: tr("It explains to the AI what Hera can read.", "Er erklärt der KI, was Hera lesen kann."))
                     StartStep(number: 2, title: tr("Paste it into your AI", "In deine KI einfügen"), text: second)
-                    StartStep(number: 3, title: tr("Copy the whole answer", "Ganze Antwort kopieren"),
-                              text: tr("Then come back here and paste it. If the AI gives you a file, open the file.", "Dann komm hierher zurück und füg sie ein. Bekommst du eine Datei, öffne die Datei."))
+                    StartStep(number: 3, title: tr("Bring the answer back", "Antwort zurückholen"),
+                              text: tr("Copy the whole answer, or save the file the AI gives you. Then come back to this page.", "Kopier die ganze Antwort oder sichere die Datei, die dir die KI gibt. Dann komm auf diese Seite zurück."))
+                    StartStep(number: 4, title: tr("Look and import", "Ansehen und importieren"),
+                              text: tr("Hera shows you first what would be added. It is saved only when you tap Import.", "Hera zeigt dir zuerst, was dazukommt. Gespeichert wird erst, wenn du auf „Importieren“ tippst."))
                     StartCopyButton(title: tr("Copy the prompt", "Prompt kopieren"), isProminent: true) { text }
                     HStack(spacing: Space.medium) {
                         ShareLink(item: text) { Label(tr("Share", "Teilen"), systemImage: "square.and.arrow.up").frame(maxWidth: .infinity) }
@@ -143,7 +136,7 @@ struct ImportPromptPage: View {
 
     private var answerCard: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
-            SectionTitle(tr("Bring the answer back", "Antwort zurückholen"))
+            SectionTitle(tr("Do you have the answer?", "Hast du die Antwort?"))
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.large) {
                     PasteButton(payloadType: String.self) { pieces in
@@ -152,7 +145,7 @@ struct ImportPromptPage: View {
                     .buttonBorderShape(.capsule)
                     .tint(Palette.accent)
                     .frame(minHeight: 44)
-                    StartText(tr("Hera reads the copied answer and shows you everything before saving.", "Hera liest die kopierte Antwort und zeigt dir alles, bevor gespeichert wird."))
+                    StartText(tr("Copy the whole answer in your AI, then tap here.", "Kopier in deiner KI die ganze Antwort und tipp dann hier."))
                     Hairline()
                     Button { reader.isChoosingFile = true } label: {
                         StartRow(symbol: "folder.fill", title: tr("Open the file", "Datei öffnen"), detail: tr("If the AI gave you a file", "Falls die KI dir eine Datei gegeben hat"))
@@ -161,6 +154,42 @@ struct ImportPromptPage: View {
                 }
             }
         }
+    }
+}
+
+/// What the person wants to tell the other AI. Everything is off at first.
+private struct ImportFactsPage: View {
+    let facts: [PersonFact]
+    @Binding var chosen: Set<String>
+
+    var body: some View {
+        HeraPage(spacing: Space.large) {
+            StartText(tr("Only what you switch on goes into the prompt. You paste it into the other AI yourself, Hera sends nothing.",
+                         "Nur was du einschaltest, kommt in den Prompt. Du fügst ihn selbst in die andere KI ein, Hera schickt nichts weg."))
+            VStack(alignment: .leading, spacing: Space.medium) {
+                SectionTitle(tr("About you", "Über dich"), detail: nil, actionTitle: chosen.isEmpty ? tr("All", "Alle") : tr("None", "Keine")) {
+                    withAnimation(.snappy) { chosen = chosen.isEmpty ? Set(facts.map(\.id)) : [] }
+                }
+                StartList(items: facts, inset: Space.large) { fact in
+                    Toggle(isOn: choice(fact.id)) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(fact.title).font(.subheadline).foregroundStyle(Palette.text)
+                            Text(fact.value).font(.footnote).foregroundStyle(Palette.label)
+                        }
+                    }
+                    .toggleStyle(.switch)
+                    .tint(Palette.accent)
+                    .padding(.vertical, Space.small)
+                    .frame(minHeight: 48)
+                }
+            }
+        }
+        .navigationTitle(tr("What the AI may know", "Was die KI wissen darf"))
+        .inlineNavigationTitle()
+    }
+
+    private func choice(_ id: String) -> Binding<Bool> {
+        Binding { chosen.contains(id) } set: { isOn in if isOn { chosen.insert(id) } else { chosen.remove(id) } }
     }
 }
 

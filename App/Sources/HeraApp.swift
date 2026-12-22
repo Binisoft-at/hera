@@ -74,15 +74,17 @@ struct HeraCommands: Commands {
     let app: AppModel
 
     private var target: AppModel { app.commandTarget }
+    /// ⌘ with an arrow moves the cursor in a text. A menu command would take it away and turn the page behind the sheet instead.
+    private var isTyping: Bool { target.buddy.isInputOpen || target.sheet != nil }
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button(tr("Create…", "Neu…")) { target.open(.create) }
+            Button(tr("Create…", "Neu …")) { target.open(.create) }
                 .keyboardShortcut("n")
-            Button(tr("New measurement…", "Neuer Messwert…")) { target.open(.newMeasurement(nil)) }
+            Button(tr("New measurement…", "Neuer Messwert …")) { target.open(.newMeasurement(nil)) }
                 .keyboardShortcut("m", modifiers: [.command, .shift])
             Divider()
-            Button(tr("Import my data…", "Meine Daten importieren…")) { target.open(.importData(.choose)) }
+            Button(tr("Import my data…", "Meine Daten importieren …")) { target.open(.importData(.choose)) }
                 .keyboardShortcut("i", modifiers: [.command, .shift])
         }
         CommandMenu(tr("Go", "Gehe zu")) {
@@ -95,13 +97,14 @@ struct HeraCommands: Commands {
             Divider()
             Button(tr("Previous day", "Vorheriger Tag")) { target.move(byDays: -1) }
                 .keyboardShortcut(.leftArrow)
+                .disabled(isTyping)
             Button(tr("Next day", "Nächster Tag")) { target.move(byDays: 1) }
                 .keyboardShortcut(.rightArrow)
-                .disabled(target.isToday)
+                .disabled(target.isToday || isTyping)
             Button(tr("Today", "Heute")) { target.day = DayKey(Date()) }
                 .keyboardShortcut("t")
             Divider()
-            Button(tr("Ask Hera…", "Frag Hera…")) { target.open(.buddy(question: nil)) }
+            Button(tr("Ask Hera…", "Frag Hera …")) { target.open(.buddy(question: nil)) }
                 .keyboardShortcut("k")
         }
         CommandGroup(replacing: .help) {

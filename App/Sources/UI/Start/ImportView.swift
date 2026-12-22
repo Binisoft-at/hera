@@ -18,7 +18,6 @@ struct ImportView: View {
 struct ImportChoosePage: View {
     let start: ImportStart
     @Environment(AppModel.self) private var app
-    @Environment(\.dynamicTypeSize) private var textSize
     @State private var reader = ImportReader()
     @State private var hasStarted = false
 
@@ -78,22 +77,18 @@ struct ImportChoosePage: View {
             SectionTitle(tr("Let another AI make it", "Von einer anderen KI erstellen lassen"),
                          detail: tr("ChatGPT, Claude, Gemini or any other. You copy a text there and bring the answer back.",
                                     "ChatGPT, Claude, Gemini oder eine andere. Du kopierst dort einen Text hinein und holst die Antwort zurück."))
-            LazyVGrid(columns: columns, alignment: .leading, spacing: Space.medium) {
-                ForEach(ImportPromptKind.all) { kind in
-                    NavigationLink { ImportPromptPage(kind: kind) } label: { ImportPromptCard(kind: kind) }.pressable()
+            StartList(items: ImportPromptKind.all) { kind in
+                NavigationLink { ImportPromptPage(kind: kind) } label: {
+                    StartRow(symbol: kind.symbol, tint: kind.tint, title: kind.title, detail: kind.summary)
                 }
+                .buttonStyle(.plain)
             }
         }
     }
 
-    private var columns: [GridItem] {
-        let width: CGFloat = textSize.isAccessibilitySize ? 280 : 156
-        return [GridItem(.adaptive(minimum: width), spacing: Space.medium, alignment: .top)]
-    }
-
     private var george: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
-            SectionTitle(tr("Your training log from George", "Dein Trainingslog aus George"))
+            SectionTitle(tr("Your workouts from George", "Deine Trainings aus George"))
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.large) {
                     StartText(tr("Every set with weight and repetitions, for muscle load and strength.", "Jeder Satz mit Gewicht und Wiederholungen, für Muskelbelastung und Kraft."))
@@ -164,23 +159,5 @@ enum ImportPromptKind: Hashable, Identifiable {
         case .plan(.habits): Palette.better
         case .labs: ScoreKind.stress.ink
         }
-    }
-}
-
-struct ImportPromptCard: View {
-    let kind: ImportPromptKind
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.small) {
-            SymbolBadge(symbol: kind.symbol, tint: kind.tint, size: 36)
-            Text(kind.title).font(.headline).foregroundStyle(Palette.text)
-            Text(kind.summary).font(.footnote).foregroundStyle(Palette.label)
-            Spacer(minLength: 0)
-        }
-        .multilineTextAlignment(.leading)
-        .padding(Space.large)
-        .frame(maxWidth: .infinity, minHeight: 156, maxHeight: .infinity, alignment: .topLeading)
-        .background(Palette.card, in: .rect(cornerRadius: Space.corner, style: .continuous))
-        .accessibilityElement(children: .combine)
     }
 }

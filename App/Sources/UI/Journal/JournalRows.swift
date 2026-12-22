@@ -125,8 +125,8 @@ struct JournalMeasuredRow: View {
             guard let measured else { return tr("From you", "Von dir") }
             return tr("From you. Measured: \(measured)", "Von dir. Gemessen: \(measured)")
         }
-        if let measured { return measured }
         let isAhead = row.day >= JournalAutomatic.day(of: Date())
+        if let measured = row.measuredText(isRunning: isAhead) { return measured }
         return isAhead && row.factor.timing == .night ? tr("Known tomorrow morning", "Kommt morgen früh") : tr("Not measured", "Nicht gemessen")
     }
 

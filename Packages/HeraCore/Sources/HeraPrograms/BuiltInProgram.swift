@@ -70,7 +70,7 @@ public enum BuiltInProgram: String, CaseIterable, Identifiable, Sendable {
     private static let zone2Table = """
     # Hera file v1
     type,key,title,text,goal,author,length,start,language,style,note
-    program,zone-2-base,"{{Zone 2 base, 8 weeks|Zone-2-Grundlage, 8 Wochen}}","{{Three to four easy sessions a week that you could talk through. Walk uphill, ride, run or row, as you like.|Drei bis vier lockere Einheiten pro Woche, bei denen du reden kannst. Bergauf gehen, Rad fahren, laufen oder rudern, wie du magst.}}","{{More endurance with little strain.|Mehr Ausdauer mit wenig Belastung.}}",Hera,8 weeks,monday,{{en|de}},calm,"WHO guidelines on physical activity and sedentary behaviour, 2020"
+    program,zone-2-base,"{{Zone 2 base|Zone-2-Grundlage}}","{{Three to four easy sessions a week that you could talk through. Walk uphill, ride, run or row, as you like.|Drei bis vier lockere Einheiten pro Woche, bei denen du reden kannst. Bergauf gehen, Rad fahren, laufen oder rudern, wie du magst.}}","{{More endurance with little strain.|Mehr Ausdauer mit wenig Belastung.}}",Hera,8 weeks,monday,{{en|de}},calm,"WHO guidelines on physical activity and sedentary behaviour, 2020"
 
     type,key,title,text,week,kind
     phase,start,"{{Get going|In Gang kommen}}","{{Short enough that you want to go again.|So kurz, dass du gern wieder gehst.}}",1-3,
@@ -317,7 +317,7 @@ public enum BuiltInProgram: String, CaseIterable, Identifiable, Sendable {
     private static let moveTable = """
     # Hera file v1
     type,key,title,text,goal,author,length,start,language,note
-    program,move-more,"{{Move more, 4 weeks|Mehr bewegen, 4 Wochen}}","{{A little more every week, spread over the day. No sports clothes needed.|Jede Woche ein bisschen mehr, über den Tag verteilt. Ohne Sportgewand.}}","{{8,000 steps on most days.|8.000 Schritte an den meisten Tagen.}}",Hera,4 weeks,monday,{{en|de}},"Paluch et al. 2022, Lancet Public Health 7(3)"
+    program,move-more,"{{Move more|Mehr bewegen}}","{{A little more every week, spread over the day. No sports clothes needed.|Jede Woche ein bisschen mehr, über den Tag verteilt. Ohne Sportgewand.}}","{{8,000 steps on most days.|8.000 Schritte an den meisten Tagen.}}",Hera,4 weeks,monday,{{en|de}},"Paluch et al. 2022, Lancet Public Health 7(3)"
 
     type,key,title,text,week,days,time,duration,optional
     habit,after-lunch,"{{Ten minutes after lunch|Zehn Minuten nach dem Mittagessen}}","{{Once around the block.|Einmal um den Block.}}",,daily,noon,10m,

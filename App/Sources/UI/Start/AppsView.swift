@@ -127,8 +127,8 @@ struct AppsView: View {
     private var privacy: some View {
         HeraCard {
             StartRow(symbol: "lock.fill", tint: Palette.label, title: tr("It stays on this device", "Es bleibt auf diesem Gerät"),
-                     detail: tr("Every app writes its own small files into the shared folder, and Hera only reads them. Her own share is what her widgets show: today's scores and your plan.",
-                                "Jede App schreibt ihre eigenen kleinen Dateien in den gemeinsamen Ordner, und Hera liest sie nur. Von ihr liegt dort, was ihre Widgets zeigen: deine Scores von heute und dein Plan."), trailing: nil)
+                     detail: tr("Every app puts small files into a shared folder, and Hera only reads them. She puts there what her widgets show: today's scores and your plan.",
+                                "Jede App legt kleine Dateien in einen gemeinsamen Ordner, und Hera liest sie nur. Sie selbst legt dort ab, was ihre Widgets zeigen: deine Scores von heute und deinen Plan."), trailing: nil)
         }
     }
 

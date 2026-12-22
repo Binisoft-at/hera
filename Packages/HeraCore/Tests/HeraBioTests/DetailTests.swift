@@ -96,9 +96,9 @@ import HeraBase
         let detail = BioAgeEngine.detail(of: row, in: result)
         #expect(close(detail.countedShare, 0.466 * 0.6, 0.001) && detail.overlapsWith.prefix(2) == [.vo2max, .mvpa] && !detail.sources.isEmpty)
         #expect(BioTexts.weightReasons(detail) == [
-            "28% of the effect in studies counts here.",
-            "Evidence 60%: known from observation, and healthy people often do more of it anyway.",
-            "47% are left, because it says partly the same as VO₂max and Heart zones.",
+            "28% of what studies show counts here.",
+            "Only observed (60%): healthy people often live like this anyway.",
+            "Overlap with “VO₂max” and “Heart zones”: 47% are left.",
         ])
         var few = Make.fitMan()
         few.stepsPerDay = Make.daily(9_000, days: 10)
@@ -172,10 +172,10 @@ import HeraBase
     @Test func headline() throws {
         let result = Make.result(Make.fitMan())
         #expect(BioTexts.headline(result) == "≈ 23" && BioTexts.range(result) == "Likely between 20 and 26")
-        #expect(BioTexts.comparison(result) == "About 7 years younger than your age" && BioTexts.confidence(result) == "Confidence 100%: strong")
+        #expect(BioTexts.comparison(result) == "About 7 years younger than your age" && BioTexts.confidence(result) == "Confidence 100%: high")
         HeraLanguage.$forced.withValue(true) {
             #expect(BioTexts.range(result) == "Wahrscheinlich zwischen 20 und 26" && BioTexts.comparison(result) == "Ungefähr 7 Jahre jünger als dein Alter")
-            #expect(BioTexts.confidence(result) == "Sicherheit 100\u{00A0}%: stark")
+            #expect(BioTexts.confidence(result) == "Sicherheit 100\u{00A0}%: hoch")
         }
         #expect(BioTexts.shortComparison(result) == "About 7 years younger" && BioTexts.shortComparison(Make.result(BioInputs())) == nil)
         HeraLanguage.$forced.withValue(true) { #expect(BioTexts.shortComparison(result) == "Ungefähr 7 Jahre jünger") }

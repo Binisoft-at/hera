@@ -2,32 +2,28 @@ import SwiftUI
 import BinisoftKit
 import HeraCore
 
-/// Hera Buddy → Claude. First the consent, then the key ("Schlüssel einfügen", "Testen", green tick), then everything that can be
-/// looked at or switched off again.
+/// Hera Buddy → Claude. First the key ("Schlüssel einfügen", "Testen", green tick), then the page with every value and the question,
+/// and after the yes everything that can be looked at or switched off again. Nothing goes out before that yes.
 struct ClaudeSettingsView: View {
     @Environment(AppModel.self) private var app
     @State private var asksToDelete = false
+    @State private var asksForConsent = false
 
     var body: some View {
         SettingsForm(title: "Claude") {
-            if app.buddy.isDemo {
-                Section {
-                    SettingsLabel(title: tr("This is a demo", "Das ist eine Demo"), symbol: "info.circle", tint: Palette.info,
-                                  note: tr("Nothing leaves this device here. In your own Hera you can switch Claude on.",
-                                           "Hier verlässt nichts dieses Gerät. In deiner eigenen Hera kannst du Claude einschalten."))
-                }
-            }
-            if isAllowed {
-                ClaudeKeySection()
-                sentData
-                ClaudeModelSection()
+            if app.buddy.isDemo { demo } else if isOn { status } else if !settings.usesCloud { about }
+            ClaudeKeySection()
+            if isAllowed { sentData } else { nextStep }
+            ClaudeModelSection()
+            if settings.usesCloud {
                 HoldBackSection()
                 costs
                 off
-            } else {
-                ClaudeConsentSections()
             }
         }
+        .navigationDestination(isPresented: $asksForConsent) { ClaudeConsentView() }
+        // Another model, or health values that weren't covered: Claude waits, so Hera asks right away.
+        .onChange(of: needsNewConsent) { _, needs in if needs { asksForConsent = true } }
         .confirmationDialog(tr("Switch Claude off and delete the key?", "Claude ausschalten und Schlüssel löschen?"), isPresented: $asksToDelete, titleVisibility: .visible) {
             Button(tr("Switch off and delete", "Ausschalten und löschen"), role: .destructive) {
                 withAnimation(.snappy) { app.buddy.turnCloudOff(deletesKey: true) }
@@ -39,7 +35,82 @@ struct ClaudeSettingsView: View {
         }
     }
 
-    private var isAllowed: Bool { app.buddy.settings.usesCloud && app.buddy.settings.hasConsent }
+    private var settings: BrainSettings { app.buddy.settings }
+    private var isAllowed: Bool { settings.usesCloud && settings.hasConsent }
+    private var needsNewConsent: Bool { settings.usesCloud && !settings.hasConsent }
+    private var hasUsableKey: Bool { app.buddy.maskedKey != nil && !app.buddy.isKeyRejected }
+    private var isTesting: Bool { app.buddy.keyState == .testing }
+    private var isOn: Bool { isAllowed && hasUsableKey }
+
+    // MARK: Where things stand
+
+    private var demo: some View {
+        Section {
+            SettingsLabel(title: tr("This is a demo", "Das ist eine Demo"), symbol: "info.circle", tint: Palette.info,
+                          note: tr("Nothing leaves this device here. In your own Hera you can switch Claude on.",
+                                   "Hier verlässt nichts dieses Gerät. In deiner eigenen Hera kannst du Claude einschalten."))
+        }
+    }
+
+    private var about: some View {
+        Section {
+            Text(tr("Claude is a language model by Anthropic. It also answers questions Hera has no ready sentence for. You need your own key and pay for each answer.",
+                    "Claude ist ein Sprachmodell von Anthropic. Es beantwortet auch Fragen, für die Hera keinen fertigen Satz hat. Du brauchst einen eigenen Schlüssel und bezahlst jede Antwort."))
+                .font(.subheadline)
+                .foregroundStyle(Palette.body)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var status: some View {
+        Section {
+            SettingsLabel(title: tr("Claude is on", "Claude ist an"), symbol: "checkmark.circle.fill", tint: Palette.better, note: agreed)
+        }
+    }
+
+    private var agreed: String? {
+        guard let consent = settings.consent else { return nil }
+        let day = HeraFormat.day(consent.day, withYear: true)
+        return tr("You agreed on \(day).", "Du hast am \(day) zugestimmt.")
+    }
+
+    // MARK: From the key to the yes
+
+    @ViewBuilder private var nextStep: some View {
+        if hasUsableKey {
+            Section {
+                Button { asksForConsent = true } label: {
+                    Text(tr("Look and agree", "Ansehen und zustimmen"))
+                        .font(.headline)
+                        .foregroundStyle(isTesting ? Palette.label : Palette.card)
+                        .frame(maxWidth: .infinity, minHeight: 30)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .tint(Palette.accent)
+                .disabled(isTesting)
+                .listRowInsets(EdgeInsets())
+            } footer: {
+                SettingsFooter(needsNewConsent
+                    ? tr("Claude is waiting, because you changed something. The next page shows what it would get now.",
+                         "Claude wartet, weil du etwas geändert hast. Die nächste Seite zeigt, was Claude jetzt bekommen würde.")
+                    : tr("The next page shows which values Claude would get. Nothing is sent before you agree there.",
+                         "Die nächste Seite zeigt, welche Werte Claude bekommen würde. Bevor du dort zustimmst, wird nichts gesendet."))
+            }
+            .listRowBackground(Color.clear)
+        } else {
+            Section {
+                NavigationLink { SentDataView() } label: {
+                    SettingsLabel(title: tr("What Claude would get", "Was Claude bekommen würde"), symbol: "eye", tint: Palette.info,
+                                  note: tr("Every value, word for word", "Jeder Wert, Wort für Wort"))
+                }
+            } footer: {
+                SettingsFooter(tr("When your key works, Hera shows you this and asks. Nothing is sent before you agree.",
+                                  "Funktioniert dein Schlüssel, zeigt dir Hera das und fragt dich. Bevor du zustimmst, wird nichts gesendet."))
+            }
+        }
+    }
 
     private var sentData: some View {
         Section {
@@ -92,7 +163,7 @@ struct ClaudeSettingsView: View {
 /// Paste, test, green tick.
 private struct ClaudeKeySection: View {
     @Environment(AppModel.self) private var app
-    @State private var problem: ClaudeKey.Problem?
+    @State private var problem: String?
     @State private var typed = ""
     @State private var typesByHand = false
 
@@ -109,7 +180,7 @@ private struct ClaudeKeySection: View {
                 Button { withAnimation(.snappy) { typesByHand = true } } label: { Label(tr("Type it in", "Von Hand eingeben"), systemImage: "keyboard") }
             }
             if let problem {
-                Label(problem.text, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Palette.worse)
+                Label(problem, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Palette.worse)
             }
             if let url = ClaudeConsole.keys.url {
                 Link(destination: url) { Label(tr("Create a key in the Claude Console", "Schlüssel in der Claude Console anlegen"), systemImage: "arrow.up.right.square") }
@@ -120,7 +191,8 @@ private struct ClaudeKeySection: View {
             SettingsFooter(tr("The key stays in your keychain and only goes to Anthropic. Your other Apple devices and Binisoft apps can use it too. The test sends nothing about you and costs nothing.",
                               "Der Schlüssel bleibt in deinem Schlüsselbund und geht nur an Anthropic. Deine anderen Apple-Geräte und Binisoft-Apps können ihn mitbenutzen. Der Test sendet nichts über dich und kostet nichts."))
         }
-        .disabled(isTesting)
+        // The keychain is the real one, also in the demo.
+        .disabled(isTesting || app.buddy.isDemo)
         .animation(.snappy, value: app.buddy.keyState)
         .sensoryFeedback(.success, trigger: app.buddy.keyState) { _, new in new == .works }
     }
@@ -138,11 +210,11 @@ private struct ClaudeKeySection: View {
         case .testing:
             HStack(spacing: Space.medium) {
                 ProgressView().controlSize(.small).frame(width: 30)
-                Text(tr("Asking Anthropic …", "Fragt bei Anthropic nach …")).foregroundStyle(Palette.body)
+                Text(tr("Testing the key …", "Der Schlüssel wird getestet …")).foregroundStyle(Palette.body)
             }
             .frame(minHeight: 34)
         case .works:
-            row("checkmark.circle.fill", Palette.better, tr("Works", "Funktioniert"), saved)
+            row("checkmark.circle.fill", Palette.better, tr("The key works", "Der Schlüssel funktioniert"), app.buddy.maskedKey ?? "")
         case .failed(let failure):
             row("exclamationmark.triangle.fill", Palette.worse, saved, failure.text)
             remedy(failure)
@@ -166,7 +238,13 @@ private struct ClaudeKeySection: View {
 
     // MARK: Pasting and typing
 
-    private func paste() { save(Clipboard.string ?? "") }
+    private func paste() {
+        guard let text = Clipboard.string, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            withAnimation(.snappy) { problem = tr("There is no text to paste. Copy the key first.", "Es gibt keinen Text zum Einfügen. Kopier zuerst den Schlüssel.") }
+            return
+        }
+        save(text)
+    }
 
     private var field: some View {
         HStack(spacing: Space.small) {
@@ -187,7 +265,7 @@ private struct ClaudeKeySection: View {
         Task {
             let found = await app.buddy.saveKey(text)
             withAnimation(.snappy) {
-                problem = found
+                problem = found?.text
                 guard found == nil else { return }
                 typed = ""
                 typesByHand = false

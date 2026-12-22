@@ -20,6 +20,8 @@ struct BioAgeHistoryTests {
         let inputs = history.inputs(for: today)
         #expect((inputs.daysWithData ?? 0) > 90)
         #expect(inputs.stepsPerDay != nil && inputs.sleepHours != nil && inputs.sleepRegularity != nil && inputs.vo2Max != nil)
+        // Counted over the same four weeks as the number itself. Two weeks alone would never be enough to be up to date.
+        #expect((inputs.sleepRegularity?.count ?? 0) >= 20)
         let zones = try #require(inputs.zoneMinutesPerWeek)
         #expect(zones.zone2 + zones.zone3 + zones.zone45 > 30)
 

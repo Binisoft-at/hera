@@ -71,7 +71,7 @@ private struct DayPictureView: View {
                     Circle()
                         .inset(by: 5)
                         .trim(from: 0, to: max(0.004, min(1, value / 100)))
-                        .stroke(part.kind.ringGradient, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                        .stroke(part.kind.ringGradient(filled: value / 100), style: StrokeStyle(lineWidth: 10, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                 }
                 Text(part.text).font(.system(size: 24, weight: .semibold, design: .rounded)).foregroundStyle(Palette.text)

@@ -222,7 +222,7 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
     private static let bankWords = [
         w("A little ahead", "Etwas im Plus", "", "", "You slept a little more than you need in the last nights.", "Du hast in den letzten Nächten etwas mehr geschlafen, als du brauchst."),
         w("Balanced", "Ausgeglichen", "Around 0", "Um 0", "You slept what you need.", "Du hast geschlafen, was du brauchst."),
-        w("A little debt", "Wenig Schuld", "Less than 2 h", "Weniger als 2 h", "One slightly earlier night makes up for it.", "Eine etwas frühere Nacht gleicht das aus."),
+        w("A little debt", "Wenig Schuld", "Less than 2 h", "Weniger als 2 h", "Two or three slightly earlier nights make up for it.", "Zwei, drei etwas frühere Nächte gleichen das aus."),
         w("Some debt", "Etwas Schuld", "2 to 5 h", "2 bis 5 h", "Go to bed a little earlier for some nights.", "Geh ein paar Nächte lang etwas früher ins Bett."),
         w("A lot of debt", "Viel Schuld", "More than 5 h", "Mehr als 5 h", "Several earlier nights help more than one long one.", "Mehrere frühere Nächte helfen mehr als eine lange."),
     ]
@@ -245,7 +245,7 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
     }
 
     private static let bioWords = [
-        w("Strong", "Stark", "From 80%", "Ab 80 %", "Watch, answers and fresh blood values are there.", "Uhr, Antworten und frische Blutwerte sind da."),
+        w("High", "Hoch", "From 80%", "Ab 80 %", "Watch, answers and fresh blood values are there.", "Uhr, Antworten und frische Blutwerte sind da."),
         w("Good", "Gut", "60 to 79%", "60 bis 79 %", "Most items are known.", "Die meisten Punkte sind bekannt."),
         w("Fair", "Mittel", "40 to 59%", "40 bis 59 %", "Typical with watch and answers alone. Blood values make it surer.", "Typisch nur mit Uhr und Antworten. Blutwerte machen es sicherer."),
         w("Too low", "Zu niedrig", "Below 40%", "Unter 40 %", "No number, because it would be a guess.", "Keine Zahl, denn sie wäre geraten."),

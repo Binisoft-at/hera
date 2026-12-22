@@ -37,7 +37,7 @@ struct MetricHeader: View {
             }
             words(glance, card)
             if let summary = card?.summary, !summary.isEmpty {
-                Text(summary)
+                Text(summary.keepingTimes)
                     .font(.subheadline)
                     .foregroundStyle(Palette.body)
                     .fixedSize(horizontal: false, vertical: true)
@@ -117,7 +117,7 @@ struct MetricHeader: View {
                     Spacer(minLength: Space.small)
                     agePill(years)
                 }
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: Space.small) {
                     status(word, note)
                     agePill(years)
                 }
@@ -144,6 +144,8 @@ struct MetricHeader: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        // Easy to hit, but not higher than the word beside it.
+        .padding(.vertical, -10)
         .accessibilityLabel(tr("In your Biological Age: \(BioTexts.years(years))", "In deinem biologischen Alter: \(BioTexts.years(years))"))
         .accessibilityHint(tr("Goes to the card that explains it", "Springt zur Karte, die es erklärt"))
     }

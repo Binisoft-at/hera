@@ -115,17 +115,29 @@ struct FitnessDayStrip: View {
     }
 
     private func activity(_ day: DayKey, today: DayKey) -> FitnessDayCapsule.Activity {
-        if day > today {
-            switch app.agenda(on: day).training {
-            case .session(let title, let symbol, _): return .planned(title, symbol: symbol)
-            case .rest: return .plannedRest
-            case nil: return .unknown
-            }
-        }
+        if day > today { return plan(for: day) ?? .unknown }
         guard let record = app.health.records[day] else { return .unknown }
         let kinds = record.workouts.map(\.kind)
         if let first = kinds.first { return .workouts(first, count: kinds.count) }
-        return day == today ? .open : record.isEmpty ? .unknown : .rest
+        if day == today { return ticked(on: day) ?? plan(for: day) ?? .open }
+        return record.isEmpty ? .unknown : .rest
+    }
+
+    /// The training of the day, when the person ticked it off and no workout was recorded. nil while something of it is still open.
+    private func ticked(on day: DayKey) -> FitnessDayCapsule.Activity? {
+        let training = app.agenda(on: day).items.filter { $0.item.isTraining }
+        guard let done = training.first(where: { $0.state == .done }),
+              !training.contains(where: { $0.state == .open || $0.state == .partly }) else { return nil }
+        return .ticked(done.item.title, symbol: done.item.symbol)
+    }
+
+    /// What a training program has in mind for a day. nil without one.
+    private func plan(for day: DayKey) -> FitnessDayCapsule.Activity? {
+        switch app.agenda(on: day).training {
+        case .session(let title, let symbol, _): .planned(title, symbol: symbol)
+        case .rest: .plannedRest
+        case nil: nil
+        }
     }
 }
 
@@ -134,11 +146,13 @@ private struct FitnessDayCapsule: View {
     enum Activity: Equatable {
         case workouts(ActivityKind, count: Int)
         case rest
-        /// Today, and nothing yet.
+        /// Today, with nothing done and nothing planned.
         case open
-        /// A coming day of a training program.
+        /// Today or a coming day in a training program.
         case planned(String, symbol: String)
         case plannedRest
+        /// Today, ticked off without a recorded workout.
+        case ticked(String, symbol: String)
         /// In the future without a plan, or nothing was recorded.
         case unknown
     }
@@ -182,8 +196,10 @@ private struct FitnessDayCapsule: View {
                 .overlay(alignment: .topTrailing) { if count > 1 { badge(count) } }
         case .rest: Image(systemName: "zzz").font(.caption.weight(.semibold)).foregroundStyle(isSelected ? Palette.card : Palette.label)
         case .open: Image(systemName: "circle.dotted").font(.caption).foregroundStyle(isSelected ? Palette.card : Palette.label)
-        case .planned(_, let symbol): dashed(symbol, ScoreKind.strain.ink)
-        case .plannedRest: dashed("zzz", Palette.label)
+        case .planned(_, let symbol): dashed(symbol, isSelected ? Palette.card : ScoreKind.strain.ink)
+        case .plannedRest: dashed("zzz", isSelected ? Palette.card : Palette.label)
+        case .ticked(_, let symbol):
+            Image(systemName: symbol).font(.callout.weight(.semibold)).foregroundStyle(isSelected ? Palette.card : ScoreKind.strain.ink)
         case .unknown: Circle().fill(isSelected ? Palette.card : Palette.track).frame(width: 4, height: 4)
         }
     }
@@ -215,6 +231,7 @@ private struct FitnessDayCapsule: View {
         case .open: return date + ", " + tr("no workout yet", "noch kein Training")
         case .planned(let title, _): return date + ", " + tr("planned: \(title)", "geplant: \(title)")
         case .plannedRest: return date + ", " + tr("rest day planned", "Ruhetag geplant")
+        case .ticked(let title, _): return date + ", " + tr("done: \(title)", "erledigt: \(title)")
         case .unknown: return date + ", " + (isAhead ? tr("no workout planned", "kein Training geplant") : tr("nothing recorded", "nichts aufgezeichnet"))
         }
     }

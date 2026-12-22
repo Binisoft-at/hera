@@ -16,8 +16,14 @@ struct StrainPanel: View {
             zones
         }
         workouts
-        MetricReasons(card: app.scoreCard(.strain, in: record), footnote: strain.isKnown ? LoadInfo.strain.text : nil)
+        MetricReasons(card: app.scoreCard(.strain, in: record), footnote: strain.isKnown ? howItAddsUp : nil)
         LoadWeeksCard()
+    }
+
+    /// What strain is stands at the end of the page. Here only what explains the numbers above.
+    private var howItAddsUp: String {
+        tr("The closer you get to 100%, the more it takes. A raised pulse while you sit still counts as stress, not as strain.",
+           "Je näher du an 100\u{00A0}% kommst, desto mehr braucht es dafür. Erhöhter Puls im Sitzen zählt als Stress, nicht als Belastung.")
     }
 
     // MARK: Shares
@@ -58,7 +64,7 @@ struct StrainPanel: View {
                 Label(title, systemImage: symbol).font(.footnote).foregroundStyle(Palette.label)
                 Text(HeraFormat.number(points)).font(.title3.weight(.semibold)).fontDesign(.rounded).foregroundStyle(Palette.text).monospacedDigit()
                 let percent = HeraFormat.number(100 * points / total)
-                Text(tr("\(percent)% of the day", "\(percent)\u{00A0}% des Tages")).font(.caption).foregroundStyle(Palette.label)
+                Text(tr("\(percent)% of the points", "\(percent)\u{00A0}% der Punkte")).font(.caption).foregroundStyle(Palette.label)
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(.rect)

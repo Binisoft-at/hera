@@ -85,8 +85,10 @@ public struct MetricScale: Equatable, Sendable {
         case .heartRateRecovery:
             return words(range, tones: [.low, .middle, .good]) { HeartRateRecovery.Level(bpm: $0).title }
         case .sleepBank:
-            return words(range, step: 0.25, rounds: false, tones: [.low, .middle, .middle, .good]) { hours in
-                SleepBank(balanceMinutes: hours * 60, debtMinutes: max(0, -hours * 60), needMinutes: 480, nights: []).title
+            // In steps of a minute, like the number next to it.
+            return words(range, step: 1.0 / 60, tones: [.low, .middle, .middle, .good]) { hours in
+                let minutes = (hours * 60).rounded()
+                return SleepBank(balanceMinutes: minutes, debtMinutes: max(0, -minutes), needMinutes: 480, nights: []).title
             }
         case .vo2Max:
             guard let age, let sex else { return nil }
@@ -224,7 +226,7 @@ public struct BioScale: Equatable, Sendable {
     }
 
     private static func text(_ zone: MetricScale.Zone, in range: ClosedRange<Double>, _ amount: BioAmount) -> String {
-        let low = amount.text(zone.low), high = amount.text(zone.high)
+        let low = amount.border(zone.low), high = amount.border(zone.high)
         switch (zone.low <= range.lowerBound, zone.high >= range.upperBound) {
         case (true, true): return tr("every value", "jeder Wert")
         case (true, false): return tr("below \(high)", "unter \(high)")

@@ -134,7 +134,7 @@ public enum BioTexts {
         case .moreEasyCardio: return tr("One more hour of easy cardio a week", "Eine Stunde mehr leichtes Cardio pro Woche")
         case .moreIntensity: return tr("15 more minutes of hard cardio a week", "15 Minuten mehr intensives Cardio pro Woche")
         case .moreStrength: return tr("40 minutes of strength training a week", "40 Minuten Krafttraining pro Woche")
-        case .regularSleep: return tr("Go to bed and get up at steadier times", "Geh regelmäßiger ins Bett und steh regelmäßiger auf")
+        case .regularSleep: return tr("Go to bed and get up at steadier times", "Festere Zeiten fürs Schlafengehen und Aufstehen")
         case .smallerWaist: return tr("3 cm less around the waist", "3 cm weniger Taillenumfang")
         // Not "from 120 to 115": the average that counts here isn't the last reading people know.
         case .lowerBloodPressure:
@@ -157,18 +157,18 @@ public enum BioTexts {
     public static func weightReasons(_ detail: BioRowDetail) -> [String] {
         let item = detail.row.item
         guard item.isCounted else { return [] }
-        var lines = [tr("\(percent(detail.countedShare * 100)) of the effect in studies counts here.",
-                        "\(percent(detail.countedShare * 100)) der Wirkung aus Studien zählen hier.")]
+        var lines = [tr("\(percent(detail.countedShare * 100)) of what studies show counts here.",
+                        "Hier zählen \(percent(detail.countedShare * 100)) von dem, was Studien zeigen.")]
         lines.append(evidence(item.credibility))
         if item.weight < 0.995 {
-            let names = detail.overlapsWith.prefix(2).map { $0.title }.joined(separator: tr(" and ", " und "))
+            let names = detail.overlapsWith.prefix(2).map { tr("“\($0.title)”", "„\($0.title)“") }.joined(separator: tr(" and ", " und "))
+            let others = names.isEmpty ? tr("other values", "anderen Werten") : names
             let left = percent(item.weight * 100)
-            lines.append(names.isEmpty ? tr("\(left) are left after shared effects.", "\(left) bleiben nach gemeinsamen Wirkungen übrig.")
-                : tr("\(left) are left, because it says partly the same as \(names).", "\(left) bleiben übrig, weil es teilweise dasselbe sagt wie \(names)."))
+            lines.append(tr("Overlap with \(others): \(left) are left.", "Überschneidung mit \(others): \(left) bleiben übrig."))
         }
         if item.quality < 0.995 {
             let reason = item.status == .upToDate ? "" : " (\(item.status.title))"
-            lines.append(tr("Your data count \(percent(item.quality * 100))\(reason).", "Deine Daten zählen \(percent(item.quality * 100))\(reason)."))
+            lines.append(tr("Your data count \(percent(item.quality * 100))\(reason).", "Deine Daten zählen zu \(percent(item.quality * 100))\(reason)."))
         }
         return lines
     }
@@ -176,11 +176,12 @@ public enum BioTexts {
     private static func evidence(_ credibility: Double) -> String {
         let share = percent(credibility * 100)
         switch credibility {
-        case 0.95...: return tr("Evidence \(share): trials, genetics or a direct risk formula.", "Belege \(share): Studien mit Behandlung, Genetik oder eine direkte Risikoformel.")
-        case 0.65..<0.95: return tr("Evidence \(share): a strong marker in many studies.", "Belege \(share): ein starker Marker in vielen Studien.")
-        case 0.55..<0.65: return tr("Evidence \(share): known from observation, and healthy people often do more of it anyway.",
-                                    "Belege \(share): aus Beobachtung bekannt, und gesunde Menschen tun es oft ohnehin öfter.")
-        default: return tr("Evidence \(share): cause and effect are hard to tell apart.", "Belege \(share): Ursache und Folge lassen sich schwer trennen.")
+        case 0.95...: return tr("Very well supported (\(share)), not only by observation.", "Sehr gut belegt (\(share)), nicht nur durch Beobachtung.")
+        case 0.65..<0.95: return tr("Well supported (\(share)): many studies find the same.", "Gut belegt (\(share)): Viele Studien finden dasselbe.")
+        case 0.55..<0.65: return tr("Only observed (\(share)): healthy people often live like this anyway.",
+                                    "Nur beobachtet (\(share)): Gesunde Menschen leben oft ohnehin so.")
+        default: return tr("Weakly supported (\(share)): cause and effect are hard to tell apart.",
+                           "Schwach belegt (\(share)): Ursache und Folge lassen sich schwer trennen.")
         }
     }
 

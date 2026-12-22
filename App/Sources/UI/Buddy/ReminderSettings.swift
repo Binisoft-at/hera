@@ -164,17 +164,22 @@ struct ReminderSettingsView: View {
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: Space.small)
-            Button { remove(reminder) } label: {
-                Image(systemName: "minus.circle").foregroundStyle(Palette.danger).frame(width: 44, height: 44).contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(tr("Delete reminder", "Erinnerung löschen"))
+            SettingsRemoveButton(name: tr("Delete “\(reminder.text)”", "„\(reminder.text)“ löschen")) { remove(reminder) }
         }
     }
 
     private func remove(_ reminder: ReminderEntry) {
         if !app.buddy.isDemo { ReminderList.remove(reminder.ids) }
         reminders?.removeAll { $0.id == reminder.id }
+        app.toasts.show(tr("Reminder deleted", "Erinnerung gelöscht"), symbol: "trash") { putBack(reminder) }
+    }
+
+    private func putBack(_ reminder: ReminderEntry) {
+        guard !app.buddy.isDemo else { reminders?.append(reminder); return }
+        Task {
+            await app.buddy.remind(HeraChange.Reminder(text: reminder.text, time: reminder.time, day: reminder.day, weekdays: reminder.weekdays.sorted()))
+            await load()
+        }
     }
 
     private func added(_ reminder: ReminderEntry) {

@@ -26,6 +26,9 @@ public struct BioAmount: Equatable, Sendable {
         return Alcohol.weekText(drinks: max(0, value) * factor)
     }
 
+    /// The end of a range. It comes out of a curve: "above 7,204 steps" would only pretend to be exact.
+    func border(_ value: Double) -> String { text(unit == .stepsPerDay ? (value / 100).rounded() * 100 : value) }
+
     /// The grams behind the drinks: "98 g of pure alcohol". nil for everything else and for nothing drunk.
     public func grams(_ value: Double?) -> String? {
         guard isAlcohol, let value, value > 0 else { return nil }

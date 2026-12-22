@@ -47,6 +47,7 @@ struct MetricDetailView: View {
             if metric != .biologicalAge { MetricMethod(metric: metric) }
             MetricFooter()
         }
+        .environment(\.openMetric, metric)
         .navigationTitle(metric.title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

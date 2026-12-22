@@ -23,7 +23,11 @@ struct MetricEntriesCard: View {
                     MetricNote(tr("All values come from Apple Health so far. You can also enter one yourself.",
                                   "Bisher kommen alle Werte aus Apple Health. Du kannst auch selbst einen eintragen."))
                 }
-                ForEach(entries.prefix(showsAll ? entries.count : 3)) { entry in row(entry) }
+                if !entries.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(entries.prefix(showsAll ? entries.count : 3)) { entry in row(entry) }
+                    }
+                }
                 HStack {
                     Button(tr("Enter a value", "Wert eintragen"), systemImage: "plus") { app.open(.newMeasurement(metric)) }
                         .buttonStyle(.bordered)
@@ -47,7 +51,7 @@ struct MetricEntriesCard: View {
             Spacer(minLength: Space.small)
             Text(metric.text(entry.value)).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
             Button { app.store.deleteMeasurement(entry.id) } label: {
-                Image(systemName: "trash").font(.footnote).foregroundStyle(Palette.label).frame(width: 44, height: 44).contentShape(.rect)
+                Image(systemName: "trash").font(.footnote).foregroundStyle(Palette.label).frame(width: 44, height: 44, alignment: .trailing).contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(tr("Delete the entry of \(HeraFormat.day(entry.day))", "Eintrag vom \(HeraFormat.day(entry.day)) löschen"))

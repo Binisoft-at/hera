@@ -8,8 +8,8 @@ struct MetricGuideSections: View {
     var body: some View {
         let guide = MetricGuide.guide(for: metric)
         VStack(alignment: .leading, spacing: Space.medium) {
-            // The one title that needs its article in German.
-            SectionTitle(metric == .biologicalAge ? tr("About Biological Age", "Über das biologische Alter") : tr("About \(metric.title)", "Über \(metric.title)"))
+            // Without the name: it stands at the top of the page, and most names need an article in German.
+            SectionTitle(metric == .biologicalAge ? tr("About Biological Age", "Über das biologische Alter") : tr("In short", "Kurz erklärt"))
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.large) {
                     MetricParagraph(title: GuideHeading.whatItIs.title, text: guide.whatItIs.text)

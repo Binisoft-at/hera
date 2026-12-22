@@ -50,10 +50,11 @@ struct SessionIntro: View {
         }
     }
 
+    /// In the colour of the text: the paler grey of other pills gets lost on the light behind the page.
     @ViewBuilder private var pills: some View {
-        if let seconds = item.plannedSeconds { Pill(text: PlanDuration.about(seconds), symbol: "clock") }
+        if let seconds = item.plannedSeconds { Pill(text: PlanDuration.about(seconds), symbol: "clock", tint: Palette.body) }
         if let intensity = item.intensity { Pill(text: intensity.title, symbol: intensity.isHard ? "flame.fill" : "heart.fill", tint: item.sessionScore.ink) }
-        if let program = model.program { Pill(text: program.title, symbol: "list.bullet.clipboard") }
+        if let program = model.program { Pill(text: program.title, symbol: "list.bullet.clipboard", tint: Palette.body) }
     }
 
     private func openCard(_ run: SessionRun) -> some View {

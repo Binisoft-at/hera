@@ -142,6 +142,8 @@ private struct MacPages: View {
                     row(tr("What the numbers mean", "Was die Zahlen bedeuten"), "questionmark.circle", .guide)
                 }
             }
+            // Otherwise the list has a colour of its own and ends below the window's buttons.
+            .scrollContentBackground(.hidden)
             .navigationSplitViewColumnWidth(min: 200, ideal: 226, max: 300)
             .safeAreaInset(edge: .bottom) { AskHeraBar().padding(Space.medium) }
         } detail: {
@@ -211,7 +213,8 @@ private struct SheetPage: View {
     var body: some View {
         NavigationStack {
             PlacePage(place: place)
-                .navigationDestination(for: AppPlace.self) { PlacePage(place: $0) }
+                .navigationDestination(for: AppPlace.self) { PlacePage(place: $0).sheetTitleColour() }
+                .sheetTitleColour()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         #if os(macOS)
@@ -226,6 +229,7 @@ private struct SheetPage: View {
         #if os(macOS)
         .scrollEdgeEffectStyle(.soft, for: .top)
         .frame(minWidth: 560, idealWidth: 640, minHeight: 520, idealHeight: 680)
+        .presentationBackground(Palette.background)
         #else
         // The sheet covers the page that shows these messages otherwise.
         .toasts(app.toasts, bottomPadding: Space.large)
@@ -256,6 +260,7 @@ struct TourPresenter: ViewModifier {
         content.sheet(item: $app.tour) { request in
             TourView(startAt: request.startAt, host: app) { app.finishTour() }
                 .frame(minWidth: 820, idealWidth: 1_000, minHeight: 560, idealHeight: 760)
+                .presentationBackground(Palette.background)
         }
         #endif
     }

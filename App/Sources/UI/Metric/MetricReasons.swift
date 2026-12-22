@@ -12,9 +12,13 @@ struct MetricReasons: View {
         card.kind == .recovery ? card.rows.filter { $0.isAvailable && $0.points == 0 } : []
     }
 
+    /// A food log says nothing about half of the parts. The reason stands there once, with their names.
+    private var gaps: [ScoreCard.Gap] { card.kind == .nutrition ? card.gaps : [] }
+
     var body: some View {
         if !card.rows.isEmpty {
-            let quiet = quiet, rows = card.rows.filter { row in !quiet.contains { $0.id == row.id } }
+            let quiet = quiet, gaps = gaps, grouped = quiet + gaps.flatMap(\.rows)
+            let rows = card.rows.filter { row in !grouped.contains { $0.id == row.id } }
             VStack(alignment: .leading, spacing: Space.medium) {
                 SectionTitle(tr("What is behind it", "Was dahintersteckt"), detail: detail)
                 HeraCard {
@@ -28,6 +32,10 @@ struct MetricReasons: View {
                             let names = quiet.map(\.title).joined(separator: ", ")
                             MetricNote(tr("Hardly different from usual, so no effect: \(names).", "Kaum anders als sonst, darum ohne Einfluss: \(names)."))
                         }
+                        ForEach(gaps) { gap in
+                            if gap.id != gaps.first?.id || !rows.isEmpty { Hairline() }
+                            missing(gap)
+                        }
                         if let footnote {
                             Hairline()
                             MetricNote(unbroken(footnote))
@@ -38,6 +46,17 @@ struct MetricReasons: View {
         }
     }
 
+    private func missing(_ gap: ScoreCard.Gap) -> some View {
+        HStack(alignment: .top, spacing: Space.medium) {
+            SymbolBadge(symbol: "circle.dotted", tint: Palette.label)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(gap.names).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
+                MetricNote(gap.reason)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     /// "Sleep +6 ·" stays together, so no line starts with a dot or a lonely number.
     private func unbroken(_ line: String) -> String {
         [" ·", " +", " −", " ="].reduce(line) { $0.replacingOccurrences(of: $1, with: "\u{00A0}" + String($1.dropFirst())) }
@@ -45,7 +64,7 @@ struct MetricReasons: View {
 
     private var detail: String {
         switch card.kind {
-        case .strain: tr("Points each part added", "Punkte aus jedem Teil")
+        case .strain: tr("What each part added, in %", "Was jeder Teil gebracht hat, in\u{00A0}%")
         case .sleep, .nutrition: tr("How well each part went", "Wie gut jeder Teil war")
         case .recovery, .stress, .energy: tr("What raised it and what lowered it", "Was den Wert gehoben und gesenkt hat")
         }
@@ -110,7 +129,7 @@ struct MetricReasonRow: View {
                 }
                 SegmentBar(share: quality / 100, tint: tint, segments: 16)
                 if !row.detail.isEmpty {
-                    Text(row.detail).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+                    Text(row.detail.keepingTimes).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -126,7 +145,7 @@ struct MetricReasonRow: View {
         // Strain adds up from points, and those already stand at the end of the row.
         let value = kind == .strain && row.isAvailable && row.points != nil ? nil : row.value
         let numbers = [value, row.typical].compactMap { $0 }.joined(separator: " · ")
-        return [numbers, row.detail].filter { !$0.isEmpty }.joined(separator: "\n")
+        return [numbers, row.detail].filter { !$0.isEmpty }.joined(separator: "\n").keepingTimes
     }
 
     private var tint: Color { row.metric?.tint ?? kind.ink }
@@ -206,7 +225,7 @@ struct MetricPatterns: View {
                 SymbolBadge(symbol: factor.symbol, tint: tint(result))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(InsightText.headline(result, factor)).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                    Text(InsightText.sentence(result, factor)).font(.footnote).foregroundStyle(Palette.label)
+                    if let brief = InsightText.brief(result, factor) { Text(brief).font(.footnote).foregroundStyle(Palette.label) }
                     Label(result.tier.title, systemImage: "checkmark.seal").font(.caption).foregroundStyle(tint(result))
                 }
                 .multilineTextAlignment(.leading)

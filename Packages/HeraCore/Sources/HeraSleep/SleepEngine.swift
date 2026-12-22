@@ -104,6 +104,7 @@ public enum SleepEngine {
                                  usualMiddle: usualMiddle, targetBedtime: plan.bedtime)
         let recorded = history.healthNights[entry.number]
         let fortnight = history.regularity(endingOn: entry.number, days: 14)
+        let month = history.regularity(endingOn: entry.number, days: 28)
         return SleepNight(
             day: day, timeZoneID: history.timeZone.identifier, sourceName: recorded?.source.name,
             otherSourceNames: recorded?.otherSources.map(\.name) ?? [], usesNote: entry.usesNote,
@@ -114,9 +115,8 @@ public enum SleepEngine {
             longestStretchMinutes: metrics.longestBoutMinutes, stages: stages(metrics, age: history.age),
             heartRateDip: history.heartRateDip(entry.number), napsBefore: history.napsBefore(entry.number).map(SleepNap.init),
             need: SleepNeedParts(need), bank: bank,
-            regularity: SleepRhythm(index: fortnight.sri, monthIndex: history.regularity(endingOn: entry.number, days: 28).sri,
-                                    dayPairs: fortnight.dayPairs, bedtimeSpread: fortnight.onsetSpread,
-                                    wakeSpread: fortnight.wakeSpread),
+            regularity: SleepRhythm(index: fortnight.sri, monthIndex: month.sri, dayPairs: fortnight.dayPairs, monthPairs: month.dayPairs,
+                                    bedtimeSpread: fortnight.onsetSpread, wakeSpread: fortnight.wakeSpread),
             timing: timing,
             score: result(score, metrics: metrics, timing: timing, before: before, onClock: onClock,
                           known: need.base.nightsOfData, isRecorded: recorded != nil))

@@ -116,10 +116,23 @@ public extension ProgramRule {
 
     /// "“Mobility” instead of “Whole body”".
     func thenText(in program: Program) -> String {
-        let parts = actions.map { $0.plainText(in: program) }
+        let parts = sharedShift(in: program).map { [$0] } ?? actions.map { $0.plainText(in: program) }
         guard let first = parts.first else { return "" }
         let sentence = ([first] + parts.dropFirst()).joined(separator: tr(", and ", ", und "))
         return sentence.prefix(1).uppercased() + sentence.dropFirst()
+    }
+
+    /// "“Dim the lights” and “Wind down” start 30 min earlier": the same shift of several items is said once. nil for all other rules.
+    private func sharedShift(in program: Program) -> String? {
+        var titles: [String] = [], lengths: Set<Int> = []
+        for action in actions {
+            guard case .shift(.item(let key), let minutes) = action else { return nil }
+            titles.append(tr("“\(program.item(key)?.title ?? key)”", "„\(program.item(key)?.title ?? key)“"))
+            lengths.insert(minutes)
+        }
+        guard titles.count > 1, lengths.count == 1, let last = titles.last, let minutes = lengths.first else { return nil }
+        let names = titles.dropLast().joined(separator: ", ") + tr(" and ", " und ") + last, length = PlanDuration.text(Double(abs(minutes)) * 60)
+        return minutes < 0 ? tr("\(names) start \(length) earlier", "\(names) beginnen \(length) früher") : tr("\(names) start \(length) later", "\(names) beginnen \(length) später")
     }
 
     /// Only when the rule isn't checked every day of the program: "Weeks 3–5 · Monday".
@@ -141,7 +154,7 @@ extension RuleCondition {
             }
         case .metric(let metric, let days, let goal):
             let value = goal.limitText(metric)
-            if days > 1 { return tr("\(metric.title) \(value) on average over \(days) days", "\(metric.title) im Schnitt von \(days) Tagen \(value)") }
+            if days > 1 { return tr("\(metric.title) \(value) on average over \(days) days", "\(metric.title) im Schnitt von \(days)\u{00A0}Tagen \(value)") }
             return RuleValues.usesYesterday(metric) ? tr("\(metric.title) \(value) yesterday", "\(metric.title) gestern \(value)") : "\(metric.title) \(value)"
         }
     }

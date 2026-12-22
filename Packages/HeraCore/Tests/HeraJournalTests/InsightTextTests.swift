@@ -39,6 +39,19 @@ struct InsightTextTests {
         }
     }
 
+    @Test("Below its own headline a finding only says what is new")
+    func brief() {
+        let result = Demo.result("alcohol", .recovery, -7.2664, low: -11.4938, high: -3.0390), pill = Demo.result("painkiller", .recovery, -5)
+        inEnglish {
+            #expect(InsightText.brief(result, plain).map(clean) == "Likely 3 to 11 points, the next morning. 20 days with, 40 without.")
+            #expect(InsightText.brief(pill, JournalCatalog.factor("painkiller")!)?.hasSuffix("Don't change medication based on this.") == true)
+            #expect(InsightText.brief(Demo.result("alcohol", .recovery, -2, tier: .noClearLink), plain) == nil)
+        }
+        inGerman {
+            #expect(InsightText.brief(result, plain).map(clean) == "Wahrscheinlich 3 bis 11 Punkte, am nächsten Morgen. 20 Tage mit, 40 ohne.")
+        }
+    }
+
     @Test func otherTiers() {
         inEnglish {
             var result = Demo.result("alcohol", .recovery, -2, tier: .noClearLink)
@@ -243,6 +256,10 @@ struct JournalWeekTests {
         let empty = InsightRun(today: day, windowDays: 90, testCount: 0, results: [])
         let week = JournalWeek.overview(empty, factors: factors, answers: JournalBook(), on: day, limit: -1)
         #expect(week.helped.isEmpty && week.hurt.isEmpty && week.answeredDays == 0)
+        // A check-in alone is no answered day in the journal, except for somebody who asks nothing else.
+        let checkIns = JournalBook(Demo.answers("mood", [.scale(4), .scale(3)], from: day.weekStart))
+        #expect(JournalWeek.overview(empty, factors: factors + JournalCatalog.checkIn, answers: checkIns, on: day).answeredDays == 0)
+        #expect(JournalWeek.overview(empty, factors: JournalCatalog.checkIn, answers: checkIns, on: day).answeredDays == 2)
         inGerman { #expect(week.summary.contains("mindestens 10 Tage")) }
         #expect(try JSONDecoder().decode(JournalWeek.self, from: JSONEncoder().encode(week)) == week)
     }

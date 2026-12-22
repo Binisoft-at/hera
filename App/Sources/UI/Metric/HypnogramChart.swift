@@ -15,7 +15,11 @@ struct HypnogramChart: View {
     /// Where the night was slept.
     var timeZone = TimeZone.current
 
-    private static let barHeight: CGFloat = 22, laneHeight: CGFloat = 31
+    /// Height of a small line of text, so the rows grow with it.
+    @ScaledMetric(relativeTo: .caption2) private var textHeight: CGFloat = 16
+
+    private static let barHeight: CGFloat = 22
+    private var laneHeight: CGFloat { max(31, textHeight) }
 
     static func color(_ stage: SleepStageKind) -> Color {
         switch stage {
@@ -30,20 +34,22 @@ struct HypnogramChart: View {
     var body: some View {
         let shown = parts.filter { $0.stage != .inBed && $0.end > $0.start }
         if let from = shown.map(\.start).min(), let to = shown.map(\.end).max() {
-            let hours = hours(from, to)
-            Grid(alignment: .leading, horizontalSpacing: Space.small, verticalSpacing: 0) {
-                ForEach(stages(shown), id: \.self) { stage in
-                    GridRow {
-                        Text(stage.title).font(.caption2).foregroundStyle(Palette.label)
-                        lane(shown.filter { row($0.stage, shown) == stage }, hours, from, to)
+            let hours = hours(from, to), stages = stages(shown)
+            // The names take what they need and the night gets all the rest.
+            HStack(alignment: .top, spacing: Space.small) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(stages, id: \.self) { stage in
+                        Text(stage.title).font(.caption2).foregroundStyle(Palette.label).frame(height: laneHeight)
                     }
                 }
-                GridRow {
-                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                .fixedSize()
+                VStack(spacing: 0) {
+                    ForEach(stages, id: \.self) { stage in
+                        lane(shown.filter { row($0.stage, shown) == stage }, hours, from, to)
+                    }
                     clock(hours, from, to)
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(tr("Sleep stages through the night", "Schlafphasen in der Nacht"))
             .accessibilityValue(tr("From \(time(from)) to \(time(to))", "Von \(time(from)) bis \(time(to))"))
@@ -63,7 +69,7 @@ struct HypnogramChart: View {
         GeometryReader { proxy in
             let width = proxy.size.width
             ZStack(alignment: .leading) {
-                ForEach(hours, id: \.self) { hour in
+                ForEach(named(hours, from, to, width), id: \.self) { hour in
                     Rectangle().fill(Palette.hairline).frame(width: 1).offset(x: width * share(hour, from, to))
                 }
                 ForEach(parts) { part in
@@ -76,7 +82,7 @@ struct HypnogramChart: View {
             }
             .frame(maxHeight: .infinity)
         }
-        .frame(minHeight: Self.laneHeight)
+        .frame(height: laneHeight)
     }
 
     // MARK: Time
@@ -94,26 +100,35 @@ struct HypnogramChart: View {
         return stride(from: first, through: to, by: 3_600).filter { ClockTime($0, timeZone: timeZone).minutes / 60 % step == 0 }
     }
 
-    /// The hours below their lines, kept inside at both ends.
+    /// The full hours that have room between the start and the end of the night. Only they get a line, so no line is without its time.
+    private func named(_ hours: [Date], _ from: Date, _ to: Date, _ width: CGFloat) -> [Date] {
+        let room = width > 0 ? textHeight * 3.3 / width : 1
+        return hours.filter { share($0, from, to) > room && share($0, from, to) < 1 - room }
+    }
+
+    /// The real start and end at both edges, the full hours below their lines.
     private func clock(_ hours: [Date], _ from: Date, _ to: Date) -> some View {
-        Text(verbatim: "00:00").hidden()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay {
-                GeometryReader { proxy in
-                    ZStack(alignment: .topLeading) {
-                        ForEach(hours, id: \.self) { hour in
-                            let place = share(hour, from, to)
-                            Text(time(hour)).fixedSize()
-                                .frame(width: 0, alignment: place < 0.06 ? .leading : place > 0.94 ? .trailing : .center)
-                                .offset(x: proxy.size.width * place)
-                        }
+        HStack {
+            Text(time(from))
+            Spacer(minLength: Space.small)
+            Text(time(to))
+        }
+        .overlay {
+            GeometryReader { proxy in
+                ZStack(alignment: .topLeading) {
+                    ForEach(named(hours, from, to, proxy.size.width), id: \.self) { hour in
+                        Text(time(hour)).fixedSize()
+                            .frame(width: 0)
+                            .offset(x: proxy.size.width * share(hour, from, to))
                     }
                 }
             }
-            .font(.caption2)
-            .foregroundStyle(Palette.axis)
-            .monospacedDigit()
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .padding(.top, 3)
+        }
+        .font(.caption2)
+        .foregroundStyle(Palette.axis)
+        .monospacedDigit()
+        .lineLimit(1)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.top, 3)
     }
 }

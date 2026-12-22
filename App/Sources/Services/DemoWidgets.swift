@@ -19,6 +19,10 @@ struct DemoWidgets: View {
                     home(SmallFace(entry: FaceEntry(date: Date(), snapshot: nil)), width: 170, height: 170)
                     lock
                 }
+                // The smallest iPhone, where a long word has the least room, and a morning before the first numbers.
+                home(SmallFace(entry: entry(.sleep)), width: 155, height: 155)
+                home(TodayFace(entry: entry(.recovery), isLarge: false), width: 329, height: 155)
+                home(TodayFace(entry: FaceEntry(date: Date(), snapshot: nil), isLarge: false), width: 364, height: 170)
             }
             .padding(.vertical, 70)
             .frame(maxWidth: .infinity)

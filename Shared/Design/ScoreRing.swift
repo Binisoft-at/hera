@@ -53,7 +53,7 @@ struct ScoreRing: View {
         Circle()
             .inset(by: lineWidth / 2)
             .trim(from: 0, to: max(0.004, min(1, shown / 100)))
-            .stroke(score.kind.ringGradient, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+            .stroke(score.kind.ringGradient(filled: percent / 100), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
             .rotationEffect(.degrees(-90))
             .shadow(color: score.state == .provisional ? .clear : score.kind.gradient[1].opacity(0.35), radius: lineWidth * 0.5)
     }

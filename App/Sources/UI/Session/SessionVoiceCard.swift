@@ -42,7 +42,7 @@ struct SessionVoiceCard: View {
                 NavigationLink {
                     VoiceSettingsView()
                 } label: {
-                    Image(systemName: "slider.horizontal.3").foregroundStyle(Palette.accent).frame(width: 44, height: 44).contentShape(.rect)
+                    Image(systemName: "slider.horizontal.3").foregroundStyle(Palette.accent).frame(width: 44, height: 44, alignment: .trailing).contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tr("Voice settings", "Einstellungen der Stimme"))

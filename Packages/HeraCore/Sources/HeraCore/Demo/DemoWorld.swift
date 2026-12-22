@@ -169,12 +169,19 @@ public struct DemoWorld: Sendable {
         return wanted.compactMap { item, age -> (program: Program, run: ProgramRun)? in
             guard let program = item.program(german: HeraLanguage.isGerman) else { return nil }
             var run = ProgramRun(program: program.key, start: today - age)
-            // Most of the past days are ticked, today is open.
+            func agenda(_ day: DayKey) -> Agenda {
+                Agenda([ActiveProgram(program: program, run: run)], on: day, today: today, values: [:], clock: DayClock(wake: ClockTime(minutes: 412), bed: ClockTime(minutes: 1_395)))
+            }
+            // Most of the past days are ticked. Of today only what belongs to the morning, so the afternoon isn't a list of nothing done.
             for day in DayKey.range(today - age, today - 1) {
-                let agenda = Agenda([ActiveProgram(program: program, run: run)], on: day, today: today, values: [:], clock: DayClock(wake: ClockTime(minutes: 412), bed: ClockTime(minutes: 1_395)))
-                for planned in agenda.items where planned.state != .done && (day.number * 7 + planned.item.key.count) % 5 != 0 {
+                for planned in agenda(day).items where planned.state != .done && (day.number * 7 + planned.item.key.count) % 5 != 0 {
                     run.set(planned.mark(at: day.start().addingTimeInterval(19 * 3_600)))
                 }
+            }
+            for planned in agenda(today).items where planned.state == .open {
+                guard let minute = planned.minute, minute < 10 * 60 else { continue }
+                let moment = today.start().addingTimeInterval(Double(minute) * 60)
+                if moment < now { run.set(planned.mark(at: moment)) }
             }
             return (program, run)
         }

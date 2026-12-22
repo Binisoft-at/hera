@@ -216,6 +216,7 @@ private struct LabReportPage: View {
             } label: {
                 Label(tr("More", "Mehr"), systemImage: "ellipsis")
             }
+            .toolbarMenu()
         }
     }
 }

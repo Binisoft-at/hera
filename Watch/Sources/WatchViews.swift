@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchKit
 import HeraCore
 
 struct WatchRoot: View {
@@ -19,15 +20,25 @@ struct WatchRoot: View {
                 if let page = url.host().flatMap({ WatchPage(rawValue: $0) }) { model.page = page }
             }
         } else {
-            VStack(spacing: 8) {
-                BuddyFace(mood: .idle, size: 64)
-                Text(tr("Open Hera on your iPhone once", "Öffne Hera einmal am iPhone")).font(.headline).multilineTextAlignment(.center)
-                Text(tr("Your scores then appear here by themselves.", "Danach erscheinen deine Werte hier von selbst."))
-                    .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            ScrollView {
+                VStack(spacing: 8) {
+                    BuddyFace(mood: .idle, size: 64 * WatchSize.scale)
+                    Text(tr("Open Hera on your iPhone once", "Öffne Hera einmal am iPhone")).font(.headline)
+                    Text(tr("Your scores then appear here by themselves.", "Danach erscheinen deine Werte hier von selbst."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal)
             }
-            .padding()
         }
     }
+}
+
+/// Pictures shrink with the watch, so that the smallest one shows the same page without scrolling. Text keeps the size the person chose.
+enum WatchSize {
+    /// 1 on a watch of 46 mm and more, 0.78 on the smallest.
+    @MainActor static let scale: CGFloat = min(1, WKInterfaceDevice.current().screenBounds.width / 208)
 }
 
 extension View {
@@ -69,7 +80,7 @@ private struct ScoresPage: View {
 
     private var recovery: some View {
         HStack(spacing: 10) {
-            ScoreRing(score: snapshot.result(.recovery), size: 88, lineWidth: 10)
+            ScoreRing(score: snapshot.result(.recovery), size: 88 * WatchSize.scale, lineWidth: 10 * WatchSize.scale)
             VStack(alignment: .leading, spacing: 0) {
                 // The ring says the name to VoiceOver already.
                 Text(ScoreKind.recovery.title).font(.footnote.weight(.medium)).foregroundStyle(ScoreKind.recovery.ink).accessibilityHidden(true)
@@ -87,7 +98,8 @@ private struct ScoresPage: View {
     private func small(_ kind: ScoreKind) -> some View {
         NavigationLink(value: kind) {
             VStack(spacing: 3) {
-                ScoreRing(score: snapshot.result(kind), size: 56, lineWidth: 7, target: kind == .strain && model.isCurrent ? snapshot.strainTarget : nil)
+                ScoreRing(score: snapshot.result(kind), size: 56 * WatchSize.scale, lineWidth: 7 * WatchSize.scale,
+                          target: kind == .strain && model.isCurrent ? snapshot.strainTarget : nil)
                 Text(kind.title).font(.caption2).foregroundStyle(kind.ink).accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity)
@@ -97,7 +109,8 @@ private struct ScoresPage: View {
     }
 }
 
-private struct ScorePage: View {
+/// One score with its reasons, opened by a tap on its ring.
+struct ScorePage: View {
     @Environment(WatchModel.self) private var model
     let snapshot: HeraSnapshot
     let kind: ScoreKind
@@ -130,6 +143,7 @@ private struct ScorePage: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .besidePageDots()
         }
         .watchTitle(kind.title)
     }
@@ -258,7 +272,8 @@ private struct PlanPage: View {
                 Image(systemName: item.isDone ? "checkmark.circle.fill" : "circle").foregroundStyle(item.isDone ? Palette.better : Palette.label)
                 VStack(alignment: .leading) {
                     Text(item.title).font(.footnote.weight(.medium)).strikethrough(item.isDone)
-                    Text(detail(item)).font(.caption2).foregroundStyle(.secondary)
+                    // Something for "after the workout" has no time yet.
+                    if !detail(item).isEmpty { Text(detail(item)).font(.caption2).foregroundStyle(.secondary) }
                 }
             }
         }

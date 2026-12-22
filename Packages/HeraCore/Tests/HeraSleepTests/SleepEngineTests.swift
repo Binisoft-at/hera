@@ -314,6 +314,12 @@ struct SleepRhythmTests {
         #expect(night.regularity.bedtimeSpread == 0)
     }
 
+    @Test func theMonthCountsItsOwnPairs() throws {
+        // Biological Age wants twenty compared days, and two weeks can never have more than thirteen.
+        let night = try #require(index(28) { _ in 0 })
+        #expect(night.regularity.dayPairs == 13 && night.regularity.monthPairs == 27)
+    }
+
     @Test func irregularNightsStayOnAPercentScale() throws {
         // Almost five hours later every second day.
         var night = try #require(index(14) { Double($0 % 2) * 290 })

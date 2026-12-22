@@ -173,14 +173,10 @@ struct LabReportRowLabel: View {
             SymbolBadge(symbol: "testtube.2", tint: ScoreKind.stress.ink)
             VStack(alignment: .leading, spacing: 2) {
                 Text(HeraFormat.day(report.day, withYear: true)).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                Text([report.lab, amount].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(Palette.label)
+                Text([report.lab, amount].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: Space.small)
-            if count.compared > 0 {
-                Text(verbatim: "\(count.inRange)/\(count.compared)").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.body)
-                    .accessibilityLabel(count.text)
-            }
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.label).accessibilityHidden(true)
         }
         .padding(.horizontal, Space.large)
@@ -190,7 +186,9 @@ struct LabReportRowLabel: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// "26 of 27 in range". A report without ranges only has its number of values.
     private var amount: String {
+        guard count.compared == 0 else { return count.text }
         let number = report.results.count
         return number == 1 ? tr("1 value", "1 Wert") : tr("\(number) values", "\(number) Werte")
     }

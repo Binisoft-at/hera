@@ -101,6 +101,11 @@ struct ScoreWord {
     var isLow: Bool
     var isHigh: Bool
 
+    /// "Deine Erholung ist mit 68 % hoch." Only German needs it. One of the words begins with "mit" itself.
+    static func german(_ subject: String, _ value: String, _ word: String) -> String {
+        word.hasPrefix("mit ") ? "\(subject) ist \(value), \(word)." : "\(subject) ist mit \(value) \(word)."
+    }
+
     /// nil for strain: how much is right depends on the day's target.
     init?(_ kind: ScoreKind, _ value: Double) {
         switch kind {

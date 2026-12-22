@@ -117,8 +117,13 @@ public struct MetricGlance: Equatable, Identifiable, Sendable {
 
 public extension MetricGlance {
     /// Next to a number that still moves today: "Usually 10,388 in a whole day", "Usually 18% in the evening". Otherwise noon would look
-    /// like a bad day.
+    /// like a bad day. The first place for a second line is between the number and the rest. In a narrow tile "day" may still go below.
     var usualTextOfWholeDay: String? {
-        usualText.map { metric == .energy ? tr("\($0) in the evening", "\($0) am Abend") : tr("\($0) in a whole day", "\($0) am ganzen Tag") }
+        guard let usual = usualText else { return nil }
+        let rest = metric == .energy ? tr("in\u{00A0}the evening", "am\u{00A0}Abend") : tr("in\u{00A0}a\u{00A0}whole day", "am\u{00A0}ganzen Tag")
+        return usual.replacingOccurrences(of: " ", with: "\u{00A0}") + " " + rest
     }
+
+    /// `isRunning`: the day still goes on, so a sum of today stands next to whole days.
+    func usualText(isRunning: Bool) -> String? { isRunning && metric.info.movesAllDay ? usualTextOfWholeDay : usualText }
 }

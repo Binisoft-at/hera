@@ -11,7 +11,7 @@ struct SentDataView: View {
     var body: some View {
         SettingsForm(title: tr("What Claude gets", "Was Claude bekommt")) {
             ask
-            if let report { goesOut(report) } else { nothingYet }
+            if let report { SentValuesSection(report: report) } else { nothingYet }
             sent
         }
         .task(id: question) {
@@ -28,40 +28,9 @@ struct SentDataView: View {
                 .labelsHidden()
                 .lineLimit(1...4)
         } footer: {
-            SettingsFooter(tr("Typing here sends nothing. Below you see what a question on this page would take along.",
-                              "Hier wird nichts gesendet. Darunter siehst du, was eine Frage auf dieser Seite mitnehmen würde."))
+            SettingsFooter(tr("Typing here sends nothing. Below you see what this question would take along right now.",
+                              "Hier wird nichts gesendet. Darunter siehst du, was diese Frage jetzt mitnehmen würde."))
         }
-    }
-
-    // MARK: What a question takes along
-
-    @ViewBuilder private func goesOut(_ report: SentReport) -> some View {
-        Section {
-            if report.items.isEmpty {
-                Text(tr("No values.", "Keine Werte.")).foregroundStyle(Palette.label)
-            }
-            ForEach(report.items) { item in value(item) }
-        } header: {
-            Text(report.items.isEmpty ? tr("Values", "Werte") : tr("\(report.items.count) values", "\(report.items.count) Werte"))
-        } footer: {
-            SettingsFooter(notes(report))
-        }
-    }
-
-    private func value(_ item: SentReport.Item) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
-            Text(item.title).foregroundStyle(Palette.body)
-            Spacer(minLength: Space.small)
-            Text(item.value).foregroundStyle(Palette.text).multilineTextAlignment(.trailing).monospacedDigit()
-        }
-        .font(.subheadline)
-        .accessibilityElement(children: .combine)
-    }
-
-    /// The sentences of the report without the values, which have their own rows.
-    private func notes(_ report: SentReport) -> String {
-        let values = Set(report.items.map { "\($0.title): \($0.value)" } + [tr("No values.", "Keine Werte.")])
-        return report.lines.filter { !values.contains($0) }.joined(separator: "\n")
     }
 
     private var nothingYet: some View {
@@ -83,6 +52,7 @@ struct SentDataView: View {
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .disclosureGroupStyle(QuietDisclosureStyle())
                 CopyRow(text: text)
             } else {
                 Text(tr("Nothing since Hera was opened.", "Nichts, seit Hera geöffnet wurde.")).foregroundStyle(Palette.label)
@@ -93,6 +63,43 @@ struct SentDataView: View {
             SettingsFooter(tr("Hera's fixed instructions for Claude go along with every question. They include the names of your journal questions, so Claude can prepare an entry, but none of your answers.",
                               "Heras feste Anweisungen für Claude gehen bei jeder Frage mit. Darin stehen die Namen deiner Journal-Fragen, damit Claude einen Eintrag vorbereiten kann, aber keine deiner Antworten."))
         }
+    }
+}
+
+/// What a question takes along right now: every value in its own row, and below what else goes with it.
+struct SentValuesSection: View {
+    var title: String?
+    let report: SentReport
+
+    var body: some View {
+        Section {
+            if report.items.isEmpty {
+                Text(tr("No values.", "Keine Werte.")).foregroundStyle(Palette.label)
+            }
+            ForEach(report.items) { item in row(item) }
+        } header: {
+            Text(title ?? count)
+        } footer: {
+            SettingsFooter(notes)
+        }
+    }
+
+    private var count: String { report.items.isEmpty ? tr("Values", "Werte") : tr("\(report.items.count) values", "\(report.items.count) Werte") }
+
+    private func row(_ item: SentReport.Item) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
+            Text(item.title).foregroundStyle(Palette.body)
+            Spacer(minLength: Space.small)
+            Text(item.value).foregroundStyle(Palette.text).multilineTextAlignment(.trailing).monospacedDigit()
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The sentences of the report without the values, which have their own rows.
+    private var notes: String {
+        let values = Set(report.items.map { "\($0.title): \($0.value)" } + [tr("No values.", "Keine Werte.")])
+        return report.lines.filter { !values.contains($0) }.joined(separator: "\n")
     }
 }
 

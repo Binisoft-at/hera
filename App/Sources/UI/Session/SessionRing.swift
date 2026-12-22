@@ -17,7 +17,7 @@ struct SessionRing: View {
             Circle()
                 .inset(by: line / 2)
                 .trim(from: 0, to: max(0.002, share))
-                .stroke(score.ringGradient, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                .stroke(score.ringGradient(filled: share), style: StrokeStyle(lineWidth: line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .shadow(color: score.gradient[1].opacity(0.3), radius: line * 0.6)
                 .animation(.linear(duration: 0.12), value: share)
@@ -51,7 +51,7 @@ struct SessionRing: View {
 
     @ViewBuilder private var note: some View {
         if model.isPaused {
-            Pill(text: tr("Paused", "Pausiert"), symbol: "pause.fill")
+            Pill(text: tr("Paused", "Pausiert"), symbol: "pause.fill", tint: Palette.body)
         } else if let intensity = model.step?.step.intensity {
             Pill(text: intensity.title, symbol: intensity.isHard ? "flame.fill" : "heart.fill", tint: score.ink)
         }

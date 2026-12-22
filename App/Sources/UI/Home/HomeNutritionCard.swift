@@ -158,7 +158,7 @@ private struct CalorieRing: View {
                 Circle()
                     .inset(by: 5.5)
                     .trim(from: 0, to: max(0.004, share))
-                    .stroke(ScoreKind.nutrition.ringGradient, style: StrokeStyle(lineWidth: 11, lineCap: .round))
+                    .stroke(ScoreKind.nutrition.ringGradient(filled: share), style: StrokeStyle(lineWidth: 11, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
             VStack(spacing: 0) {

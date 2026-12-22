@@ -41,6 +41,14 @@ public struct JournalRow: Equatable, Identifiable, Sendable {
         return reading.text ?? reading.value.map { factor.text($0) }
     }
 
+    /// `measuredText` while the day goes on: "99 points so far", because nothing is ticked yet. "8,420 of 10,000 steps" says it by itself.
+    public func measuredText(isRunning: Bool) -> String? {
+        guard let text = measuredText, isRunning, reading?.value == nil, reading?.isBelowGoal == false else { return measuredText }
+        return Self.soFar(text)
+    }
+
+    private static func soFar(_ text: String) -> String { tr("\(text) so far", "Bisher \(text)") }
+
     public var isMeasured: Bool { measuredText != nil }
 
     /// Where an answer comes from that the person didn't give here. nil when there is nothing to say.
@@ -48,7 +56,7 @@ public struct JournalRow: Equatable, Identifiable, Sendable {
         // Hera can't measure whether somebody is sick; it was set on Home.
         if factor.id == JournalCatalog.sickID { return origin == .measured ? tr("Set on Home", "Auf der Startseite gewählt") : nil }
         let isRunning = reading?.value == nil
-        return measuredText.map { isRunning ? tr("Measured so far: \($0)", "Bisher gemessen: \($0)") : tr("Measured: \($0)", "Gemessen: \($0)") }
+        return measuredText.map { isRunning ? Self.soFar($0) : tr("Measured: \($0)", "Gemessen: \($0)") }
     }
 }
 

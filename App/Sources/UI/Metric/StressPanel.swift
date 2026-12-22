@@ -103,9 +103,9 @@ struct StressPanel: View {
 
     @ViewBuilder private var split: some View {
         if stress.sleepStress != nil || stress.daytimeStress != nil {
-            MetricPanel(tr("Asleep and awake", "Im Schlaf und wach")) {
-                if let asleep = stress.sleepStress { row(.sleepStress, StressBin.Kind.asleep.title, asleep) }
-                if let awake = stress.daytimeStress { row(.daytimeStress, tr("Awake and still", "Wach und ruhig"), awake) }
+            MetricPanel(tr("Asleep and during the day", "Im Schlaf und am Tag")) {
+                if let asleep = stress.sleepStress { row(.sleepStress, tr("Asleep", "Im Schlaf"), asleep) }
+                if let awake = stress.daytimeStress { row(.daytimeStress, tr("During the day", "Am Tag"), awake) }
             }
         }
     }

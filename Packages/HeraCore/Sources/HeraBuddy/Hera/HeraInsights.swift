@@ -113,11 +113,15 @@ public enum HeraInsights {
 
     // MARK: One screen
 
-    /// One line for the ask bar or the top of a screen. There is always one.
+    /// These pages open with their own number, its word and a sentence. The same words again right below would tell nothing.
+    private static let tellThemselves: Set<BuddyScreen> = [.strain, .recovery, .sleep, .stress, .energy, .nutrition, .biology]
+
+    /// One line for the top of a screen. There is always one.
     public static func hint(_ context: BuddyContext) -> BuddyMessage {
         context.speak {
             let voice = HeraVoice(context: context), fitting = fitting(voice)
-            guard let best = fitting.first(where: { $0.line.feeling != .missing }) ?? fitting.first else { return screenMessage([empty(context.screen)], context: context, title: context.screen.heraTitle) }
+            let others = tellThemselves.contains(context.screen) ? fitting.filter { $0.topic != ownTopic(of: context.screen) } : []
+            guard let best = (others + fitting).first(where: { $0.line.feeling != .missing }) ?? fitting.first else { return screenMessage([empty(context.screen)], context: context, title: context.screen.heraTitle) }
             return screenMessage([voice.short(best)], context: context, title: best.title)
         }
     }
@@ -137,8 +141,14 @@ public enum HeraInsights {
     /// What belongs on the screen, best first. A screen's own topic moves up by 40: past everything ordinary,
     /// but not past an alert or tonight's bedtime.
     private static func fitting(_ voice: HeraVoice) -> [HeraInsight] {
-        let screen = voice.context.screen
-        let own: BuddyTopic? = switch screen {
+        let screen = voice.context.screen, own = ownTopic(of: screen)
+        func rank(_ insight: HeraInsight) -> Int { insight.rank + (insight.topic == own ? 40 : 0) }
+        return voice.insights.filter { $0.screens.contains(screen) }.enumerated()
+            .sorted { (rank($1.element), $0.offset) < (rank($0.element), $1.offset) }.map(\.element)
+    }
+
+    private static func ownTopic(of screen: BuddyScreen) -> BuddyTopic? {
+        switch screen {
         case .strain: .strain
         case .recovery: .recovery
         case .sleep: .lastNight
@@ -152,9 +162,6 @@ public enum HeraInsights {
         case .programs: .plan
         default: nil
         }
-        func rank(_ insight: HeraInsight) -> Int { insight.rank + (insight.topic == own ? 40 : 0) }
-        return voice.insights.filter { $0.screens.contains(screen) }.enumerated()
-            .sorted { (rank($1.element), $0.offset) < (rank($0.element), $1.offset) }.map(\.element)
     }
 
     /// What to say on a screen without any data. Tells what helps, not only that something is missing.
