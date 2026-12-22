@@ -3,7 +3,7 @@ import Foundation
 import HealthKit
 import HeraCore
 
-/// Every Apple Health type Hera reads, in one table. Names, units and scales are checked by `selfCheck()` in debug builds.
+/// Every Apple Health type Hera reads, in one table. Names, units and scales are checked by `selfCheck()` at launch.
 enum HealthTypes {
     /// A type that becomes one number a day.
     struct Daily: Sendable {
@@ -24,6 +24,9 @@ enum HealthTypes {
         }
 
         var type: HKQuantityType { HKQuantityType(id) }
+        /// HealthKit ends the app when a value is asked for in a unit of another kind, or when something is added up that can only
+        /// be averaged. Better one value less.
+        var isReadable: Bool { type.is(compatibleWith: unit) && options.contains(.cumulativeSum) == (type.aggregationStyle == .cumulative) }
     }
 
     static let bpm = HKUnit.count().unitDivided(by: .minute())
@@ -47,7 +50,8 @@ enum HealthTypes {
         Daily(.distanceSwimming, .distanceSwimming, .meter()),
         Daily(.timeInDaylight, .daylight, .minute()),
         Daily(.walkingHeartRateAverage, .walkingHeartRate, bpm, .discreteAverage),
-        Daily(.heartRateRecoveryOneMinute, .heartRateRecovery, .count(), .mostRecent),
+        // Apple's web page says "count", the SDK's header says count/min, and the header is right.
+        Daily(.heartRateRecoveryOneMinute, .heartRateRecovery, bpm, .mostRecent),
         Daily(.vo2Max, .vo2Max, vo2, .mostRecent),
         Daily(.appleWalkingSteadiness, .walkingSteadiness, .percent(), scale: 100, .mostRecent),
         Daily(.walkingSpeed, .walkingSpeed, HKUnit.meterUnit(with: .kilo).unitDivided(by: .hour()), .discreteAverage),
@@ -91,6 +95,22 @@ enum HealthTypes {
         if let native = nativeRMSSD { types.insert(native) }
         return types
     }
+
+    /// Everything that has values with a date. Without the height, which belongs to the profile and to no day.
+    static let kinds: [HKSampleType] = read.compactMap { $0 as? HKSampleType }.filter { $0 != HKQuantityType(.height) }
+        .sorted { $0.identifier < $1.identifier }
+
+    /// These say how far back a history goes: somebody wore or carried something.
+    static let everyday: Set<HKSampleType> = [
+        HKQuantityType(.stepCount), HKQuantityType(.heartRate), HKQuantityType(.restingHeartRate), HKCategoryType(.sleepAnalysis), HKObjectType.workoutType(),
+    ]
+
+    /// Kinds with few values a day that often arrive or change days later: from a scale or a watch that syncs once a week, or when
+    /// something wrong is deleted. Apple Health is asked what is new or gone, whatever day it belongs to.
+    static let watched: [HKSampleType] = [
+        HKCategoryType(.sleepAnalysis), HKObjectType.workoutType(), HKQuantityType(.heartRateVariabilitySDNN), HKQuantityType(.bodyMass),
+        HKQuantityType(.bodyFatPercentage), HKQuantityType(.waistCircumference), HKQuantityType(.bloodPressureSystolic), HKCategoryType(.mindfulSession),
+    ]
 
     /// Hera writes only what the owner logs in Hera itself.
     static var write: Set<HKSampleType> { [HKCategoryType(.mindfulSession), HKObjectType.stateOfMindType()] }
@@ -147,10 +167,9 @@ enum HealthTypes {
         }
     }
 
-    #if DEBUG
-    /// A wrong unit would crash HealthKit at the first read. This finds it at launch instead, with the type's name.
+    /// Types that are left out because the table is wrong about them. Empty, unless Apple changes something.
     static func selfCheck() -> [String] {
-        var problems = daily.filter { !$0.type.is(compatibleWith: $0.unit) }.map(\.id.rawValue)
+        var problems = daily.filter { !$0.isReadable }.map(\.id.rawValue)
         let others: [(HKQuantityTypeIdentifier, HKUnit)] = [
             (.heartRate, bpm), (.restingHeartRate, bpm), (.heartRateVariabilitySDNN, milliseconds), (.respiratoryRate, bpm),
             (.oxygenSaturation, .percent()), (.appleSleepingWristTemperature, .degreeCelsius()),
@@ -161,6 +180,5 @@ enum HealthTypes {
         problems += others.filter { !HKQuantityType($0.0).is(compatibleWith: $0.1) }.map(\.0.rawValue)
         return problems
     }
-    #endif
 }
 #endif

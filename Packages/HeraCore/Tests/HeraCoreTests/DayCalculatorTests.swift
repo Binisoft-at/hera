@@ -106,6 +106,102 @@ struct DayCalculatorTests {
         #expect(ScoreKind.allCases.allSatisfy { result.records[0].result($0).value == nil })
     }
 
+    @Test("A run that was cut off is made up for")
+    func openWork() async throws {
+        let demo = DemoHealth(count: 60, now: Self.now, timeZone: Self.zone)
+        let inputs = Self.inputs(demo), store = MemoryDayStore(days: demo.days), calculator = DayCalculator(store: store)
+        #expect(await calculator.openWork() == nil)
+        let cutOff = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await calculator.run(from: nil, inputs: inputs)
+        }
+        await #expect(throws: CancellationError.self) { try await cutOff.value }
+        #expect(try #require(await calculator.openWork()).from == nil)
+        // The last days don't make up for it, everything does.
+        _ = try await calculator.run(from: Self.today - 2, inputs: inputs)
+        #expect(await calculator.openWork() != nil)
+        _ = try await calculator.run(from: nil, inputs: inputs)
+        #expect(await calculator.openWork() == nil)
+
+        try await calculator.postpone(from: Self.today - 20)
+        try await calculator.postpone(from: Self.today - 10)
+        #expect(try #require(await calculator.openWork()).from == Self.today - 20)
+        _ = try await calculator.run(from: Self.today - 15, inputs: inputs)
+        #expect(await calculator.openWork() != nil)
+        _ = try await calculator.run(from: Self.today - 20, inputs: inputs)
+        #expect(await calculator.openWork() == nil)
+        try await calculator.postpone(from: nil)
+        try await calculator.postpone(from: Self.today - 10)
+        #expect(try #require(await calculator.openWork()).from == nil)
+    }
+
+    @Test("What arrives during a run stays open")
+    func openDuringARun() async throws {
+        let demo = DemoHealth(count: 60, now: Self.now, timeZone: Self.zone)
+        let calculator = DayCalculator(store: MemoryDayStore(days: demo.days)), steps = AsyncStream<Double>.makeStream()
+        async let result = calculator.run(from: nil, inputs: Self.inputs(demo)) { steps.continuation.yield($0) }
+        for await _ in steps.stream { break }
+        try await calculator.postpone(from: nil)
+        let range = try await result.range
+        #expect(range.upperBound == Self.today)
+        #expect(await calculator.openWork() != nil)
+    }
+
+    @Test("A Recovery from the middle of the night isn't final")
+    func earlyLook() async throws {
+        let demo = DemoHealth(count: 40, now: Self.now, timeZone: Self.zone), whole = try #require(demo.days.last)
+        let early = whole.start.addingTimeInterval(4 * 3_600)
+        var half = whole
+        half.sleep = whole.sleep.filter { $0.start < early }.map { segment in
+            var segment = segment
+            segment.end = min(segment.end, early)
+            return segment
+        }
+        half.hrv = whole.hrv.filter { $0.date < early }
+        for minute in 240..<half.minuteCount { half.heartRate[minute] = nil }
+        let store = MemoryDayStore(days: demo.days.dropLast() + [half]), calculator = DayCalculator(store: store)
+        let before = try #require(try await calculator.run(from: nil, inputs: Self.inputs(demo, now: early)).records.last)
+        #expect(before.recovery.score.value != nil)
+        await store.add([whole])
+        let after = try #require(try await calculator.run(from: Self.today - 1, inputs: Self.inputs(demo)).records.last)
+        let fresh = try #require(try await DayCalculator(store: MemoryDayStore(days: demo.days)).run(from: nil, inputs: Self.inputs(demo)).records.last)
+        let short = try #require(before.night), long = try #require(after.night)
+        #expect(long.asleepMinutes > short.asleepMinutes + 60)
+        #expect(after.recovery == fresh.recovery)
+        #expect(after.recovery != before.recovery)
+    }
+
+    @Test("A deleted measurement leaves the chart, own days stay")
+    func deletedMeasurement() async throws {
+        let friday = Self.today - 5
+        var inputs = CalculationInputs(person: Person(startedOn: Self.today), now: Self.now, timeZone: Self.zone)
+        inputs.measurements = [friday: [.weight: 80], Self.today - 900: [.waist: 90]]
+        inputs.checkIns = [Self.today - 1: CheckIn(energy: 3, body: 3, mood: 4)]
+        let store = MemoryDayStore(), calculator = DayCalculator(store: store)
+        let first = try await calculator.run(from: friday, inputs: inputs)
+        #expect(first.series[.weight]?[friday] == 80 && first.series[.waist]?[Self.today - 900] == 90)
+        #expect(first.series[.mood]?[Self.today - 1] == 4)
+        inputs.measurements[friday] = nil
+        let second = try await calculator.run(from: friday, inputs: inputs)
+        #expect(second.series[.weight] == nil && second.series[.waist]?[Self.today - 900] == 90)
+        #expect(second.series[.mood]?[Self.today - 1] == 4)
+        #expect(await store.allSeries()[.weight] == nil)
+        #expect(await calculator.openWork() == nil)
+    }
+
+    @Test("Mindful minutes come from the sessions, two apps at once count once")
+    func mindful() async throws {
+        var days = (0..<10).map { HealthDay(day: Self.today - $0, timeZoneID: Self.zone.identifier) }
+        for index in days.indices {
+            let start = days[index].start.addingTimeInterval(9 * 3_600)
+            days[index].mindful = [DateInterval(start: start, duration: 600), DateInterval(start: start.addingTimeInterval(300), duration: 600)]
+        }
+        let result = try await DayCalculator(store: MemoryDayStore(days: days))
+            .run(from: nil, inputs: CalculationInputs(person: Person(startedOn: Self.today), now: Self.now, timeZone: Self.zone))
+        #expect(result.series[.mindfulMinutes]?.count == 10)
+        #expect(result.series[.mindfulMinutes]?[Self.today - 3] == 15)
+    }
+
     @Test("Patterns use measured and personal answers together")
     func insights() async throws {
         let demo = DemoHealth(count: 100, now: Self.now, timeZone: Self.zone)

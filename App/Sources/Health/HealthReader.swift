@@ -3,6 +3,19 @@ import Foundation
 import HealthKit
 import HeraCore
 
+/// What reading a stretch of days gave.
+struct HealthStretch: Sendable {
+    var days: [HealthDay] = []
+    /// Parts that couldn't be read, and why. In `days` they are empty, which doesn't mean that there is nothing.
+    var missing: [HealthPart: String] = [:]
+    /// The types these parts come from.
+    var missingTypes: Set<String> = []
+    /// False when so much failed that something bigger must be wrong.
+    var isUsable = true
+    /// Apple Health can't be read while the iPhone is locked.
+    var isLocked = false
+}
+
 /// Turns Apple Health into `HealthDay`s. Reads a stretch of days with one query per type, so years of history stay quick.
 /// Nothing here decides anything about scores, and nothing is written.
 struct HealthReader: Sendable {
@@ -22,40 +35,69 @@ struct HealthReader: Sendable {
 
     // MARK: A stretch of days
 
-    /// All days from `first` to `last`. A type that can't be read leaves its fields empty and is named in `failed`.
+    private typealias Days = [DayKey: HealthDay]
+
+    /// One question to Apple Health. When it fails, only its own parts of the days are missing.
+    private struct Query {
+        let parts: [HealthPart]
+        let type: HKSampleType
+        let run: (inout Days) async throws -> Void
+
+        init(_ parts: HealthPart..., type: HKSampleType, run: @escaping (inout Days) async throws -> Void) {
+            self.parts = parts
+            self.type = type
+            self.run = run
+        }
+    }
+
+    /// All days from `first` to `last`.
     /// `known`: time zones of days that were read before, one day on each side included. They stay as they were.
-    func read(_ first: DayKey, _ last: DayKey, known: [DayKey: TimeZone]) async -> (days: [HealthDay], failed: [String]) {
+    func read(_ first: DayKey, _ last: DayKey, known: [DayKey: TimeZone]) async -> HealthStretch {
         var reader = self
         let spans = DaySpans(from: first, to: last, known: known, today: DayKey(Date(), timeZone: timeZone), current: timeZone)
         reader.spans = spans
         return await reader.read(spans)
     }
 
-    private func read(_ spans: DaySpans) async -> (days: [HealthDay], failed: [String]) {
-        guard let span = spans.interval else { return ([], []) }
+    private func read(_ spans: DaySpans) async -> HealthStretch {
+        var result = HealthStretch()
+        guard let span = spans.interval else { return result }
         var days = Dictionary(uniqueKeysWithValues: spans.spans.map {
             ($0.day, HealthDay(day: $0.day, timeZoneID: $0.timeZone.identifier, minuteCount: $0.minuteCount))
         })
-        var failed: [String] = []
-
-        func attempt(_ name: String, _ work: () async throws -> Void) async {
-            do { try await work() } catch { failed.append("\(name): \(error.localizedDescription)") }
+        let queries = totals(span, spans) + minutes(span) + nights(span) + moments(span)
+        var open = queries
+        for attempt in 0..<2 where !open.isEmpty {
+            // Apple Health sometimes restarts in between. A moment later it answers again.
+            if attempt > 0 { try? await Task.sleep(for: .seconds(1)) }
+            var failed: [Query] = []
+            result.missing = [:]
+            for query in open {
+                guard !Task.isCancelled else { return result }
+                do { try await query.run(&days) } catch {
+                    switch (error as? HKError)?.code {
+                    case .errorDatabaseInaccessible?:
+                        result.isLocked = true
+                        return result
+                    // The person was never asked about this type, for example after an update. Then there is nothing to read.
+                    case .errorAuthorizationNotDetermined?, .errorNoData?: break
+                    default:
+                        failed.append(query)
+                        for part in query.parts { result.missing[part] = error.localizedDescription }
+                    }
+                }
+            }
+            open = failed
         }
-
-        await attempt("totals") { try await readTotals(span, spans, into: &days) }
-        await attempt("heart rate") { try await readMinutes(span, into: &days) }
-        await attempt("sleep") { try await readSleep(span, into: &days) }
-        await attempt("night values") { try await readNightValues(span, into: &days) }
-        await attempt("workouts") { try await readWorkouts(span, into: &days) }
-        await attempt("mind") { try await readMind(span, into: &days) }
-        await attempt("daylight") { try await readDaylight(span, into: &days) }
-        await attempt("glucose") { try await readGlucose(span, into: &days) }
+        result.missingTypes = Set(open.map(\.type.identifier))
+        result.isUsable = open.count * 2 < queries.count
         let now = Date()
-        return (spans.spans.compactMap { span in
+        result.days = spans.spans.compactMap { span in
             var day = days[span.day]
             day?.readAt = now
             return day
-        }, failed)
+        }
+        return result
     }
 
     private func predicate(_ span: DateInterval) -> NSPredicate {
@@ -66,28 +108,44 @@ struct HealthReader: Sendable {
 
     // MARK: Day totals
 
-    private func readTotals(_ span: DateInterval, _ spans: DaySpans, into days: inout [DayKey: HealthDay]) async throws {
-        for item in HealthTypes.daily {
-            for statistics in try await daily(item.type, item.options, spans) {
-                let quantity: HKQuantity? = if item.options.contains(.cumulativeSum) {
-                    statistics.sumQuantity()
-                } else if item.options.contains(.mostRecent) {
-                    statistics.mostRecentQuantity()
-                } else {
-                    statistics.averageQuantity()
+    private func totals(_ span: DateInterval, _ spans: DaySpans) -> [Query] {
+        var queries = HealthTypes.daily.filter(\.isReadable).map { item in
+            Query(.total(item.metric), type: item.type) { days in
+                for statistics in try await daily(item.type, item.options, spans) {
+                    let quantity: HKQuantity? = if item.options.contains(.cumulativeSum) {
+                        statistics.sumQuantity()
+                    } else if item.options.contains(.mostRecent) {
+                        statistics.mostRecentQuantity()
+                    } else {
+                        statistics.averageQuantity()
+                    }
+                    guard let value = quantity?.doubleValue(for: item.unit), value.isFinite else { continue }
+                    days[key(statistics.startDate)]?.totals[item.metric] = value * item.scale
                 }
-                guard let value = quantity?.doubleValue(for: item.unit), value.isFinite else { continue }
-                days[key(statistics.startDate)]?.totals[item.metric] = value * item.scale
             }
         }
-        for statistics in try await daily(HKQuantityType(.restingHeartRate), .mostRecent, spans) {
-            guard let value = statistics.mostRecentQuantity()?.doubleValue(for: HealthTypes.bpm) else { continue }
-            days[key(statistics.startDate)]?.restingHeartRate = value
-            days[key(statistics.startDate)]?.totals[.restingHeartRate] = value
-        }
-        for sample in try await categories(.appleStandHour, span) where sample.value == HKCategoryValueAppleStandHour.stood.rawValue {
-            days[key(sample.startDate)]?.totals[.standHours, default: 0] += 1
-        }
+        queries += [
+            Query(.restingHeartRate, type: HKQuantityType(.restingHeartRate)) { days in
+                for statistics in try await daily(HKQuantityType(.restingHeartRate), .mostRecent, spans) {
+                    guard let value = statistics.mostRecentQuantity()?.doubleValue(for: HealthTypes.bpm) else { continue }
+                    days[key(statistics.startDate)]?.restingHeartRate = value
+                    days[key(statistics.startDate)]?.totals[.restingHeartRate] = value
+                }
+            },
+            Query(.total(.standHours), type: HKCategoryType(.appleStandHour)) { days in
+                for sample in try await categories(.appleStandHour, span) where sample.value == HKCategoryValueAppleStandHour.stood.rawValue {
+                    days[key(sample.startDate)]?.totals[.standHours, default: 0] += 1
+                }
+            },
+            Query(.total(.glucoseAverage), .total(.glucoseVariability), .total(.glucoseInRange), type: HKQuantityType(.bloodGlucose)) { days in
+                let samples = try await quantities(.bloodGlucose, HealthTypes.glucose, span)
+                for (day, samples) in Dictionary(grouping: samples, by: { key($0.start) }) {
+                    let summary = Glucose.day(day, samples: samples, wokeUp: nil, firstFood: nil, now: Date(), timeZone: days[day]?.timeZone ?? timeZone)
+                    for (metric, value) in summary.metrics { days[day]?.totals[metric] = value }
+                }
+            },
+        ]
+        return queries
     }
 
     /// One value per day. Days of another length, around a flight or a clock change, are asked for on their own.
@@ -103,33 +161,42 @@ struct HealthReader: Sendable {
 
     // MARK: Minute by minute
 
-    private func readMinutes(_ span: DateInterval, into days: inout [DayKey: HealthDay]) async throws {
-        let heart = HKQuantityType(.heartRate)
-        let minute = DateComponents(minute: 1)
-        for statistics in try await collection(heart, .discreteAverage, span, every: minute) {
-            guard let value = statistics.averageQuantity()?.doubleValue(for: HealthTypes.bpm) else { continue }
-            set(\.heartRate, value, at: statistics.startDate, in: &days)
-        }
-        // The watch marks each reading as "moving" or "still". Two small queries are far cheaper than loading every sample.
-        for (context, value) in [(HKHeartRateMotionContext.sedentary, 0.0), (.active, 1.0)] {
-            let marked = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyHeartRateMotionContext,
-                                                     allowedValues: [NSNumber(value: context.rawValue)])
-            for statistics in try await collection(heart, .discreteAverage, span, every: minute, and: marked)
-            where statistics.averageQuantity() != nil {
-                set(\.motion, value, at: statistics.startDate, in: &days)
-            }
-        }
-        for statistics in try await collection(HKQuantityType(.stepCount), .cumulativeSum, span, every: minute) {
-            guard let value = statistics.sumQuantity()?.doubleValue(for: .count()), value > 0 else { continue }
-            set(\.steps, value, at: statistics.startDate, in: &days)
-        }
-        for statistics in try await collection(HKQuantityType(.physicalEffort), .discreteAverage, span, every: minute) {
-            guard let value = statistics.averageQuantity()?.doubleValue(for: HealthTypes.met) else { continue }
-            set(\.effort, value, at: statistics.startDate, in: &days)
-        }
+    private func minutes(_ span: DateInterval) -> [Query] {
+        let heart = HKQuantityType(.heartRate), minute = DateComponents(minute: 1)
+        return [
+            Query(.heartRate, type: heart) { days in
+                for statistics in try await collection(heart, .discreteAverage, span, every: minute) {
+                    guard let value = statistics.averageQuantity()?.doubleValue(for: HealthTypes.bpm) else { continue }
+                    set(\.heartRate, value, at: statistics.startDate, in: &days)
+                }
+            },
+            // The watch marks each reading as "moving" or "still". Two small queries are far cheaper than loading every sample.
+            Query(.motion, type: heart) { days in
+                for (context, value) in [(HKHeartRateMotionContext.sedentary, 0.0), (.active, 1.0)] {
+                    let marked = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyHeartRateMotionContext,
+                                                             allowedValues: [NSNumber(value: context.rawValue)])
+                    for statistics in try await collection(heart, .discreteAverage, span, every: minute, and: marked)
+                    where statistics.averageQuantity() != nil {
+                        set(\.motion, value, at: statistics.startDate, in: &days)
+                    }
+                }
+            },
+            Query(.steps, type: HKQuantityType(.stepCount)) { days in
+                for statistics in try await collection(HKQuantityType(.stepCount), .cumulativeSum, span, every: minute) {
+                    guard let value = statistics.sumQuantity()?.doubleValue(for: .count()), value > 0 else { continue }
+                    set(\.steps, value, at: statistics.startDate, in: &days)
+                }
+            },
+            Query(.effort, type: HKQuantityType(.physicalEffort)) { days in
+                for statistics in try await collection(HKQuantityType(.physicalEffort), .discreteAverage, span, every: minute) {
+                    guard let value = statistics.averageQuantity()?.doubleValue(for: HealthTypes.met) else { continue }
+                    set(\.effort, value, at: statistics.startDate, in: &days)
+                }
+            },
+        ]
     }
 
-    private func set(_ track: WritableKeyPath<HealthDay, MinuteTrack>, _ value: Double, at date: Date, in days: inout [DayKey: HealthDay]) {
+    private func set(_ track: WritableKeyPath<HealthDay, MinuteTrack>, _ value: Double, at date: Date, in days: inout Days) {
         let day = key(date)
         guard let minute = days[day]?.minute(of: date) else { return }
         days[day]?[keyPath: track][minute] = value
@@ -137,69 +204,98 @@ struct HealthReader: Sendable {
 
     // MARK: Sleep and night values
 
-    private func readSleep(_ span: DateInterval, into days: inout [DayKey: HealthDay]) async throws {
-        for sample in try await categories(.sleepAnalysis, span) {
-            guard let stage = HealthTypes.stage(sample.value), sample.endDate > sample.startDate else { continue }
-            let source = sample.sourceRevision.source
-            days[key(sample.startDate)]?.sleep.append(SleepSegmentRecord(
-                start: sample.startDate, end: sample.endDate, stage: stage, sourceID: source.bundleIdentifier,
-                sourceName: source.name, productType: sample.sourceRevision.productType))
+    private func nights(_ span: DateInterval) -> [Query] {
+        var queries = [
+            Query(.sleep, type: HKCategoryType(.sleepAnalysis)) { days in
+                for sample in try await categories(.sleepAnalysis, span) {
+                    guard let stage = HealthTypes.stage(sample.value), sample.endDate > sample.startDate else { continue }
+                    let source = sample.sourceRevision.source
+                    days[key(sample.startDate)]?.sleep.append(SleepSegmentRecord(
+                        start: sample.startDate, end: sample.endDate, stage: stage, sourceID: source.bundleIdentifier,
+                        sourceName: source.name, productType: sample.sourceRevision.productType))
+                }
+            },
+            Query(.hrv(.sdnn), type: HKQuantityType(.heartRateVariabilitySDNN)) { days in
+                for sample in try await quantities(.heartRateVariabilitySDNN, HealthTypes.milliseconds, span) {
+                    days[key(sample.start)]?.hrv.append(HRVSample(kind: .sdnn, date: sample.start, milliseconds: sample.value))
+                }
+            },
+            Query(.hrv(.beatRMSSD), type: HKSeriesType.heartbeat()) { days in
+                for sample in try await heartbeats(span) { days[key(sample.date)]?.hrv.append(sample) }
+            },
+            samples(.respiratoryRate, \.respiratoryRate, .respiratoryRate, HealthTypes.bpm, span),
+            samples(.oxygen, \.oxygen, .oxygenSaturation, .percent(), scale: 100, span),
+            samples(.wristTemperature, \.wristTemperature, .appleSleepingWristTemperature, .degreeCelsius(), span),
+            samples(.breathingDisturbances, \.breathingDisturbances, .appleSleepingBreathingDisturbances, .count(), span),
+            Query(.sound, type: HKQuantityType(.environmentalAudioExposure)) { days in
+                for sample in try await quantities(.environmentalAudioExposure, .decibelAWeightedSoundPressureLevel(), span) {
+                    // Only the night matters, and a day of noise samples would be large.
+                    let day = key(sample.start), hour = ClockTime(sample.start, timeZone: days[day]?.timeZone ?? timeZone).minutes / 60
+                    guard hour >= 20 || hour < 11 else { continue }
+                    days[day]?.sound.append(sample)
+                }
+            },
+        ]
+        if let native = HealthTypes.nativeRMSSD {
+            queries.append(Query(.hrv(.nativeRMSSD), type: native) { days in
+                for sample in try await quantities(HKQuantityTypeIdentifier(rawValue: native.identifier), HealthTypes.milliseconds, span) {
+                    days[key(sample.start)]?.hrv.append(HRVSample(kind: .nativeRMSSD, date: sample.start, milliseconds: sample.value))
+                }
+            })
         }
+        return queries
     }
 
-    private func readNightValues(_ span: DateInterval, into days: inout [DayKey: HealthDay]) async throws {
-        for sample in try await quantities(HKQuantityType(.heartRateVariabilitySDNN), span) {
-            days[key(sample.startDate)]?.hrv.append(HRVSample(kind: .sdnn, date: sample.startDate,
-                                                             milliseconds: sample.quantity.doubleValue(for: HealthTypes.milliseconds)))
-        }
-        if let native = HealthTypes.nativeRMSSD, native.is(compatibleWith: HealthTypes.milliseconds) {
-            for sample in try await quantities(native, span) {
-                days[key(sample.startDate)]?.hrv.append(HRVSample(kind: .nativeRMSSD, date: sample.startDate,
-                                                                 milliseconds: sample.quantity.doubleValue(for: HealthTypes.milliseconds)))
-            }
-        }
-        try await readHeartbeats(span, into: &days)
-        for sample in try await quantities(HKQuantityType(.respiratoryRate), span) {
-            days[key(sample.startDate)]?.respiratoryRate.append(timed(sample, HealthTypes.bpm))
-        }
-        for sample in try await quantities(HKQuantityType(.oxygenSaturation), span) {
-            days[key(sample.startDate)]?.oxygen.append(timed(sample, .percent(), scale: 100))
-        }
-        for sample in try await quantities(HKQuantityType(.appleSleepingWristTemperature), span) {
-            days[key(sample.startDate)]?.wristTemperature.append(timed(sample, .degreeCelsius()))
-        }
-        for sample in try await quantities(HKQuantityType(.appleSleepingBreathingDisturbances), span) {
-            days[key(sample.startDate)]?.breathingDisturbances.append(timed(sample, .count()))
-        }
-        for sample in try await quantities(HKQuantityType(.environmentalAudioExposure), span) {
-            // Only the night matters, and a day of noise samples would be large.
-            let day = key(sample.startDate), hour = ClockTime(sample.startDate, timeZone: days[day]?.timeZone ?? timeZone).minutes / 60
-            guard hour >= 20 || hour < 11 else { continue }
-            days[day]?.sound.append(timed(sample, .decibelAWeightedSoundPressureLevel()))
+    /// Samples that are kept as they are.
+    private func samples(_ part: HealthPart, _ list: WritableKeyPath<HealthDay, [TimedSample]>, _ id: HKQuantityTypeIdentifier, _ unit: HKUnit,
+                         scale: Double = 1, _ span: DateInterval) -> Query {
+        Query(part, type: HKQuantityType(id)) { days in
+            for sample in try await quantities(id, unit, scale: scale, span) { days[key(sample.start)]?[keyPath: list].append(sample) }
         }
     }
 
     /// Computes RMSSD from single heartbeats, where the watch stored them.
-    private func readHeartbeats(_ span: DateInterval, into days: inout [DayKey: HealthDay]) async throws {
+    private func heartbeats(_ span: DateInterval) async throws -> [HRVSample] {
         let descriptor = HKSampleQueryDescriptor(predicates: [.heartbeatSeries(predicate(span))],
                                                  sortDescriptors: [SortDescriptor(\.startDate)])
+        var result: [HRVSample] = []
         for series in try await descriptor.result(for: store) {
             var beats: [Heartbeat] = []
             for try await beat in HKHeartbeatSeriesQueryDescriptor(series).results(for: store) {
                 beats.append(Heartbeat(time: beat.timeIntervalSinceStart, precededByGap: beat.precededByGap))
             }
             guard let value = HeartbeatVariability.rmssd(beats) else { continue }
-            days[key(series.startDate)]?.hrv.append(HRVSample(kind: .beatRMSSD, date: series.startDate, milliseconds: value))
+            result.append(HRVSample(kind: .beatRMSSD, date: series.startDate, milliseconds: value))
         }
+        return result
     }
 
-    // MARK: Workouts
+    // MARK: Workouts, mind, food
 
-    private func readWorkouts(_ span: DateInterval, into days: inout [DayKey: HealthDay]) async throws {
-        let descriptor = HKSampleQueryDescriptor(predicates: [.workout(predicate(span))], sortDescriptors: [SortDescriptor(\.startDate)])
-        for workout in try await descriptor.result(for: store) {
-            days[key(workout.startDate)]?.workouts.append(await record(workout))
-        }
+    private func moments(_ span: DateInterval) -> [Query] {
+        [
+            Query(.workouts, type: HKObjectType.workoutType()) { days in
+                let descriptor = HKSampleQueryDescriptor(predicates: [.workout(predicate(span))], sortDescriptors: [SortDescriptor(\.startDate)])
+                for workout in try await descriptor.result(for: store) {
+                    let found = await record(workout)
+                    days[key(workout.startDate)]?.workouts.append(found)
+                }
+            },
+            Query(.mindful, type: HKCategoryType(.mindfulSession)) { days in
+                for sample in try await categories(.mindfulSession, span) where sample.endDate > sample.startDate {
+                    days[key(sample.startDate)]?.mindful.append(DateInterval(start: sample.startDate, end: sample.endDate))
+                }
+            },
+            Query(.mood, type: HKObjectType.stateOfMindType()) { days in
+                let moods = HKSampleQueryDescriptor(predicates: [.stateOfMind(predicate(span))], sortDescriptors: [SortDescriptor(\.startDate)])
+                for sample in try await moods.result(for: store) {
+                    days[key(sample.startDate)]?.mood.append(TimedSample(start: sample.startDate, value: sample.valence))
+                }
+            },
+            samples(.caffeine, \.caffeine, .dietaryCaffeine, HealthTypes.milligrams, span),
+            // Minutes outside in bright light, for the hours after waking up.
+            samples(.daylight, \.daylight, .timeInDaylight, .minute(), span),
+        ]
     }
 
     private func record(_ workout: HKWorkout) async -> WorkoutRecord {
@@ -208,9 +304,6 @@ struct HealthReader: Sendable {
         let distance = [HKQuantityTypeIdentifier.distanceWalkingRunning, .distanceCycling, .distanceSwimming, .distanceRowing,
                         .distanceCrossCountrySkiing, .distanceDownhillSnowSports]
             .compactMap { workout.statistics(for: HKQuantityType($0))?.sumQuantity()?.doubleValue(for: .meter()) }.max()
-        let samples = (try? await quantities(HKQuantityType(.heartRate),
-                                             DateInterval(start: workout.startDate, end: max(workout.startDate, workout.endDate)))) ?? []
-        let peak = HeartAnchorEngine.peak(of: samples.map { TimedSample(start: $0.startDate, end: $0.endDate, value: $0.quantity.doubleValue(for: HealthTypes.bpm)) })
         return WorkoutRecord(
             id: workout.uuid, kind: HealthTypes.kind(workout.workoutActivityType),
             title: metadata[George.title] as? String ?? metadata[HKMetadataKeyWorkoutBrandName] as? String,
@@ -219,10 +312,27 @@ struct HealthReader: Sendable {
             distanceMeters: distance,
             effort: await effort(of: workout, .workoutEffortScore), estimatedEffort: await effort(of: workout, .estimatedWorkoutEffortScore),
             averageHeartRate: heart?.averageQuantity()?.doubleValue(for: HealthTypes.bpm),
-            maxHeartRate: heart?.maximumQuantity()?.doubleValue(for: HealthTypes.bpm), peakHeartRate: peak,
+            maxHeartRate: heart?.maximumQuantity()?.doubleValue(for: HealthTypes.bpm), peakHeartRate: HeartAnchorEngine.peak(of: await heartRates(during: workout)),
             sourceName: workout.sourceRevision.source.name,
             georgeSessionID: (metadata[George.session] as? String).flatMap(UUID.init(uuidString:)),
             georgeCompletedSets: (metadata[George.sets] as? NSNumber)?.intValue)
+    }
+
+    /// Single readings. Some months later Apple Health packs all readings of a workout into one sample that only shows their average,
+    /// so they have to be taken out one by one.
+    private func heartRates(during workout: HKWorkout) async -> [TimedSample] {
+        let heart = HKQuantityType(.heartRate), span = DateInterval(start: workout.startDate, end: max(workout.startDate, workout.endDate))
+        let predicate = HKSamplePredicate.quantitySample(type: heart, predicate: HKQuery.predicateForSamples(withStart: span.start, end: span.end))
+        guard let samples = try? await HKSampleQueryDescriptor(predicates: [predicate], sortDescriptors: [SortDescriptor(\.startDate)]).result(for: store) else { return [] }
+        guard samples.contains(where: { $0.count > 1 }) else { return samples.map { timed($0, HealthTypes.bpm) } }
+        var readings: [TimedSample] = []
+        do {
+            for try await reading in HKQuantitySeriesSampleQueryDescriptor(predicate: predicate, options: .orderByQuantitySampleStartDate).results(for: store)
+            where span.contains(reading.dateInterval.start) {
+                readings.append(TimedSample(start: reading.dateInterval.start, end: reading.dateInterval.end, value: reading.quantity.doubleValue(for: HealthTypes.bpm)))
+            }
+        } catch { return [] }
+        return readings
     }
 
     private func activeParts(of workout: HKWorkout) -> [DateInterval] {
@@ -252,39 +362,6 @@ struct HealthReader: Sendable {
         return Stats.clamp(value, 1, 10)
     }
 
-    // MARK: Mind, food, glucose
-
-    private func readMind(_ span: DateInterval, into days: inout [DayKey: HealthDay]) async throws {
-        for sample in try await categories(.mindfulSession, span) where sample.endDate > sample.startDate {
-            days[key(sample.startDate)]?.mindful.append(DateInterval(start: sample.startDate, end: sample.endDate))
-        }
-        let moods = HKSampleQueryDescriptor(predicates: [.stateOfMind(predicate(span))], sortDescriptors: [SortDescriptor(\.startDate)])
-        for sample in try await moods.result(for: store) {
-            days[key(sample.startDate)]?.mood.append(TimedSample(start: sample.startDate, value: sample.valence))
-        }
-        for sample in try await quantities(HKQuantityType(.dietaryCaffeine), span) {
-            days[key(sample.startDate)]?.caffeine.append(timed(sample, HealthTypes.milligrams))
-        }
-    }
-
-    /// Minutes outside in bright light, for the hours after waking up.
-    private func readDaylight(_ span: DateInterval, into days: inout [DayKey: HealthDay]) async throws {
-        for sample in try await quantities(HKQuantityType(.timeInDaylight), span) {
-            days[key(sample.startDate)]?.daylight.append(timed(sample, .minute()))
-        }
-    }
-
-    private func readGlucose(_ span: DateInterval, into days: inout [DayKey: HealthDay]) async throws {
-        var byDay: [DayKey: [TimedSample]] = [:]
-        for sample in try await quantities(HKQuantityType(.bloodGlucose), span) {
-            byDay[key(sample.startDate), default: []].append(timed(sample, HealthTypes.glucose))
-        }
-        for (day, samples) in byDay {
-            let summary = Glucose.day(day, samples: samples, wokeUp: nil, firstFood: nil, now: Date(), timeZone: days[day]?.timeZone ?? timeZone)
-            for (metric, value) in summary.metrics { days[day]?.totals[metric] = value }
-        }
-    }
-
     // MARK: Profile
 
     /// Birthday, sex and wheelchair use from Apple Health; height, weight and VO₂max as last measured.
@@ -311,20 +388,17 @@ struct HealthReader: Sendable {
         return try? await descriptor.result(for: store).first?.quantity.doubleValue(for: unit)
     }
 
-    /// The first day with heart rate, sleep, steps or a workout: how far back the history can go.
-    func firstDay() async -> DayKey? {
-        var dates: [Date] = []
-        for id in [HKQuantityTypeIdentifier.stepCount, .heartRate, .restingHeartRate] {
-            let descriptor = HKSampleQueryDescriptor(predicates: [.quantitySample(type: HKQuantityType(id))],
-                                                     sortDescriptors: [SortDescriptor(\.startDate)], limit: 1)
-            if let date = try? await descriptor.result(for: store).first?.startDate { dates.append(date) }
-        }
-        let sleep = HKSampleQueryDescriptor(predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis))],
-                                            sortDescriptors: [SortDescriptor(\.startDate)], limit: 1)
-        if let date = try? await sleep.result(for: store).first?.startDate { dates.append(date) }
+    /// The oldest day of every kind of data that has any.
+    func oldest(_ kinds: [HKSampleType]) async -> [String: DayKey] {
         // Hand-entered samples can carry absurd dates; Apple Health itself started in 2014.
         let earliest = DayKey(year: 2014, month: 6, day: 1)
-        return dates.min().map { max(key($0), earliest) }
+        var result: [String: DayKey] = [:]
+        for type in kinds {
+            let descriptor = HKSampleQueryDescriptor(predicates: [.sample(type: type)], sortDescriptors: [SortDescriptor(\.startDate)], limit: 1)
+            guard let date = try? await descriptor.result(for: store).first?.startDate else { continue }
+            result[type.identifier] = max(key(date), earliest)
+        }
+        return result
     }
 
     // MARK: Small query helpers
@@ -338,9 +412,11 @@ struct HealthReader: Sendable {
         return try await descriptor.result(for: store).statistics()
     }
 
-    private func quantities(_ type: HKQuantityType, _ span: DateInterval) async throws -> [HKQuantitySample] {
-        try await HKSampleQueryDescriptor(predicates: [.quantitySample(type: type, predicate: predicate(span))],
-                                          sortDescriptors: [SortDescriptor(\.startDate)]).result(for: store)
+    private func quantities(_ id: HKQuantityTypeIdentifier, _ unit: HKUnit, scale: Double = 1, _ span: DateInterval) async throws -> [TimedSample] {
+        let type = HKQuantityType(id)
+        guard type.is(compatibleWith: unit) else { return [] }
+        return try await HKSampleQueryDescriptor(predicates: [.quantitySample(type: type, predicate: predicate(span))],
+                                                 sortDescriptors: [SortDescriptor(\.startDate)]).result(for: store).map { timed($0, unit, scale: scale) }
     }
 
     private func categories(_ id: HKCategoryTypeIdentifier, _ span: DateInterval) async throws -> [HKCategorySample] {

@@ -22,7 +22,11 @@ struct HeraApp: App {
         _app = State(initialValue: app)
         #if os(iOS)
         // Has to happen before the app has finished launching.
-        HealthSync.registerBackgroundTasks { await app.health.refresh() }
+        app.health.listen()
+        HealthSync.registerBackgroundTasks { isLong in
+            app.health.planBackgroundWork()
+            await app.health.workInBackground(isLong: isLong)
+        }
         #endif
         // Also runs when iOS starts Hera in the background for new Apple Health data.
         Task { await app.start() }
@@ -41,6 +45,9 @@ struct HeraApp: App {
         .defaultSize(width: 1_120, height: 800)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await app.becameActive() } }
+            #if os(iOS)
+            if phase == .background { app.health.planBackgroundWork() }
+            #endif
         }
         #if os(macOS)
         // macOS may otherwise finish launching without the main window (see MainWindowGuard).

@@ -52,10 +52,12 @@ final class HealthCenter {
     // One run at a time; what is asked meanwhile is combined into the next one.
     @ObservationIgnored private var wanted: Wanted?
     @ObservationIgnored private var worker: Task<Void, Never>?
+    /// What the worker is calculating right now.
+    @ObservationIgnored private var running: Wanted?
+    @ObservationIgnored private var opening: Task<Void, Never>?
     @ObservationIgnored private var patternTask: Task<Void, Never>?
     @ObservationIgnored private var patternSearch = 0
     @ObservationIgnored private var loading: Set<DayKey> = []
-    @ObservationIgnored private var isHistoryPending = false
 
     private struct Wanted {
         var from: DayKey?
@@ -75,7 +77,7 @@ final class HealthCenter {
             archive = MemoryDayStore(days: demo.health.days, files: demo.files)
             realArchive = nil
         } else {
-            let real = Archive(modelContainer: container)
+            let real = Archive.inBackground(container)
             archive = real
             realArchive = real
         }
@@ -89,7 +91,20 @@ final class HealthCenter {
 
     /// Shows what is stored, then brings it up to date.
     func start() async {
-        guard phase == .starting else { return }
+        await open()
+        #if os(iOS)
+        await sync?.refresh()
+        #endif
+    }
+
+    /// iOS can start Hera for new values from Apple Health, for work in the background or because somebody opens her, and all of them
+    /// need what is stored. Whoever comes first opens it, the others wait.
+    private func open() async {
+        if opening == nil { opening = Task { await readAndShow() } }
+        await opening?.value
+    }
+
+    private func readAndShow() async {
         if usesDemoCache, let demo = DemoCache.load(today: DayKey(Date())) { return show(demo) }
         await readStored()
         // A run follows in every case, so nobody reads "no data" in the moment before it.
@@ -98,25 +113,16 @@ final class HealthCenter {
         version += 1
         onResult?()
         guard !isMirror else { return }
-        #if os(iOS)
-        connect()
-        #endif
         await scanApps()
-        let today = DayKey(Date()), inputs = store.inputs(sources: apps.sources)
-        let reason = try? await calculator.fullRunReason(inputs)
-        if reason != nil || isDemo {
-            if reason?.notice != nil, !isDemo { setChangedScores(reason) }
-            recalculate(from: nil)
-        } else {
-            // Together with what was changed while the stored values were still being read.
-            recalculate(from: min(wanted?.from ?? today, today - 1))
+        guard !isDemo else { return recalculate(from: nil) }
+        let today = DayKey(Date())
+        if let reason = try? await calculator.fullRunReason(store.inputs(sources: apps.sources)) {
+            if reason.notice != nil { setChangedScores(reason) }
+            try? await calculator.postpone(from: nil)
         }
-        #if os(iOS)
-        if let sync {
-            sync.startListening()
-            await sync.refresh()
-        }
-        #endif
+        // Together with what was changed while the stored values were still being read.
+        recalculate(from: min(wanted?.from ?? today, today - 1))
+        await makeUp()
     }
 
     /// Launched with `-Demo` for screenshots. The tour's practice page always calculates by itself.
@@ -149,6 +155,9 @@ final class HealthCenter {
 
     private func readStored() async {
         let today = DayKey(Date())
+        #if DEBUG
+        if let realArchive, await !realArchive.isInBackground { AppLog.warning("The archive works on the main thread", category: "store") }
+        #endif
         if let stored = try? await archive.records(from: today - DayCalculator.keptRecords, to: today) {
             for record in stored { records[record.day] = record }
         }
@@ -172,12 +181,19 @@ final class HealthCenter {
 
     /// Coming back to the app: new values from Apple Health and the other apps, and "now" has moved on.
     func refresh() async {
-        guard phase == .ready, !isDemo, !isMirror else { return }
-        await scanApps()
-        recalculate(from: DayKey(Date()) - 1)
+        guard !isDemo, !isMirror else { return }
+        if phase == .ready {
+            await scanApps()
+            recalculate(from: DayKey(Date()) - 1)
+        } else {
+            // Opening does the same.
+            await open()
+        }
         #if os(iOS)
-        await sync?.refresh()
+        // Right after the launch the first reading is still running, and one is enough.
+        await sync?.refresh(since: Date(timeIntervalSinceNow: -3))
         #endif
+        await makeUp()
     }
 
     /// True once the person has decided about Apple Health (or there is none on this device).
@@ -191,17 +207,24 @@ final class HealthCenter {
     }
 
     #if os(iOS)
-    private func connect() {
+    /// Before the app has finished launching: Apple Health starts Hera in the background and expects her to listen right away.
+    func listen() {
         guard let sync else { return }
-        sync.onNewDays = { [weak self] first, last, isHistory in
+        sync.onNewDays = { [weak self] first in
             guard let self else { return }
-            // While the past is still arriving, only today's surroundings are worth calculating.
-            if isHistory { isHistoryPending = true; return }
-            let today = DayKey(Date())
-            let isWhole = isHistoryPending && last >= today && (sync.isHistoryComplete)
-            if isWhole { isHistoryPending = false }
+            await open()
             span = try? await archive.healthSpan()
-            recalculate(from: isWhole ? nil : first)
+            recalculate(from: first)
+            // The whole past takes minutes, and nobody has to wait for that.
+            if running?.isFull != true, wanted?.isFull != true { await worker?.value }
+        }
+        sync.onPast = { [weak self] isComplete in
+            guard let self else { return }
+            // This note survives when Hera is closed before everything is there and calculated.
+            guard isComplete else { try? await calculator.postpone(from: nil); return }
+            await open()
+            span = try? await archive.healthSpan()
+            await makeUp()
             await worker?.value
         }
         sync.onProfile = { [weak self] reader in
@@ -209,8 +232,40 @@ final class HealthCenter {
             let health = await reader.profile(merging: Profile())
             store.updatePerson { $0.take(fromHealth: health) }
         }
+        sync.startListening()
+    }
+
+    /// Asks iOS for time while nobody uses Hera.
+    func planBackgroundWork() {
+        guard let sync, sync.hasAccessBeenAsked else { return }
+        HealthSync.scheduleBackgroundTasks(needsLong: sync.hasOpenHistory || isCalculating)
+    }
+
+    /// iOS gives Hera time while nobody uses her: seconds, or with `isLong` minutes on the charger.
+    func workInBackground(isLong: Bool) async {
+        sync?.isResting = isLong
+        await withTaskCancellationHandler {
+            await refresh()
+            guard isLong else { return }
+            await sync?.finishHistory()
+            await worker?.value
+        } onCancel: {
+            Task { @MainActor in self.sync?.isResting = false }
+        }
+        sync?.isResting = false
     }
     #endif
+
+    /// Calculates what was left open: Hera was closed in the middle, or the past has only arrived now.
+    private func makeUp() async {
+        // Perhaps it is just being done.
+        if running != nil { await worker?.value }
+        #if os(iOS)
+        if let sync, sync.hasOpenHistory || !sync.hasTime { return }
+        #endif
+        guard let open = await calculator.openWork() else { return }
+        recalculate(from: open.from)
+    }
 
     // MARK: Reading
 
@@ -222,7 +277,12 @@ final class HealthCenter {
         guard phase == .ready, !loading.contains(day), day <= DayKey(Date()) else { return nil }
         loading.insert(day)
         Task {
-            let found = (try? await archive.records(from: day - 7, to: day + 7)) ?? []
+            var found: [DayRecord] = [], asked: Int
+            // A run that ended in the meantime has changed them.
+            repeat {
+                asked = version
+                found = (try? await archive.records(from: day - 7, to: day + 7)) ?? []
+            } while asked != version
             if records.count > Self.cacheLimit {
                 let keep = DayKey(Date()) - DayCalculator.keptRecords
                 records = records.filter { $0.key >= keep }
@@ -271,7 +331,9 @@ final class HealthCenter {
             try? await Task.sleep(for: .milliseconds(250))
             while let self, let job = self.wanted {
                 self.wanted = nil
+                self.running = job
                 await self.run(job)
+                self.running = nil
             }
             self?.worker = nil
             self?.isCalculating = false
@@ -286,10 +348,17 @@ final class HealthCenter {
         do {
             let result = try await calculator.run(from: job.isFull ? nil : job.from, inputs: inputs, corrects: job.corrects) { [weak self] share in
                 guard job.isFull else { return }
-                Task { @MainActor in self?.progress = share }
+                Task { @MainActor in
+                    // One that comes late must not bring the bar back.
+                    guard let self, self.progress != nil else { return }
+                    self.progress = share
+                }
             }
-            if result.isFull { records = [:]; loading = [] }
-            for record in result.records { records[record.day] = record }
+            let earlier = await lookedAt(result)
+            guard !Task.isCancelled else { return }
+            records = records.filter { !result.isFull && !result.range.contains($0.key) }
+            for record in earlier + result.records { records[record.day] = record }
+            loading = result.isFull ? [] : loading.filter { !result.range.contains($0) }
             series = result.series
             bioAge = result.bioAge
             tonight = result.tonight
@@ -306,6 +375,16 @@ final class HealthCenter {
         }
     }
 
+    /// A run only hands back the newest days. Older ones that are in memory have changed as well.
+    private func lookedAt(_ result: CalculationResult) async -> [DayRecord] {
+        let fresh = Set(result.records.map(\.day))
+        var found: [DayRecord] = []
+        for stretch in records.keys.filter({ result.range.contains($0) && !fresh.contains($0) }).stretches(longest: 31) {
+            found += (try? await archive.records(from: stretch.lowerBound, to: stretch.upperBound)) ?? []
+        }
+        return found
+    }
+
     /// Links between habits and results, once things have been quiet for a moment.
     func searchPatterns(after delay: Duration) {
         guard !isMirror else { return }
@@ -319,7 +398,8 @@ final class HealthCenter {
             // A newer search that is already waiting keeps the sign.
             defer { if number == patternSearch { isSearchingPatterns = false } }
             let settings = isDemo ? InsightSettings(shuffles: 299) : InsightSettings()
-            if let run = try? await calculator.insights(store.inputs(sources: apps.sources), factors: store.patternFactors, series: series, settings: settings) {
+            if let run = try? await calculator.insights(store.inputs(sources: apps.sources), factors: store.patternFactors, series: series, settings: settings),
+               !Task.isCancelled {
                 insights = run
                 onResult?()
                 saveDemo()
@@ -334,14 +414,25 @@ final class HealthCenter {
         guard !isDemo, let realArchive, let root = AppsState.folder else { return }
         let known = apps.seen
         let scan = await Task.detached(priority: .utility) { ExchangeFolders.scan(root: root, known: known, ownFolder: AppInfo.name) }.value
-        apps.take(scan)
-        guard !scan.files.isEmpty else { return }
+        guard !scan.files.isEmpty else { return apps.take(scan) }
         do {
             try await realArchive.store(files: scan.files)
+            // Only now: what couldn't be saved has to be read again.
+            apps.take(scan)
             AppLog.info("Other apps: \(scan.files.count) new day files", category: "apps")
             if let first = scan.files.compactMap({ DayKey($0.day) }).min() { recalculate(from: first) }
         } catch {
             AppLog.error("Day files couldn't be saved: \(error.localizedDescription)", category: "apps")
+        }
+    }
+
+    /// Forgets what the other apps wrote. Their own data aren't touched, so the files that are still there come back with the next look.
+    func eraseAppFiles() async {
+        do {
+            try await realArchive?.eraseAppFiles()
+            apps.reset()
+        } catch {
+            AppLog.error("Deleting the copies of the other apps failed: \(error.localizedDescription)", category: "store")
         }
     }
 
@@ -350,11 +441,22 @@ final class HealthCenter {
     /// Settings → "Calculate everything again".
     func recalculateEverything() { recalculate(from: nil) }
 
-    /// Deletes everything read from Apple Health and calculated from it. Apple Health itself isn't touched.
+    /// Deletes everything read from Apple Health and calculated from it. Apple Health itself isn't touched. Hera doesn't read it again
+    /// until the person asks her to.
     func eraseHealthData() async {
+        // Whatever is still reading or calculating would bring it back.
+        #if os(iOS)
+        await sync?.forget()
+        #endif
+        wanted = nil
+        worker?.cancel()
+        patternTask?.cancel()
+        await worker?.value
+        await patternTask?.value
         do {
             try await realArchive?.eraseHealthData()
             records = [:]
+            loading = []
             series = [:]
             bioAge = []
             insights = nil

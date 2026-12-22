@@ -31,6 +31,8 @@ public struct DayContext: Sendable {
     /// Recovery of mornings that are already final. Late data doesn't change them any more. Leave empty for a full
     /// recalculation.
     public var frozenRecovery: [DayKey: RecoveryDay]
+    /// When the person woke up, as far as those mornings knew.
+    public var frozenNightEnds: [DayKey: Date]
     /// First day with Hera. Before it, the max heart rate can't come from workouts "so far".
     public var startedOn: DayKey
     public var now: Date
@@ -43,7 +45,7 @@ public struct DayContext: Sendable {
                 foodDays: [DayKey: FoodDay] = [:], nightContext: [DayKey: Set<BodyContext>] = [:],
                 measurements: [DayKey: [MetricID: Double]] = [:], caffeine: CaffeineModel = CaffeineModel(),
                 gramsPerDrink: Double = Alcohol.defaultGramsPerDrink, frozenRecovery: [DayKey: RecoveryDay] = [:],
-                startedOn: DayKey, now: Date, timeZone: TimeZone = .current) {
+                frozenNightEnds: [DayKey: Date] = [:], startedOn: DayKey, now: Date, timeZone: TimeZone = .current) {
         self.profile = profile
         self.sleepSettings = sleepSettings
         self.sleepNotes = sleepNotes
@@ -60,6 +62,7 @@ public struct DayContext: Sendable {
         self.caffeine = caffeine
         self.gramsPerDrink = gramsPerDrink
         self.frozenRecovery = frozenRecovery
+        self.frozenNightEnds = frozenNightEnds
         self.startedOn = startedOn
         self.now = now
         self.timeZone = timeZone

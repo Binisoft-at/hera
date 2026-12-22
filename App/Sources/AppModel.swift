@@ -2,6 +2,9 @@ import SwiftUI
 import SwiftData
 import BinisoftKit
 import HeraCore
+#if os(iOS)
+import UIKit
+#endif
 
 struct TourRequest: Identifiable {
     let id = UUID()
@@ -71,6 +74,7 @@ final class AppModel {
             await health.reloadCopies(startedOver: startedOver)
         }
         guard !isSandbox else { return }
+        followTheClock()
         applyLaunchOptions()
         if !launch.isDemo { store.purgeExpired() }
     }
@@ -95,6 +99,19 @@ final class AppModel {
         #if os(iOS)
         macLink?.start()
         #endif
+    }
+
+    /// Midnight or another time zone while Hera is open: "today" is another day then.
+    private func followTheClock() {
+        var changes = [Notification.Name.NSCalendarDayChanged]
+        #if os(iOS)
+        changes.append(UIApplication.significantTimeChangeNotification)
+        #endif
+        for change in changes {
+            NotificationCenter.default.addObserver(forName: change, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in await self?.becameActive() }
+            }
+        }
     }
 
     // MARK: Keeping everything in step

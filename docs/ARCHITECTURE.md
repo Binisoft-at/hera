@@ -42,7 +42,11 @@ When an update calculates differently, or the first six weeks are over, the whol
 | Claude and ElevenLabs keys | iCloud Keychain (shared access group) | Only to the service they belong to |
 
 Apple Health data never goes to iCloud (App Store guideline 5.1.3). The first read goes newest day first, so the last weeks
-are there after moments while years of history follow in the background.
+are there after moments while years of history follow as long as Hera is open (Apple Health is locked together with the iPhone).
+
+Hera can be closed at any moment. `ReadingProgress` remembers how far the past has been read, `DayCalculator.openWork` what still
+has to be calculated. A part that can't be read keeps its earlier values. Older days that change later, such as a watch that syncs
+after a week or a deleted workout, are found with HealthKit's anchored queries (`HealthChanges`).
 
 **Mac**: a mirror. It finds the iPhone on the same network (`_hera._tcp`, encrypted with a key both have through the
 Keychain, or with a code typed by hand) and shows its results. It calculates nothing.

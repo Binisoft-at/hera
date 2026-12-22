@@ -38,5 +38,11 @@ struct AppsState: Equatable {
         for problem in scan.problems { AppLog.warning("\(problem.app): \(problem.file) – \(problem.reason)", category: "apps") }
     }
 
+    /// After its files were deleted from the archive. Otherwise they would count as read and never come back.
+    mutating func reset() {
+        self = AppsState()
+        for key in [Self.sourcesKey, Self.seenKey] { UserDefaults.standard.removeObject(forKey: key) }
+    }
+
     func isConnected(_ app: SiblingApp) -> Bool { sources[app.rawValue] != nil }
 }

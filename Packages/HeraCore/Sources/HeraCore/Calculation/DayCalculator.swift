@@ -38,6 +38,15 @@ public enum FullRunReason: String, Sendable {
     }
 }
 
+/// Results that are out of date because of something that has already been stored. Kept in the archive, so what an app that was
+/// closed didn't get to is made up for at the next start.
+public struct OpenWork: Codable, Equatable, Sendable {
+    /// nil = everything.
+    public var from: DayKey?
+    /// New with every entry, so a run only crosses out what it knew about.
+    var id = UUID()
+}
+
 /// Turns stored days into stored results, one run after the other, away from the main thread.
 public actor DayCalculator {
     /// Days of records a run hands back; older ones are read from the store when a page needs them.
@@ -45,6 +54,8 @@ public actor DayCalculator {
     /// Days kept in memory at a time while calculating.
     static let stretch = 14
     static let stateKey = "calculation.state", insightKey = "insights"
+    /// "local.": not for the Mac.
+    static let openKey = "local.calculation.open"
 
     private struct State: Codable {
         /// The history was calculated once more after the first six weeks, when the highest heart rate is known for good.
@@ -65,6 +76,20 @@ public actor DayCalculator {
         return !state.isSettled && inputs.today > inputs.person.startedOn + 42 ? .settled : nil
     }
 
+    /// What still has to be calculated, nil when everything is up to date.
+    public func openWork() async -> OpenWork? {
+        guard let data = try? await store.cached(Self.openKey) else { return nil }
+        // Something that can't be read any more was important once.
+        return (try? JSONDecoder().decode(OpenWork.self, from: data)) ?? OpenWork(from: nil)
+    }
+
+    /// Notes that the results from a day on (nil = all) are out of date. They are calculated by the next run that reaches back that far.
+    public func postpone(from day: DayKey?) async throws {
+        var open = OpenWork(from: day)
+        if let known = await openWork() { open.from = known.from.flatMap { known in day.map { min(known, $0) } } }
+        try await store.cache(try JSONEncoder().encode(open), for: Self.openKey)
+    }
+
     /// Calculates from `first` up to today; nil = the whole history.
     ///
     /// Recovery of earlier mornings stays as it was. With `corrects` the person changed something, and mornings with another
@@ -74,18 +99,22 @@ public actor DayCalculator {
                     onProgress: (@Sendable (Double) -> Void)? = nil) async throws -> CalculationResult {
         let today = inputs.today, fileDays = try await store.fileDays()
         let span = try await store.healthSpan()
-        let earliest = min(today, [span?.lowerBound, fileDays.map(\.day).min().flatMap { DayKey($0) }].compactMap { $0 }.min() ?? today)
+        let earliest = min(today, [span?.lowerBound, fileDays.map(\.day).min().flatMap { DayKey($0) }, inputs.firstOwnDay].compactMap { $0 }.min() ?? today)
         let isFull = first == nil
         let start = min(today, max(earliest, first ?? earliest))
         let range = start...today
+        // The last days are calculated at every start anyway.
+        if isFull || today - start > 3 { try await postpone(from: first) }
+        let open = await openWork()
 
         let before = try await slimDays(from: start - DayRun.slimDaysBefore, to: today + 1)
         let memories = try await store.memories(from: start - DayRun.memoryDays, to: start - 1)
-        var frozen: [DayKey: RecoveryDay] = [:]
+        var frozen: [DayKey: RecoveryDay] = [:], nightEnds: [DayKey: Date] = [:]
         if !isFull {
             for record in try await store.records(from: start, to: today) {
                 if corrects, record.recovery.checkIn != inputs.checkIns[record.day]?.mean { continue }
                 frozen[record.day] = record.recovery
+                nightEnds[record.day] = record.night?.wokeUp
             }
         }
         let timeZones = Dictionary(before.map { ($0.day, $0.timeZone) }) { _, new in new }
@@ -94,11 +123,15 @@ public actor DayCalculator {
             guard let day = DayKey(text) else { continue }
             facts[day] = AppFacts.combine(day: day, files: files, timeZone: timeZones[day] ?? inputs.timeZone)
         }
-        let context = inputs.context(facts: facts, fileDays: fileDays, frozen: frozen)
+        let context = inputs.context(facts: facts, fileDays: fileDays, frozen: frozen, nightEnds: nightEnds)
         var run = DayRun(range: range, slim: before, memories: memories, context: context)
 
         var series = isFull ? [:] : try await store.allSeries()
-        for metric in series.keys { for day in DayKey.range(start, today) { series[metric]?[day] = nil } }
+        for metric in series.keys {
+            for day in DayKey.range(start, today) { series[metric]?[day] = nil }
+            // Before the first day only typed-in values exist, and they follow below. One that was deleted must not stay.
+            if let oldest = series[metric]?.first { for day in DayKey.range(oldest, earliest - 1) { series[metric]?[day] = nil } }
+        }
         var kept: [DayRecord] = [], fresh: [DayMemory] = []
         var day = start
         while day <= today {
@@ -115,6 +148,7 @@ public actor DayCalculator {
             onProgress?(Double(last - start + 1) / Double(today - start + 1))
             day = last + 1
         }
+        try Task.checkCancellation()
         // Typed-in values from before the first day in Apple Health still belong into the charts.
         for (day, values) in context.measurements where day < start {
             for (metric, value) in values where value.isFinite { series[metric, default: MetricSeries()][day] = value }
@@ -125,10 +159,14 @@ public actor DayCalculator {
             .update(isFull ? [] : try await store.bioAge(), today: BioWeek.day(at: inputs.now, timeZone: inputs.timeZone))
         try await store.store(bioAge: bio)
         series[.biologicalAge] = bio.series
+        series = series.filter { !$0.value.isEmpty }
         try await store.store(series: series)
         if isFull {
             // A complete run after the first six weeks fixes the history for good.
             try await store.cache(try JSONEncoder().encode(State(isSettled: today > context.setupEnd)), for: Self.stateKey)
+        }
+        if let open, isFull || open.from.map({ $0 >= min(start, first ?? start) }) ?? false, await openWork() == open {
+            try await store.cache(nil, for: Self.openKey)
         }
         return CalculationResult(range: range, records: kept, series: series, bioAge: bio,
                                  tonight: tonight(kept.last, slim: before, inputs: inputs), isFull: isFull)

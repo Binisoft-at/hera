@@ -40,6 +40,13 @@ public struct CalculationInputs: Sendable {
 
     public var today: DayKey { DayKey(now, timeZone: timeZone) }
 
+    /// The first check-in or gym session. Without Apple Health there would be no day before today otherwise. A wrong year in an
+    /// imported file must not make thousands of empty days.
+    var firstOwnDay: DayKey? {
+        let session = strength.map(\.start).filter(\.timeIntervalSinceReferenceDate.isFinite).min().map { DayKey($0, timeZone: timeZone) }
+        return [checkIns.keys.min(), session].compactMap { $0 }.min().map { max($0, today - 15 * 366) }
+    }
+
     /// Numbers of one factor from the person's own answers.
     func numbers(_ factorID: String) -> [DayKey: Double] {
         guard let factor = JournalCatalog.factor(factorID) else { return [:] }
@@ -52,7 +59,7 @@ public struct CalculationInputs: Sendable {
     /// Cigarettes per day. "Other nicotine" is counted in times and says nothing about smoking.
     var cigarettes: [DayKey: Double] { numbers("cigarettes") }
 
-    func context(facts: [DayKey: AppFacts], fileDays: [FileDay], frozen: [DayKey: RecoveryDay]) -> DayContext {
+    func context(facts: [DayKey: AppFacts], fileDays: [FileDay], frozen: [DayKey: RecoveryDay], nightEnds: [DayKey: Date] = [:]) -> DayContext {
         let drinks = numbers("alcohol"), caffeine = numbers("caffeine")
         var measurements = measurements
         // What the person says they drank counts more than what another app wrote to Apple Health.
@@ -69,7 +76,7 @@ public struct CalculationInputs: Sendable {
             coverage: AppCoverage(files: fileDays.map { ($0.source, $0.day) }, sources: seen, timeZone: timeZone), checkIns: checkIns, modes: modes,
             nutritionTargets: person.nutrition, switchedOffNutrition: person.switchedOffNutrition, foodDays: byDay(person.foodDays),
             nightContext: night, measurements: measurements, caffeine: person.caffeine, gramsPerDrink: person.gramsPerDrink,
-            frozenRecovery: frozen, startedOn: person.startedOn, now: now, timeZone: timeZone)
+            frozenRecovery: frozen, frozenNightEnds: nightEnds, startedOn: person.startedOn, now: now, timeZone: timeZone)
     }
 
     private func byDay<Value>(_ values: [String: Value]) -> [DayKey: Value] {

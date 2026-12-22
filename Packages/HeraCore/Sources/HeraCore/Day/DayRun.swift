@@ -12,7 +12,7 @@ import HeraSleep
 /// come in stretches.
 public struct DayRun {
     /// Versions of all engines together. Another text means the stored results are older than the code.
-    public static let engines = ["day.v3", StrainEngine.version, RecoveryEngine.version, SleepEngine.version, StressEngine.version,
+    public static let engines = ["day.v4", StrainEngine.version, RecoveryEngine.version, SleepEngine.version, StressEngine.version,
                                  EnergyEngine.version, NutritionEngine.version].joined(separator: "+")
     /// Days before the range that are needed as slim days.
     public static let slimDaysBefore = SleepEngine.historyDays + 1
@@ -181,11 +181,19 @@ public struct DayRun {
 
     private func timeZone(_ day: DayKey) -> TimeZone { timeZones[day] ?? context.timeZone }
 
-    /// A morning is final from noon on, so nobody sees another number in the evening.
+    /// A night that went on this much longer than a stored Recovery knew makes it a value from the middle of the night.
+    private static let unseenSleep: TimeInterval = 30 * 60
+
+    /// A morning is final from noon on, so nobody sees another number in the evening. But only when it knew the whole night.
     private func recovery(_ day: DayKey) -> RecoveryDay {
-        if let final = context.frozenRecovery[day], final.score.value != nil,
+        if let final = context.frozenRecovery[day], final.score.value != nil, knewTheNight(day),
            !RecoveryEngine.acceptsLateData(for: day, now: context.now, timeZone: timeZone(day)) { return final }
         return RecoveryEngine.day(day, nights: past.nights, sleepScores: past.sleepScores, checkIns: context.checkIns)
+    }
+
+    private func knewTheNight(_ day: DayKey) -> Bool {
+        guard let end = context.frozenNightEnds[day], let night = nights[day] else { return true }
+        return night.wokeUp.timeIntervalSince(end) <= Self.unseenSleep
     }
 
     /// Strain of a day and the minutes that belong to Stress. Kept, because its neighbours need them too.
@@ -255,7 +263,7 @@ public struct DayRun {
         let moods = health.mood.map(\.value).filter { (-1...1).contains($0) }.map { 3 + 2 * $0 }
         result[.mood] = Stats.mean(moods) ?? context.checkIns[day]?.mood.map(Double.init)
         // Maria writes her minutes to Apple Health as well, so the larger one counts, not the sum.
-        let mindful = [health.totals[.mindfulMinutes], facts?.mindfulMinutes].compactMap { $0 }.max()
+        let mindful = [health.mindful.coveredMinutes, health.totals[.mindfulMinutes], facts?.mindfulMinutes].compactMap { $0 }.max()
         if let mindful, mindful > 0 { result[.mindfulMinutes] = mindful }
         if let night { result[.nightNoise] = noise(during: night, near) }
         result[.weight] = health.totals[.weight] ?? facts?.weight

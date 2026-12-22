@@ -170,5 +170,9 @@ struct AnchorTests {
         #expect(HeartAnchorEngine.peak(of: samples([150, 151, 152, 153, 154], every: 20)) == nil)
         #expect(HeartAnchorEngine.peak(of: samples([230, 240, 250, .nan, 225])) == nil)
         #expect(HeartAnchorEngine.peak(of: []) == nil)
+        // Equal readings that Apple Health merged into one with a duration.
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        #expect(HeartAnchorEngine.peak(of: [TimedSample(start: start, end: start.addingTimeInterval(20), value: 181)]) == 181)
+        #expect(HeartAnchorEngine.peak(of: [TimedSample(start: start, end: start.addingTimeInterval(8), value: 181)]) == nil)
     }
 }

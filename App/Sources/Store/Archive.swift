@@ -5,7 +5,10 @@ import HeraCore
 /// Packs values for the store: JSON, compressed. A day minute by minute shrinks from about 25 KB to a few KB.
 enum Packed {
     static func pack<Value: Encodable>(_ value: Value) -> Data? {
-        guard let json = try? JSONEncoder().encode(value) else { return nil }
+        let encoder = JSONEncoder()
+        // Equal values mostly give equal bytes then, also after the next launch.
+        encoder.outputFormatting = .sortedKeys
+        guard let json = try? encoder.encode(value) else { return nil }
         return (try? (json as NSData).compressed(using: .lzfse)) as Data? ?? json
     }
 
@@ -19,6 +22,21 @@ enum Packed {
 /// Reads and writes the device-only store away from the main thread.
 @ModelActor
 actor Archive: DayStore {
+    /// SwiftData lets a model actor work where it was created. Made on the main thread, every calculation would hold up the screen.
+    static func inBackground(_ container: ModelContainer) -> Archive {
+        let isMade = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var archive: Archive!
+        Thread.detachNewThread {
+            archive = Archive(modelContainer: container)
+            isMade.signal()
+        }
+        isMade.wait()
+        return archive
+    }
+
+    /// For the log of debug builds: whether that has worked.
+    var isInBackground: Bool { !Thread.isMainThread }
+
     // MARK: Days from Apple Health
 
     /// Replaces what is stored for these days.
@@ -115,8 +133,8 @@ actor Archive: DayStore {
         for result in results {
             guard let payload = Packed.pack(result) else { continue }
             if let row = rows.removeValue(forKey: result.week.text) {
-                // Same bytes, same date: the Mac then doesn't fetch it again.
-                if row.payload != payload {
+                // The same value keeps its date: the Mac then doesn't fetch it again.
+                if !isSame(row.payload, payload, result) {
                     row.payload = payload
                     row.updatedAt = Date()
                 }
@@ -149,7 +167,7 @@ actor Archive: DayStore {
     func allSeries() throws -> [MetricID: MetricSeries] {
         var all: [MetricID: MetricSeries] = [:]
         for row in try modelContext.fetch(FetchDescriptor<SeriesRow>()) {
-            guard let metric = MetricID(rawValue: row.metric), let series: MetricSeries = Packed.unpack(row.payload) else { continue }
+            guard let metric = MetricID(rawValue: row.metric), let series: MetricSeries = Packed.unpack(row.payload), !series.isEmpty else { continue }
             all[metric] = series
         }
         return all
@@ -157,9 +175,13 @@ actor Archive: DayStore {
 
     func store(series: [MetricID: MetricSeries]) throws {
         var rows = Dictionary(try modelContext.fetch(FetchDescriptor<SeriesRow>()).map { ($0.metric, $0) }, uniquingKeysWith: { first, _ in first })
-        for (metric, value) in series {
+        // One without values any more stays as an empty row, because the Mac only hears of rows that have changed.
+        let gone = rows.keys.compactMap { MetricID(rawValue: $0) }.filter { series[$0] == nil }.map { ($0, MetricSeries()) }
+        for (metric, value) in Array(series) + gone {
             guard let payload = Packed.pack(value) else { continue }
             if let row = rows[metric.rawValue] {
+                // Most of them only change once a day, but a run comes with every visit.
+                guard !isSame(row.payload, payload, value) else { continue }
                 row.payload = payload
                 row.updatedAt = Date()
             } else {
@@ -169,6 +191,11 @@ actor Archive: DayStore {
             }
         }
         try modelContext.save()
+    }
+
+    /// The bytes of equal values can still differ, because lists by metric have no fixed order.
+    private func isSame<Value: Codable & Equatable>(_ stored: Data?, _ new: Data, _ value: Value) -> Bool {
+        stored == new || Packed.unpack(stored) == value
     }
 
     // MARK: Facts from the other apps
@@ -198,6 +225,11 @@ actor Archive: DayStore {
 
     func fileDays() throws -> [FileDay] {
         try modelContext.fetch(FetchDescriptor<FactRow>()).map { FileDay(source: $0.source, day: $0.day) }
+    }
+
+    func eraseAppFiles() throws {
+        try modelContext.delete(model: FactRow.self)
+        try modelContext.save()
     }
 
     // MARK: Everything

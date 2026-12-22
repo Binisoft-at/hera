@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 import BinisoftKit
 import HeraCore
 
@@ -85,8 +84,8 @@ struct EraseSettingsView: View {
     private var healthWarning: String {
         PlatformInfo.isMac
             ? tr("Nothing changes on your iPhone.", "Auf deinem iPhone ändert sich nichts.")
-            : tr("To fill Hera again: Apple Health → Read everything again. To stop Hera from reading, take away her access in the iPhone settings under Privacy & Security → Health.",
-                 "So füllst du Hera wieder: Apple Health → Alles neu lesen. Soll Hera nichts mehr lesen, nimm ihr den Zugriff in den iPhone-Einstellungen unter Datenschutz & Sicherheit → Health.")
+            : tr("Hera then stops reading Apple Health. To fill her again: Apple Health → Choose what Hera may read.",
+                 "Danach liest Hera Apple Health nicht mehr. So füllst du sie wieder: Apple Health → Wähl, was Hera lesen darf.")
     }
 
     private func eraseHealth() {
@@ -131,7 +130,7 @@ struct EraseSettingsView: View {
         Task {
             // The health data go first: deleting the entries starts a calculation, and it must not find anything any more.
             await app.health.eraseHealthData()
-            await app.health.realArchive?.eraseAppFiles()
+            await app.health.eraseAppFiles()
             app.buddy.clearChat()
             app.buddy.turnCloudOff(deletesKey: takesKeys)
             if takesKeys { VoiceCenter.shared.deleteKey() }
@@ -142,18 +141,6 @@ struct EraseSettingsView: View {
             isSure = false
             takesKeys = false
             done = tr("Everything is deleted", "Alles ist gelöscht")
-        }
-    }
-}
-
-private extension Archive {
-    /// What the other Binisoft apps wrote into the shared folder. Their own data aren't touched.
-    func eraseAppFiles() {
-        do {
-            try modelContext.delete(model: FactRow.self)
-            try modelContext.save()
-        } catch {
-            AppLog.error("Deleting the copies of the other apps failed: \(error.localizedDescription)", category: "store")
         }
     }
 }

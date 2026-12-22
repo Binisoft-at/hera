@@ -220,8 +220,11 @@ public enum HeartAnchorEngine {
 
     /// Peak of a workout for `WorkoutRecord.peakHeartRate`: the highest 30-second rolling median with at least four
     /// samples in the window, so a single wrong reading can't raise it.
+    ///
+    /// Apple Health merges equal readings of older workouts into one with a duration. Taken apart again, they count as the
+    /// readings they were.
     public static func peak(of samples: [TimedSample]) -> Double? {
-        let clean = samples.filter { $0.value >= 30 && $0.value <= highestPlausible }.sorted { $0.start < $1.start }
+        let clean = samples.filter { $0.value >= 30 && $0.value <= highestPlausible }.flatMap(readings).sorted { $0.start < $1.start }
         var best: Double?
         var first = 0
         for last in clean.indices {
@@ -230,6 +233,12 @@ public enum HeartAnchorEngine {
             best = max(best ?? median, median)
         }
         return best
+    }
+
+    /// The watch reads about every five seconds during a workout. A reading never stands for more than a minute.
+    private static func readings(_ sample: TimedSample) -> [TimedSample] {
+        let more = Int(Stats.clamp(sample.end.timeIntervalSince(sample.start), 0, 60) / 5)
+        return (0...more).map { TimedSample(start: sample.start.addingTimeInterval(Double($0) * 5), value: sample.value) }
     }
 
     // MARK: Both

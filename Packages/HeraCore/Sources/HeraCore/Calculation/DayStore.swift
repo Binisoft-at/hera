@@ -15,6 +15,7 @@ public protocol DayStore: Sendable {
     /// Versions of the engines behind the stored results.
     func storedEngines() async throws -> Set<String>
     func allSeries() async throws -> [MetricID: MetricSeries]
+    /// Replaces the history of every metric. One that isn't in there has no values any more.
     func store(series: [MetricID: MetricSeries]) async throws
     /// Day files of the other Binisoft apps.
     func files(from first: DayKey, to last: DayKey) async throws -> [ExchangeDayFile]
@@ -81,7 +82,7 @@ public actor MemoryDayStore: DayStore {
     }
     public func storedEngines() -> Set<String> { engines }
     public func allSeries() -> [MetricID: MetricSeries] { series }
-    public func store(series: [MetricID: MetricSeries]) { self.series.merge(series) { _, new in new } }
+    public func store(series: [MetricID: MetricSeries]) { self.series = series }
     public func files(from first: DayKey, to last: DayKey) -> [ExchangeDayFile] {
         exchange.filter { $0.day >= first.text && $0.day <= last.text }.sorted { $0.day < $1.day }
     }

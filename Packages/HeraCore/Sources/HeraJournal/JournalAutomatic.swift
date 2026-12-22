@@ -292,12 +292,7 @@ public enum JournalAutomatic {
         guard let sessions = facts.mindful, !sessions.isEmpty else {
             return facts.metrics[.mindfulMinutes] ?? facts.mindful.map { _ in 0 }
         }
-        var seconds = 0.0, end = Date.distantPast
-        for session in sessions.sorted(by: { $0.start < $1.start }) {
-            seconds += max(0, session.end.timeIntervalSince(max(session.start, end)))
-            end = max(end, session.end)
-        }
-        return seconds / 60
+        return sessions.coveredMinutes
     }
 
     /// Hours between the last hard workout and falling asleep.
