@@ -1,6 +1,6 @@
 """Hera's nine states. Only arms, eyes, mouth and a small lean change; body, band, heart and light stay the same.
 left and right are the sides of the picture. Points: x away from the middle, y to the camera when negative, z up.
-The left arm starts on the belly, the right one at the edge, as in the reference."""
+The left arm starts on the belly, the right one at the edge, and she leans a little to the left when nothing is going on, as in the app icon."""
 
 def arm(shoulder, elbow, wrist, point, thumb):
     return dict(shoulder=shoulder, elbow=elbow, wrist=wrist, point=point, thumb=thumb)
@@ -14,12 +14,12 @@ REST_R = arm((0.405, None, -0.160), (0.430, -0.245, -0.235), (0.345, -0.300, -0.
 SHOW_R = arm((0.450, 0.055, -0.080), (0.542, 0.045, -0.035), (0.602, 0.035, 0.035), (0.60, -0.10, 0.76), (-0.40, -0.10, 0.95))
 HIGH_L = arm((0.450, None, -0.040), (0.540, -0.110, 0.040), (0.585, -0.110, 0.125), (0.42, -0.05, 0.88), (-0.90, -0.10, 0.42))
 HIGH_R = arm((0.460, 0.055, -0.030), (0.550, 0.050, 0.045), (0.600, 0.040, 0.125), (0.42, -0.05, 0.88), (-0.90, -0.10, 0.42))
-CHIN_R = arm((0.430, None, -0.120), (0.440, -0.310, -0.165), (0.315, -0.385, -0.075), (-0.55, -0.05, 0.80), (-0.98, -0.20, 0.02))
+CHIN_R = arm((0.430, None, -0.140), (0.430, -0.300, -0.200), (0.300, -0.400, -0.055), (-0.70, 0.05, 0.70), (0.30, -0.20, 0.95))
 
 POSES = {
     "idle": dict(left=OPEN_L, right=OPEN_R, tilt=-3.5),
     "listening": dict(left=LOW_L, right=LOW_R, tilt=4, look=(0.010, -0.004), mouth=(0.105, 0.024, 0)),
-    "thinking": dict(left=LOW_L, right=CHIN_R, look=(0.020, 0.014), mouth=(0.078, 0.010, 0.006), tilt=-2),
+    "thinking": dict(left=LOW_L, right=CHIN_R, look=(0.020, 0.016), mouth=(0.078, 0.010, 0.006), tilt=-2),
     "explaining": dict(left=LOW_L, right=SHOW_R, look=(0.008, 0), tilt=1.5),
     "encouraging": dict(left=OPEN_L, right=SHOW_R, lean=4, tilt=-3.5, mouth=(0.130, 0.036, 0)),
     "celebrating": dict(tilt=-2, left=HIGH_L, right=HIGH_R, eyes="smile", mouth=(0.145, 0.046, 0)),

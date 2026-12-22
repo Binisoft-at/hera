@@ -13,5 +13,5 @@ mkdir -p renders && for kind in figure avatar; do venv/bin/python design/buddy/s
 venv/bin/python design/buddy/export.py "$PWD/renders"
 ```
 
-This is the first master, made from the description of the character in the owner's design system. It counts as a proposal until the owner has
+This is the first master, made from the description of the character in the owner's design system and measured against the approved app icon. It counts as a proposal until the owner has
 approved it. There is no view from the side or from behind yet.

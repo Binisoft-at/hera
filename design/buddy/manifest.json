@@ -1,0 +1,451 @@
+{
+ "app": "hera",
+ "version": "v1.0",
+ "status": "first master, made from the character description and the approved app icon; not yet approved by the owner",
+ "source": "design/buddy: shapes.py, poses.py and scene.py (Blender, Cycles), then export.py",
+ "states": [
+  "idle",
+  "listening",
+  "thinking",
+  "explaining",
+  "encouraging",
+  "celebrating",
+  "resting",
+  "uncertain",
+  "supportive"
+ ],
+ "files": [
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_idle.imageset/hera_buddy_front_idle_transparent_v1.0@2x.png",
+   "pixels": [
+    416,
+    320
+   ],
+   "bytes": 100960,
+   "asset": "buddy",
+   "view": "front",
+   "state": "idle",
+   "scale": 2
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_idle.imageset/hera_buddy_front_idle_transparent_v1.0@3x.png",
+   "pixels": [
+    624,
+    480
+   ],
+   "bytes": 202074,
+   "asset": "buddy",
+   "view": "front",
+   "state": "idle",
+   "scale": 3
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_listening.imageset/hera_buddy_front_listening_transparent_v1.0@2x.png",
+   "pixels": [
+    416,
+    320
+   ],
+   "bytes": 105046,
+   "asset": "buddy",
+   "view": "front",
+   "state": "listening",
+   "scale": 2
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_listening.imageset/hera_buddy_front_listening_transparent_v1.0@3x.png",
+   "pixels": [
+    624,
+    480
+   ],
+   "bytes": 209219,
+   "asset": "buddy",
+   "view": "front",
+   "state": "listening",
+   "scale": 3
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_thinking.imageset/hera_buddy_front_thinking_transparent_v1.0@2x.png",
+   "pixels": [
+    416,
+    320
+   ],
+   "bytes": 100169,
+   "asset": "buddy",
+   "view": "front",
+   "state": "thinking",
+   "scale": 2
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_thinking.imageset/hera_buddy_front_thinking_transparent_v1.0@3x.png",
+   "pixels": [
+    624,
+    480
+   ],
+   "bytes": 199358,
+   "asset": "buddy",
+   "view": "front",
+   "state": "thinking",
+   "scale": 3
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_explaining.imageset/hera_buddy_front_explaining_transparent_v1.0@2x.png",
+   "pixels": [
+    416,
+    320
+   ],
+   "bytes": 102360,
+   "asset": "buddy",
+   "view": "front",
+   "state": "explaining",
+   "scale": 2
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_explaining.imageset/hera_buddy_front_explaining_transparent_v1.0@3x.png",
+   "pixels": [
+    624,
+    480
+   ],
+   "bytes": 203410,
+   "asset": "buddy",
+   "view": "front",
+   "state": "explaining",
+   "scale": 3
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_encouraging.imageset/hera_buddy_front_encouraging_transparent_v1.0@2x.png",
+   "pixels": [
+    416,
+    320
+   ],
+   "bytes": 100715,
+   "asset": "buddy",
+   "view": "front",
+   "state": "encouraging",
+   "scale": 2
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_encouraging.imageset/hera_buddy_front_encouraging_transparent_v1.0@3x.png",
+   "pixels": [
+    624,
+    480
+   ],
+   "bytes": 200525,
+   "asset": "buddy",
+   "view": "front",
+   "state": "encouraging",
+   "scale": 3
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_celebrating.imageset/hera_buddy_front_celebrating_transparent_v1.0@2x.png",
+   "pixels": [
+    416,
+    320
+   ],
+   "bytes": 99710,
+   "asset": "buddy",
+   "view": "front",
+   "state": "celebrating",
+   "scale": 2
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_celebrating.imageset/hera_buddy_front_celebrating_transparent_v1.0@3x.png",
+   "pixels": [
+    624,
+    480
+   ],
+   "bytes": 197080,
+   "asset": "buddy",
+   "view": "front",
+   "state": "celebrating",
+   "scale": 3
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_resting.imageset/hera_buddy_front_resting_transparent_v1.0@2x.png",
+   "pixels": [
+    416,
+    320
+   ],
+   "bytes": 95629,
+   "asset": "buddy",
+   "view": "front",
+   "state": "resting",
+   "scale": 2
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_resting.imageset/hera_buddy_front_resting_transparent_v1.0@3x.png",
+   "pixels": [
+    624,
+    480
+   ],
+   "bytes": 192452,
+   "asset": "buddy",
+   "view": "front",
+   "state": "resting",
+   "scale": 3
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_uncertain.imageset/hera_buddy_front_uncertain_transparent_v1.0@2x.png",
+   "pixels": [
+    416,
+    320
+   ],
+   "bytes": 103233,
+   "asset": "buddy",
+   "view": "front",
+   "state": "uncertain",
+   "scale": 2
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_uncertain.imageset/hera_buddy_front_uncertain_transparent_v1.0@3x.png",
+   "pixels": [
+    624,
+    480
+   ],
+   "bytes": 204906,
+   "asset": "buddy",
+   "view": "front",
+   "state": "uncertain",
+   "scale": 3
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_supportive.imageset/hera_buddy_front_supportive_transparent_v1.0@2x.png",
+   "pixels": [
+    416,
+    320
+   ],
+   "bytes": 103581,
+   "asset": "buddy",
+   "view": "front",
+   "state": "supportive",
+   "scale": 2
+  },
+  {
+   "file": "App/Resources/Assets.xcassets/Hera/hera_figure_supportive.imageset/hera_buddy_front_supportive_transparent_v1.0@3x.png",
+   "pixels": [
+    624,
+    480
+   ],
+   "bytes": 206205,
+   "asset": "buddy",
+   "view": "front",
+   "state": "supportive",
+   "scale": 3
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_idle.imageset/hera_avatar_front_idle_transparent_v1.0@2x.png",
+   "pixels": [
+    128,
+    128
+   ],
+   "bytes": 18034,
+   "asset": "avatar",
+   "view": "front",
+   "state": "idle",
+   "scale": 2
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_idle.imageset/hera_avatar_front_idle_transparent_v1.0@3x.png",
+   "pixels": [
+    192,
+    192
+   ],
+   "bytes": 33477,
+   "asset": "avatar",
+   "view": "front",
+   "state": "idle",
+   "scale": 3
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_listening.imageset/hera_avatar_front_listening_transparent_v1.0@2x.png",
+   "pixels": [
+    128,
+    128
+   ],
+   "bytes": 17857,
+   "asset": "avatar",
+   "view": "front",
+   "state": "listening",
+   "scale": 2
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_listening.imageset/hera_avatar_front_listening_transparent_v1.0@3x.png",
+   "pixels": [
+    192,
+    192
+   ],
+   "bytes": 32880,
+   "asset": "avatar",
+   "view": "front",
+   "state": "listening",
+   "scale": 3
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_thinking.imageset/hera_avatar_front_thinking_transparent_v1.0@2x.png",
+   "pixels": [
+    128,
+    128
+   ],
+   "bytes": 17724,
+   "asset": "avatar",
+   "view": "front",
+   "state": "thinking",
+   "scale": 2
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_thinking.imageset/hera_avatar_front_thinking_transparent_v1.0@3x.png",
+   "pixels": [
+    192,
+    192
+   ],
+   "bytes": 32632,
+   "asset": "avatar",
+   "view": "front",
+   "state": "thinking",
+   "scale": 3
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_explaining.imageset/hera_avatar_front_explaining_transparent_v1.0@2x.png",
+   "pixels": [
+    128,
+    128
+   ],
+   "bytes": 17814,
+   "asset": "avatar",
+   "view": "front",
+   "state": "explaining",
+   "scale": 2
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_explaining.imageset/hera_avatar_front_explaining_transparent_v1.0@3x.png",
+   "pixels": [
+    192,
+    192
+   ],
+   "bytes": 32944,
+   "asset": "avatar",
+   "view": "front",
+   "state": "explaining",
+   "scale": 3
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_encouraging.imageset/hera_avatar_front_encouraging_transparent_v1.0@2x.png",
+   "pixels": [
+    128,
+    128
+   ],
+   "bytes": 17933,
+   "asset": "avatar",
+   "view": "front",
+   "state": "encouraging",
+   "scale": 2
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_encouraging.imageset/hera_avatar_front_encouraging_transparent_v1.0@3x.png",
+   "pixels": [
+    192,
+    192
+   ],
+   "bytes": 33108,
+   "asset": "avatar",
+   "view": "front",
+   "state": "encouraging",
+   "scale": 3
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_celebrating.imageset/hera_avatar_front_celebrating_transparent_v1.0@2x.png",
+   "pixels": [
+    128,
+    128
+   ],
+   "bytes": 17807,
+   "asset": "avatar",
+   "view": "front",
+   "state": "celebrating",
+   "scale": 2
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_celebrating.imageset/hera_avatar_front_celebrating_transparent_v1.0@3x.png",
+   "pixels": [
+    192,
+    192
+   ],
+   "bytes": 33098,
+   "asset": "avatar",
+   "view": "front",
+   "state": "celebrating",
+   "scale": 3
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_resting.imageset/hera_avatar_front_resting_transparent_v1.0@2x.png",
+   "pixels": [
+    128,
+    128
+   ],
+   "bytes": 17514,
+   "asset": "avatar",
+   "view": "front",
+   "state": "resting",
+   "scale": 2
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_resting.imageset/hera_avatar_front_resting_transparent_v1.0@3x.png",
+   "pixels": [
+    192,
+    192
+   ],
+   "bytes": 32481,
+   "asset": "avatar",
+   "view": "front",
+   "state": "resting",
+   "scale": 3
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_uncertain.imageset/hera_avatar_front_uncertain_transparent_v1.0@2x.png",
+   "pixels": [
+    128,
+    128
+   ],
+   "bytes": 17801,
+   "asset": "avatar",
+   "view": "front",
+   "state": "uncertain",
+   "scale": 2
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_uncertain.imageset/hera_avatar_front_uncertain_transparent_v1.0@3x.png",
+   "pixels": [
+    192,
+    192
+   ],
+   "bytes": 32549,
+   "asset": "avatar",
+   "view": "front",
+   "state": "uncertain",
+   "scale": 3
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_supportive.imageset/hera_avatar_front_supportive_transparent_v1.0@2x.png",
+   "pixels": [
+    128,
+    128
+   ],
+   "bytes": 17612,
+   "asset": "avatar",
+   "view": "front",
+   "state": "supportive",
+   "scale": 2
+  },
+  {
+   "file": "Shared/Design/Hera.xcassets/hera_avatar_supportive.imageset/hera_avatar_front_supportive_transparent_v1.0@3x.png",
+   "pixels": [
+    192,
+    192
+   ],
+   "bytes": 32631,
+   "asset": "avatar",
+   "view": "front",
+   "state": "supportive",
+   "scale": 3
+  }
+ ]
+}

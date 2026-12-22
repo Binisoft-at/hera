@@ -46,7 +46,7 @@ struct BuddyFigure: View {
     #endif
 
     /// Width to height of the pictures.
-    private var proportion: CGFloat { kind == .avatar ? 1 : 1.2 }
+    private var proportion: CGFloat { kind == .avatar ? 1 : 1.3 }
 
     private var picture: some View {
         ZStack(alignment: .bottom) {
