@@ -90,7 +90,7 @@ struct ChatInputBar: View {
             .font(.caption.weight(.medium))
             .foregroundStyle(who.note == nil ? Palette.label : Palette.worse)
             .frame(minHeight: 30)
-            .contentShape(.rect)
+            .contentShape(Rectangle().inset(by: -6))
         }
         .buttonStyle(.plain)
         .padding(.horizontal, Space.large + 6)

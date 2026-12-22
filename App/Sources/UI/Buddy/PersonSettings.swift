@@ -6,7 +6,7 @@ struct PersonSettingsView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        PersonForm(title: tr("About you", "Über dich")) { person in
+        PersonForm(title: tr("Your details", "Deine Angaben")) { person in
             basics(person)
             heart(person)
             health(person)
@@ -145,7 +145,7 @@ struct PersonSettingsView: View {
 /// Food goals, what counts for the score, caffeine and alcohol.
 struct FoodSettingsView: View {
     var body: some View {
-        PersonForm(title: tr("Food and drink", "Essen und Trinken")) { person in
+        PersonForm(title: tr("Food and drinks", "Essen und Trinken")) { person in
             goals(person)
             parts(person)
             caffeine(person)

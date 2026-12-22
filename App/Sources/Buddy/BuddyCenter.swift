@@ -300,11 +300,11 @@ final class BuddyCenter {
 
     private func answer(_ question: String, _ context: BuddyContext) async {
         let reply = HeraAnswers.reply(to: question, context: context, region: Locale.current.region?.identifier)
-        guard let task = reply.task else { return add(reply.message.body, .templates, context) }
+        guard let task = reply.task else { return add(reply.message.paragraphs, .templates, context) }
         for brain in BrainLadder.steps(for: task, settings: settings, availability: availability) {
             guard !Task.isCancelled else { return }
             switch brain {
-            case .templates: return add(reply.message.body, .templates, context)
+            case .templates: return add(reply.message.paragraphs, .templates, context)
             case .onDevice:
                 if let text = await onDevice.answer(question, context: context, onText: { self.draft = $0 }), !Task.isCancelled { return add(text, .onDevice, context) }
             case .cloud:

@@ -9,8 +9,8 @@ struct ChatGreeting: View {
 
     var body: some View {
         VStack(spacing: Space.large) {
-            VStack(spacing: Space.medium) {
-                BuddyFace(mood: app.buddy.mood, size: 96)
+            VStack(spacing: Space.small) {
+                BuddyFace(mood: app.buddy.mood, size: 76)
                 VStack(spacing: 4) {
                     Text(title).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
                     Text(tr("Ask me about your day, your numbers or your plan.", "Frag mich nach deinem Tag, deinen Werten oder deinem Plan."))
@@ -19,7 +19,6 @@ struct ChatGreeting: View {
                 }
                 .multilineTextAlignment(.center)
             }
-            .padding(.top, Space.large)
             .accessibilityElement(children: .combine)
             if let briefing = app.buddy.briefing {
                 ChatBriefing(briefing: briefing)

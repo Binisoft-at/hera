@@ -72,7 +72,7 @@ struct DataPlacesView: View {
                 }
             }
         }
-        .navigationTitle(tr("Where your data lives", "Wo deine Daten sind"))
+        .navigationTitle(DataPlaces.title)
         .inlineNavigationTitle()
     }
 

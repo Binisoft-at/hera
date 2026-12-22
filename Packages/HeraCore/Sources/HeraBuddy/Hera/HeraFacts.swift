@@ -98,9 +98,11 @@ public enum HeraFacts {
         }
         for driver in result.drivers where driver.isAvailable && result.state.hasNumber {
             guard let label = driverLabel(driver.id) ?? driver.metric?.info.title else { continue }
+            // Recovery compares sleep with a good night. That isn't the usual one, and the sleep page shows the usual one.
+            let isGoodNight = result.kind == .recovery && driver.metric == .sleepScore
             facts.append(BuddyFact(id: HeraFactID.driver(result.kind, driver.id), label: label, number: driver.value,
                                    format: driver.metric.map(FactFormat.metric) ?? .number(decimals: 0, unit: LocalText("", "")),
-                                   day: day, metric: driver.metric, importance: .normal, typical: driver.typical, effect: driver.effect))
+                                   day: day, metric: driver.metric, importance: .normal, typical: isGoodNight ? nil : driver.typical, effect: driver.effect))
         }
         return facts
     }

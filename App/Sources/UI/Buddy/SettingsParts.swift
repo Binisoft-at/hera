@@ -87,7 +87,8 @@ struct SettingsPlaceRow: View {
         Button(action: action) {
             HStack(spacing: Space.small) {
                 label
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Palette.track).accessibilityHidden(true)
+                // The same as the chevrons the system draws in the rows around it.
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
             }
             .contentShape(.rect)
         }
@@ -130,7 +131,7 @@ struct SettingsNumberRow: View {
                 Text(title).foregroundStyle(Palette.text).accessibilityHidden(true)
                 Spacer(minLength: Space.small)
                 field
-                if !unit.isEmpty { Text(unit).foregroundStyle(Palette.label).accessibilityHidden(true) }
+                if showsUnit { Text(unit).foregroundStyle(Palette.label).accessibilityHidden(true) }
             }
             if isWrong { Text(limits).font(.footnote).foregroundStyle(Palette.worse) }
         }
@@ -147,6 +148,9 @@ struct SettingsNumberRow: View {
         }
         .animation(.snappy, value: isWrong)
     }
+
+    /// "automatic bpm" is no value. The unit comes with the number.
+    private var showsUnit: Bool { !unit.isEmpty && (isFocused || !text.isEmpty || !placeholder.contains(where: \.isLetter)) }
 
     private var field: some View {
         TextField(title, text: $text, prompt: Text(placeholder))

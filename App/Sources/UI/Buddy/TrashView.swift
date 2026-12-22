@@ -12,15 +12,15 @@ struct TrashView: View {
             if entries.isEmpty {
                 Section {
                     EmptyHint(symbol: "trash", title: tr("The trash is empty", "Der Papierkorb ist leer"),
-                              message: tr("Deleted programs, goals, own questions, lab reports and measurements wait here for 30 days.",
-                                          "Gelöschte Programme, Ziele, eigene Fragen, Laborbefunde und Messwerte warten hier 30 Tage lang."))
+                              message: tr("Deleted programs, goals, own questions, lab reports and measurements wait here for 30\u{00A0}days.",
+                                          "Gelöschte Programme, Ziele, eigene Fragen, Laborbefunde und Messwerte warten hier 30\u{00A0}Tage lang."))
                 }
             } else {
                 Section {
                     ForEach(entries) { entry in row(entry) }
                 } footer: {
                     SettingsFooter(tr("After 30 days they are gone for good. Single journal answers aren't listed here, you can enter them again.",
-                                      "Nach 30 Tagen sind sie endgültig weg. Einzelne Journal-Antworten stehen hier nicht, die kannst du neu eintragen."))
+                                      "Nach 30\u{00A0}Tagen sind sie endgültig weg. Einzelne Journal-Antworten stehen hier nicht, die kannst du neu eintragen."))
                 }
                 Section {
                     Button(tr("Empty the trash", "Papierkorb leeren"), role: .destructive) { asksToEmpty = true }.foregroundStyle(Palette.danger)

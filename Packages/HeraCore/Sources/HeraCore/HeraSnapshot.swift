@@ -1,5 +1,7 @@
 import Foundation
 import HeraBase
+import HeraReadiness
+import HeraSleep
 
 /// Everything the widgets, the watch and the complications show. The iPhone writes it; nobody else calculates anything.
 /// It goes from device to device directly and is never put into iCloud.
@@ -200,48 +202,56 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         return copy
     }
 
-    /// Made-up numbers for the widget gallery and screenshots.
+    /// Made-up numbers for the widget gallery and screenshots: a day of the demo person on the iPhone, in the words the pages use.
     public static func sample(now: Date = Date()) -> HeraSnapshot {
         let day = DayKey(now)
         func score(_ kind: ScoreKind, _ value: Double, _ word: String, _ reasons: [Reason] = [], state: ScoreState = .ready) -> Score {
             Score(result: ScoreResult(kind: kind, value: value, state: state, confidence: .high, engine: "sample"), word: word, reasons: reasons)
         }
+        func usually(_ value: String, _ usual: String) -> String { tr("\(value) · Usually \(usual)", "\(value) · Üblich: \(usual)") }
         let start = day.start()
-        let curve: [(Double, Double)] = [(7, 82), (9, 76), (11, 68), (13, 61), (15, 55), (17, 47), (19, 38), (21, 30), (22.5, 24)]
-        let hour = now.timeIntervalSince(start) / 3_600
-        return HeraSnapshot(
+        func time(_ hour: Double) -> Date { start.addingTimeInterval(hour * 3_600) }
+        let curve: [(hour: Double, value: Double)] = [(7, 79), (9, 68), (11, 56), (13, 50), (15, 45), (17, 40), (19, 35), (21, 30), (22.75, 26)]
+        let program = "sample"
+        var sample = HeraSnapshot(
             day: day, updatedAt: now, isGerman: HeraLanguage.isGerman,
             scores: [
-                score(.strain, 46, tr("Building up", "Im Aufbau"), [
-                    Reason(id: "run", title: tr("Morning run", "Morgenlauf"), detail: tr("34 min, zone 2", "34 min, Zone 2"), effect: 31),
-                    Reason(id: "everyday", title: tr("Everyday movement", "Alltag"), detail: tr("6,240 steps", "6.240 Schritte"), effect: 15),
+                score(.strain, 12, tr("Light", "Leicht"), [
+                    Reason(id: "everyday", title: tr("Everyday life", "Alltag"), detail: tr("3,120 steps", "3.120 Schritte"), effect: 12),
                 ], state: .provisional),
-                score(.recovery, 74, tr("Good", "Gut"), [
-                    Reason(id: "hrv", title: tr("Heart rate variability", "Herzfrequenzvariabilität"), detail: tr("58 ms, usually 52", "58 ms, sonst 52"), effect: 8),
-                    Reason(id: "sleep", title: tr("Sleep", "Schlaf"), detail: "86 %", effect: 5),
-                    Reason(id: "resting", title: tr("Resting heart rate", "Ruhepuls"), detail: tr("54, usually 53", "54, sonst 53"), effect: -1),
+                score(.recovery, 68, LevelBand(68).title, [
+                    Reason(id: "hrv", title: MetricID.hrv.title, detail: usually(MetricID.hrv.text(59), MetricID.hrv.text(58)), effect: 3),
+                    Reason(id: "pulse", title: MetricID.sleepingHeartRate.title, detail: usually(MetricID.sleepingHeartRate.text(53), MetricID.sleepingHeartRate.text(53)), effect: 3),
+                    Reason(id: "sleep", title: ScoreKind.sleep.title, detail: ScoreKind.sleep.metric.text(90), effect: 2),
                 ]),
-                score(.sleep, 86, tr("Very good", "Sehr gut"), [
-                    Reason(id: "duration", title: tr("Duration", "Dauer"), detail: tr("7 h 48 min", "7 h 48 min"), effect: 4),
+                score(.sleep, 90, SleepBand.excellent.title, [
+                    Reason(id: "duration", title: SleepDriver.duration.title, detail: HeraFormat.duration(minutes: 431), effect: -4),
                 ]),
-                score(.stress, 32, tr("Calm", "Ruhig"), state: .provisional),
-                score(.energy, 61, tr("Good", "Gut"), state: .provisional),
+                score(.stress, 26, LevelBand(26).title, state: .provisional),
+                score(.energy, 50, LevelBand(50).title, state: .provisional),
                 score(.nutrition, 58, tr("Fair", "Mittel"), state: .provisional),
             ],
-            strainTarget: 52...68,
-            headline: tr("A good day to train", "Ein guter Tag für Training"),
-            insight: tr("Your heart rate variability is above your usual range. You can go for your full session today.",
-                        "Deine Herzfrequenzvariabilität liegt über deinem üblichen Bereich. Heute passt die volle Einheit."),
-            energy: curve.map { CurvePoint(date: start.addingTimeInterval($0.0 * 3_600), value: $0.1, isForecast: $0.0 > hour) },
+            strainTarget: 49...69,
+            headline: tr("So far today", "Bisher heute"),
+            insight: tr("Strain is 12% so far, today's target is 49–69%. Room to move, and less is fine too.",
+                        "Deine Belastung ist bisher 12\u{00A0}%, das Ziel heute ist 49–69\u{00A0}%. Da ist noch Platz, weniger ist auch in Ordnung."),
+            energy: curve.map { CurvePoint(date: time($0.hour), value: $0.value, isForecast: time($0.hour) > now) },
             questions: [
                 Question(id: "alcohol", title: tr("Alcohol", "Alkohol"), symbol: "wineglass", step: 1, unit: tr("drinks", "Gläser")),
                 Question(id: "lateMeal", title: tr("Late meal", "Spätes Essen"), symbol: "fork.knife", answer: 0),
             ],
             plan: [
-                PlanItem(program: "sample", key: "breathing", title: tr("Evening breathing", "Abendatmung"), symbol: "wind",
-                         time: start.addingTimeInterval(21.5 * 3_600), minutes: 5),
+                PlanItem(program: program, key: "coffee", title: tr("Last coffee", "Letzter Kaffee"), symbol: "cup.and.saucer.fill", time: time(13.75)),
+                PlanItem(program: program, key: "air", title: tr("Air the bedroom", "Schlafzimmer lüften"), symbol: "wind", time: time(21.25)),
+                PlanItem(program: program, key: "light", title: tr("Lights low, screens away", "Licht dimmen, Bildschirme weg"), symbol: "moon.fill", time: time(21.75)),
             ],
-            bedtime: start.addingTimeInterval(22.5 * 3_600))
+            bedtime: time(22.75))
+        // The ring and the curve show the same number at every hour.
+        if let energy = sample.energyNow(at: now), let index = sample.scores.firstIndex(where: { $0.id == .energy }) {
+            sample.scores[index].result.value = energy
+            sample.scores[index].word = LevelBand(energy).title
+        }
+        return sample
     }
 }
 

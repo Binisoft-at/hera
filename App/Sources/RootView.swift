@@ -116,15 +116,19 @@ private struct PhonePages: View {
 
 #if os(macOS)
 private struct MacPages: View {
+    /// A row of the sidebar: one of the four tabs, or a page with a row of its own.
+    private enum Row: Hashable {
+        case tab(HeraTab)
+        case page(AppPlace)
+    }
+
     @Environment(AppModel.self) private var app
-    @State private var isAskShown = false
 
     var body: some View {
-        @Bindable var app = app
         NavigationSplitView {
-            List(selection: Binding<HeraTab?> { app.tab } set: { if let tab = $0 { app.show(tab) } }) {
+            List(selection: Binding<Row?> { selected } set: { choose($0) }) {
                 Section {
-                    ForEach(HeraTab.pages, id: \.self) { tab in Label(tab.title, systemImage: tab.symbol).tag(tab) }
+                    ForEach(HeraTab.pages, id: \.self) { tab in Label(tab.title, systemImage: tab.symbol).tag(Row.tab(tab)) }
                 }
                 Section(tr("More", "Mehr")) {
                     row(tr("All metrics", "Alle Messwerte"), "square.grid.2x2", .allMetrics)
@@ -145,12 +149,28 @@ private struct MacPages: View {
                     }
                 }
         }
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .buddyOverlay()
     }
 
     private func row(_ title: String, _ symbol: String, _ place: AppPlace) -> some View {
-        Button { app.open(place) } label: { Label(title, systemImage: symbol).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }
-            .buttonStyle(.plain)
+        Label(title, systemImage: symbol).tag(Row.page(place))
+    }
+
+    /// The row of the page that is open, also when something was opened on top of it.
+    private var selected: Row {
+        let pages: [AppPlace] = [.allMetrics, .programs, .biomarkers, .insights, .apps, .guide]
+        let open = app.paths[app.tab]?.last { pages.contains($0) }
+        return open.map(Row.page) ?? .tab(app.tab)
+    }
+
+    private func choose(_ row: Row?) {
+        switch row {
+        case .tab(let tab)?: app.show(tab)
+        // In place of what was open. Otherwise every click would put one more page on the pile behind "Back".
+        case .page(let place)?: app.paths[app.tab] = [place]
+        case nil: break
+        }
     }
 }
 #endif
@@ -191,12 +211,18 @@ private struct SheetPage: View {
                 .navigationDestination(for: AppPlace.self) { PlacePage(place: $0) }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
+                        #if os(macOS)
+                        // Below the sheet, where the buttons of a Mac have a title and no symbol.
+                        Button(tr("Close", "Schließen")) { dismiss() }.tint(nil)
+                        #else
                         Button(tr("Close", "Schließen"), systemImage: "xmark") { dismiss() }
+                        #endif
                     }
                 }
         }
         #if os(macOS)
-        .frame(minWidth: 560, idealWidth: 640, minHeight: 560, idealHeight: 720)
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .frame(minWidth: 560, idealWidth: 640, minHeight: 520, idealHeight: 680)
         #else
         // The sheet covers the page that shows these messages otherwise.
         .toasts(app.toasts, bottomPadding: Space.large)
@@ -226,7 +252,7 @@ struct TourPresenter: ViewModifier {
         #else
         content.sheet(item: $app.tour) { request in
             TourView(startAt: request.startAt, host: app) { app.finishTour() }
-                .frame(minWidth: 860, idealWidth: 1_000, minHeight: 660, idealHeight: 800)
+                .frame(minWidth: 820, idealWidth: 1_000, minHeight: 560, idealHeight: 760)
         }
         #endif
     }

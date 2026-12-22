@@ -11,19 +11,22 @@ struct BreathePage: View {
         // In a scroll view the page starts below the title instead of behind it.
         ScrollView {
             VStack(spacing: 8) {
-                BuddyFace(mood: .sleeping, size: 40)
+                BuddyFace(mood: .sleeping, size: 48)
                 Text(tr("In for 4 s, out for 6 s", "4 s ein, 6 s aus")).font(.footnote).foregroundStyle(.secondary)
                 Picker(tr("Length", "Dauer"), selection: $minutes) {
                     ForEach([1, 3, 5, 10], id: \.self) { Text("\($0) min").tag($0) }
                 }
                 .labelsHidden()
                 .frame(height: 44)
-                Button(tr("Start", "Start")) { isRunning = true }
-                    .buttonStyle(.borderedProminent)
+                Button { isRunning = true } label: {
+                    // White on this light red can hardly be read.
+                    Text(tr("Start", "Start")).fontWeight(.semibold).foregroundStyle(.black).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
             }
             .frame(maxWidth: .infinity)
         }
-        .navigationTitle(tr("Breathe", "Atmen"))
+        .watchTitle(tr("Breathe", "Atmen"))
         .fullScreenCover(isPresented: $isRunning) { BreatheSession(minutes: minutes) }
     }
 }

@@ -19,7 +19,7 @@ struct EraseSettingsView: View {
             if app.buddy.isDemo {
                 Section {
                     EmptyHint(symbol: "sparkles", title: tr("Nothing to delete", "Nichts zu löschen"),
-                              message: tr("This is a demo. Its made-up data disappear when you close it.", "Das ist eine Demo. Ihre erfundenen Daten verschwinden, wenn du sie schließt."))
+                              message: tr("This is a demo. The made-up data disappear when you close it.", "Das ist eine Demo. Die erfundenen Daten verschwinden, wenn du sie schließt."))
                 }
             } else {
                 if !left.isEmpty {

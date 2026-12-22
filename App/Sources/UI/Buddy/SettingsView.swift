@@ -53,7 +53,7 @@ struct SettingsView: View {
     private var details: String {
         let profile = app.store.person.profile
         let age = profile.age(on: DayKey(Date())).map { tr("\($0) years", "\($0) Jahre") }
-        let height = profile.heightCm.map { HeraFormat.number($0) + " cm" }
+        let height = profile.heightCm.map { HeraFormat.number($0) + "\u{00A0}cm" }
         let known = [age, height].compactMap { $0 }
         return known.isEmpty ? tr("Birthday and sex are missing", "Geburtstag und Geschlecht fehlen") : known.joined(separator: " · ")
     }
@@ -62,8 +62,8 @@ struct SettingsView: View {
         let running = app.store.goals.filter { !$0.isFinished }.count
         return switch running {
         case 0: tr("Weight, steps, VO₂max and more", "Gewicht, Schritte, VO₂max und mehr")
-        case 1: tr("1 goal is running", "1 Ziel läuft")
-        default: tr("\(running) goals are running", "\(running) Ziele laufen")
+        case 1: tr("1 is running already", "1 läuft schon")
+        default: tr("\(running) are running already", "\(running) laufen schon")
         }
     }
 
@@ -96,7 +96,7 @@ struct SettingsView: View {
             SettingsPlaceRow(label: SettingsLabel(title: tr("Binisoft apps", "Binisoft-Apps"), symbol: "square.stack.3d.up.fill", tint: ScoreKind.stress.ink, note: apps)) { app.open(.apps) }
             cloud
             NavigationLink { DataPlacesView() } label: {
-                SettingsLabel(title: tr("Where your data lives", "Wo deine Daten sind"), symbol: "lock.fill", tint: ScoreKind.recovery.ink)
+                SettingsLabel(title: DataPlaces.title, symbol: "lock.fill", tint: ScoreKind.recovery.ink)
             }
             SettingsPlaceRow(label: SettingsLabel(title: tr("Import", "Importieren"), symbol: "square.and.arrow.down", tint: Palette.info,
                                                   note: tr("Programs, lab reports, your history", "Programme, Laborbefunde, deine Vorgeschichte"))) { app.open(.importData(.choose)) }

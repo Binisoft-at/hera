@@ -40,7 +40,7 @@ struct SnapshotTests {
     @Test("Yesterday's scores never show as today's")
     func stale() {
         let sample = HeraSnapshot.sample(now: now)
-        #expect(sample.result(.recovery, at: now).rounded == 74)
+        #expect(sample.result(.recovery, at: now).rounded == 68)
         #expect(sample.result(.recovery, at: now + 86_400).value == nil)
         #expect(sample.energyNow(at: now + 86_400) == nil)
     }
@@ -55,14 +55,24 @@ struct SnapshotTests {
         #expect(sample.energyNow(at: start) == nil)
     }
 
+    @Test("The made-up day says one number for energy, on the ring and on the curve", arguments: [8.0, 13, 22])
+    func sampleEnergy(_ hour: Double) throws {
+        let moment = DayKey(now).start() + hour * 3_600, sample = HeraSnapshot.sample(now: moment)
+        #expect(sample.result(.energy, at: moment).value == sample.energyNow(at: moment))
+        let bed = try #require(sample.bedtime)
+        #expect(sample.energy.last?.date == bed && sample.plan.allSatisfy { ($0.time ?? bed) < bed })
+        let recovery = try #require(sample.score(.recovery))
+        #expect(recovery.reasons.map(\.effect).reduce(60, +) == recovery.result.value, "The reasons add up, as on the page")
+    }
+
     @Test("Widgets reload only when something visible changed")
     func looks() {
         let sample = HeraSnapshot.sample(now: now)
         var other = sample
         other.updatedAt += 600
-        other.scores[1].result.value = 74.3
+        other.scores[1].result.value = 68.3
         #expect(sample.looksLike(other))
-        other.scores[1].result.value = 75
+        other.scores[1].result.value = 69
         #expect(!sample.looksLike(other))
         #expect(!sample.looksLike(nil))
     }

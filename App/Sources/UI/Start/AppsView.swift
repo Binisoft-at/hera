@@ -127,15 +127,19 @@ struct AppsView: View {
     private var privacy: some View {
         HeraCard {
             StartRow(symbol: "lock.fill", tint: Palette.label, title: tr("It stays on this device", "Es bleibt auf diesem Gerät"),
-                     detail: tr("Every app writes its own small files into the shared folder. Hera only reads them and writes nothing there.",
-                                "Jede App schreibt ihre eigenen kleinen Dateien in den gemeinsamen Ordner. Hera liest sie nur und schreibt dort nichts hinein."), trailing: nil)
+                     detail: tr("Every app writes its own small files into the shared folder, and Hera only reads them. Her own share is what her widgets show: today's scores and your plan.",
+                                "Jede App schreibt ihre eigenen kleinen Dateien in den gemeinsamen Ordner, und Hera liest sie nur. Von ihr liegt dort, was ihre Widgets zeigen: deine Scores von heute und dein Plan."), trailing: nil)
         }
     }
 
     private func tools(_ board: AppsBoard) -> some View {
         VStack(spacing: Space.medium) {
-            StartCopyButton(title: tr("Copy report", "Bericht kopieren")) {
-                board.report(version: AppVersion.main.display, lastScan: app.health.apps.lastScan, hasFolder: AppsState.folder != nil)
+            VStack(spacing: Space.small) {
+                StartCopyButton(title: tr("Copy report", "Bericht kopieren")) {
+                    board.report(version: AppVersion.main.display, lastScan: app.health.apps.lastScan, hasFolder: AppsState.folder != nil)
+                }
+                Text(tr("For support: which app wrote when, without health values.", "Für den Support: welche App wann geschrieben hat, ohne Gesundheitswerte."))
+                    .font(.footnote).foregroundStyle(Palette.label).multilineTextAlignment(.center)
             }
             HeraCard {
                 NavigationLink { LogView(appName: AppInfo.name, mode: app.mode) } label: {

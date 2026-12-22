@@ -2,7 +2,7 @@ import SwiftUI
 import HeraCore
 
 /// The days as small capsules with what you did, and what a program plans for the next ones. Swipe it and the day in the middle
-/// is chosen; a tap does the same.
+/// is chosen; a tap does the same. The Mac shows a plain row.
 struct FitnessDayStrip: View {
     @Environment(AppModel.self) private var app
     @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 92
@@ -15,6 +15,24 @@ struct FitnessDayStrip: View {
     /// A few days ahead, so today isn't at the edge.
     private static let ahead = 3
 
+    #if os(macOS)
+    /// A window isn't swiped: it shows as many whole days as fit, and a click chooses one. So nothing is cut off at the edge.
+    var body: some View {
+        GeometryReader { proxy in
+            HStack(spacing: 6) {
+                ForEach(shown(max(7, Int(proxy.size.width / (width + 18)))), id: \.self) { day in capsule(day) }
+            }
+        }
+        .frame(height: height)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
+    /// Up to three days ahead. A day from long ago stands in the middle.
+    private func shown(_ count: Int) -> [DayKey] {
+        let last = min(DayKey(Date()) + Self.ahead, app.day + count / 2)
+        return DayKey.range(last - (count - 1), last)
+    }
+    #else
     var body: some View {
         VStack(spacing: 4) {
             Image(systemName: "arrowtriangle.down.fill").font(.system(size: 8)).foregroundStyle(Palette.text).accessibilityHidden(true)
@@ -74,11 +92,17 @@ struct FitnessDayStrip: View {
         if middle <= today { app.day = middle; return }
         if app.day == today { withAnimation(.snappy) { self.middle = today } } else { app.day = today }
     }
+    #endif
 
     @ViewBuilder private func capsule(_ day: DayKey) -> some View {
         let today = DayKey(Date())
         let content = FitnessDayCapsule(day: day, isSelected: day == app.day, isToday: day == today, isAhead: day > today, activity: activity(day, today: today))
+            #if os(macOS)
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            #else
             .frame(width: width, height: height)
+            #endif
         if day > today {
             // Nothing to open yet. A disabled button would fade the plan until nobody can read it.
             content
@@ -86,7 +110,7 @@ struct FitnessDayStrip: View {
             Button { app.day = day } label: { content }
                 .buttonStyle(.plain)
                 // One request reads the week before and after, so every seventh day is enough.
-                .onAppear { if day.weekday == 4 { _ = app.health.record(day) } }
+                .onAppear { if day.weekday == 4 || day == app.day { _ = app.health.record(day) } }
         }
     }
 

@@ -136,10 +136,15 @@ public struct ClaudeSpending: Codable, Equatable, Sendable {
             : tr("About \(amount) for \(answers) answers in \(HeraFormat.month(month.month))", "Etwa \(amount) für \(answers) Antworten im \(HeraFormat.month(month.month))")
     }
 
-    /// "$0.08"; less than a cent is said in words.
+    /// "$0.08", in German "0,08 $"; less than a cent is said in words.
     public static func text(dollars: Double) -> String {
-        guard dollars.isFinite, dollars > 0 else { return "$" + HeraFormat.number(0, decimals: 2) }
-        return dollars < 0.01 ? tr("less than 1 cent", "weniger als 1 Cent") : "$" + HeraFormat.number(dollars, decimals: 2)
+        guard dollars.isFinite, dollars > 0 else { return price(0) }
+        return dollars < 0.01 ? tr("less than 1 cent", "weniger als 1 Cent") : price(dollars)
+    }
+
+    private static func price(_ dollars: Double) -> String {
+        let number = HeraFormat.number(dollars, decimals: 2)
+        return tr("$" + number, number + "\u{00A0}$")
     }
 }
 

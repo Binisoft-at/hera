@@ -3,6 +3,7 @@ import HeraBase
 import HeraBio
 import HeraBuddy
 import HeraLoad
+import HeraPrograms
 import HeraReadiness
 import HeraSleep
 
@@ -114,7 +115,8 @@ public struct HeraMoment: Sendable {
             }
             if let caffeine { facts.append(HeraFacts.caffeineCutoff(caffeine.lastCoffee.map { ClockTime($0, timeZone: timeZone) }, day: day)) }
             if openQuestions > 0 { facts.append(HeraFacts.journalOpen(openQuestions, day: day)) }
-            facts += HeraFacts.plan(plan, day: day)
+            // The step of the sleep program names the same hour. Hera says it once.
+            facts += HeraFacts.plan(caffeine == nil ? plan : plan.filter { !$0.id.contains(ProgramItem.lastCoffeeKey) }, day: day)
         }
         if let bioAge {
             let gap = bioAge.heraAge.flatMap { years in bioAge.calendarAge.map { years - $0 } }

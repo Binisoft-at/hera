@@ -63,7 +63,7 @@ struct ClaudeConsentSections: View {
     private var buttons: some View {
         Section {
             Button { agree() } label: {
-                Text(tr("Allow", "Erlauben")).fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 34)
+                Text(tr("Allow", "Erlauben")).fontWeight(.semibold).foregroundStyle(canAgree ? Palette.card : Palette.label).frame(maxWidth: .infinity, minHeight: 34)
             }
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)

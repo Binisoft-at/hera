@@ -229,13 +229,13 @@ struct HeraVoice {
             isSoon = (1...60).contains(ahead)
             why = cutoff.id
             text = ahead > 0 ? tr("Coffee until \(cutoff.valueText) fits your bedtime.", "Kaffee bis \(cutoff.valueText) passt zu deiner Schlafenszeit.")
-                : say(calm: tr("It's past \(cutoff.valueText). Coffee now would still be there at bedtime.", "Es ist nach \(cutoff.valueText). Kaffee von jetzt wäre beim Schlafengehen noch da."),
+                : say(calm: tr("It's past \(cutoff.valueText). Coffee now would still be there at bedtime.", "Es ist nach \(cutoff.valueText). Ein Kaffee würde jetzt bis in die Nacht wirken."),
                       direct: tr("No more coffee: \(cutoff.valueText) has passed.", "Kein Kaffee mehr: \(cutoff.valueText) ist vorbei."),
                       playful: tr("\(cutoff.valueText) has passed. Time for decaf.", "\(cutoff.valueText) ist vorbei. Zeit für Koffeinfreien."))
         } else if let none = known(HeraFactID.noMoreCaffeine) {
             isSoon = false
             why = none.id
-            text = tr("More coffee today would still be there at bedtime.", "Noch ein Kaffee wäre beim Schlafengehen noch da.")
+            text = tr("More coffee today would still be there at bedtime.", "Ein weiterer Kaffee würde bis in die Nacht wirken.")
         } else { return nil }
         return HeraInsight(topic: .caffeine, rank: isSoon ? 61 : 33, title: tr("Coffee", "Kaffee"),
                            line: BuddyLine(symbol: MetricID.caffeine.symbol, text: join(soFar, text), why: [had?.id, why].compactMap { $0 }, action: .log("caffeine")),
@@ -281,7 +281,7 @@ struct HeraVoice {
                                         direct: tr("A hard session fits today.", "Eine harte Einheit passt heute."),
                                         playful: tr("The stairs should be nervous.", "Die Stiegen sollten sich warm anziehen."))
         case .medium:
-            short = tr("Recovery is \(fact.valueText), in the middle.", "Deine Erholung ist \(fact.valueText), im Mittelfeld.")
+            short = tr("Recovery is \(fact.valueText), medium.", "Deine Erholung ist \(fact.valueText), mittel.")
             advice = isOver ? nil : tr("A normal day fits.", "Ein normaler Tag passt.")
         case .low:
             short = tr("Recovery is \(fact.valueText), low.", "Deine Erholung ist \(fact.valueText), niedrig.")
@@ -346,7 +346,7 @@ struct HeraVoice {
         let band = ScoreBand(value)
         let text = switch band {
         case .low: tr("Stress is \(fact.valueText), low. Your body is calm.", "Stress ist \(fact.valueText), niedrig. Dein Körper ist ruhig.")
-        case .medium: tr("Stress is \(fact.valueText), in the middle.", "Stress ist \(fact.valueText), im Mittelfeld.")
+        case .medium: tr("Stress is \(fact.valueText), medium.", "Stress ist \(fact.valueText), mittel.")
         case .high: tr("Stress is \(fact.valueText), high. That can also be sport, heat or joy. A few slow breaths may help.",
                        "Stress ist \(fact.valueText), hoch. Das kann auch Sport, Hitze oder Freude sein. Ein paar langsame Atemzüge können helfen.")
         }
@@ -404,7 +404,7 @@ struct HeraVoice {
         case 1: tr("1 journal question is still open.", "1 Frage im Journal ist noch offen.")
         default: tr("\(open.valueText) journal questions are still open. It takes a moment.", "\(open.valueText) Fragen im Journal sind noch offen. Das dauert nur einen Moment.")
         }
-        return HeraInsight(topic: .journal, rank: part == .evening && count > 0 ? 46 : 24, title: tr("Journal", "Journal"),
+        return HeraInsight(topic: .journal, rank: part == .evening && count > 0 ? 46 : 24, title: "Journal",
                            line: BuddyLine(symbol: "book.fill", text: text, why: [open.id], feeling: count == 0 ? .praise : .neutral, action: .openScreen(.journal)),
                            screens: part == .evening && count > 0 ? [.journal, .home] : [.journal])
     }

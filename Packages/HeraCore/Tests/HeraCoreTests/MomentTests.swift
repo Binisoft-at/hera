@@ -96,6 +96,19 @@ struct MomentTests {
         for screen in BuddyScreen.hera { #expect(!HeraInsights.summary(context.on(screen)).body.isEmpty) }
     }
 
+    @Test("One hour for the last coffee: Hera's own for today, or the fixed one of the sleep program")
+    func lastCoffee() throws {
+        var moment = Self.moment()
+        moment.plan = [HeraPlanItem(id: "better-sleep|last-coffee|\(moment.day.text)|0|", title: "Last coffee", time: ClockTime("13:45")),
+                       HeraPlanItem(id: "better-sleep|cool-room|\(moment.day.text)|0|", title: "Air the bedroom", time: ClockTime("21:15"))]
+        func planned() -> [String] { moment.facts.filter { $0.id.hasPrefix(HeraFactID.planItem) }.map(\.label.text) }
+        #expect(planned() == ["Last coffee", "Air the bedroom"])
+        moment.caffeine = CaffeineDay(day: moment.day, timeZoneID: Self.zone.identifier, total: 180, remaining: 110, atBedtime: 28,
+                                      bedtime: try #require(moment.bedtime).lightsOut, nextDose: 90, cutOff: .notToday)
+        #expect(planned() == ["Air the bedroom"] && moment.facts.contains { $0.id == HeraFactID.noMoreCaffeine })
+        #expect(BuiltInProgram.betterSleep.program(german: false)?.items.contains { $0.key == "last-coffee" } == true, "The key is the program's own")
+    }
+
     @Test("Widgets and watch get the same numbers")
     func snapshot() throws {
         let snapshot = Self.moment().snapshot(persona: .hera())

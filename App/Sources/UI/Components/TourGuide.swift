@@ -2,8 +2,8 @@ import SwiftUI
 import BinisoftKit
 import HeraCore
 
-/// Hera leads through the tour herself: a floating card with her face, one task at a time. The steps, and when one counts as
-/// done, come from BinisoftKit; only the card is Hera's own.
+/// Hera leads through the tour herself: a card with her face, one task at a time. It stands above the page and never covers what it
+/// talks about. The steps, and when one counts as done, come from BinisoftKit; only the card is Hera's own.
 struct TourGuide: ViewModifier {
     let steps: [TourStep<HeraTourSnapshot>]
     let snapshot: HeraTourSnapshot
@@ -16,13 +16,16 @@ struct TourGuide: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        content
-            .safeAreaInset(edge: .top, spacing: 0) { card }
-            .onAppear {
-                if progress == nil { progress = TourProgress(steps: steps, start: snapshot, startAt: startAt) }
-                latest = snapshot
-            }
-            .onChange(of: snapshot) { _, new in observe(new) }
+        VStack(spacing: 0) {
+            card
+            content
+        }
+        .background(Palette.background.ignoresSafeArea())
+        .onAppear {
+            if progress == nil { progress = TourProgress(steps: steps, start: snapshot, startAt: startAt) }
+            latest = snapshot
+        }
+        .onChange(of: snapshot) { _, new in observe(new) }
     }
 
     @ViewBuilder private var card: some View {
@@ -39,7 +42,7 @@ struct TourGuide: ViewModifier {
             }
             .padding(Space.medium)
             .frame(maxWidth: 560)
-            .glassEffect(.regular, in: .rect(cornerRadius: Space.corner))
+            .background(Palette.card, in: .rect(cornerRadius: Space.corner, style: .continuous))
             .padding(.horizontal, Space.medium)
             .padding(.vertical, 6)
             .sensoryFeedback(.success, trigger: progress.isMet) { _, new in new }
@@ -51,22 +54,26 @@ struct TourGuide: ViewModifier {
         HStack(spacing: Space.medium) {
             BuddyFace(mood: progress.isMet ? .happy : .speaking, size: 42)
             VStack(alignment: .leading, spacing: 1) {
-                Text(progress.isMet ? tr("Nice, that's it!", "Super, genau so!") : step.title).font(.headline).foregroundStyle(Palette.text)
+                Text(progress.isMet ? tr("Nice, that's it", "Super, genau so") : step.title).font(.headline).foregroundStyle(Palette.text)
                 Text(tr("Step \(progress.index + 1) of \(progress.steps.count)", "Schritt \(progress.index + 1) von \(progress.steps.count)"))
                     .font(.caption)
                     .foregroundStyle(Palette.label)
             }
-            Spacer(minLength: 4)
-            icon(isFolded ? "chevron.down" : "chevron.up", isFolded ? tr("Show the task", "Aufgabe zeigen") : tr("Hide the task", "Aufgabe ausblenden")) {
-                withAnimation(.snappy) { isFolded.toggle() }
-            }
-            icon("xmark", tr("End the tour", "Tour beenden"), action: onClose)
+            Spacer(minLength: 0)
+            HStack(spacing: 0) { icons }
         }
+    }
+
+    @ViewBuilder private var icons: some View {
+        icon(isFolded ? "chevron.down" : "chevron.up", isFolded ? tr("Show the task", "Aufgabe zeigen") : tr("Hide the task", "Aufgabe ausblenden")) {
+            withAnimation(.snappy) { isFolded.toggle() }
+        }
+        icon("xmark", tr("End the tour", "Tour beenden"), action: onClose)
     }
 
     private func icon(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.label).frame(width: 36, height: 44).contentShape(.rect)
+            Image(systemName: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.label).frame(width: 44, height: 44).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -80,10 +87,11 @@ struct TourGuide: ViewModifier {
                 Button(tr("Back", "Zurück")) { goBack() }.buttonStyle(.borderless).tint(Palette.body)
             }
             if progress.primaryIsProminent {
-                Button(title(progress)) { advance() }.buttonStyle(.glassProminent).tint(Palette.accent)
+                Button { advance() } label: { Text(title(progress)).fontWeight(.semibold).foregroundStyle(Palette.card) }
+                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Palette.accent)
             } else {
                 // Skipping is fine, but doing the step is the main path.
-                Button(title(progress)) { advance() }.buttonStyle(.glass)
+                Button(title(progress)) { advance() }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Palette.accent)
             }
         }
     }
@@ -99,7 +107,7 @@ struct TourGuide: ViewModifier {
         guard var current = progress, current.observe(new) else { return }
         withAnimation(.snappy) { progress = current }
         let index = current.index
-        // A moment for "Super, genau so!", then on by itself.
+        // A moment for "Super, genau so", then on by itself.
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.6))
             if progress?.index == index, progress?.isMet == true { advance() }

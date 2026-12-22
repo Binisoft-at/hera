@@ -64,6 +64,20 @@ import Testing
         #expect(!used.map(\.id).contains("steps"))
     }
 
+    /// A score and one of its parts can carry the same value, and short names hide in longer ones.
+    @Test func mentionedOnce() {
+        func fact(_ id: String, _ label: String, _ number: Double, _ metric: MetricID? = nil) -> BuddyFact {
+            BuddyFact(id: id, label: LocalText(label, label), number: number, format: metric.map(FactFormat.metric) ?? .number(decimals: 0, unit: LocalText("", "")), metric: metric)
+        }
+        let facts = [fact("recovery", "Recovery", 68, .recovery), fact("recovery.driver.hrv", "HRV asleep", 59, .hrv), fact("sleepScore", "Sleep", 90, .sleepScore),
+                     fact("recovery.driver.sleep", "Sleep", 90, .sleepScore), fact("stress.driver.sleep", "Asleep", 2), fact("hrv", "HRV asleep", 59, .hrv),
+                     fact("oxygen", "Blood oxygen", 90, .oxygen), fact("steps", "Steps", 3, .steps)]
+        #expect(FactSheet.mentioned(in: "Recovery is 68%, high. HRV asleep: 59\u{00A0}ms, +3 points. Sleep: 90%, +2 points.", facts: facts).map(\.id)
+            == ["recovery", "recovery.driver.hrv", "sleepScore"])
+        #expect(FactSheet.mentioned(in: "You were at 159\u{00A0}ms and slept oversleepy.", facts: facts).isEmpty)
+        #expect(FactSheet.mentioned(in: "It was 59\u{00A0}ms.", facts: facts).map(\.id) == ["recovery.driver.hrv"])
+    }
+
     @Test func contextLookup() {
         let context = Sample.context()
         #expect(context.known("nutrition") == nil && context.fact("nutrition") != nil && context.known("hrv")?.number == 58.4)

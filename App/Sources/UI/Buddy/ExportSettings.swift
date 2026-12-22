@@ -72,10 +72,16 @@ struct ExportSettingsView: View {
         // Years of entries, and of days with a hundred columns, take a moment.
         var everything = app.store.everythingAsFile
         everything.labs = []
-        let entries = everything, series = app.health.series, modes = app.store.dayModes.marked(through: DayKey(Date()))
+        let entries = everything, modes = app.store.dayModes.marked(through: DayKey(Date()))
         let text = await Task.detached(priority: .userInitiated) { entries.isEmpty ? nil : entries.csv() }.value
         guard !Task.isCancelled else { return }
         take(.entries, text, name: tr("Hera entries", "Hera Einträge"))
+        // Right after a start the days are still being calculated. "Nothing there yet" would be wrong then.
+        while app.health.isPreparing {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+        }
+        let series = app.health.series
         let table = await Task.detached(priority: .userInitiated) { series.isEmpty ? nil : DataExport.daily(series, modes: modes) }.value
         guard !Task.isCancelled else { return }
         take(.values, table, name: tr("Hera daily values", "Hera Tageswerte"))

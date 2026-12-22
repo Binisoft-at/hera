@@ -215,11 +215,12 @@ public enum HeraAnswers {
         let action = BuddyAction.openScreen(.of(kind))
         let asksLow = ["low", "bad", "niedrig", "schlecht", "tief", "wenig"].contains { question.contains(" " + $0) }
         let asksHigh = ["high", "hoch", "so viel"].contains { question.contains(" " + $0) }
-        var opening = tr("\(kind.title) is \(fact.valueText).", "\(kind.title): \(fact.valueText).")
+        let subject = subject(kind)
+        var opening = tr("\(kind.title) is \(fact.valueText).", "\(subject) ist \(fact.valueText).")
         if let word = ScoreWord(kind, value) {
             let isSurprise = asksLow && !word.isLow || asksHigh && !word.isHigh
-            opening = isSurprise ? tr("\(kind.title) is \(fact.valueText), so it's \(word.text).", "\(kind.title): \(fact.valueText), also \(word.text).")
-                : tr("\(kind.title) is \(fact.valueText), \(word.text).", "\(kind.title): \(fact.valueText), \(word.text).")
+            opening = isSurprise ? tr("\(kind.title) is \(fact.valueText), so it's \(word.text).", "\(subject) ist \(fact.valueText), also \(word.text).")
+                : tr("\(kind.title) is \(fact.valueText), \(word.text).", "\(subject) ist \(fact.valueText), \(word.text).")
         }
         var lines = [BuddyLine(symbol: kind.symbol, text: opening, why: [fact.id], action: action)]
         let parts = voice.context.facts.filter { $0.id.hasPrefix("\(kind.rawValue).driver.") }
@@ -227,7 +228,9 @@ public enum HeraAnswers {
         for driver in drivers {
             let points = HeraFormat.signed(driver.effect ?? 0)
             let usual = driver.number == nil ? nil : driver.typical.map { driver.text(of: $0) }
-            let values = driver.number == nil ? "" : usual.map { tr(" \(driver.valueText), usually \($0),", " \(driver.valueText), sonst \($0),") } ?? " \(driver.valueText),"
+            // "53 bpm, usually 53 bpm, +3 points" would sound like a mistake: the difference is behind the decimal point.
+            let comparison = usual.map { $0 == driver.valueText ? tr("about as usual", "fast wie sonst") : tr("usually \($0)", "sonst \($0)") }
+            let values = driver.number == nil ? "" : " \(driver.valueText)," + (comparison.map { " \($0)," } ?? "")
             let unit = abs(driver.effect ?? 0).rounded() == 1 ? tr("point", "Punkt") : tr("points", "Punkte")
             lines.append(BuddyLine(symbol: driver.metric?.symbol ?? kind.symbol, text: "\(driver.label.text):\(values) \(points) \(unit).", why: [driver.id]))
         }
@@ -242,6 +245,18 @@ public enum HeraAnswers {
             lines.append(BuddyLine(symbol: "info.circle", text: tr("Note: \(state.valueText).", "Hinweis: \(state.valueText)."), why: [state.id]))
         }
         return lines
+    }
+
+    /// Only German needs it.
+    private static func subject(_ kind: ScoreKind) -> String {
+        switch kind {
+        case .strain: "Deine Belastung"
+        case .recovery: "Deine Erholung"
+        case .sleep: "Dein Schlafwert"
+        case .stress: "Dein Stress"
+        case .energy: "Deine Energie"
+        case .nutrition: "Deine Ernährung"
+        }
     }
 
     private static func metric(_ id: String, _ voice: HeraVoice) -> BuddyLine {

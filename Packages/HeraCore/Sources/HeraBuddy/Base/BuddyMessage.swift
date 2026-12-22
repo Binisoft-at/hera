@@ -15,7 +15,9 @@ public enum BuddyAction: Codable, Hashable, Sendable {
 
     public var title: String {
         switch self {
-        case .openScreen, .openMetric: tr("Show me", "Zeig mir")
+        case .openScreen(.home): tr("See your day", "Deinen Tag ansehen")
+        case .openScreen(let screen): tr("See \(screen.heraTitle)", "\(screen.heraTitle) ansehen")
+        case .openMetric(let metric): tr("See \(metric.title)", "\(metric.title) ansehen")
         case .log: tr("Log it", "Eintragen")
         case .startSession: tr("Start", "Starten")
         case .setBedtimeReminder(let time): tr("Remind me at \(time.text)", "Um \(time.text) erinnern")
@@ -80,6 +82,8 @@ public struct BuddyMessage: Equatable, Identifiable, Sendable {
     }
 
     public var body: String { lines.map(\.text).joined(separator: " ") }
+    /// One line below the other, for the chat: several reasons in one block are hard to read.
+    public var paragraphs: String { lines.map(\.text).joined(separator: "\n") }
 
     /// Ids of all facts behind the message, without repeats.
     public var why: [String] {

@@ -81,7 +81,7 @@ private struct GuideZonesPage: View {
         }
     }
 
-    private func beats(_ value: Double) -> String { HeraFormat.number(value) + "\u{00A0}" + tr("bpm", "Schläge/min") }
+    private func beats(_ value: Double) -> String { HeraFormat.number(value) + "\u{00A0}bpm" }
 
     private func source(_ anchors: HeartAnchors) -> String {
         switch anchors.maximum.source {
@@ -117,9 +117,9 @@ private struct GuideZonesPage: View {
         guard let anchors, let own = HeartZone(rawValue: zone.number) else { return zone.rangeText }
         let beats = anchors.bpmRange(of: own)
         let text: String? = switch (beats.low, beats.high) {
-        case (let low?, let high?): tr("\(low) to \(high) bpm", "\(low) bis \(high) Schläge/min")
-        case (let low?, nil): tr("from \(low) bpm", "ab \(low) Schlägen/min")
-        case (nil, let high?): tr("up to \(high) bpm", "bis \(high) Schläge/min")
+        case (let low?, let high?): tr("\(low) to \(high) bpm", "\(low) bis \(high) bpm")
+        case (let low?, nil): tr("from \(low) bpm", "ab \(low) bpm")
+        case (nil, let high?): tr("up to \(high) bpm", "bis \(high) bpm")
         case (nil, nil): nil
         }
         return text.map { zone.rangeText + " · " + $0 } ?? zone.rangeText

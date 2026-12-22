@@ -30,44 +30,68 @@ struct WatchRoot: View {
     }
 }
 
-/// Recovery large, strain and sleep beside it: the answer to "how am I today?" in one look.
+extension View {
+    /// A small title next to the clock. A large one would take a fifth of the screen from every page.
+    func watchTitle(_ title: String) -> some View { navigationTitle(title).navigationBarTitleDisplayMode(.inline) }
+    /// The dots for the pages sit on the right edge.
+    func besidePageDots() -> some View { padding(.leading, 4).padding(.trailing, 12) }
+}
+
+/// Recovery large with its word, strain and sleep below: the answer to "how am I today?" in one look.
 private struct ScoresPage: View {
     @Environment(WatchModel.self) private var model
     let snapshot: HeraSnapshot
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 10) {
-                NavigationLink(value: ScoreKind.recovery) {
-                    ScoreRing(score: snapshot.result(.recovery), size: 96, lineWidth: 11)
-                }
-                .buttonStyle(.plain)
-                HStack(spacing: 18) {
+            VStack(alignment: .leading, spacing: 10) {
+                NavigationLink(value: ScoreKind.recovery) { recovery }.buttonStyle(.plain)
+                HStack(spacing: 0) {
                     small(.strain)
                     small(.sleep)
                 }
                 if model.isCurrent {
-                    Text(snapshot.headline).font(.headline).multilineTextAlignment(.center)
-                    if !snapshot.insight.isEmpty {
-                        Text(snapshot.insight).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(snapshot.headline).font(.headline)
+                        if !snapshot.insight.isEmpty { Text(snapshot.insight).font(.footnote).foregroundStyle(.secondary) }
                     }
                 } else {
                     Text(tr("Last update: \(HeraFormat.day(snapshot.day))", "Letzter Stand: \(HeraFormat.day(snapshot.day))"))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .besidePageDots()
         }
-        .navigationTitle(tr("Today", "Heute"))
+        .watchTitle(tr("Today", "Heute"))
         .navigationDestination(for: ScoreKind.self) { ScorePage(snapshot: snapshot, kind: $0) }
+    }
+
+    private var recovery: some View {
+        HStack(spacing: 10) {
+            ScoreRing(score: snapshot.result(.recovery), size: 88, lineWidth: 10)
+            VStack(alignment: .leading, spacing: 0) {
+                // The ring says the name to VoiceOver already.
+                Text(ScoreKind.recovery.title).font(.footnote.weight(.medium)).foregroundStyle(ScoreKind.recovery.ink).accessibilityHidden(true)
+                if model.isCurrent, let score = snapshot.score(.recovery) {
+                    if !score.word.isEmpty { Text(score.word).font(.title3.weight(.semibold)) }
+                    if let note = score.result.state.note { Text(note).font(.caption2).foregroundStyle(.secondary) }
+                }
+            }
+            .minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+        }
+        .contentShape(.rect)
     }
 
     private func small(_ kind: ScoreKind) -> some View {
         NavigationLink(value: kind) {
             VStack(spacing: 3) {
-                ScoreRing(score: snapshot.result(kind), size: 58, lineWidth: 7, target: kind == .strain && model.isCurrent ? snapshot.strainTarget : nil)
-                Text(kind.title).font(.caption2).foregroundStyle(kind.ink)
+                ScoreRing(score: snapshot.result(kind), size: 56, lineWidth: 7, target: kind == .strain && model.isCurrent ? snapshot.strainTarget : nil)
+                Text(kind.title).font(.caption2).foregroundStyle(kind.ink).accessibilityHidden(true)
             }
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
     }
@@ -88,6 +112,10 @@ private struct ScorePage: View {
                         if let note = snapshot.result(kind).state.note { Text(note).font(.caption2).foregroundStyle(.secondary) }
                     }
                 }
+                if let target {
+                    let range = "\(HeraFormat.number(target.lowerBound))–\(kind.metric.text(target.upperBound))"
+                    Text(tr("Today's target: \(range)", "Ziel heute: \(range)")).font(.footnote).foregroundStyle(kind.ink)
+                }
                 ForEach(score?.reasons ?? []) { reason in
                     HStack {
                         VStack(alignment: .leading) {
@@ -100,14 +128,10 @@ private struct ScorePage: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                if let target {
-                    Text(tr("Good for today: \(Int(target.lowerBound))–\(Int(target.upperBound)) %", "Gut für heute: \(Int(target.lowerBound))–\(Int(target.upperBound)) %"))
-                        .font(.footnote).foregroundStyle(kind.ink)
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .navigationTitle(kind.title)
+        .watchTitle(kind.title)
     }
 
     /// More points are good news for every score but stress. For strain they only add up.
@@ -119,66 +143,6 @@ private struct ScorePage: View {
     /// Yesterday's word, reasons and target would look like today's.
     private var score: HeraSnapshot.Score? { model.isCurrent ? snapshot.score(kind) : nil }
     private var target: ClosedRange<Double>? { kind == .strain && model.isCurrent ? snapshot.strainTarget : nil }
-}
-
-private struct EnergyPage: View {
-    let snapshot: HeraSnapshot
-
-    var body: some View {
-        TimelineView(.everyMinute) { timeline in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(ScoreKind.energy.metric.text(snapshot.energyNow(at: timeline.date))).font(.title2.weight(.semibold).monospacedDigit())
-                        Text(tr("left", "übrig")).font(.footnote).foregroundStyle(.secondary)
-                        Spacer(minLength: 0)
-                    }
-                    .accessibilityElement(children: .combine)
-                    curve(at: timeline.date).frame(height: 60)
-                    HStack {
-                        ScoreRing(score: snapshot.result(.stress, at: timeline.date), size: 44, lineWidth: 5)
-                        VStack(alignment: .leading) {
-                            Text(ScoreKind.stress.title).font(.footnote.weight(.medium)).foregroundStyle(ScoreKind.stress.ink)
-                            Text(snapshot.isCurrent(at: timeline.date) ? snapshot.score(.stress)?.word ?? "" : "").font(.footnote)
-                        }
-                    }
-                    if let bedtime = snapshot.bedtime, snapshot.isCurrent(at: timeline.date) {
-                        Label(tr("In bed by \(ClockTime(bedtime).text)", "Im Bett um \(ClockTime(bedtime).text)"), systemImage: ScoreKind.sleep.symbol)
-                            .font(.footnote).foregroundStyle(ScoreKind.sleep.ink)
-                    }
-                }
-                // The page dots sit on the right edge.
-                .padding(.leading, 4)
-                .padding(.trailing, 14)
-            }
-        }
-        .navigationTitle(tr("Energy", "Energie"))
-    }
-
-    private func curve(at now: Date) -> some View {
-        Canvas { context, size in
-            let points = snapshot.energy
-            guard let first = points.first?.date, let last = points.last?.date, last > first else { return }
-            func place(_ date: Date, _ value: Double) -> CGPoint {
-                CGPoint(x: size.width * date.timeIntervalSince(first) / last.timeIntervalSince(first), y: 3 + (size.height - 6) * (1 - value / 100))
-            }
-            for isForecast in [false, true] {
-                var path = Path()
-                // The dashed part starts where the measured one ends.
-                let part = points.enumerated().filter { $0.element.isForecast == isForecast || (isForecast && $0.offset + 1 < points.count && points[$0.offset + 1].isForecast) }
-                for (index, point) in part.map(\.element).enumerated() {
-                    if index == 0 { path.move(to: place(point.date, point.value)) } else { path.addLine(to: place(point.date, point.value)) }
-                }
-                context.stroke(path, with: .color(ScoreKind.energy.gradient[1].opacity(isForecast ? 0.6 : 1)),
-                               style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: isForecast ? [2, 5] : []))
-            }
-            if let value = snapshot.energyNow(at: now) {
-                let middle = place(min(max(now, first), last), value)
-                context.fill(Path(ellipseIn: CGRect(x: middle.x - 4, y: middle.y - 4, width: 8, height: 8)), with: .color(.white))
-            }
-        }
-        .accessibilityLabel(tr("Energy through the day", "Energie über den Tag"))
-    }
 }
 
 /// Yes or no with one tap, amounts step by step.
@@ -200,7 +164,7 @@ private struct JournalPage: View {
                 if question.step == nil { YesNoRow(question: question) } else { AmountRow(question: question) }
             }
         }
-        .navigationTitle("Journal")
+        .watchTitle("Journal")
     }
 
     private var day: DayKey { snapshot.questionsDay ?? snapshot.day }
@@ -218,18 +182,24 @@ private struct YesNoRow: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(question.title, systemImage: question.symbol).font(.footnote.weight(.medium))
             HStack {
-                choice(tr("No", "Nein"), 0, "xmark")
-                choice(tr("Yes", "Ja"), 1, "checkmark")
+                choice(tr("No", "Nein"), 0)
+                choice(tr("Yes", "Ja"), 1)
             }
         }
         .padding(.vertical, 4)
         .sensoryFeedback(.selection, trigger: question.answer)
     }
 
-    private func choice(_ title: String, _ value: Double, _ symbol: String) -> some View {
+    /// The check mark belongs to the answer that was given, whichever it is.
+    private func choice(_ title: String, _ value: Double) -> some View {
         let isChosen = question.answer == value
         return Button { model.answer(question, isChosen ? nil : value) } label: {
-            Label(title, systemImage: symbol).font(.footnote).frame(maxWidth: .infinity)
+            HStack(spacing: 4) {
+                if isChosen { Image(systemName: "checkmark").accessibilityHidden(true) }
+                Text(title)
+            }
+            .font(.footnote.weight(isChosen ? .semibold : .regular))
+            .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
         .tint(isChosen ? Palette.accent : .gray)
@@ -249,13 +219,19 @@ private struct AmountRow: View {
                 Button { model.answer(question, question.stepped(up: false)) } label: { Image(systemName: "minus") }
                     .disabled((question.answer ?? 0) <= 0 && question.answer != nil)
                     .accessibilityLabel(tr("Less", "Weniger"))
-                Text(question.answer.map { HeraFormat.number($0, decimals: decimals) } ?? "–")
-                    .font(.headline.monospacedDigit()).frame(maxWidth: .infinity)
+                VStack(spacing: 0) {
+                    Text(question.answer.map { HeraFormat.number($0, decimals: decimals) } ?? "–").font(.headline.monospacedDigit())
+                        .accessibilityLabel(question.answer.map { HeraFormat.number($0, decimals: decimals) } ?? tr("Not answered", "Nicht beantwortet"))
+                    if !question.unit.isEmpty { Text(question.unit).font(.caption2).foregroundStyle(.secondary) }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
                 Button { model.answer(question, question.stepped(up: true)) } label: { Image(systemName: "plus") }
                     .accessibilityLabel(tr("More", "Mehr"))
             }
             .buttonStyle(.bordered)
-            if !question.unit.isEmpty { Text(question.unit).font(.caption2).foregroundStyle(.secondary) }
         }
         .padding(.vertical, 4)
         .sensoryFeedback(.selection, trigger: question.answer)
@@ -273,7 +249,7 @@ private struct PlanPage: View {
             }
             ForEach(snapshot.plan) { item in row(item) }
         }
-        .navigationTitle(tr("Plan", "Plan"))
+        .watchTitle(tr("Plan", "Plan"))
     }
 
     private func row(_ item: HeraSnapshot.PlanItem) -> some View {

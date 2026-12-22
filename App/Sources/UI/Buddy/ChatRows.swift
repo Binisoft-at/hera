@@ -66,7 +66,7 @@ private struct BuddyAnswer: View {
     }
 
     private var facts: some View {
-        ChipFlow(spacing: 7) {
+        ChipFlow(spacing: Space.small) {
             ForEach(message.facts) { fact in
                 if let metric = fact.metric {
                     NavigationLink(value: AppPlace.metric(metric)) { FactChip(fact: fact, opens: true) }
@@ -124,11 +124,11 @@ private struct FactChip: View {
             if opens { Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(tint).accessibilityHidden(true) }
         }
         .font(.footnote)
-        .padding(.horizontal, 11)
-        .frame(minHeight: 32)
-        .background(tint.opacity(0.12), in: .rect(cornerRadius: 16, style: .continuous))
-        .frame(minHeight: opens ? 44 : 32)
-        .contentShape(.rect)
+        .padding(.horizontal, Space.medium)
+        .frame(minHeight: 36)
+        .background(tint.opacity(0.12), in: .rect(cornerRadius: 18, style: .continuous))
+        // With half of the gap on each side the chip can be hit as easily as one of 44 points, and the rows stay together.
+        .contentShape(Rectangle().inset(by: -4))
         .accessibilityElement(children: .combine)
     }
 

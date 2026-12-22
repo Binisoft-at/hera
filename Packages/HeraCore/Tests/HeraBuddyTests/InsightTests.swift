@@ -168,12 +168,12 @@ import Testing
     @Test func whyIsMyRecoveryLow() {
         let low = reply("Why is my recovery low?", facts: HeraFacts.score(Sample.recovery(31), day: Sample.day))
         #expect(low.kind == .complete)
-        #expect(low.message.lines.map(\.text) == ["Recovery is 31%, low.", "HRV asleep: 58\u{00A0}ms, usually 52\u{00A0}ms, +8 points.", "Sleep: 71%, usually 80%, −5 points."])
+        #expect(low.message.lines.map(\.text) == ["Recovery is 31%, low.", "HRV asleep: 58\u{00A0}ms, usually 52\u{00A0}ms, +8 points.", "Sleep: 71%, −5 points."])
         #expect(reply("Why is my recovery so low?").message.lines.first?.text == "Recovery is 74%, so it's high.")
-        #expect(reply("Warum ist meine Erholung niedrig?").message.lines.first?.text == "Erholung: 74\u{00A0}%, also hoch.")
+        #expect(reply("Warum ist meine Erholung niedrig?").message.lines.first?.text == "Deine Erholung ist 74\u{00A0}%, also hoch.")
         #expect(reply("Why is my recovery low?", facts: []).kind == .incomplete && reply("Why is my energy low?").kind == .incomplete)
         let level = ScoreResult(kind: .energy, value: 50, state: .ready, drivers: [ScoreDriver(id: "sleep", metric: .sleepScore, effect: 0.4)], engine: "t")
-        #expect(reply("Why is my energy like this?", facts: HeraFacts.score(level, day: Sample.day)).message.body == "Energy is 50%, in the middle. Nothing stands out: every part is close to your usual.")
+        #expect(reply("Why is my energy like this?", facts: HeraFacts.score(level, day: Sample.day)).message.body == "Energy is 50%, medium. Nothing stands out: every part is close to your usual.")
         #expect(reply("Why is my stress high?").message.body.contains("tension in your body"))
     }
 

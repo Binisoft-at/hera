@@ -29,14 +29,33 @@ public enum FactSheet {
         return facts.indices.filter(kept.contains).map { facts[$0] }
     }
 
-    /// The facts an answer talks about, for the chips under it: their value or their name is in the text.
+    /// The facts an answer talks about, for the chips under it: their name is in the text, or a value that nothing named there has.
+    /// The same name with the same value comes only once, also when a score and one of its parts both carry it.
     public static func mentioned(in answer: String, facts: [BuddyFact], maxCount: Int = 6) -> [BuddyFact] {
-        Array(facts.filter { fact in
-            guard !fact.isMissing else { return false }
+        let known = facts.filter { !$0.isMissing }
+        // The longest name first and then taken out, so "HRV asleep" doesn't also find "Asleep".
+        var rest = answer, named = Set<String>()
+        for name in Set(known.map(\.label.text)).sorted(by: { ($1.count, $0) < ($0.count, $1) }) where !name.isEmpty {
+            while let range = rest.range(of: word(name), options: [.regularExpression, .caseInsensitive]) {
+                named.insert(name)
+                rest.replaceSubrange(range, with: "|")
+            }
+        }
+        let explained = Set(known.filter { named.contains($0.label.text) }.map(\.valueText))
+        var seen = Set<String>()
+        return Array(known.filter { fact in
             let value = fact.valueText
-            return value.contains(where: \.isNumber) && answer.contains(value)
-                || answer.range(of: fact.label.text, options: .caseInsensitive) != nil
+            // A bare "2" can mean anything. "59 ms" or "22:45" can't.
+            let isTelling = value.contains(where: \.isNumber) && value.contains { !$0.isNumber }
+            guard named.contains(fact.label.text)
+                || isTelling && !explained.contains(value) && answer.range(of: word(value), options: .regularExpression) != nil else { return false }
+            return seen.insert(fact.label.text + "|" + value).inserted
         }.prefix(maxCount))
+    }
+
+    /// The text as whole words: "Strain" isn't in "Restraint".
+    private static func word(_ text: String) -> String {
+        "(?<![\\p{L}\\p{N}])" + NSRegularExpression.escapedPattern(for: text) + "(?![\\p{L}\\p{N}])"
     }
 
     public static func text(_ facts: [BuddyFact], characters: Int = characterLimit) -> String {

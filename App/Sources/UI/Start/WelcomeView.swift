@@ -238,13 +238,14 @@ private struct WelcomeMainButton: View {
 struct WelcomePage<Content: View>: View {
     var mood: BuddyMood = .idle
     var faceSize: CGFloat = 96
+    var spacing: CGFloat = Space.section
     let title: String
     let text: String
     @ViewBuilder let content: Content
 
     var body: some View {
         ScrollView {
-            VStack(spacing: Space.section) {
+            VStack(spacing: spacing) {
                 VStack(spacing: Space.medium) {
                     BuddyFace(mood: mood, size: faceSize)
                     Text(title).font(.largeTitle.weight(.semibold)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)

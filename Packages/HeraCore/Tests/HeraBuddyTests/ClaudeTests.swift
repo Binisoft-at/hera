@@ -391,6 +391,7 @@ import Testing
         #expect(spending.answers == 1 && spending.month == DayKey(year: 2027, month: 1, day: 1))
         HeraLanguage.$forced.withValue(true) { #expect(spending.text == "Etwa weniger als 1 Cent für 1 Antwort im Jänner") }
         #expect(ClaudeSpending.text(dollars: .nan) == "$0.00" && ClaudeSpending.text(dollars: 0) == "$0.00")
+        HeraLanguage.$forced.withValue(true) { #expect(ClaudeSpending.text(dollars: 4) == "4,00\u{00A0}$") }
         // A model that stepped in costs its own price, and nobody can choose it.
         #expect(ClaudeModel.answering("claude-opus-4-8").map { ClaudeUsage(input: 1_000_000, output: 1_000_000).cost($0) } == 30)
         #expect(ClaudeModel.answering("claude-sonnet-5").map { ClaudeUsage(cacheRead: 1_000_000).cost($0) } == 0.2)

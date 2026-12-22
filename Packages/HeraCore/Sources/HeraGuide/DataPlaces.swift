@@ -26,11 +26,11 @@ public enum DataPlaces {
             "Your iPhone sends it today's results directly, without iCloud.",
             "Dein iPhone schickt ihr die Ergebnisse von heute direkt, ohne iCloud."),
         tip("laptopcomputer", "Your Mac", "Dein Mac",
-            "A Mac can't read Apple Health. There you see your journal, programs and goals.",
-            "Ein Mac kann Apple Health nicht lesen. Dort siehst du Journal, Programme und Ziele."),
+            "A Mac can't read Apple Health. If you switch the link on, your iPhone sends it the finished numbers over your own Wi-Fi, without iCloud.",
+            "Ein Mac kann Apple Health nicht lesen. Schaltest du die Verbindung ein, schickt ihm dein iPhone die fertigen Zahlen über dein eigenes WLAN, ohne iCloud."),
         tip("square.grid.2x2", "Your other Binisoft apps", "Deine anderen Binisoft-Apps",
-            "They leave small day files in a shared folder on this device. Hera reads them and puts no health data there.",
-            "Sie legen kleine Tagesdateien in einen gemeinsamen Ordner auf diesem Gerät. Hera liest sie und legt dort keine Gesundheitsdaten ab."),
+            "They leave small day files in a shared folder on this device. Hera only reads them. Her own share is what her widgets show: today's scores and your plan.",
+            "Sie legen kleine Tagesdateien in einen gemeinsamen Ordner auf diesem Gerät. Hera liest sie nur. Von ihr liegt dort, was ihre Widgets zeigen: deine Scores von heute und dein Plan."),
     ]
 
     public static let control: [GuideTip] = [

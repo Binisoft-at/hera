@@ -5,18 +5,18 @@ import HeraCore
 
 // The single pages of the first minutes.
 
-/// Who Hera is, in three sentences.
+/// Who Hera is, in three sentences. All of it fits above the button, so nobody has to find out that the page scrolls.
 struct WelcomeHello: View {
     var body: some View {
-        WelcomePage(mood: .happy, faceSize: 168, title: tr("Hello, I'm Hera", "Hallo, ich bin Hera"),
-                    text: tr("I read what your watch and your iPhone measure, and tell you calmly what it means for your day.",
-                             "Ich lese, was deine Uhr und dein iPhone messen, und sage dir in Ruhe, was es für deinen Tag heißt.")) {
+        WelcomePage(mood: .happy, faceSize: 104, spacing: Space.large, title: tr("Hello, I'm Hera", "Hallo, ich bin Hera"),
+                    text: tr("I read what your watch and iPhone measure, and tell you calmly what it means for your day.",
+                             "Ich lese, was Uhr und iPhone messen, und sage dir in Ruhe, was es für deinen Tag heißt.")) {
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.large) {
                     row("person.fill", tr("I compare you with yourself", "Ich vergleiche dich mit dir selbst"),
                         tr("Your usual range counts, not an average of strangers.", "Es zählt dein üblicher Bereich und kein Durchschnitt fremder Menschen."))
                     row("function", tr("I show how I calculate", "Ich zeige, wie ich rechne"),
-                        tr("Every number opens to its last part.", "Jede Zahl lässt sich bis zum letzten Teil öffnen."))
+                        tr("Every number shows its parts.", "Jede Zahl zeigt dir ihre Teile."))
                     row("lock.fill", tr("Your health stays with you", "Deine Gesundheit bleibt bei dir"),
                         tr("Everything is calculated on your device. There is no Hera server.", "Alles wird auf deinem Gerät berechnet. Es gibt keinen Hera-Server."))
                 }

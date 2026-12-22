@@ -75,10 +75,11 @@ struct BuddyChatView: View {
             .frame(maxWidth: .infinity)
             .animation(reduceMotion ? nil : .snappy, value: messages.count)
         }
+        // The newest message is in view, but a short chat starts at the top instead of below a large gap.
         .defaultScrollAnchor(messages.isEmpty ? .top : .bottom)
+        .defaultScrollAnchor(.top, for: .alignment)
         .onScrollGeometryChange(for: Bool.self) { geometry in
-            let seen = geometry.contentOffset.y + geometry.containerSize.height
-            return seen >= geometry.contentSize.height + geometry.contentInsets.bottom - 90
+            geometry.visibleRect.maxY >= geometry.contentSize.height - 90
         } action: { _, new in
             isAtEnd = new
         }
@@ -141,7 +142,8 @@ struct BuddyChatView: View {
         #if os(iOS)
         ToolbarItem(placement: .principal) {
             HStack(spacing: Space.small) {
-                BuddyFace(mood: app.buddy.mood, size: 30)
+                // The greeting shows her large already.
+                if !messages.isEmpty { BuddyFace(mood: app.buddy.mood, size: 30) }
                 Text(verbatim: "Hera").font(.headline).foregroundStyle(Palette.text)
             }
             .accessibilityElement(children: .combine)
@@ -159,7 +161,12 @@ struct BuddyChatView: View {
                     Button(tr("Clear chat", "Chat leeren"), systemImage: "trash", role: .destructive) { asksToClear = true }
                 }
             } label: {
+                #if os(macOS)
+                // At the bottom of a sheet, where buttons have a title and no symbol.
+                Text(tr("More", "Mehr"))
+                #else
                 Label(tr("More", "Mehr"), systemImage: "ellipsis")
+                #endif
             }
         }
     }

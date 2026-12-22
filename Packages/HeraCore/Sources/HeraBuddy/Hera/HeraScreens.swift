@@ -110,16 +110,16 @@ struct ScoreWord {
             (isLow, isHigh) = (band == .low, band == .high)
             text = switch band {
             case .low: tr("low", "niedrig")
-            case .medium: tr("in the middle", "im Mittelfeld")
+            case .medium: tr("medium", "mittel")
             case .high: tr("high", "hoch")
             }
         case .sleep, .nutrition:
-            // Borders of the sleep and nutrition spec (05): 85, 70, 50 and 80, 65, 50.
-            let borders: [Double] = kind == .sleep ? [85, 70, 50] : [80, 65, 50]
+            // The same borders and words as on the pages: `SleepBand` 85, 70, 55 and `NutritionBand` 80, 65, 50.
+            let borders: [Double] = kind == .sleep ? [85, 70, 55] : [80, 65, 50]
             let step = borders.firstIndex { value.rounded() >= $0 } ?? 3
             (isLow, isHigh) = (step >= 2, step <= 1)
             text = [tr("excellent", "ausgezeichnet"), tr("good", "gut"), tr("fair", "mittel"),
-                    kind == .sleep ? tr("poor", "schwach") : tr("with room to improve", "mit Luft nach oben")][step]
+                    kind == .sleep ? tr("low", "niedrig") : tr("with room to improve", "mit Luft nach oben")][step]
         }
     }
 }
