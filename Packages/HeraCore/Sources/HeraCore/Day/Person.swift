@@ -9,6 +9,8 @@ public struct Person: Codable, Equatable, Sendable {
     public var profile: Profile
     public var answers: BioAnswers
     public var sleep: SleepSettings
+    /// Bed times the person entered or corrected, by `DayKey.text` of the wake-up day.
+    public var sleepNotes: [String: SleepNote]
     public var nutrition: NutritionTargets
     public var switchedOffNutrition: Set<NutritionPart>
     /// Days whose food log was closed or marked as incomplete, by `DayKey.text`.
@@ -26,6 +28,7 @@ public struct Person: Codable, Equatable, Sendable {
         self.profile = profile
         self.answers = answers
         sleep = SleepSettings()
+        sleepNotes = [:]
         nutrition = NutritionTargets()
         switchedOffNutrition = []
         foodDays = [:]
@@ -38,7 +41,7 @@ public struct Person: Codable, Equatable, Sendable {
     }
 
     private enum Keys: String, CodingKey {
-        case profile, answers, sleep, nutrition, switchedOffNutrition, foodDays, caffeine, gramsPerDrink, labs, labNames, spendingFactors, startedOn
+        case profile, answers, sleep, sleepNotes, nutrition, switchedOffNutrition, foodDays, caffeine, gramsPerDrink, labs, labNames, spendingFactors, startedOn
     }
 
     /// Every part can be missing or unreadable after an update without losing the others.
@@ -49,6 +52,7 @@ public struct Person: Codable, Equatable, Sendable {
         take(.profile, &profile)
         take(.answers, &answers)
         take(.sleep, &sleep)
+        take(.sleepNotes, &sleepNotes)
         take(.nutrition, &nutrition)
         take(.switchedOffNutrition, &switchedOffNutrition)
         take(.foodDays, &foodDays)

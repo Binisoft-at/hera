@@ -90,4 +90,6 @@ public struct DayMemory: Codable, Equatable, Sendable {
     /// Sleep regularity over four weeks and the pairs of days behind it.
     public var regularity: Double?
     public var regularityPairs: Int
+    /// Automatic journal answers, for the patterns.
+    public var journal: [JournalReading]
 }

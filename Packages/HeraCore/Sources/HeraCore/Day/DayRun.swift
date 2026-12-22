@@ -12,7 +12,7 @@ import HeraSleep
 /// come in stretches.
 public struct DayRun {
     /// Versions of all engines together. Another text means the stored results are older than the code.
-    public static let engines = ["day.v1", StrainEngine.version, RecoveryEngine.version, SleepEngine.version, StressEngine.version,
+    public static let engines = ["day.v2", StrainEngine.version, RecoveryEngine.version, SleepEngine.version, StressEngine.version,
                                  EnergyEngine.version, NutritionEngine.version].joined(separator: "+")
     /// Days before the range that are needed as slim days.
     public static let slimDaysBefore = SleepEngine.historyDays + 1
@@ -143,13 +143,14 @@ public struct DayRun {
         let lifted = health.workouts.filter(\.kind.isStrength).count
         past.strengthSessions[day] = max(lifted, strain.parts.count { $0.sessionID != nil })
 
+        let journal = JournalAutomatic.readings(journalFacts(day, health: health, near: near, strain: strain, target: target, nutrition: nutrition,
+                                                             facts: facts, values: values, travelled: travelled))
         let record = DayRecord(day: day, timeZoneID: health.timeZoneID, mode: mode, strain: strain, target: target, night: night,
                                naps: naps, signals: signals, recovery: recovery, stress: stress, energy: energy, nutrition: nutrition,
                                cardioLoad: cardioLoad, muscularLoad: muscularLoad,
                                tiles: HealthMonitor.tiles(on: day, nights: past.nights, timeAsleep: past.timeAsleep), body: body,
                                fatigue: fatigue, workouts: health.workouts,
-                               journal: JournalAutomatic.readings(journalFacts(day, health: health, near: near, strain: strain, target: target,
-                                                                               nutrition: nutrition, facts: facts, values: values, travelled: travelled)),
+                               journal: journal,
                                caffeineDoses: health.caffeine, values: values)
         let memory = DayMemory(day: day, signals: signals, sleepScore: night?.score.value, timeAsleep: night?.asleepMinutes,
                                fellAsleep: past.fellAsleep[day], recovery: recovery.score.value, load: strain.loadPoints, cardio: strain.cardioLoadPoints,
@@ -158,7 +159,7 @@ public struct DayRun {
                                hasFatigueCard: fatigue != nil, loadRatio: past.loadRatio[day], expenditure: past.expenditure[day],
                                strengthSessions: past.strengthSessions[day] ?? 0, workouts: health.workouts, utcOffset: offset,
                                wornMinutes: strain.heartRateMinutes, cardioZones: strain.cardioZones, regularity: night?.regularity.monthIndex,
-                               regularityPairs: night?.regularity.dayPairs ?? 0)
+                               regularityPairs: night?.regularity.dayPairs ?? 0, journal: journal)
         strains[day - 1] = nil
         past.forget(before: day - Self.memoryDays)
         return (record, memory)
