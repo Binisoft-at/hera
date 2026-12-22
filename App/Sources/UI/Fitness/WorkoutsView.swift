@@ -68,7 +68,7 @@ struct WorkoutsView: View {
     private func card(_ group: WorkoutGroup) -> some View {
         VStack(alignment: .leading, spacing: Space.small) {
             SectionTitle(group.title, detail: group.summary).padding(.top, Space.small)
-            HeraCard(padding: Space.medium) {
+            RowCard {
                 VStack(spacing: 0) {
                     ForEach(group.entries) { entry in
                         if entry.id != group.entries.first?.id { Hairline().padding(.leading, 44) }
@@ -209,10 +209,10 @@ struct WorkoutListRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// "Today", "Tuesday", or a short date with its weekday. The group above has the month and the year.
+    /// "Today", "Yesterday", or a short date with its weekday: the same form for every row of a week. The group above has the month and the year.
     private var when: String {
         let today = DayKey(Date())
-        guard today - entry.day > 6 else { return HeraFormat.relativeDay(entry.day, today: today) }
+        guard today - entry.day > 1 else { return HeraFormat.relativeDay(entry.day, today: today) }
         let month = HeraFormat.month(entry.day.month).prefix(3)
         return HeraFormat.shortWeekday(entry.day.weekday) + ",\u{00A0}" + tr("\(entry.day.dayOfMonth)\u{00A0}\(month)", "\(entry.day.dayOfMonth).\(entry.day.month).")
     }

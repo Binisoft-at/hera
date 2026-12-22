@@ -25,9 +25,12 @@ struct ExportSettingsView: View {
             section(.values, footer: tr("One row per day with all scores and measured values, for Numbers or Excel. In Hera they come from Apple Health again.",
                                         "Eine Zeile pro Tag mit allen Scores und Messwerten, für Numbers oder Excel. In Hera kommen sie wieder aus Apple Health."))
             Section {} footer: {
-                SettingsFooter(DataPlacesView.notInFiles)
-                SettingsFooter(DataPlacesView.noBackup)
-                SettingsFooter(tr("These files hold health data and aren't encrypted. Only give them to people you trust.", "Diese Dateien enthalten Gesundheitsdaten und sind nicht verschlüsselt. Gib sie nur Menschen, denen du vertraust."))
+                // Without the stack only the first one would be shown.
+                VStack(alignment: .leading, spacing: Space.small) {
+                    SettingsFooter(DataPlacesView.notInFiles)
+                    SettingsFooter(DataPlacesView.noBackup)
+                    SettingsFooter(tr("These files hold health data and aren't encrypted. Only give them to people you trust.", "Diese Dateien enthalten Gesundheitsdaten und sind nicht verschlüsselt. Gib sie nur Menschen, denen du vertraust."))
+                }
             }
         }
         .task { await make() }

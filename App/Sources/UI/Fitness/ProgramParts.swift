@@ -16,7 +16,7 @@ struct ProgramMilestonesSection: View {
         if !tests.isEmpty {
             VStack(alignment: .leading, spacing: Space.medium) {
                 SectionTitle(tr("Milestones", "Meilensteine"))
-                HeraCard(padding: Space.medium) {
+                RowCard {
                     VStack(alignment: .leading, spacing: 0) {
                         if milestones.isEmpty { ForEach(tests) { test in row(test, detail: plan(test), symbol: "flag", isReached: false) } } else {
                             ForEach(milestones) { item in row(item.item, detail: text(item), symbol: symbol(item.state), isReached: isReached(item.state)) }
@@ -86,7 +86,7 @@ struct ProgramTargetsSection: View {
         if !program.targets.isEmpty {
             VStack(alignment: .leading, spacing: Space.medium) {
                 SectionTitle(tr("Targets", "Zielwerte"))
-                HeraCard(padding: Space.medium) {
+                RowCard {
                     VStack(spacing: 0) {
                         ForEach(program.targets) { target in
                             if target.id != program.targets.first?.id { Hairline().padding(.leading, 44) }
@@ -174,7 +174,7 @@ struct ProgramReadingSection: View {
         if !cards.isEmpty {
             VStack(alignment: .leading, spacing: Space.medium) {
                 SectionTitle(tr("Good to know", "Gut zu wissen"))
-                HeraCard(padding: Space.medium) {
+                RowCard {
                     VStack(spacing: 0) {
                         ForEach(cards) { card in
                             if card.id != cards.first?.id { Hairline().padding(.leading, 44) }

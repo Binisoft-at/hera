@@ -80,7 +80,7 @@ struct GuideSourcesCard: View {
         if !sources.isEmpty {
             VStack(alignment: .leading, spacing: Space.medium) {
                 SectionTitle(GuideHeading.sources.title)
-                StartList(items: sources) { source in GuideSourceRow(source: source) }
+                StartList(items: sources, inset: Space.large) { source in GuideSourceRow(source: source) }
             }
         }
     }

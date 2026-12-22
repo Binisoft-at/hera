@@ -81,7 +81,7 @@ struct EraseSettingsView: View {
         Section {
             Button(tr("Delete health data", "Gesundheitsdaten löschen"), role: .destructive) { asksForHealth = true }.foregroundStyle(Palette.danger)
         } header: {
-            Text(tr("Health data on this device", "Gesundheitsdaten auf diesem Gerät"))
+            SettingsHeader(tr("Health data on this device", "Gesundheitsdaten auf diesem Gerät"))
         } footer: {
             SettingsFooter(PlatformInfo.isMac
                 ? tr("All days and scores that came from your iPhone. Lab reports, measurements and “Your details” stay. If the link stays on, your iPhone sends the days and scores again.",
@@ -116,15 +116,15 @@ struct EraseSettingsView: View {
 
     private var everything: some View {
         Section {
-            Toggle(tr("Yes, delete everything of mine", "Ja, alles von mir löschen"), isOn: $isSure).tint(Palette.danger)
+            Toggle(isOn: $isSure) { SettingsTitle(tr("Yes, delete everything of mine", "Ja, alles von mir löschen")) }.tint(Palette.danger)
             if isSure {
                 if hasKeys {
-                    Toggle(tr("My keys for Claude and ElevenLabs as well", "Auch meine Schlüssel für Claude und ElevenLabs"), isOn: $takesKeys)
+                    Toggle(isOn: $takesKeys) { SettingsTitle(tr("My keys for Claude and ElevenLabs as well", "Auch meine Schlüssel für Claude und ElevenLabs")) }
                 }
                 Button(tr("Delete everything", "Alles löschen"), role: .destructive) { asksForEverything = true }.foregroundStyle(Palette.danger)
             }
         } header: {
-            Text(tr("Everything", "Alles"))
+            SettingsHeader(tr("Everything", "Alles"))
         } footer: {
             VStack(alignment: .leading, spacing: Space.small) {
                 SettingsFooter(tr("On this device: health data, scores, lab reports, measurements, your details, the chat and the reminders. Also on your other devices and in iCloud: journal, programs and goals. Nothing goes to the trash.",

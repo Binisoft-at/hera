@@ -77,9 +77,9 @@ struct TodayFace: View {
 
     var body: some View {
         let content = entry.content(Self.kinds)
-        VStack(alignment: .leading, spacing: isLarge ? Space.medium : Space.small) {
+        VStack(alignment: .leading, spacing: isLarge ? (content == .today ? Space.medium : Space.large) : Space.small) {
             if content == .nothing {
-                OpenHera(entry: entry, height: isLarge ? 64 : 48, isStacked: isLarge)
+                OpenHera(entry: entry, height: isLarge ? 88 : 48, isStacked: isLarge, isCentred: isLarge)
             } else {
                 HStack(alignment: .top, spacing: 4) {
                     ForEach(Self.kinds) { kind in
@@ -89,7 +89,8 @@ struct TodayFace: View {
                 texts(content).layoutPriority(1)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isLarge && content != .nothing ? .topLeading : .leading)
+        // Only today's texts and plan fill the large one. Older numbers and Hera stand in the middle of it, not above an empty half.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isLarge && content == .today ? .topLeading : .leading)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .privacySensitive(content != .nothing)
         .widgetURL(FaceLink.home)
@@ -103,7 +104,7 @@ struct TodayFace: View {
             case .today:
                 Text(snapshot.insight(upTo: 95)).font(.caption).foregroundStyle(Palette.body).lineLimit(2)
             case .older(let age):
-                VStack(alignment: .leading, spacing: isLarge ? 10 : 1) {
+                VStack(alignment: .leading, spacing: isLarge ? Space.medium : 1) {
                     VStack(alignment: .leading, spacing: isLarge ? 3 : 1) {
                         Text(FaceText.asOf(age)).font((isLarge ? Font.subheadline : .caption).weight(.semibold)).foregroundStyle(Palette.text)
                         Text(FaceText.openForToday).font(isLarge ? Font.footnote : .caption).foregroundStyle(Palette.body)
@@ -146,7 +147,9 @@ struct TodayFace: View {
             Divider()
             if let energy = entry.result(.energy).value {
                 HStack {
-                    Label(ScoreKind.energy.title, systemImage: ScoreKind.energy.symbol).foregroundStyle(ScoreKind.energy.ink).widgetAccentable()
+                    // As wide as the symbols of the rows below, so that all the words start at one edge.
+                    Image(systemName: ScoreKind.energy.symbol).frame(width: 20).foregroundStyle(ScoreKind.energy.ink).widgetAccentable().accessibilityHidden(true)
+                    Text(ScoreKind.energy.title).foregroundStyle(ScoreKind.energy.ink).widgetAccentable()
                     Gauge(value: energy, in: 0...100) { EmptyView() }
                         .gaugeStyle(.accessoryLinearCapacity).tint(Gradient(colors: ScoreKind.energy.gradient)).accessibilityHidden(true)
                     Text(ScoreKind.energy.metric.text(energy)).foregroundStyle(Palette.text).monospacedDigit()
@@ -204,9 +207,12 @@ private struct OpenHera: View {
     let height: CGFloat
     /// The picture above the words instead of next to them.
     let isStacked: Bool
+    /// In the middle, where there is a lot of room around her.
+    var isCentred = false
 
     var body: some View {
-        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: Space.large))
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: isCentred ? .center : .leading, spacing: isCentred ? Space.medium : 6))
+            : AnyLayout(HStackLayout(spacing: Space.large))
         layout {
             if entry.snapshot == nil {
                 // A still picture and not `BuddyFigure`, because nothing moves or waits in a widget. On a tinted Home Screen she turns grey with everything else.
@@ -217,14 +223,16 @@ private struct OpenHera: View {
                     .frame(minWidth: 24, maxWidth: height, minHeight: 24, maxHeight: height, alignment: .leading)
                     .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(FaceText.openHera).font(.footnote.weight(.semibold)).foregroundStyle(Palette.text)
-                Text(FaceText.thenNumbers).font(.caption2).foregroundStyle(Palette.label).lineLimit(3)
+            VStack(alignment: isCentred ? .center : .leading, spacing: isCentred ? 3 : 1) {
+                Text(FaceText.openHera).font((isCentred ? Font.subheadline : .footnote).weight(.semibold)).foregroundStyle(Palette.text)
+                Text(FaceText.thenNumbers).font(isCentred ? Font.footnote : .caption2).foregroundStyle(Palette.label).lineLimit(3)
             }
+            .multilineTextAlignment(isCentred ? .center : .leading)
             .minimumScaleFactor(0.85)
             .layoutPriority(1)
             .accessibilityElement(children: .combine)
         }
+        .frame(maxWidth: isCentred ? .infinity : nil)
     }
 }
 

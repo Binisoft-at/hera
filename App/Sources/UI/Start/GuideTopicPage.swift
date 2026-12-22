@@ -175,7 +175,7 @@ private struct GuideGlossaryPage: View {
             ForEach(letters) { letter in
                 VStack(alignment: .leading, spacing: Space.medium) {
                     SectionTitle(letter.id)
-                    StartList(items: letter.entries) { entry in
+                    StartList(items: letter.entries, inset: Space.large) { entry in
                         NavigationLink { GuideWordPage(id: entry.id) } label: {
                             HStack(spacing: Space.medium) {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -198,7 +198,7 @@ private struct GuideGlossaryPage: View {
                 EmptyHint(symbol: "magnifyingglass", title: tr("Nothing found", "Nichts gefunden"), message: tr("Try a shorter word.", "Versuch es mit einem kürzeren Wort."))
             }
         }
-        .searchable(text: $query, prompt: tr("Search a word", "Begriff suchen"))
+        .modifier(GuideSearchField(text: $query, prompt: tr("Search a word", "Begriff suchen")))
         .autocorrectionDisabled()
         .navigationTitle(tr("Glossary", "Glossar"))
         .inlineNavigationTitle()

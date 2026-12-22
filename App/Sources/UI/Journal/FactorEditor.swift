@@ -86,14 +86,14 @@ private struct FactorForm: View {
 
     private var naming: some View {
         Section {
-            TextField(tr("Name", "Name"), text: $draft.name, prompt: Text(tr("For example: Green tea", "Zum Beispiel: Grüner Tee")))
+            TextField(tr("Name", "Name"), text: $draft.name, prompt: Text(tr("For example: Green tea", "Zum Beispiel: Grüner Tee")).foregroundStyle(Palette.axis))
                 .focused($isNaming)
-            TextField(tr("Note", "Hinweis"), text: $draft.note, prompt: Text(tr("A short hint, if you like", "Ein kurzer Hinweis, wenn du magst")))
+            TextField(tr("Note", "Hinweis"), text: $draft.note, prompt: Text(tr("A short hint, if you like", "Ein kurzer Hinweis, wenn du magst")).foregroundStyle(Palette.axis))
         } header: {
-            Text(tr("What do you want to note?", "Was möchtest du festhalten?"))
+            SettingsHeader(tr("What do you want to note?", "Was möchtest du festhalten?"))
         } footer: {
             if let twin {
-                Text(tr("There is already a question “\(twin.title.text)”.", "Es gibt schon eine Frage „\(twin.title.text)“."))
+                SettingsFooter(tr("There is already a question “\(twin.title.text)”.", "Es gibt schon eine Frage „\(twin.title.text)“."))
             }
         }
         .listRowBackground(Palette.card)
@@ -109,35 +109,41 @@ private struct FactorForm: View {
 
     private var kind: some View {
         Section {
-            Picker(tr("Kind", "Art"), selection: $draft.kind) {
+            Picker(selection: $draft.kind) {
                 ForEach(FactorDraft.Kind.allCases) { kind in Text(kind.title).tag(kind) }
+            } label: {
+                Text(tr("Kind", "Art")).foregroundStyle(Palette.text)
             }
             .disabled(isKindFixed)
             if draft.kind == .amount { amount }
             if draft.kind == .scale {
-                Picker(tr("From 1 to", "Von 1 bis"), selection: $draft.top) {
+                Picker(selection: $draft.top) {
                     ForEach(tops, id: \.self) { top in Text(verbatim: "\(top)").tag(top) }
+                } label: {
+                    Text(tr("From 1 to", "Von 1 bis")).foregroundStyle(Palette.text)
                 }
                 .disabled(isKindFixed)
             }
         } header: {
-            Text(tr("How do you answer?", "Wie antwortest du?"))
+            SettingsHeader(tr("How do you answer?", "Wie antwortest du?"))
         } footer: {
-            Text(isKindFixed ? tr("There are already answers, so the kind stays the same.", "Es gibt schon Antworten, darum bleibt die Art gleich.") : draft.kind.example)
+            SettingsFooter(isKindFixed ? tr("There are already answers, so the kind stays the same.", "Es gibt schon Antworten, darum bleibt die Art gleich.") : draft.kind.example)
         }
         .listRowBackground(Palette.card)
     }
 
     @ViewBuilder private var amount: some View {
-        TextField(tr("Unit", "Einheit"), text: $draft.unit, prompt: Text(tr("Cups", "Tassen")))
+        TextField(tr("Unit", "Einheit"), text: $draft.unit, prompt: Text(tr("Cups", "Tassen")).foregroundStyle(Palette.axis))
         ScrollView(.horizontal) {
             HStack(spacing: Space.small) {
                 ForEach(FactorDraft.units, id: \.self) { unit in unitChip(unit.plural.text) }
             }
         }
         .scrollIndicators(.never)
-        Picker(tr("One tap on + adds", "Ein Tippen auf + zählt"), selection: $draft.step) {
+        Picker(selection: $draft.step) {
             ForEach(steps, id: \.self) { step in Text(HeraFormat.number(step, decimals: step == step.rounded() ? 0 : 1)).tag(step) }
+        } label: {
+            Text(tr("One tap on + adds", "Ein Tippen auf + zählt")).foregroundStyle(Palette.text)
         }
     }
 
@@ -172,9 +178,9 @@ private struct FactorForm: View {
             .pickerStyle(.segmented)
             .labelsHidden()
         } header: {
-            Text(tr("When does it happen?", "Wann passiert es?"))
+            SettingsHeader(tr("When does it happen?", "Wann passiert es?"))
         } footer: {
-            Text(draft.isNight ? tr("The evening and the night after this day.", "Der Abend und die Nacht nach diesem Tag.")
+            SettingsFooter(draft.isNight ? tr("The evening and the night after this day.", "Der Abend und die Nacht nach diesem Tag.")
                 : tr("Between getting up and the evening.", "Zwischen Aufstehen und Abend."))
         }
         .listRowBackground(Palette.card)
@@ -183,7 +189,7 @@ private struct FactorForm: View {
     // MARK: Symbol
 
     private var symbols: some View {
-        Section(tr("Symbol", "Symbol")) {
+        Section(heading: tr("Symbol", "Symbol")) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 46), spacing: 4)], spacing: 4) {
                 ForEach(symbolNames, id: \.self) { name in symbol(name) }
             }

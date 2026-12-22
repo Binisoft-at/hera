@@ -12,8 +12,8 @@ public struct InsightBoard: Equatable, Sendable {
         public var title: String {
             switch self {
             case .all: tr("Both", "Beides")
-            case .helps: tr("Better values", "Bessere Werte")
-            case .hurts: tr("Weaker values", "Schwächere Werte")
+            case .helps: tr("Better", "Besser")
+            case .hurts: tr("Weaker", "Schwächer")
             }
         }
 

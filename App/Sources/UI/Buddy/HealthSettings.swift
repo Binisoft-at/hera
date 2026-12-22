@@ -93,10 +93,10 @@ struct HealthSettingsView: View {
         Section {
             state(sync)
             if sync.phase == .notAsked || isMissingAccess {
-                Button { ask(sync) } label: { Label(tr("Choose what Hera may read", "Wähl, was Hera lesen darf"), systemImage: "hand.raised") }
+                Button { ask(sync) } label: { SettingsActionLabel(tr("Choose what Hera may read", "Wähl, was Hera lesen darf"), symbol: "hand.raised") }
             }
             if sync.hasAccessBeenAsked {
-                Button { Task { await app.health.refresh() } } label: { Label(tr("Read now", "Jetzt lesen"), systemImage: "arrow.clockwise") }
+                Button { Task { await app.health.refresh() } } label: { SettingsActionLabel(tr("Read now", "Jetzt lesen"), symbol: "arrow.clockwise") }
                     .disabled(isBusy(sync))
             }
         } footer: {
@@ -147,10 +147,10 @@ struct HealthSettingsView: View {
             if let day = sync.oldestRead {
                 SettingsValueRow(title: tr("Hera has read back to", "Hera hat gelesen bis"), value: HeraFormat.day(day, withYear: true))
             }
-            Button { asksToStartOver = true } label: { Label(tr("Read everything again", "Alles neu lesen"), systemImage: "arrow.counterclockwise") }
+            Button { asksToStartOver = true } label: { SettingsActionLabel(tr("Read everything again", "Alles neu lesen"), symbol: "arrow.counterclockwise") }
                 .disabled(isBusy(sync))
         } header: {
-            Text(tr("Your past", "Deine Vergangenheit"))
+            SettingsHeader(tr("Your past", "Deine Vergangenheit"))
         } footer: {
             if let day = sync.sharedSince {
                 SettingsFooter(tr("You share values from \(HeraFormat.day(day, withYear: true)) on. Hera doesn't know anything older. \(HealthReading.changeLater)",
@@ -168,7 +168,7 @@ struct HealthSettingsView: View {
                 Label(text, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Palette.worse)
             }
         } header: {
-            Text(tr("Couldn't be read", "Ließ sich nicht lesen"))
+            SettingsHeader(tr("Couldn't be read", "Ließ sich nicht lesen"))
         } footer: {
             SettingsFooter(tr("Hera tries again the next time it reads.", "Hera versucht es beim nächsten Lesen wieder."))
         }
@@ -180,7 +180,7 @@ struct HealthSettingsView: View {
     @ViewBuilder private var calculation: some View {
         if !app.health.isMirror, !app.health.isDemo {
             Section {
-                Button { app.health.recalculateEverything() } label: { Label(tr("Calculate everything again", "Alles neu berechnen"), systemImage: "function") }
+                Button { app.health.recalculateEverything() } label: { SettingsActionLabel(tr("Calculate everything again", "Alles neu berechnen"), symbol: "function") }
                     .disabled(app.health.isCalculating)
                 if app.health.isCalculating {
                     if let progress = app.health.progress {
@@ -216,7 +216,7 @@ private struct WhatIsReadSection: View {
                     .disclosureGroupStyle(QuietDisclosureStyle())
             }
         } header: {
-            Text(HealthReading.title)
+            SettingsHeader(HealthReading.title)
         } footer: {
             SettingsFooter(HealthReading.changeLater)
         }

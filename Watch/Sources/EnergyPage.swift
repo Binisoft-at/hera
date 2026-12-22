@@ -17,12 +17,16 @@ struct EnergyPage: View {
         let now = snapshot.energyNow(at: date), isCurrent = snapshot.isCurrent(at: date)
         return ScrollView {
             VStack(alignment: .leading, spacing: Space.small) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(ScoreKind.energy.metric.text(now)).font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.text)
-                    if let now { Text(LevelBand(now).title).font(.headline).foregroundStyle(ScoreKind.energy.ink) }
-                    Spacer(minLength: 0)
+                // Without a number of today only the sentence below stands here. A dash of this size looks like a fault.
+                if now != nil || isCurrent {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(ScoreKind.energy.metric.text(now)).font(.title2.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(now == nil ? Palette.label : Palette.text)
+                        if let now { Text(LevelBand(now).title).font(.headline).foregroundStyle(ScoreKind.energy.ink) }
+                        Spacer(minLength: 0)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
-                .accessibilityElement(children: .combine)
                 if isCurrent {
                     if snapshot.energy.count > 1 {
                         VStack(spacing: 2) {

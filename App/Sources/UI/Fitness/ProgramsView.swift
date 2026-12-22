@@ -7,7 +7,7 @@ struct ProgramsView: View {
     @State private var category: ProgramCategory?
 
     var body: some View {
-        HeraPage(spacing: Space.section) {
+        HeraPage(spacing: Space.section, topOnMac: Space.medium) {
             BuddyNote(screen: .programs)
             if !running.isEmpty { runningPart }
             if !favourites.isEmpty { favouritePart }
@@ -90,7 +90,7 @@ struct ProgramsView: View {
     private var overPart: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(tr("Done before", "Schon gemacht"))
-            HeraCard(padding: Space.medium) {
+            RowCard {
                 VStack(spacing: 0) {
                     ForEach(over) { stored in
                         if stored.id != over.first?.id { Hairline().padding(.leading, 44) }
@@ -201,7 +201,7 @@ private struct ProgramMakerSection: View {
         VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(tr("Made by another AI", "Von einer anderen KI erstellen lassen"),
                          detail: tr("Copy the text, ask ChatGPT, Claude or Gemini, and bring the answer back.", "Text kopieren, ChatGPT, Claude oder Gemini fragen, Antwort zurückbringen."))
-            HeraCard(padding: Space.medium) {
+            RowCard {
                 VStack(spacing: 0) {
                     ForEach(Self.prompts) { prompt in
                         row(prompt.title, prompt.summary, symbol(prompt)) { app.open(.importData(.prompt(prompt.rawValue))) }

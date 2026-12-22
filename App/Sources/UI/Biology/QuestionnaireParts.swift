@@ -8,12 +8,15 @@ struct QuestionnaireStart: View {
     let open: (Int) -> Void
     let start: () -> Void
 
+    /// All ticks take the same room, so titles and lines start at the same edge.
+    @ScaledMetric(relativeTo: .title3) private var symbolWidth: CGFloat = 24
+
     private var isComplete: Bool { states.allSatisfy(\.isDone) }
     /// Nothing is open, but some answers are more than half a year old.
     private var isOnlyOld: Bool { !isComplete && states.allSatisfy { $0.answered == $0.total } }
 
     var body: some View {
-        HeraPage(spacing: Space.large) {
+        HeraPage(spacing: Space.large, topOnMac: Space.medium) {
             if isFirstTime { welcome } else { overview }
             topics
             Text(BioAgeResult.whatItIs).font(.footnote).foregroundStyle(Palette.label).padding(.horizontal, 4)
@@ -70,7 +73,7 @@ struct QuestionnaireStart: View {
     }
 
     private var overview: some View {
-        HeraCard { BuddyCard(title: overviewTitle, text: overviewText) }.padding(.top, Space.medium)
+        HeraCard { BuddyCard(title: overviewTitle, text: overviewText) }
     }
 
     private var overviewTitle: String {
@@ -85,13 +88,14 @@ struct QuestionnaireStart: View {
     }
 
     private var topics: some View {
-        HeraCard(padding: Space.medium) {
+        HeraCard(padding: 0) {
             VStack(spacing: 0) {
                 ForEach(Array(states.enumerated()), id: \.element.id) { index, state in
-                    if index > 0 { Hairline() }
+                    if index > 0 { Hairline().padding(.leading, Space.large + symbolWidth + Space.medium) }
                     Button { open(index) } label: { topic(state) }.buttonStyle(.plain)
                 }
             }
+            .padding(.vertical, Space.small)
         }
     }
 
@@ -99,8 +103,9 @@ struct QuestionnaireStart: View {
         // In line with the title: some answers need three or four lines.
         HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
             Image(systemName: symbol(state)).font(.title3).foregroundStyle(state.isDone ? Palette.better : state.due.isEmpty ? Palette.axis : Palette.info)
+                .frame(width: symbolWidth)
             VStack(alignment: .leading, spacing: 2) {
-                Text(state.block.title.text).font(.body).foregroundStyle(Palette.text)
+                Text(state.block.title.text).font(.body.weight(.medium)).foregroundStyle(Palette.text)
                 if !isFirstTime, let summary = state.summary {
                     Text(summary).font(.footnote).foregroundStyle(Palette.label)
                 }
@@ -111,6 +116,7 @@ struct QuestionnaireStart: View {
             Text(note(state)).font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.label)
         }
+        .padding(.horizontal, Space.large)
         .padding(.vertical, Space.small)
         .frame(minHeight: 50)
         .contentShape(.rect)

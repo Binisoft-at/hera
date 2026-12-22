@@ -51,7 +51,6 @@ struct JournalWeekStrip: View {
             arrow("chevron.left", tr("Previous week", "Vorherige Woche"), by: -7)
             arrow("chevron.right", tr("Next week", "Nächste Woche"), by: 7)
                 .disabled(week == today.weekStart)
-                .opacity(week == today.weekStart ? 0.35 : 1)
         }
         .frame(minHeight: 44)
     }
@@ -101,8 +100,8 @@ struct JournalWeekStrip: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        // The system fades it to half by itself. Faded twice, nobody could read the dates.
         .disabled(isAhead)
-        .opacity(isAhead ? 0.35 : 1)
         .accessibilityLabel(HeraFormat.weekday(day.weekday) + ", " + HeraFormat.day(day))
         .accessibilityValue(isAhead ? "" : progress.text)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

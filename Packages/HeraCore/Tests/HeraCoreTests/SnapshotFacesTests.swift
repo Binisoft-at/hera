@@ -20,9 +20,10 @@ struct SnapshotFacesTests {
         var snapshot = HeraSnapshot(day: DayKey(noon), updatedAt: noon)
         #expect(snapshot.insight(upTo: 90).isEmpty)
         snapshot.insight = "Deine Belastung ist bisher 12\u{00A0}%, das Ziel heute ist 49–69\u{00A0}%. Da ist noch Platz, weniger ist auch in Ordnung."
-        #expect(snapshot.insight(upTo: 95) == "Deine Belastung ist bisher 12\u{00A0}%, das Ziel heute ist 49–69\u{00A0}%.")
-        #expect(snapshot.insight(upTo: 130) == snapshot.insight)
-        #expect(snapshot.insight(upTo: 5) == "Deine Belastung ist bisher 12\u{00A0}%, das Ziel heute ist 49–69\u{00A0}%.")
+        let first = "Deine Belastung ist bisher 12\u{00A0}%, das Ziel heute ist 49–\u{2060}69\u{00A0}%."
+        #expect(snapshot.insight(upTo: 95) == first && snapshot.insight(upTo: 5) == first, "No new line inside of the range")
+        #expect(snapshot.insight(upTo: 130) == snapshot.insight.keepingRanges)
+        #expect("Abends – wie immer – ruhig".keepingRanges == "Abends – wie immer – ruhig", "Only between numbers")
         snapshot.insight = "Licht aus um 22:45. Das ist ein guter Schritt."
         #expect(snapshot.insight(upTo: 20) == "Licht aus um 22:45.")
         snapshot.insight = "Am 22. Dezember geht es weiter. Bis dann"

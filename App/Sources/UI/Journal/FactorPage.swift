@@ -25,9 +25,9 @@ struct FactorPage: View {
             // First, because the mark in the journal leads here.
             FactorFindings(factor: factor)
             Section {
-                LabeledContent(tr("Group", "Gruppe"), value: factor.group.title)
-                LabeledContent(tr("Answer", "Antwort"), value: FactorDraft.Kind(factor.answer).title)
-                LabeledContent(tr("Asked for", "Gefragt für"), value: factor.slot == .automatic ? tr("Filled in by Hera", "Füllt Hera aus") : factor.slot.title)
+                SettingsValueRow(title: tr("Group", "Gruppe"), value: factor.group.title)
+                SettingsValueRow(title: tr("Answer", "Antwort"), value: FactorDraft.Kind(factor.answer).title)
+                SettingsValueRow(title: tr("Asked for", "Gefragt für"), value: factor.slot == .automatic ? tr("Filled in by Hera", "Füllt Hera aus") : factor.slot.title)
             }
             .listRowBackground(Palette.card)
             FactorSwitches(factor: factor)
@@ -59,15 +59,19 @@ struct FactorSwitches: View {
             Section {
                 Button(tr("Open check-in", "Check-in öffnen")) { app.open(.checkIn) }.foregroundStyle(Palette.accent)
             } footer: {
-                Text(tr("This is part of the morning check-in.", "Das gehört zum Check-in am Morgen."))
+                SettingsFooter(tr("This is part of the morning check-in.", "Das gehört zum Check-in am Morgen."))
             }
             .listRowBackground(Palette.card)
         } else {
             Section {
                 if !factor.isAutomatic {
-                    Toggle(tr("Ask every day", "Jeden Tag fragen"), isOn: Binding { isOn } set: { new in withAnimation(.snappy) { app.store.setOn(new, factor: factor) } })
+                    Toggle(isOn: Binding { isOn } set: { new in withAnimation(.snappy) { app.store.setOn(new, factor: factor) } }) {
+                        Text(tr("Ask every day", "Jeden Tag fragen")).foregroundStyle(Palette.text)
+                    }
                     if isOn {
-                        Toggle(tr("Ask first", "Zuerst fragen"), isOn: Binding { isFavourite } set: { app.store.setFavourite($0, factor: factor) })
+                        Toggle(isOn: Binding { isFavourite } set: { app.store.setFavourite($0, factor: factor) }) {
+                            Text(tr("Ask first", "Zuerst fragen")).foregroundStyle(Palette.text)
+                        }
                     }
                 }
                 Button(tr("Make an experiment with it", "Ein Experiment damit machen"), systemImage: "flask") {
@@ -100,9 +104,9 @@ struct FactorHistory: View {
             }
             .padding(.vertical, 4)
         } header: {
-            Text(tr("The last five weeks", "Die letzten fünf Wochen"))
+            SettingsHeader(tr("The last five weeks", "Die letzten fünf Wochen"))
         } footer: {
-            Text(tr("Filled: yes. Outline: no. Dot: no answer.", "Gefüllt: ja. Umriss: nein. Punkt: keine Antwort."))
+            SettingsFooter(tr("Filled: yes. Outline: no. Dot: no answer.", "Gefüllt: ja. Umriss: nein. Punkt: keine Antwort."))
         }
         .listRowBackground(Palette.card)
         .task(id: "\(app.health.version)|\(app.store.answers.count)") { book = await app.journalBook(from: first, to: today) }
@@ -179,17 +183,25 @@ struct FactorFindings: View {
     var body: some View {
         let results = app.health.insights?.findings(for: factor.id) ?? []
         if !results.isEmpty {
-            Section(tr("What stood out", "Was aufgefallen ist")) {
+            Section {
                 ForEach(results) { result in
                     VStack(alignment: .leading, spacing: 6) {
                         InsightTierPill(tier: result.tier)
-                        Text(InsightText.sentence(result, factor)).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+                        // The same few words as on the page of a number. The whole sentence is on the page of the patterns.
+                        Text(InsightText.headline(result, factor)).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
+                        if let brief = InsightText.brief(result, factor) {
+                            Text(brief).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+                        }
                         if let since = InsightText.since(result, today: DayKey(Date())) {
                             Text(since).font(.caption).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .padding(.vertical, 4)
                 }
+            } header: {
+                SettingsHeader(tr("What stood out", "Was aufgefallen ist"))
+            } footer: {
+                SettingsFooter(tr("A pattern, not proof of a cause.", "Ein Muster, kein Beweis für eine Ursache."))
             }
             .listRowBackground(Palette.card)
         }

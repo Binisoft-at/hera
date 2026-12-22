@@ -33,7 +33,7 @@ struct MetricDetailView: View {
     }
 
     private func page(showAge: @escaping () -> Void) -> some View {
-        HeraPage(spacing: Space.section) {
+        HeraPage(spacing: Space.section, topOnMac: metric == .biologicalAge ? Space.medium : 0) {
             if metric == .biologicalAge {
                 BioAgePanel()
             } else {

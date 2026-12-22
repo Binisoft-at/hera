@@ -111,7 +111,7 @@ struct ReminderSettingsView: View {
             case .some(.denied):
                 SettingsLabel(title: tr("Not allowed", "Nicht erlaubt"), symbol: "bell.slash.fill", tint: Palette.worse, note: whereToAllow)
                 #if os(iOS)
-                Button { openSystemSettings() } label: { Label(tr("Open the settings", "Einstellungen öffnen"), systemImage: "gear") }
+                Button { openSystemSettings() } label: { SettingsActionLabel(tr("Open the settings", "Einstellungen öffnen"), symbol: "gear") }
                 #endif
             case .some(.notDetermined):
                 SettingsLabel(title: tr("Not asked yet", "Noch nicht gefragt"), symbol: "bell.badge", tint: Palette.info,
@@ -148,11 +148,11 @@ struct ReminderSettingsView: View {
                 }
                 ForEach(reminders) { reminder in row(reminder) }
             }
-            NavigationLink { NewReminderView(onAdded: added) } label: { Label(tr("New reminder", "Neue Erinnerung"), systemImage: "plus") }
+            NavigationLink { NewReminderView(onAdded: added) } label: { SettingsActionLabel(tr("New reminder", "Neue Erinnerung"), symbol: "plus") }
         } header: {
-            Text(tr("Your reminders", "Deine Erinnerungen"))
+            SettingsHeader(tr("Your reminders", "Deine Erinnerungen"))
         } footer: {
-            SettingsFooter(tr("You can also ask Hera: “Remind me to stretch at 9 in the evening.”", "Du kannst es Hera auch sagen: „Erinner mich um 21 Uhr ans Dehnen.“"))
+            SettingsFooter(tr("You can also ask Hera: “Remind me to stretch at 9 in the evening.”", "Du kannst es Hera auch sagen: „Erinner mich um 21\u{00A0}Uhr ans Dehnen.“"))
         }
     }
 
@@ -212,13 +212,13 @@ private struct NewReminderView: View {
                 ClockRow(title: tr("Time", "Uhrzeit"), time: $time)
             }
             Section {
-                Picker(tr("Repeat", "Wiederholen"), selection: $rhythm) {
+                Picker(selection: $rhythm) {
                     Text(tr("Once", "Einmal")).tag(Repeat.once)
                     Text(tr("Every day", "Jeden Tag")).tag(Repeat.daily)
                     Text(tr("On weekdays", "An Wochentagen")).tag(Repeat.weekdays)
-                }
+                } label: { SettingsTitle(tr("Repeat", "Wiederholen")) }
                 if rhythm == .once {
-                    DatePicker(tr("Day", "Tag"), selection: $date, in: DayKey(Date()).start()..., displayedComponents: .date)
+                    DatePicker(selection: $date, in: DayKey(Date()).start()..., displayedComponents: .date) { SettingsTitle(tr("Day", "Tag")) }
                 }
                 if rhythm == .weekdays { WeekdayChips(selection: $weekdays) }
             } footer: {

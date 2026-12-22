@@ -309,7 +309,7 @@ struct LabRowSheet: View {
     }
 
     @ViewBuilder private func fields(_ row: LabDraftRow, _ input: Binding<LabValueInput>) -> some View {
-        Section(tr("On the report", "Im Befund")) { original(row) }
+        Section(heading: tr("On the report", "Im Befund")) { original(row) }
         LabValueForm(input: input, library: app.store.labLibrary, suggestions: row.suggestions, isValueFocused: $isValueFocused)
         if input.wrappedValue.isComplete { LabPreview(result: input.wrappedValue.row(app.labParser, replacing: row).result, day: scan.draft?.day, fasting: scan.draft?.fasting) }
         Section {

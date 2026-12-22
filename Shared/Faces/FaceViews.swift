@@ -21,7 +21,8 @@ struct CircularFace: View {
                 .fixedSize()
             }
             .gaugeStyle(.accessoryCircularCapacity)
-            .tint(Gradient(colors: entry.kind.gradient))
+            // This gauge starts with the last colour. The other way round it is the same ring as in the app.
+            .tint(Gradient(colors: entry.kind.gradient.reversed()))
             .frame(width: space.size.width, height: space.size.height)
         }
         .privacySensitive()

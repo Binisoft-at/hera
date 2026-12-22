@@ -11,7 +11,8 @@ public extension BioQuestionnaire {
     private func part(_ question: BioQuestion, _ answer: BioAnswer, _ answers: BioAnswers) -> String? {
         guard let text = Self.text(answer, to: question) else { return nil }
         let isNo = answer.choices == ["no"], isYes = answer.choices == ["yes"]
-        func with(_ english: String, _ german: String) -> String { "\(tr(english, german)): \(text)" }
+        // The answer stays on the line of its name.
+        func with(_ english: String, _ german: String) -> String { "\(tr(english, german)):\u{00A0}\(text)" }
         switch question.id {
         case .birthDay, .sex, .nicotineTypes: return text
         case .smoking: return with("Smoking", "Rauchen")
@@ -38,11 +39,12 @@ public extension BioQuestionnaire {
         case .processedMeat: return with("Sausage and ham", "Wurst")
         case .sweetDrinks: return with("Sweet drinks", "Süße Getränke")
         case .readyMeals: return with("Ready meals and sweets", "Fertiges und Süßes")
-        case .strengthSessions: return with("Strength training", "Krafttraining")
+        // The topic is called strength training already.
+        case .strengthSessions: return text
         case .strengthMinutes: return tr("\(text) each", "je \(text)")
         case .stress: return with("Stress", "Stress")
         // The answers read "Auf mehrere" in German.
-        case .support: return tr("People to rely on: \(text)", "Verlass " + text.prefix(1).lowercased() + text.dropFirst())
+        case .support: return tr("People to rely on: \(text)", "Verlassen kannst du dich " + text.prefix(1).lowercased() + text.dropFirst())
         case .lonely: return with("Lonely", "Einsam")
         case .medicines: return with("Medicines", "Medikamente")
         case .supplements: return with("Supplements", "Nahrungsergänzung")

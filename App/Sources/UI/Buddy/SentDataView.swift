@@ -58,7 +58,7 @@ struct SentDataView: View {
                 Text(tr("Nothing since Hera was opened.", "Nichts, seit Hera geöffnet wurde.")).foregroundStyle(Palette.label)
             }
         } header: {
-            Text(tr("Already sent", "Schon gesendet"))
+            SettingsHeader(tr("Already sent", "Schon gesendet"))
         } footer: {
             SettingsFooter(tr("Hera's fixed instructions for Claude go along with every question. They include the names of your journal questions, so Claude can prepare an entry, but none of your answers.",
                               "Heras feste Anweisungen für Claude gehen bei jeder Frage mit. Darin stehen die Namen deiner Journal-Fragen, damit Claude einen Eintrag vorbereiten kann, aber keine deiner Antworten."))
@@ -78,7 +78,7 @@ struct SentValuesSection: View {
             }
             ForEach(report.items) { item in row(item) }
         } header: {
-            Text(title ?? count)
+            SettingsHeader(title ?? count)
         } footer: {
             SettingsFooter(notes)
         }
@@ -114,7 +114,7 @@ struct CopyRow: View {
             Clipboard.copy(text)
             isCopied = true
         } label: {
-            Label(isCopied ? tr("Copied", "Kopiert") : title, systemImage: isCopied ? "checkmark" : "doc.on.doc")
+            SettingsActionLabel(isCopied ? tr("Copied", "Kopiert") : title, symbol: isCopied ? "checkmark" : "doc.on.doc")
                 .contentTransition(.symbolEffect(.replace))
         }
         .sensoryFeedback(.success, trigger: isCopied) { _, new in new }

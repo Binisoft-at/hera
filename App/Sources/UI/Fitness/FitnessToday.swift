@@ -55,7 +55,7 @@ struct FitnessTodaySection: View {
     // MARK: Workouts
 
     private var workouts: some View {
-        HeraCard(padding: Space.medium) {
+        RowCard {
             VStack(spacing: 0) {
                 ForEach(record.workouts) { workout in
                     if workout.id != record.workouts.first?.id { Hairline().padding(.leading, 44) }
@@ -120,7 +120,7 @@ struct FitnessTodaySection: View {
     // MARK: No workout
 
     private var nothingYet: some View {
-        HeraCard(padding: Space.medium) {
+        RowCard {
             HStack(spacing: Space.medium) {
                 SymbolBadge(symbol: restSymbol, tint: Palette.label)
                 VStack(alignment: .leading, spacing: 2) {
@@ -163,10 +163,11 @@ struct FitnessTodaySection: View {
     }
 
     private var planned: some View {
-        HeraCard(padding: Space.medium) {
+        RowCard {
             VStack(alignment: .leading, spacing: 4) {
                 Text(tr("Planned for today", "Für heute geplant")).font(.footnote.weight(.medium)).foregroundStyle(Palette.label)
-                ForEach(openSessions) { item in PlanRow(item: item) }
+                // The tick has a margin of its own, so its circle starts where the words do.
+                ForEach(openSessions) { item in PlanRow(item: item).padding(.leading, -Space.medium) }
             }
         }
     }

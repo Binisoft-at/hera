@@ -118,15 +118,16 @@ struct TourGuide: ViewModifier {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Space.medium) {
                 bar(progress).frame(minWidth: 48, idealWidth: 48, maxWidth: .infinity)
-                back(progress)
-                main(progress)
+                // The buttons take what their words need, the bar takes the rest. Otherwise "Überspringen" breaks in the middle.
+                back(progress).layoutPriority(1)
+                main(progress).layoutPriority(1)
             }
             VStack(spacing: Space.small) {
                 bar(progress)
                 HStack(spacing: Space.medium) {
-                    back(progress)
+                    back(progress).layoutPriority(1)
                     Spacer(minLength: 0)
-                    main(progress)
+                    main(progress).layoutPriority(1)
                 }
             }
         }
@@ -140,7 +141,7 @@ struct TourGuide: ViewModifier {
 
     @ViewBuilder private func back(_ progress: TourProgress<HeraTourSnapshot>) -> some View {
         if !progress.isFirst {
-            Button { goBack() } label: { Text(tr("Back", "Zurück")).frame(minHeight: 44).contentShape(.rect) }
+            Button { goBack() } label: { Text(tr("Back", "Zurück")).font(.subheadline.weight(.medium)).frame(minHeight: 44).contentShape(.rect) }
                 .buttonStyle(.borderless).tint(Palette.body)
         }
     }

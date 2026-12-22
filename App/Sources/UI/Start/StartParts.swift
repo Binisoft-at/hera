@@ -30,7 +30,7 @@ struct StartRow: View {
             }
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: Space.small)
+            Spacer(minLength: trailing == nil ? 0 : Space.small)
             if let trailing { Image(systemName: trailing).font(.footnote.weight(.semibold)).foregroundStyle(Palette.axis).accessibilityHidden(true) }
         }
         .padding(.vertical, Space.small)
@@ -57,6 +57,15 @@ struct StartList<Item: Identifiable, Row: View>: View {
             }
             .padding(.vertical, Space.small)
         }
+    }
+}
+
+/// A card around a single row, with as much air above and below as a list has.
+struct StartCard<Row: View>: View {
+    @ViewBuilder let row: Row
+
+    var body: some View {
+        HeraCard(padding: 0) { row.padding(.horizontal, Space.large).padding(.vertical, Space.small) }
     }
 }
 

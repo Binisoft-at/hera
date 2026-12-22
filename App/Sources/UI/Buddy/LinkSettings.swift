@@ -56,8 +56,9 @@ struct LinkSettingsView: View {
 
     private func switching(_ link: MacLink) -> some View {
         Section {
-            Toggle(PlatformInfo.isMac ? tr("Receive from the iPhone", "Vom iPhone empfangen") : tr("Send to the Mac", "An den Mac schicken"),
-                   isOn: Binding { link.isOn } set: { link.setOn($0) })
+            Toggle(isOn: Binding { link.isOn } set: { link.setOn($0) }) {
+                SettingsTitle(PlatformInfo.isMac ? tr("Receive from the iPhone", "Vom iPhone empfangen") : tr("Send to the Mac", "An den Mac schicken"))
+            }
         } footer: {
             SettingsFooter(tr("Straight from device to device in your own Wi-Fi, encrypted, without a server. Health data never goes through iCloud.",
                               "Direkt von Gerät zu Gerät in deinem eigenen WLAN, verschlüsselt und ohne Server. Gesundheitsdaten gehen nie über iCloud."))
@@ -78,7 +79,7 @@ private struct LinkStateSection: View {
                     // A search that gave up is still kept for a moment; stopping clears it.
                     link.stop()
                     link.start()
-                } label: { Label(tr("Look for the Mac now", "Mac jetzt suchen"), systemImage: "magnifyingglass") }
+                } label: { SettingsActionLabel(tr("Look for the Mac now", "Mac jetzt suchen"), symbol: "magnifyingglass") }
                     .disabled(link.state == .working)
             }
         }
@@ -148,7 +149,7 @@ private struct LinkCodeSection: View {
                     .foregroundStyle(Palette.better)
             }
         } header: {
-            Text(tr("Only without iCloud Keychain", "Nur ohne iCloud-Schlüsselbund"))
+            SettingsHeader(tr("Only without iCloud Keychain", "Nur ohne iCloud-Schlüsselbund"))
         } footer: {
             SettingsFooter(tr("With the same Apple Account and iCloud Keychain the devices find each other by themselves. Otherwise show the code on one device and type it in on the other. Don't give it to anyone.",
                               "Mit demselben Apple-Account und iCloud-Schlüsselbund finden sich die Geräte von selbst. Sonst zeig den Code auf einem Gerät und gib ihn am anderen ein. Gib ihn an niemanden weiter."))
@@ -195,7 +196,7 @@ private struct LinkStepsSection: View {
             step(3, tr("Both devices need the same Wi-Fi. If your iPhone asks for the local network, allow it.", "Beide Geräte brauchen dasselbe WLAN. Fragt dein iPhone nach dem lokalen Netzwerk, erlaub es."))
             step(4, tr("Open Hera on the iPhone. The first transfer takes a moment, later ones only seconds.", "Öffne Hera am iPhone. Die erste Übertragung dauert ein wenig, jede weitere nur Sekunden."))
         } header: {
-            Text(isOn ? tr("If nothing arrives", "Wenn nichts ankommt") : tr("How it works", "So geht es"))
+            SettingsHeader(isOn ? tr("If nothing arrives", "Wenn nichts ankommt") : tr("How it works", "So geht es"))
         }
     }
 

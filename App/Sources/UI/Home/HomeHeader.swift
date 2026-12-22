@@ -23,7 +23,8 @@ struct HomeHeader: View {
                 HStack(spacing: Space.small) {
                     ModePill().fixedSize()
                     Spacer(minLength: 0)
-                    DayArrows()
+                    // The circle is smaller than the area around it that can be hit. It ends where the cards below end.
+                    DayArrows().padding(.trailing, -4)
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     ModePill()

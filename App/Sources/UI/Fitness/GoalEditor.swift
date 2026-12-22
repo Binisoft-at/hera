@@ -74,7 +74,7 @@ struct GoalEditor: View {
     private func nowText(_ metric: MetricID) -> String {
         guard let value = current(metric) else { return tr("No value yet", "Noch kein Wert") }
         if case .latest = metric.info.daily { return tr("Latest: \(metric.text(value))", "Zuletzt: \(metric.text(value))") }
-        return tr("Counts for the goal: \(metric.text(value)) on average", "Zählt fürs Ziel: im Schnitt \(metric.text(value))")
+        return tr("Counts for the goal: \(metric.text(value)) on average", "Zählt fürs Ziel: im\u{00A0}Schnitt\u{00A0}\(metric.text(value))")
     }
 
     private func dateCard(_ draft: GoalDraft) -> some View {
@@ -107,10 +107,10 @@ struct GoalEditor: View {
         let text = Binding<String> { draft.text } set: { self.draft?.text = $0 }
         return HeraCard {
             VStack(alignment: .leading, spacing: Space.medium) {
-                TextField(text: title, prompt: Text(draft.metric.title)) { Text(tr("Name", "Name")) }
+                TextField(text: title, prompt: Text(draft.metric.title).foregroundStyle(Palette.axis)) { Text(tr("Name", "Name")) }
                     .font(.headline)
                 Hairline()
-                TextField(text: text, prompt: Text(tr("Why it matters to you (optional)", "Warum es dir wichtig ist (freiwillig)")), axis: .vertical) { Text(tr("Reason", "Grund")) }
+                TextField(text: text, prompt: Text(tr("Why it matters to you (optional)", "Warum es dir wichtig ist (freiwillig)")).foregroundStyle(Palette.axis), axis: .vertical) { Text(tr("Reason", "Grund")) }
                     .lineLimit(1...5)
                     .font(.subheadline)
             }

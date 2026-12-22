@@ -27,11 +27,11 @@ struct SleepSettingsView: View {
 
     private func goal(_ person: Binding<Person>) -> some View {
         Section {
-            Toggle(tr("My own sleep goal", "Eigenes Schlafziel"), isOn: hasGoal(person))
+            Toggle(isOn: hasGoal(person)) { SettingsTitle(tr("My own sleep goal", "Eigenes Schlafziel")) }
             if person.wrappedValue.profile.sleepGoalMinutes != nil {
                 Stepper(value: goalMinutes(person), in: 300...660, step: 15) {
                     HStack {
-                        Text(tr("Goal", "Ziel"))
+                        SettingsTitle(tr("Goal", "Ziel"))
                         Spacer(minLength: Space.small)
                         Text(HeraFormat.duration(minutes: Double(goalMinutes(person).wrappedValue)))
                             .monospacedDigit()
@@ -41,12 +41,16 @@ struct SleepSettingsView: View {
                 }
             }
         } footer: {
-            SettingsFooter(tr("Without your own goal Hera starts from \(standardGoal). After hard days and short nights she adds a little.",
-                              "Ohne eigenes Ziel geht Hera von \(standardGoal) aus. Nach harten Tagen und kurzen Nächten legt sie etwas drauf."))
+            // Free days can also lower the need, so it isn't always the goal or more.
+            SettingsFooter(tr("Without your own goal Hera starts from \(standardHours) hours. If you sleep more or less on free days without an alarm, she adjusts what you need. After hard days and short nights she adds a little.",
+                              "Ohne eigenes Ziel geht Hera von \(standardHours) Stunden aus. Schläfst du an freien Tagen ohne Wecker mehr oder weniger, passt sie den Bedarf an. Nach harten Tagen und kurzen Nächten legt sie etwas drauf."))
         }
     }
 
-    private var standardGoal: String { HeraFormat.duration(minutes: Double(SleepSettings.defaultGoalMinutes)) }
+    private var standardHours: String {
+        let minutes = SleepSettings.defaultGoalMinutes
+        return HeraFormat.number(Double(minutes) / 60, decimals: minutes % 60 == 0 ? 0 : 1)
+    }
 
     private func hasGoal(_ person: Binding<Person>) -> Binding<Bool> {
         Binding { person.wrappedValue.profile.sleepGoalMinutes != nil } set: { isOn in
@@ -70,7 +74,7 @@ struct SleepSettingsView: View {
                 } label: { row(morning) }
             }
         } header: {
-            Text(tr("Your week", "Deine Woche"))
+            SettingsHeader(tr("Your week", "Deine Woche"))
         } footer: {
             SettingsFooter(tr("The day is the one you wake up on. Hera doesn't set an alarm, she only plans with it. If you use Serena, keep both the same.",
                               "Gemeint ist der Tag, an dem du aufwachst. Hera stellt keinen Wecker, sie plant nur damit. Wenn du Serena nutzt, halte beide gleich."))
@@ -114,9 +118,9 @@ struct SleepSettingsView: View {
                         person.sleep.oneOffs.append(exception)
                     }
                 }
-            } label: { Label(tr("Add an exception", "Ausnahme hinzufügen"), systemImage: "plus") }
+            } label: { SettingsActionLabel(tr("Add an exception", "Ausnahme hinzufügen"), symbol: "plus") }
         } header: {
-            Text(tr("Exceptions", "Ausnahmen"))
+            SettingsHeader(tr("Exceptions", "Ausnahmen"))
         } footer: {
             SettingsFooter(tr("For a single morning, for example an early flight or a day off.", "Für einen einzelnen Morgen, zum Beispiel ein früher Flug oder ein freier Tag."))
         }
@@ -133,7 +137,7 @@ struct SleepSettingsView: View {
         Section {
             WeekdayChips(selection: person.sleep.workdays)
         } header: {
-            Text(tr("Workdays", "Arbeitstage"))
+            SettingsHeader(tr("Workdays", "Arbeitstage"))
         } footer: {
             SettingsFooter(tr("On free mornings without an alarm Hera sees how much sleep your body takes by itself.",
                               "An freien Tagen ohne Wecker sieht Hera, wie viel Schlaf sich dein Körper von selbst nimmt."))
@@ -144,7 +148,7 @@ struct SleepSettingsView: View {
         Section {
             Stepper(value: person.sleep.windDownMinutes, in: 0...240, step: 5) {
                 HStack {
-                    Text(tr("Wind-down", "Ausklang"))
+                    SettingsTitle(tr("Wind-down", "Ausklang"))
                     Spacer(minLength: Space.small)
                     Text(HeraFormat.duration(minutes: Double(person.wrappedValue.sleep.windDownMinutes)))
                         .monospacedDigit()
@@ -152,7 +156,7 @@ struct SleepSettingsView: View {
                         .contentTransition(.numericText())
                 }
             }
-            Toggle(tr("Deep and REM sleep for my age", "Tief- und REM-Schlaf nach meinem Alter"), isOn: ageRanges(person))
+            Toggle(isOn: ageRanges(person)) { SettingsTitle(tr("Deep and REM sleep for my age", "Tief- und REM-Schlaf nach meinem Alter")) }
                 .disabled(age(person) == nil)
         } footer: {
             SettingsFooter(tr("The wind-down begins this long before lights out. With ranges for your age your Sleep score can differ from Serena's.",
@@ -172,15 +176,15 @@ struct SleepSettingsView: View {
 
     private func sourceRows(_ person: Binding<Person>) -> some View {
         Section {
-            Picker(tr("First choice", "Erste Wahl"), selection: firstChoice(person)) {
+            Picker(selection: firstChoice(person)) {
                 Text(tr("Automatic", "Automatisch")).tag(String?.none)
                 ForEach(sources) { source in Text(source.name).tag(Optional(source.id)) }
-            }
+            } label: { SettingsTitle(tr("First choice", "Erste Wahl")) }
             ForEach(sources) { source in
-                Toggle(source.name, isOn: isUsed(source, person))
+                Toggle(isOn: isUsed(source, person)) { SettingsTitle(source.name) }
             }
         } header: {
-            Text(tr("Where your nights come from", "Woher deine Nächte kommen"))
+            SettingsHeader(tr("Where your nights come from", "Woher deine Nächte kommen"))
         } footer: {
             SettingsFooter(tr("When several devices record the same night, only one counts. Automatic takes your Apple Watch first.",
                               "Wenn mehrere Geräte dieselbe Nacht aufzeichnen, zählt nur eines. Automatisch nimmt zuerst deine Apple Watch."))

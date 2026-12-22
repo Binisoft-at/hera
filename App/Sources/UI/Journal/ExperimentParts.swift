@@ -12,7 +12,7 @@ struct ExperimentChangeSection: View {
             ForEach(options, id: \.self) { option in row(option) }
             limit
         } header: {
-            Text(tr("What do you do on the days with the change?", "Was machst du an den Tagen mit der Änderung?"))
+            SettingsHeader(tr("What do you do on the days with the change?", "Was machst du an den Tagen mit der Änderung?"))
         }
         .listRowBackground(Palette.card)
         .sensoryFeedback(.selection, trigger: draft.change)
@@ -43,12 +43,13 @@ struct ExperimentChangeSection: View {
     @ViewBuilder private var limit: some View {
         if let value = draft.change.limit, let range = draft.limits {
             Stepper(value: Binding { min(max(value, range.lowerBound), range.upperBound) } set: { draft.change.limit = $0 }, in: range, step: draft.limitStep) {
-                Text(tr("Limit: \(number(value))", "Grenze: \(number(value))")).monospacedDigit()
+                Text(tr("Limit: \(number(value))", "Grenze: \(number(value))")).monospacedDigit().foregroundStyle(Palette.text)
             }
         } else if case .notAfter(let time) = draft.change {
-            DatePicker(tr("Not after", "Nicht nach"), selection: Binding { time.date(on: DayKey(Date())) } set: { draft.change = .notAfter(ClockTime($0)) },
-                       displayedComponents: .hourAndMinute)
-                .environment(\.locale, HeraLanguage.locale)
+            DatePicker(selection: Binding { time.date(on: DayKey(Date())) } set: { draft.change = .notAfter(ClockTime($0)) }, displayedComponents: .hourAndMinute) {
+                Text(tr("Not after", "Nicht nach")).foregroundStyle(Palette.text)
+            }
+            .environment(\.locale, HeraLanguage.locale)
         }
     }
 
@@ -72,6 +73,7 @@ struct ExperimentFactorPicker: View {
             section(tr("More questions", "Weitere Fragen"), found(others))
             section(JournalSlot.automatic.title, found(app.store.automaticFactors))
         }
+        .settingsRoom()
         .scrollContentBackground(.hidden)
         .background(Palette.background.ignoresSafeArea())
         .overlay {
@@ -94,7 +96,7 @@ struct ExperimentFactorPicker: View {
 
     @ViewBuilder private func section(_ title: String, _ factors: [JournalFactor]) -> some View {
         if !factors.isEmpty {
-            Section(title) {
+            Section(heading: title) {
                 ForEach(factors) { factor in
                     Button { choose(factor) } label: {
                         HStack(spacing: Space.small) {

@@ -75,7 +75,7 @@ private struct LabReadingPage: View {
                 Text(tr("I'm reading your report", "Ich lese deinen Befund")).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
                 ProgressView(value: progress).tint(Palette.info).frame(maxWidth: 260)
                     .accessibilityLabel(tr("Reading", "Wird gelesen"))
-                LabPrivacyLine()
+                LabPrivacyLine(isCentred: true)
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
@@ -91,16 +91,22 @@ private struct LabReadingPage: View {
 
 /// The promise, on every page of the reading.
 struct LabPrivacyLine: View {
+    /// Under a centred text the lock belongs to the first word. Beside a wrapped text it would stand alone at the edge.
+    var isCentred = false
+
+    private var words: String { tr("Everything stays on this device. I don't keep the image.", "Alles bleibt auf diesem Gerät. Das Bild behalte ich nicht.") }
+
     var body: some View {
-        Label {
-            Text(tr("Hera reads the report on this device. Nothing leaves it, and the image is not kept.",
-                    "Hera liest den Befund auf diesem Gerät. Nichts verlässt es, und das Bild wird nicht aufbewahrt."))
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: "lock.fill")
+        Group {
+            if isCentred {
+                Text("\(Image(systemName: "lock.fill")) \(words)").accessibilityLabel(words)
+            } else {
+                Label(words, systemImage: "lock.fill")
+            }
         }
         .font(.footnote)
         .foregroundStyle(Palette.label)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -182,7 +188,7 @@ private struct LabSourcePage: View {
             Text(tr("Show me your report", "Zeig mir deinen Befund")).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
             Text(tr("I read the table, you check every row, then I explain the values.", "Ich lese die Tabelle, du prüfst jede Zeile, dann erkläre ich dir die Werte."))
                 .font(.subheadline).foregroundStyle(Palette.body)
-            LabPrivacyLine()
+            LabPrivacyLine(isCentred: true)
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
@@ -214,7 +220,7 @@ private struct LabSourcePage: View {
             .padding(.horizontal, 4)
     }
 
-    private var divider: some View { Hairline().padding(.leading, Space.large + 36 + Space.medium).padding(.trailing, Space.large) }
+    private var divider: some View { Hairline().padding(.leading, Space.large + 36 + Space.medium) }
 
     private func way(_ symbol: String, _ title: String, _ detail: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { LabWayLabel(symbol: symbol, title: title, detail: detail) }.buttonStyle(.plain)

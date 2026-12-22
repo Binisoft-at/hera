@@ -60,10 +60,10 @@ struct VoiceSettingsView: View {
     private var speaking: some View {
         @Bindable var voices = voices
         return Section {
-            Toggle(tr("Hera speaks in sessions", "Hera spricht in Einheiten"), isOn: $voices.settings.speaks)
-            Toggle(tr("Tones for breath and intervals", "Töne für Atem und Intervalle"), isOn: $voices.settings.hasTones)
+            Toggle(isOn: $voices.settings.speaks) { SettingsTitle(tr("Hera speaks in sessions", "Hera spricht in Einheiten")) }
+            Toggle(isOn: $voices.settings.hasTones) { SettingsTitle(tr("Tones for breath and intervals", "Töne für Atem und Intervalle")) }
             #if os(iOS)
-            Toggle(tr("Keep my music playing", "Meine Musik weiterlaufen lassen"), isOn: $voices.settings.keepsMusic)
+            Toggle(isOn: $voices.settings.keepsMusic) { SettingsTitle(tr("Keep my music playing", "Meine Musik weiterlaufen lassen")) }
             #endif
         } footer: {
             #if os(iOS)
@@ -83,7 +83,7 @@ struct VoiceSettingsView: View {
                 Button(tr("Delete audio files", "Audiodateien löschen"), role: .destructive) { asksToDelete = true }.foregroundStyle(Palette.danger)
             }
         } header: {
-            Text(tr("Storage", "Speicher"))
+            SettingsHeader(tr("Storage", "Speicher"))
         } footer: {
             VoiceFooter(tr("Each text is created only once and then plays without internet. The files aren't part of your backup.",
                            "Jeder Text wird nur einmal erstellt und spielt danach ohne Internet. Die Dateien sind nicht Teil deines Backups."))
@@ -144,7 +144,7 @@ private struct DeviceVoiceSection: View {
                 }
             }
         } header: {
-            Text(tr("Voice of your device", "Stimme deines Geräts"))
+            SettingsHeader(tr("Voice of your device", "Stimme deines Geräts"))
         } footer: {
             VoiceFooter(tr("Speaks when there is no ElevenLabs voice. Free and without internet.", "Spricht, wenn keine ElevenLabs-Stimme da ist. Kostenlos und ohne Internet."))
         }

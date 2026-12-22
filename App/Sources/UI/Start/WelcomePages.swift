@@ -5,20 +5,20 @@ import HeraCore
 
 // The single pages of the first minutes.
 
-/// Who Hera is and what she isn't. The only place where she is this large. All of it fits above the button, so nobody has to find out that
-/// the page scrolls.
+/// Who Hera is and what she isn't. She has said her name in the tour just before. The only place where she is this large. All of it fits above the button, so nobody has to find out that
+/// the page scrolls: the words come first, and she is as tall as the room they leave.
 struct WelcomeHello: View {
     var body: some View {
-        WelcomePage(mood: .idle, figureHeight: 168, spacing: Space.large, title: tr("Hello, I'm Hera", "Hallo, ich bin Hera"),
-                    text: tr("I read what your watch and iPhone measure, and tell you calmly what it means for your day. I'm an assistant, not a doctor and not a medical device.",
-                             "Ich lese, was Uhr und iPhone messen, und sage dir in Ruhe, was es für deinen Tag heißt. Ich bin eine Assistentin, keine Ärztin und kein Medizinprodukt.")) {
+        WelcomePage(mood: .idle, figureHeight: 168, isOneScreen: true, title: tr("Good to have you here", "Schön, dass du da bist"),
+                    text: tr("I calmly explain what your watch and iPhone measure. I'm an assistant, not a doctor and not a medical device.",
+                             "Ich erkläre dir in Ruhe, was Uhr und iPhone messen. Ich bin eine Assistentin, keine Ärztin und kein Medizinprodukt.")) {
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.large) {
-                    row("person.fill", tr("I compare you with yourself", "Ich vergleiche dich mit dir selbst"),
-                        tr("Your usual range counts, not an average of strangers.", "Es zählt dein üblicher Bereich und kein Durchschnitt fremder Menschen."))
+                    row("person.fill", tr("I compare you only with yourself", "Ich vergleiche dich nur mit dir"),
+                        tr("What counts is what is usual for you.", "Es zählt, was bei dir üblich ist."))
                     row("function", tr("I show how I calculate", "Ich zeige, wie ich rechne"),
                         tr("Every number shows its parts.", "Jede Zahl zeigt dir ihre Teile."))
-                    row("lock.fill", tr("Your health stays with you", "Deine Gesundheit bleibt bei dir"),
+                    row("lock.fill", tr("Your data stays with you", "Deine Daten bleiben bei dir"),
                         tr("Everything is calculated on your device. There is no Hera server.", "Alles wird auf deinem Gerät berechnet. Es gibt keinen Hera-Server."))
                 }
             }
@@ -41,7 +41,7 @@ struct WelcomeHealth: View {
             VStack(spacing: Space.section) {
                 state
                 GuideReadingGroups()
-                HeraCard {
+                StartCard {
                     NavigationLink { GuideReadingPage() } label: {
                         StartRow(symbol: "text.magnifyingglass", tint: Palette.label, title: tr("Read more", "Mehr dazu"),
                                  detail: tr("What Hera writes, what she never reads, and how to change it later", "Was Hera schreibt, was sie nie liest und wie du es später änderst"))
@@ -159,7 +159,7 @@ struct WelcomePerson: View {
                     text: tr("Some things no watch can measure. A few questions make your Biological Age and my advice more exact.",
                              "Manches misst keine Uhr. Ein paar Fragen machen dein biologisches Alter und meinen Rat genauer.")) {
             VStack(spacing: Space.section) {
-                HeraCard {
+                StartCard {
                     NavigationLink(value: AppPlace.questionnaire) {
                         StartRow(symbol: answered > 0 ? "checkmark" : "questionmark.bubble.fill", tint: answered > 0 ? Palette.better : Palette.accent,
                                  title: answered > 0 ? tr("Go on with the questionnaire", "Fragebogen weiter ausfüllen") : tr("Fill in the questionnaire", "Fragebogen ausfüllen"),
@@ -175,14 +175,15 @@ struct WelcomePerson: View {
                             NavigationLink(value: AppPlace.apps) {
                                 StartRow(symbol: "square.stack.3d.up.fill", tint: Palette.info, title: tr("Binisoft apps", "Binisoft-Apps"),
                                          detail: tr("George, Nina, Serena and the others tell me more about your days.", "George, Nina, Serena und die anderen erzählen mir mehr über deine Tage."))
+                                    .padding(.horizontal, Space.large)
                             }
                             Hairline().padding(.leading, 64)
                             StartRow(symbol: "bubble.left.and.text.bubble.right.fill", tint: Palette.label, title: tr("Talk freely with Claude", "Frei reden mit Claude"),
                                      detail: tr("I answer without the internet. If you want longer conversations, connect Claude in the settings. You decide what is sent.",
                                                 "Ich antworte ohne Internet. Für längere Gespräche verbindest du in den Einstellungen Claude. Du bestimmst, was gesendet wird."), trailing: nil)
+                                .padding(.horizontal, Space.large)
                         }
                         .buttonStyle(.plain)
-                        .padding(.horizontal, Space.large)
                         .padding(.vertical, Space.small)
                     }
                 }

@@ -8,18 +8,20 @@ struct CreateView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HeraPage(spacing: Space.large) {
-            LazyVGrid(columns: HomeGrid.columns(typeSize), spacing: Space.medium) {
-                tile(checkIn)
-                tile(Entry(.newMeasurement(nil), tr("Measurement", "Messwert"), tr("Weight, blood pressure", "Gewicht oder Blutdruck"), "ruler.fill", ScoreKind.recovery.ink))
-                tile(Entry(.labScan, tr("Lab report", "Laborbefund"), tr("Photo or PDF", "Foto oder PDF"), "testtube.2", ScoreKind.stress.ink))
-                NavigationLink { StartSessionView() } label: {
-                    TileLabel(title: tr("Start a session", "Einheit starten"), text: tr("Breathing, movement", "Atmen oder Bewegung"), symbol: "play.fill", tint: ScoreKind.strain.ink)
+        HeraPage(spacing: Space.section) {
+            VStack(spacing: Space.medium) {
+                LazyVGrid(columns: HomeGrid.columns(typeSize), spacing: Space.medium) {
+                    tile(checkIn)
+                    tile(Entry(.newMeasurement(nil), tr("Measurement", "Messwert"), tr("Weight, blood pressure", "Gewicht oder Blutdruck"), "ruler.fill", ScoreKind.recovery.ink))
+                    tile(Entry(.labScan, tr("Lab report", "Laborbefund"), tr("Photo or PDF", "Foto oder PDF"), "testtube.2", ScoreKind.stress.ink))
+                    NavigationLink { StartSessionView() } label: {
+                        TileLabel(title: tr("Start a session", "Einheit starten"), text: tr("Breathing, movement", "Atmen oder Bewegung"), symbol: "play.fill", tint: ScoreKind.strain.ink)
+                    }
+                    .pressable()
                 }
-                .pressable()
+                ask
             }
             .padding(.top, Space.small)
-            ask
             section(tr("Plan something", "Etwas vornehmen"), plans)
             section(tr("Make it yours", "Für dich anpassen"), own)
         }
@@ -78,7 +80,7 @@ struct CreateView: View {
                     SymbolBadge(symbol: "bubble.left.and.text.bubble.right", size: 40)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(tr("Ask Hera", "Frag Hera")).font(.headline).foregroundStyle(Palette.text)
-                        Text(tr("About your numbers, or what to do next", "Zu deinen Werten oder was jetzt guttut")).font(.footnote).foregroundStyle(Palette.label)
+                        Text(tr("About your numbers and your day", "Zu deinen Werten und deinem Tag")).font(.footnote).foregroundStyle(Palette.label)
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: Space.small)
@@ -109,8 +111,7 @@ struct CreateView: View {
     }
 
     private func section(_ title: String, _ entries: [Entry]) -> some View {
-        VStack(alignment: .leading, spacing: Space.small) {
-            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Palette.label).accessibilityAddTraits(.isHeader)
+        HomeSection(title: title) {
             HeraCard(padding: 0) {
                 VStack(spacing: 0) {
                     ForEach(entries) { entry in

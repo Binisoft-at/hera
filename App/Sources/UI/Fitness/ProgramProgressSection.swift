@@ -186,7 +186,7 @@ struct ProgramChangesSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(tr("Adjusted for you", "Für dich angepasst"), detail: changes.count == 1 ? tr("1 change so far", "Bisher 1 Änderung") : tr("\(changes.count) changes so far", "Bisher \(changes.count) Änderungen"))
-            HeraCard(padding: Space.medium) {
+            RowCard {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(showsAll ? changes : Array(changes.prefix(4))) { item in
                         if item.id != changes.first?.id { Hairline().padding(.leading, 44) }

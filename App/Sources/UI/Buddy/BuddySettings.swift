@@ -30,8 +30,8 @@ struct BuddySettingsView: View {
                 }
                 Text(verbatim: "Hera").font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
                 Text(app.buddy.presence.speaksUnasked
-                     ? tr("She explains your day, answers questions and comes up with a short message now and then.",
-                          "Sie erklärt deinen Tag, beantwortet Fragen und meldet sich ab und zu mit einer kurzen Nachricht.")
+                     ? tr("She explains your day, answers questions and speaks up now and then.",
+                          "Sie erklärt deinen Tag, beantwortet Fragen und meldet sich ab und zu.")
                      : tr("She answers when you ask her. Otherwise she stays in the background.", "Sie antwortet, wenn du sie fragst. Sonst bleibt sie im Hintergrund."))
                     .font(.subheadline)
                     .foregroundStyle(Palette.label)
@@ -53,7 +53,7 @@ struct BuddySettingsView: View {
                 ChoiceRow(title: choice.title, text: choice.explanation, isChosen: app.buddy.presence == choice) { app.buddy.presence = choice }
             }
         } header: {
-            Text(tr("How much of Hera you see", "Wie viel Hera du siehst"))
+            SettingsHeader(tr("How much of Hera you see", "Wie viel Hera du siehst"))
         }
         .sensoryFeedback(.selection, trigger: app.buddy.presence)
     }
@@ -64,7 +64,7 @@ struct BuddySettingsView: View {
                 ChoiceRow(title: choice.title, text: tr("“\(choice.example)”", "„\(choice.example)“"), isChosen: app.buddy.tone == choice) { app.buddy.tone = choice }
             }
         } header: {
-            Text(tr("How she talks", "Wie sie spricht"))
+            SettingsHeader(tr("How she talks", "Wie sie spricht"))
         }
         .sensoryFeedback(.selection, trigger: app.buddy.tone)
     }
@@ -84,7 +84,7 @@ struct BuddySettingsView: View {
                               note: tr("With your own key. Leaves this device.", "Mit deinem eigenen Schlüssel. Verlässt dieses Gerät."))
             }
         } header: {
-            Text(tr("Who answers", "Wer antwortet"))
+            SettingsHeader(tr("Who answers", "Wer antwortet"))
         } footer: {
             SettingsFooter(tr("With Claude switched on, Claude goes first, then the model on this device. Hera's own texts always stand behind them, so there is always an answer.",
                               "Ist Claude eingeschaltet, kommt Claude zuerst dran, dann das Modell auf diesem Gerät. Heras eigene Texte stehen immer dahinter, darum gibt es immer eine Antwort."))
@@ -162,17 +162,17 @@ private struct LittleMessagesSection: View {
                 .foregroundStyle(Palette.body)
                 .fixedSize(horizontal: false, vertical: true)
         } header: {
-            Text(tr("Little messages", "Kleine Nachrichten"))
+            SettingsHeader(tr("Little messages", "Kleine Nachrichten"))
         }
     }
 
     private var controls: some View {
         Section {
-            Toggle(tr("Short messages in the app", "Kurze Nachrichten in der App"), isOn: $buddy.policy.isOn)
+            Toggle(isOn: $buddy.policy.isOn) { SettingsTitle(tr("Short messages in the app", "Kurze Nachrichten in der App")) }
             if buddy.policy.isOn {
                 Stepper(value: $buddy.policy.maxPerDay, in: 1...6) {
                     HStack {
-                        Text(tr("At most per day", "Höchstens pro Tag"))
+                        SettingsTitle(tr("At most per day", "Höchstens pro Tag"))
                         Spacer(minLength: Space.small)
                         Text(verbatim: "\(buddy.policy.maxPerDay)").monospacedDigit().foregroundStyle(Palette.label).contentTransition(.numericText())
                     }
@@ -181,7 +181,7 @@ private struct LittleMessagesSection: View {
                 ClockRow(title: tr("Quiet until", "Ruhe bis"), time: $buddy.policy.quietUntil)
             }
         } header: {
-            Text(tr("Little messages", "Kleine Nachrichten"))
+            SettingsHeader(tr("Little messages", "Kleine Nachrichten"))
         } footer: {
             SettingsFooter(tr("They appear at the bottom while you use Hera, at most one each time you open her and never while you type. If you close two in a row, she stays quiet until tomorrow.",
                               "Sie erscheinen unten, während du Hera benutzt, höchstens eine pro Öffnen und nie beim Tippen. Schließt du zwei hintereinander, ist sie bis morgen still."))

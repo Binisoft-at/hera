@@ -36,11 +36,12 @@ struct SessionBackdrop: View {
 /// A page of the player that scrolls, with the soft light behind it.
 struct SessionPage<Content: View>: View {
     let score: ScoreKind
+    var spacing: CGFloat = Space.large
     @ViewBuilder var content: Content
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.large) { content }
+            VStack(alignment: .leading, spacing: spacing) { content }
                 .padding(.horizontal, Space.page)
                 .padding(.bottom, Space.section)
                 .frame(maxWidth: 620)

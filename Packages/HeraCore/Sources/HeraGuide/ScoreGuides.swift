@@ -260,7 +260,7 @@ public struct ScoreGuide: Hashable, Sendable, Identifiable {
 
     static let energy = ScoreGuide(
         .energy,
-        question: both("How much is left in your tank right now?", "Wie viel ist gerade noch in deinem Tank?"),
+        question: both("How much is left in your tank?", "Wie viel ist noch in deinem Tank?"),
         steps: [
             tip("arrow.forward", "Start with yesterday", "Bei gestern anfangen",
                 "What was left in the evening goes into the night with you.",
@@ -372,8 +372,7 @@ public struct ScoreGuide: Hashable, Sendable, Identifiable {
 
     static let biologicalAge = ScoreGuide(
         .biologicalAge,
-        question: both("At which age does an average person of your sex have the same risk as you?",
-                       "In welchem Alter hat ein durchschnittlicher Mensch deines Geschlechts dasselbe Risiko wie du?"),
+        question: both("Which age do your values fit?", "Zu welchem Alter passen deine Werte?"),
         steps: [
             tip("birthday.cake", "Start at your real age", "Bei deinem echten Alter anfangen",
                 "If everything is typical for your age and sex, you stay there: 0 years difference.",

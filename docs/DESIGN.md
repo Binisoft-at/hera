@@ -98,7 +98,10 @@ Warm, grown-up, concrete, short. German with "du". One sentence says what the nu
   complication never does.
 - On the watch she is only on a page with nothing else on it, and at the end of a breathing exercise. How much of her the person wants
   travels with the snapshot.
-- On the Mac the window, its sheets and their edges have the colour of the page (`windowColour`, `sheetTitleColour`, `sheetEdgeColour`).
+- On the Mac the title and the edges of a sheet have the colour of the page (`sheetTitleColour`, `sheetEdgeColour`). The main window needs
+  nothing for that: a page's own background reaches up behind the title. A colour for the window itself would put white there.
+- The chosen row of the Mac's sidebar and menus takes the colour `AccentColor`, not `.tint`, and the system writes on it in white. That is
+  why this colour has a darker shade of its own for the dark look of the Mac (CF426F). Rows there get no text colour.
 
 ## Before a change is done
 

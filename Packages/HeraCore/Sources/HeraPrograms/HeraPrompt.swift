@@ -25,7 +25,7 @@ public enum HeraPrompt: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .full: tr("Programs, rules, audio, goals, experiments, measurements and lab values in one file.",
                        "Programme, Regeln, Audio, Ziele, Experimente, Messwerte und Laborwerte in einer Datei.")
-        case .training: tr("Weeks and sessions, step by step, matched to your recovery.", "Wochen und Einheiten, Schritt für Schritt und passend zu deiner Erholung.")
+        case .training: tr("Weeks and sessions, matched to your recovery.", "Wochen und Einheiten, passend zu deiner Erholung.")
         case .sleep: tr("Evening routine, habits and targets for better nights.", "Abendroutine, Gewohnheiten und Ziele für bessere Nächte.")
         case .supplements: tr("What you take already, at the right time. Hera and the other AI give no amounts.",
                               "Was du schon nimmst, zur richtigen Zeit. Hera und die andere KI nennen keine Mengen.")

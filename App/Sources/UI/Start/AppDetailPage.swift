@@ -75,7 +75,7 @@ struct AppDetailPage: View {
 
     /// George keeps years of training that aren't in the shared folder.
     private var log: some View {
-        HeraCard {
+        StartCard {
             Button { app.open(.importData(.choose)) } label: {
                 StartRow(symbol: "square.and.arrow.down", tint: sibling.tint, title: tr("Bring all your workouts", "Alle Trainings holen"),
                          detail: app.store.strength.isEmpty ? tr("Export it in George as CSV, then import it here", "In George als CSV exportieren, dann hier importieren")

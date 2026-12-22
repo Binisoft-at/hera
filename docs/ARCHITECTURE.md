@@ -78,6 +78,6 @@ have a default; nothing synced is renamed or removed. Device-only models can cha
 
 ## Launch arguments
 
-`-Demo` (made-up person, in memory), `-DemoScreen <name>`, `-Tour`, `-TourStep <id>`. CI's list is in `Config/ci.env`. Widgets: `widgets`,
-`widgets:older`, `widgets:empty`, each further down with `-DemoScroll <n>`. Watch: `scores`, `energy`, `journal`, `plan`, `breathe`, `older`,
-`older:energy`, `empty`, `breathed`.
+`-Demo` (made-up person, in memory), `-DemoScreen <name>`, `-DemoAppearance dark` (only with `-Demo`), `-Tour`,
+`-TourStep <id>`. CI's list is in `Config/ci.env`. Widgets: `widgets`, `widgets:older`, `widgets:empty`, each further down with
+`-DemoScroll <n>`. Watch: `scores`, `energy`, `journal`, `plan`, `breathe`, `older`, `older:energy`, `empty`, `breathed`.

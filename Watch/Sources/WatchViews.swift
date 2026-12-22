@@ -97,7 +97,7 @@ private struct ScoresPage: View {
                 if model.isCurrent {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(snapshot.headline).font(.headline).foregroundStyle(Palette.text)
-                        if !snapshot.insight.isEmpty { Text(snapshot.insight).font(.footnote).foregroundStyle(Palette.body) }
+                        if !snapshot.insight.isEmpty { Text(snapshot.insight.keepingRanges).font(.footnote).foregroundStyle(Palette.body) }
                     }
                 } else {
                     WaitingNote()
@@ -171,7 +171,8 @@ struct ScorePage: View {
                     HStack(spacing: Space.small) {
                         VStack(alignment: .leading) {
                             Text(reason.title).font(.footnote.weight(.medium)).foregroundStyle(Palette.text)
-                            Text(reason.detail).font(.caption2).foregroundStyle(Palette.label)
+                            // The parts of Strain only have the points that stand at the end of the row.
+                            if kind != .strain { Text(reason.detail).font(.caption2).foregroundStyle(Palette.label) }
                         }
                         Spacer(minLength: 0)
                         Text(HeraFormat.signed(reason.effect)).font(.footnote.weight(.semibold).monospacedDigit())

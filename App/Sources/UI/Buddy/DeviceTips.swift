@@ -17,13 +17,13 @@ struct DeviceTipsView: View {
             watchSection
             Section {
                 tip("square.grid.2x2.fill", tr("On the Home Screen", "Auf dem Home-Bildschirm"),
-                    tr("Hold an empty spot, tap Edit, then Add Widget, and search for Hera.", "Halte eine freie Stelle, tipp auf „Bearbeiten“, dann auf „Widget hinzufügen“ und such Hera."))
+                    tr("Hold an empty spot, tap Edit, then Add Widget, and search for Hera.", "Halte eine freie Stelle gedrückt, tipp auf „Bearbeiten“, dann auf „Widget hinzufügen“ und such\u{00A0}Hera."))
                 tip("lock.iphone", tr("On the lock screen", "Auf dem Sperrbildschirm"),
-                    tr("Hold the lock screen, tap Customise and then the field under the time.", "Halte den Sperrbildschirm, tipp auf „Anpassen“ und dann auf das Feld unter der Uhrzeit."))
+                    tr("Hold the lock screen, tap Customise and then the field under the time.", "Halte den Sperrbildschirm gedrückt, tipp auf „Anpassen“ und dann auf das Feld unter der\u{00A0}Uhrzeit."))
                 tip("slider.horizontal.3", tr("Another score", "Ein anderer Score"),
-                    tr("Hold a widget with a single score and choose Edit Widget.", "Halte ein Widget mit einem einzelnen Score und wähl „Widget bearbeiten“."))
+                    tr("Hold a widget with a single score and choose Edit Widget.", "Halte ein Widget mit einem einzelnen Score gedrückt und wähl „Widget\u{00A0}bearbeiten“."))
             } header: {
-                Text(tr("Widgets on the iPhone", "Widgets am iPhone"))
+                SettingsHeader(tr("Widgets on the iPhone", "Widgets am iPhone"))
             } footer: {
                 SettingsFooter(tr("Widgets show the state from the last time Hera calculated. On a locked iPhone, iOS can hide the numbers.",
                                   "Widgets zeigen den Stand der letzten Berechnung. Auf dem gesperrten iPhone kann iOS die Zahlen verbergen."))
@@ -40,11 +40,11 @@ struct DeviceTipsView: View {
             tip("applewatch", tr("Install Hera", "Hera installieren"),
                 tr("Open the Watch app on the iPhone, scroll to Hera and tap Install.", "Öffne die Watch-App am iPhone, scroll zu Hera und tipp auf „Installieren“."))
             tip("circle.grid.cross", tr("Scores on the watch face", "Scores am Zifferblatt"),
-                tr("Hold the watch face, tap Edit and choose Hera for a complication.", "Halte das Zifferblatt, tipp auf „Bearbeiten“ und wähl Hera als Komplikation."))
+                tr("Hold the watch face, tap Edit and choose Hera for a complication.", "Halte das Zifferblatt gedrückt, tipp auf „Bearbeiten“ und wähl Hera als\u{00A0}Komplikation."))
             tip("rectangle.stack", tr("In the Smart Stack", "Im Smart-Stapel"),
                 tr("Turn the crown on the watch face, scroll down and tap Edit.", "Dreh am Zifferblatt die Krone, scroll nach unten und tipp auf „Bearbeiten“."))
         } header: {
-            Text(verbatim: "Apple Watch")
+            SettingsHeader("Apple Watch")
         } footer: {
             SettingsFooter(tr("On the watch you see your scores, answer the first questions of the day, tick off your plan and breathe with Hera.",
                               "Auf der Uhr siehst du deine Scores, beantwortest die ersten Fragen des Tages, hakst deinen Plan ab und atmest mit Hera."))

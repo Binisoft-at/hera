@@ -119,13 +119,13 @@ struct ExperimentForm: View {
             }
             .buttonStyle(.plain)
         } header: {
-            Text(tr("What do you want to try?", "Was möchtest du ausprobieren?"))
+            SettingsHeader(tr("What do you want to try?", "Was möchtest du ausprobieren?"))
         } footer: {
             if draft.factor == nil {
-                Text(tr("Change one thing for a while, then compare. Hera does the counting.", "Ändere eine Zeit lang eine Sache und vergleiche dann. Hera zählt mit."))
+                SettingsFooter(tr("Change one thing for a while, then compare. Hera does the counting.", "Ändere eine Zeit lang eine Sache und vergleiche dann. Hera zählt mit."))
             } else if hasOther {
-                Text(tr("Another experiment is running at that time. Two changes at once are hard to tell apart.",
-                        "In dieser Zeit läuft schon ein Experiment. Zwei Änderungen auf einmal lassen sich schwer auseinanderhalten."))
+                SettingsFooter(tr("Another experiment is running at that time. Two changes at once are hard to tell apart.",
+                                  "In dieser Zeit läuft schon ein Experiment. Zwei Änderungen auf einmal lassen sich schwer auseinanderhalten."))
             }
         }
         .listRowBackground(Palette.card)
@@ -135,7 +135,7 @@ struct ExperimentForm: View {
     @ViewBuilder private var ideasSection: some View {
         let ideas = ExperimentIdeaRow.open(app)
         if !ideas.isEmpty {
-            Section(tr("Ideas to try", "Ideen zum Ausprobieren")) {
+            Section(heading: tr("Ideas to try", "Ideen zum Ausprobieren")) {
                 ForEach(ideas) { idea in
                     Button {
                         guard let new = ExperimentDraft(key: idea.key, factors: app.store.factors, today: today) else { return }
@@ -161,14 +161,16 @@ struct ExperimentForm: View {
 
     private var outcomeSection: some View {
         Section {
-            Picker(tr("Compare", "Vergleiche"), selection: $draft.outcome) {
+            Picker(selection: $draft.outcome) {
                 ForEach(draft.outcomes, id: \.self) { metric in Label(metric.title, systemImage: metric.symbol).tag(metric) }
+            } label: {
+                Text(tr("Compare", "Vergleiche")).foregroundStyle(Palette.text)
             }
         } header: {
-            Text(tr("What might change?", "Was könnte sich ändern?"))
+            SettingsHeader(tr("What might change?", "Was könnte sich ändern?"))
         } footer: {
-            Text(tr("One number, chosen before you start. That keeps chance findings rare.",
-                    "Ein Wert, gewählt vor dem Start. So bleiben Zufallstreffer selten."))
+            SettingsFooter(tr("One number, chosen before you start. That keeps chance findings rare.",
+                              "Ein Wert, gewählt vor dem Start. So bleiben Zufallstreffer selten."))
         }
         .listRowBackground(Palette.card)
     }
@@ -183,13 +185,15 @@ struct ExperimentForm: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            Picker(tr("Length", "Dauer"), selection: Binding { draft.length } set: { draft.choose(length: $0) }) {
+            Picker(selection: Binding { draft.length } set: { draft.choose(length: $0) }) {
                 ForEach(lengths, id: \.self) { days in Text(lengthText(days)).tag(days) }
+            } label: {
+                Text(tr("Length", "Dauer")).foregroundStyle(Palette.text)
             }
         } header: {
-            Text(tr("How does it work?", "Wie läuft es ab?"))
+            SettingsHeader(tr("How does it work?", "Wie läuft es ab?"))
         } footer: {
-            Text(draft.design == .beforeAfter
+            SettingsFooter(draft.design == .beforeAfter
                 ? tr("First live as usual, then with the change. Easy to do, but other things can change at the same time.",
                      "Zuerst wie gewohnt, dann mit der Änderung. Leicht zu machen, aber anderes kann sich gleichzeitig ändern.")
                 : tr("Every morning Hera shows whether today is a day with the change. A coin decides, so weekends fall on both sides. Harder to do, but fairer.",
@@ -209,14 +213,14 @@ struct ExperimentForm: View {
     private func startSection(_ factor: JournalFactor) -> some View {
         let baseline = book.map { ExperimentBaseline(draft.change.goal, factor: factor, answers: $0, before: draft.start, days: draft.usualDays) }
         return Section {
-            DatePicker(draft.countsPastDays ? tr("Change from", "Änderung ab") : tr("Starts", "Beginn"),
-                       selection: Binding { draft.start.start() } set: { draft.start = DayKey($0) },
-                       in: earliest.start()..., displayedComponents: .date)
-                .environment(\.locale, HeraLanguage.locale)
+            DatePicker(selection: Binding { draft.start.start() } set: { draft.start = DayKey($0) }, in: earliest.start()..., displayedComponents: .date) {
+                Text(draft.countsPastDays ? tr("Change from", "Änderung ab") : tr("Starts", "Beginn")).foregroundStyle(Palette.text)
+            }
+            .environment(\.locale, HeraLanguage.locale)
             if let baseline, canCount(baseline) {
                 Toggle(isOn: $draft.usesPastDays) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(tr("Count the days before", "Die Tage davor zählen"))
+                        Text(tr("Count the days before", "Die Tage davor zählen")).foregroundStyle(Palette.text)
                         Text(tr("\(baseline.answered) of the last \(baseline.days) days are answered.", "\(baseline.answered) der letzten \(baseline.days) Tage sind beantwortet."))
                             .font(.caption)
                             .foregroundStyle(Palette.label)
@@ -225,13 +229,13 @@ struct ExperimentForm: View {
                 .tint(Palette.accent)
             }
         } header: {
-            Text(tr("When do you start?", "Wann beginnst du?"))
+            SettingsHeader(tr("When do you start?", "Wann beginnst du?"))
         } footer: {
             if let baseline, baseline.isAlike {
-                Text(tr("Lately you already did this on most days, so there may be little to compare.",
-                        "Zuletzt hast du das schon an den meisten Tagen so gemacht. Vielleicht gibt es dann wenig zu vergleichen."))
+                SettingsFooter(tr("Lately you already did this on most days, so there may be little to compare.",
+                                  "Zuletzt hast du das schon an den meisten Tagen so gemacht. Vielleicht gibt es dann wenig zu vergleichen."))
             } else if draft.countsPastDays {
-                Text(tr("The usual days are already done, the change can begin right away.", "Die gewohnten Tage sind schon vorbei, die Änderung kann gleich beginnen."))
+                SettingsFooter(tr("The usual days are already done, the change can begin right away.", "Die gewohnten Tage sind schon vorbei, die Änderung kann gleich beginnen."))
             }
         }
         .listRowBackground(Palette.card)
@@ -248,8 +252,8 @@ struct ExperimentForm: View {
     // MARK: Question and summary
 
     private var questionSection: some View {
-        Section(tr("Your question", "Deine Frage")) {
-            TextField(tr("Your question", "Deine Frage"), text: $draft.question, prompt: Text(draft.suggestion ?? ""), axis: .vertical)
+        Section(heading: tr("Your question", "Deine Frage")) {
+            TextField(tr("Your question", "Deine Frage"), text: $draft.question, prompt: Text(draft.suggestion ?? "").foregroundStyle(Palette.axis), axis: .vertical)
                 .lineLimit(1...4)
         }
         .listRowBackground(Palette.card)
@@ -303,7 +307,7 @@ struct ExperimentForm: View {
         let isCheckIn = JournalCatalog.checkIn.contains { $0.id == factor.id }
         if !factor.isAutomatic, !isCheckIn, !store.isOn(factor) { store.setOn(true, factor: factor) }
         store.saveExperiment(plan, startingOn: draft.firstDay)
-        app.store.tell(isStarted ? tr("Experiment saved", "Experiment gespeichert") : tr("Experiment planned", "Experiment geplant"), symbol: "flask.fill")
+        app.store.tell(isStarted ? tr("Experiment saved", "Experiment gesichert") : tr("Experiment planned", "Experiment geplant"), symbol: "flask.fill")
         dismiss()
     }
 }

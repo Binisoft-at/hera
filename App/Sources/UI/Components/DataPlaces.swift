@@ -56,7 +56,7 @@ struct DataPlacesView: View {
 
     var body: some View {
         HeraPage(spacing: Space.section) {
-            group(tr("Your health data", "Deine Gesundheitsdaten"), health)
+            group(tr("Your health data", "Deine Gesundheitsdaten"), health).padding(.top, Space.small)
             group(tr("Your entries", "Deine Einträge"), entries)
             group(tr("What can leave your device", "Was dein Gerät verlassen kann"), leaving)
             group(tr("Deleting", "Löschen"), deleting)
@@ -110,7 +110,7 @@ struct DataPlacesView: View {
                  text: tr("Your iPhone works out every number itself. There is no Hera server.", "Dein iPhone rechnet jede Zahl selbst aus. Es gibt keinen Hera-Server.")),
             Fact(id: "laptopcomputer.and.iphone", title: tr("Straight to your Mac", "Direkt auf deinen Mac"),
                  text: tr("If you switch it on, the iPhone sends its results encrypted over your own Wi-Fi to your Mac. If the iPhone loses lab values or measurements, for example in a restore, the Mac keeps them. Export them there and import them on the iPhone.",
-                          "Wenn du es einschaltest, schickt das iPhone die Ergebnisse verschlüsselt über dein eigenes WLAN an deinen Mac. Verliert das iPhone Laborwerte oder Messwerte, etwa beim Wiederherstellen, behält der Mac sie. Exportiere sie dort und importiere sie am iPhone.")),
+                          "Wenn du es einschaltest, schickt das iPhone die Ergebnisse verschlüsselt über dein eigenes WLAN an deinen Mac. Verliert das iPhone Laborwerte oder Messwerte, etwa beim Wiederherstellen, behält der Mac sie. Exportiere sie dort und importiere sie am\u{00A0}iPhone.")),
         ]
     }
 

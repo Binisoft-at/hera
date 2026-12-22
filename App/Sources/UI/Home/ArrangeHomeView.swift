@@ -56,7 +56,7 @@ struct ArrangeHomeView: View {
                     .foregroundStyle(Palette.accent)
             }
         } header: {
-            Text(tr("Always on top", "Immer ganz oben"))
+            SettingsHeader(tr("Always on top", "Immer ganz oben"))
         } footer: {
             if !app.buddy.presence.speaksUnasked {
                 SettingsFooter(tr("Hera's card is off, because you set her to “Quiet” in the buddy settings.", "Heras Karte ist aus, weil du Hera in den Buddy-Einstellungen auf „Ruhig“ gestellt hast."))
@@ -76,7 +76,7 @@ struct ArrangeHomeView: View {
                     app.store.updateLayout { layout in layout.cards = [.insight] + next }
                 }
         } header: {
-            Text(tr("Cards", "Karten"))
+            SettingsHeader(tr("Cards", "Karten"))
         } footer: {
             SettingsFooter(tr("Drag to change the order. Switch off what you don't need every day.", "Zieh sie in deine Reihenfolge. Schalte aus, was du nicht jeden Tag brauchst."))
         }
@@ -112,7 +112,7 @@ struct ArrangeHomeView: View {
             }
             AddRow(title: tr("Add favourites", "Favoriten hinzufügen")) { step = .favourites }
         } header: {
-            Text(tr("Favourites", "Favoriten"))
+            SettingsHeader(tr("Favourites", "Favoriten"))
         }
         .listRowBackground(Palette.card)
     }
@@ -139,7 +139,7 @@ struct ArrangeHomeView: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.borderless)
-                    Toggle(tr("Show \(group.title) on Home", "\(group.title) auf der Startseite zeigen"), isOn: isOnHome(group.id)).labelsHidden().tint(Palette.accent)
+                    Toggle(isOn: isOnHome(group.id)) { SettingsTitle(tr("Show \(group.title) on Home", "\(group.title) auf der Startseite zeigen")) }.labelsHidden().tint(Palette.accent)
                 }
             }
             .onMove { source, target in
@@ -147,7 +147,7 @@ struct ArrangeHomeView: View {
             }
             AddRow(title: tr("New group", "Neue Gruppe")) { step = .group(nil) }
         } header: {
-            Text(tr("Your groups", "Deine Gruppen"))
+            SettingsHeader(tr("Your groups", "Deine Gruppen"))
         } footer: {
             SettingsFooter(tr("Tap a group to change it.", "Tippe auf eine Gruppe, um sie zu ändern."))
         }

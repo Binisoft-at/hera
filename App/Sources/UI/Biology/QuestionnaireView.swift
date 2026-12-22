@@ -12,7 +12,7 @@ struct QuestionnaireView: View {
     @State private var answers = BioAnswers()
     /// What the store has. Only differences are written.
     @State private var saved = BioAnswers()
-    /// Filled in from Apple Health when the page opened.
+    /// Filled in from the measured values and the profile when the page opened.
     @State private var known: [BioQuestionID: BioAnswer] = [:]
     @State private var page = Page.start
     @State private var isForward = true
@@ -178,12 +178,15 @@ struct QuestionnaireView: View {
         isLoaded = true
         let person = app.store.person
         var next = person.answers
-        // A value with its own day says more than the profile, which only knows the number.
-        for (id, metric) in Self.bodyValues where next[id] == nil {
-            if let latest = app.health[metric].latest(on: today, within: 365) { next[id] = .number(rounded(latest.value, id), on: latest.day) }
+        // What was measured after the answer is what Hera calculates with, so it stands here too. A value with its own day also says more than
+        // the profile, which only knows the number.
+        for (id, metric) in Self.bodyValues {
+            guard let latest = app.health[metric].latest(on: today, within: 365) else { continue }
+            if let own = next[id], own.answeredOn >= latest.day { continue }
+            next[id] = .number(rounded(latest.value, id), on: latest.day)
         }
         next.prefill(from: person.profile, on: today)
-        known = next.values.filter { person.answers[$0.key] == nil }
+        known = next.values.filter { person.answers[$0.key] != $0.value }
         answers = next
         saved = next
     }

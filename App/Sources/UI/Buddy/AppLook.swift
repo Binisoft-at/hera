@@ -17,7 +17,7 @@ struct AppLookSection: View {
                 ForEach(Appearance.allCases) { appearance in Text(name(appearance)).tag(appearance.rawValue) }
             } label: { SettingsLabel(title: tr("Appearance", "Erscheinungsbild"), symbol: "circle.lefthalf.filled", tint: Palette.label) }
         } header: {
-            Text(verbatim: "App")
+            SettingsHeader("App")
         } footer: {
             SettingsFooter(tr("The language changes right away. A few buttons of the system follow the next time you open Hera.",
                               "Die Sprache wechselt sofort. Ein paar Knöpfe des Systems folgen, wenn du Hera das nächste Mal öffnest."))

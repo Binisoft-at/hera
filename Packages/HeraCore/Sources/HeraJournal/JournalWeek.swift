@@ -68,8 +68,8 @@ public struct JournalWeek: Codable, Equatable, Sendable {
                            totalDays: days.count)
     }
 
-    public static var helpedTitle: String { tr("Went along with better values", "Ging mit besseren Werten einher") }
-    public static var hurtTitle: String { tr("Went along with weaker values", "Ging mit schwächeren Werten einher") }
+    public static var helpedTitle: String { tr("Goes with better values", "Passt zu besseren Werten") }
+    public static var hurtTitle: String { tr("Goes with weaker values", "Passt zu schwächeren Werten") }
     public static var almostReadyTitle: String { tr("Soon ready for a first answer", "Bald bereit für eine erste Antwort") }
 
     /// "Alcohol: Recovery 7 points lower · 3 days this week · Likely link"

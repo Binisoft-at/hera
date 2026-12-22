@@ -24,7 +24,7 @@ struct ImportExamplePage: View {
             }
             VStack(alignment: .leading, spacing: Space.medium) {
                 SectionTitle(tr("What a row can be", "Was eine Zeile sein kann"))
-                StartList(items: HeraRowType.allCases.map(TypeRow.init)) { row in
+                StartList(items: HeraRowType.allCases.map(TypeRow.init), inset: Space.large) { row in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(row.type.rawValue).font(.subheadline.monospaced().weight(.semibold)).foregroundStyle(Palette.text)
                         Text(row.type.help.text).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)

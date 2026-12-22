@@ -20,15 +20,15 @@ struct PersonSettingsView: View {
     private func basics(_ person: Binding<Person>) -> some View {
         Section {
             birthday(person)
-            Picker(tr("Sex", "Geschlecht"), selection: person.profile.sex) {
+            Picker(selection: person.profile.sex) {
                 Text(tr("Not set", "Keine Angabe")).tag(BiologicalSex?.none)
                 ForEach(BiologicalSex.allCases, id: \.self) { sex in Text(sex.title).tag(Optional(sex)) }
-            }
+            } label: { SettingsTitle(tr("Sex", "Geschlecht")) }
             SettingsNumberRow(title: tr("Height", "Größe"), unit: "cm", range: 100...230, value: person.profile.heightCm)
             SettingsNumberRow(title: tr("Weight", "Gewicht"), unit: "kg", range: 30...300, decimals: 1, value: person.profile.weightKg)
-            Toggle(tr("I use a wheelchair", "Ich nutze einen Rollstuhl"), isOn: person.profile.usesWheelchair)
+            Toggle(isOn: person.profile.usesWheelchair) { SettingsTitle(tr("I use a wheelchair", "Ich nutze einen Rollstuhl")) }
         } header: {
-            Text(tr("Body", "Körper"))
+            SettingsHeader(tr("Body", "Körper"))
         } footer: {
             SettingsFooter(tr("Birthday and sex go into your maximum heart rate, your sleep ranges and your biological age. Height, weight and VO₂max follow the newest value in Apple Health.",
                               "Geburtstag und Geschlecht fließen in Maximalpuls, Schlafbereiche und biologisches Alter ein. Größe, Gewicht und VO₂max folgen dem neuesten Wert in Apple Health."))
@@ -39,15 +39,15 @@ struct PersonSettingsView: View {
         if let day = person.wrappedValue.profile.birthDay {
             DatePicker(selection: date(person, day), in: Self.oldest...Date(), displayedComponents: .date) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(tr("Birthday", "Geburtstag"))
+                    SettingsTitle(tr("Birthday", "Geburtstag"))
                     if let age = person.wrappedValue.profile.age(on: DayKey(Date())) {
                         Text(tr("\(age) years", "\(age) Jahre")).font(.footnote).foregroundStyle(Palette.label)
                     }
                 }
             }
         } else {
-            Button(tr("Enter your birthday", "Geburtstag eintragen"), systemImage: "calendar.badge.plus") {
-                person.wrappedValue.profile.birthDay = DayKey(year: 1990, month: 1, day: 1)
+            Button { person.wrappedValue.profile.birthDay = DayKey(year: 1990, month: 1, day: 1) } label: {
+                SettingsActionLabel(tr("Enter your birthday", "Geburtstag eintragen"), symbol: "calendar.badge.plus")
             }
         }
     }
@@ -66,7 +66,7 @@ struct PersonSettingsView: View {
                               value: person.profile.manualMaxHeartRate)
             SettingsNumberRow(title: "VO₂max", unit: "ml/kg/min", range: 10...90, decimals: 1, value: person.profile.vo2Max)
         } header: {
-            Text(tr("Heart and fitness", "Herz und Fitness"))
+            SettingsHeader(tr("Heart and fitness", "Herz und Fitness"))
         } footer: {
             SettingsFooter(tr("Enter a maximum heart rate only if you measured it in a test. Empty means: Hera starts from your age and learns from hard workouts.",
                               "Trag den Maximalpuls nur ein, wenn du ihn bei einem Test gemessen hast. Leer heißt: Hera beginnt mit deinem Alter und lernt aus harten Trainings."))
@@ -78,15 +78,15 @@ struct PersonSettingsView: View {
     private func health(_ person: Binding<Person>) -> some View {
         Section {
             if person.wrappedValue.profile.sex != .male {
-                Toggle(tr("Pregnant", "Schwanger"), isOn: Binding { person.wrappedValue.isPregnant } set: { person.wrappedValue.setPregnant($0, on: DayKey(Date())) })
+                Toggle(isOn: Binding { person.wrappedValue.isPregnant } set: { person.wrappedValue.setPregnant($0, on: DayKey(Date())) }) { SettingsTitle(tr("Pregnant", "Schwanger")) }
             }
-            Toggle(tr("I take blood thinners", "Ich nehme Blutverdünner"), isOn: person.labs.takesBloodThinners)
-            Toggle(tr("I use insulin", "Ich verwende Insulin"), isOn: person.labs.usesInsulin)
-            Picker(tr("Goal for blood fats", "Ziel für Blutfette"), selection: person.labs.lipidGoal) {
+            Toggle(isOn: person.labs.takesBloodThinners) { SettingsTitle(tr("I take blood thinners", "Ich nehme Blutverdünner")) }
+            Toggle(isOn: person.labs.usesInsulin) { SettingsTitle(tr("I use insulin", "Ich verwende Insulin")) }
+            Picker(selection: person.labs.lipidGoal) {
                 ForEach(LipidGoal.allCases) { goal in Text(goal.title).tag(goal) }
-            }
+            } label: { SettingsTitle(tr("Goal for blood fats", "Ziel für Blutfette")) }
         } header: {
-            Text(tr("For your lab values", "Für deine Laborwerte"))
+            SettingsHeader(tr("For your lab values", "Für deine Laborwerte"))
         } footer: {
             let pause = person.wrappedValue.profile.sex == .male ? "" : tr(" During a pregnancy your biological age takes a break.", " In einer Schwangerschaft macht dein biologisches Alter Pause.")
             SettingsFooter(tr("Some usual ranges don't fit then, and Hera leaves them out.\(pause) Choose a goal for blood fats only if you agreed on one with your doctor.",
@@ -108,7 +108,7 @@ struct PersonSettingsView: View {
                     learnedRow(name, app.store.factors[factor]?.title.text ?? factor) { person.wrappedValue.spendingFactors[name] = nil }
                 }
             } header: {
-                Text(tr("What Hera has learned", "Was Hera gelernt hat"))
+                SettingsHeader(tr("What Hera has learned", "Was Hera gelernt hat"))
             } footer: {
                 SettingsFooter(tr("Names you matched once. Remove one and Hera asks again.", "Namen, die du einmal zugeordnet hast. Entfernst du einen, fragt Hera wieder."))
             }
@@ -163,7 +163,7 @@ struct FoodSettingsView: View {
             SettingsNumberRow(title: tr("Fat", "Fett"), unit: "g", range: 10...300, placeholder: automatic, value: person.nutrition.fat)
             SettingsNumberRow(title: tr("Water", "Wasser"), unit: "ml", range: 500...8_000, placeholder: automatic, value: person.nutrition.water)
         } header: {
-            Text(tr("Goals per day", "Ziele pro Tag"))
+            SettingsHeader(tr("Goals per day", "Ziele pro Tag"))
         } footer: {
             SettingsFooter(tr("Empty means: Hera works it out from what you burn and weigh. Goals from Nina come first. To lose weight slowly, 250 to 500 kcal less than you burn is common.",
                               "Leer heißt: Hera rechnet es aus Verbrauch und Gewicht aus. Ziele aus Nina gehen vor. Zum langsamen Abnehmen sind 250 bis 500 kcal weniger als dein Verbrauch üblich."))
@@ -181,10 +181,10 @@ struct FoodSettingsView: View {
     private func parts(_ person: Binding<Person>) -> some View {
         Section {
             ForEach(NutritionPart.allCases) { part in
-                Toggle(part.title, isOn: counts(part, person))
+                Toggle(isOn: counts(part, person)) { SettingsTitle(part.title) }
             }
         } header: {
-            Text(tr("What counts for your nutrition score", "Was für deinen Ernährungswert zählt"))
+            SettingsHeader(tr("What counts for your nutrition score", "Was für deinen Ernährungswert zählt"))
         } footer: {
             SettingsFooter(tr("Switch off what doesn't fit you, for example wholegrain if you avoid gluten. The rest then counts a little more.",
                               "Schalt aus, was nicht zu dir passt, zum Beispiel Vollkorn, wenn du Gluten meidest. Der Rest zählt dann etwas mehr."))
@@ -201,12 +201,12 @@ struct FoodSettingsView: View {
 
     private func caffeine(_ person: Binding<Person>) -> some View {
         Section {
-            Picker(tr("My body breaks it down", "Mein Körper baut ihn ab"), selection: person.caffeine.speed) {
+            Picker(selection: person.caffeine.speed) {
                 ForEach(CaffeineModel.Speed.allCases) { speed in Text(speed.title).tag(speed) }
-            }
-            Toggle(tr("I smoke", "Ich rauche"), isOn: person.caffeine.smokes)
+            } label: { SettingsTitle(tr("My body breaks it down", "Mein Körper baut ihn ab")) }
+            Toggle(isOn: person.caffeine.smokes) { SettingsTitle(tr("I smoke", "Ich rauche")) }
         } header: {
-            Text(tr("Caffeine", "Koffein"))
+            SettingsHeader(tr("Caffeine", "Koffein"))
         } footer: {
             SettingsFooter(tr("For the time of your last coffee. If a coffee in the afternoon keeps you awake, choose slow. Smoking makes the body faster.",
                               "Für die Uhrzeit deines letzten Kaffees. Hält dich ein Kaffee am Nachmittag wach, wähl langsam. Rauchen macht den Körper schneller."))
@@ -217,7 +217,7 @@ struct FoodSettingsView: View {
         Section {
             SettingsNumberRow(title: tr("Alcohol in one drink", "Alkohol in einem Glas"), unit: "g", range: 5...40, value: grams(person))
         } header: {
-            Text(tr("Alcohol", "Alkohol"))
+            SettingsHeader(tr("Alcohol", "Alkohol"))
         } footer: {
             SettingsFooter(tr("For the drinks in your journal. A half-litre beer has about 20 g, a glass of wine (1/8 l) about 12 g. Drinks from Apple Health count as 14 g each.",
                               "Für die Getränke in deinem Journal. Ein großes Bier (½ l) hat etwa 20 g, ein Achterl Wein etwa 12 g. Getränke aus Apple Health zählen mit je 14 g."))

@@ -63,7 +63,7 @@ struct ExperimentDetail: View {
                     Group {
                         if item.factor.isAutomatic { JournalMeasuredRow(row: row) } else { JournalQuestionRow(row: row) }
                     }
-                    .padding(.horizontal, Space.medium)
+                    .padding(.horizontal, Space.large)
                     .padding(.vertical, Space.small)
                 }
             }

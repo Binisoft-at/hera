@@ -21,7 +21,7 @@ LARGE=${LARGE:-"home recovery biology journal program settings welcome buddy"}
 QUIET=${QUIET:-"home recovery biology journal buddy settings welcome import"}
 WATCH=${WATCH:-"scores energy journal plan breathe breathed older older:energy empty"}
 MAC=${MAC:-"home journal fitness biology sleep bioage programs settings buddy tour"}
-MAC_DARK=${MAC_DARK:-"home recovery settings"}
+MAC_DARK=${MAC_DARK:-"home recovery settings buddy tour"}
 
 arguments() {
   case "$1" in
@@ -78,11 +78,11 @@ phone() {
     for entry in $PHONE; do
       name=${entry%:*}; pages=${entry##*:}; file=$(echo "$name" | tr '/' '-')
       # shellcheck disable=SC2046
-      shoot "iphone-$file-$appearance" 6 $(arguments "$name")
+      shoot "iphone-$file-$appearance" 9 $(arguments "$name")
       [ $appearance = light ] || continue
       for ((page = 1; page < pages; page++)); do
         # shellcheck disable=SC2046
-        shoot "iphone-$file-light-$((page + 1))" 8 $(arguments "$name") -DemoScroll $page
+        shoot "iphone-$file-light-$((page + 1))" 10 $(arguments "$name") -DemoScroll $page
       done
     done
   done
@@ -96,12 +96,12 @@ extra() {
   xcrun simctl ui "$id" appearance light
   for name in $QUIET; do
     # shellcheck disable=SC2046
-    shoot "iphone-$(echo "$name" | tr '/' '-')-quiet" 6 $(arguments "$name") -DemoPresence quiet
+    shoot "iphone-$(echo "$name" | tr '/' '-')-quiet" 9 $(arguments "$name") -DemoPresence quiet
   done
   xcrun simctl ui "$id" content_size accessibility-large
   for name in $LARGE; do
     # shellcheck disable=SC2046
-    shoot "iphone-$(echo "$name" | tr '/' '-')-large" 6 $(arguments "$name")
+    shoot "iphone-$(echo "$name" | tr '/' '-')-large" 9 $(arguments "$name")
   done
   xcrun simctl ui "$id" content_size large
   xcrun simctl shutdown "$id"
@@ -138,7 +138,7 @@ mac() {
   for screen in $MAC_DARK; do
     pkill -x "$MAC_PRODUCT"; sleep 1
     # shellcheck disable=SC2046
-    open "$app" --args $(arguments "$screen") -AppleInterfaceStyle Dark; sleep 5
+    open "$app" --args $(arguments "$screen") -DemoAppearance dark; sleep 5
     open "$app"; sleep 4
     screencapture -x "$shots/mac-$(echo "$screen" | tr '/' '-')-dark.png"
   done

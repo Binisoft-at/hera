@@ -16,6 +16,7 @@ struct HeraApp: App {
         AppLog.bootstrap(appName: AppInfo.name)
         SystemLanguage.follow()
         HeraLanguage.load()
+        DemoAppearance.apply()
         BinisoftTips.configure()
         NotificationDelegate.install()
         let opened = Persistence.open()
@@ -62,7 +63,6 @@ struct HeraApp: App {
         Settings {
             NavigationStack { SettingsView() }
                 .scrollEdgeEffectStyle(.soft, for: .top)
-                .windowColour()
                 .environment(app)
                 .environment(\.buddyPresence, app.buddy.presence)
                 .modelContainer(app.container)

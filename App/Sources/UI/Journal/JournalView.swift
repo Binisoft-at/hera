@@ -200,9 +200,9 @@ struct JournalCardList<Row: View>: View {
         HeraCard(padding: 0) {
             VStack(spacing: 0) {
                 ForEach(rows) { row in
-                    if row.id != rows.first?.id { Hairline().padding(.leading, 56) }
+                    if row.id != rows.first?.id { Hairline().padding(.leading, 60) }
                     content(row)
-                        .padding(.horizontal, Space.medium)
+                        .padding(.horizontal, Space.large)
                         .padding(.vertical, 5)
                 }
             }

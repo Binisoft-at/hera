@@ -11,7 +11,7 @@ struct SessionIntro: View {
     private var steps: [RunStep] { model.run.steps.filter { ($0.round ?? 1) == 1 } }
 
     var body: some View {
-        SessionPage(score: item.sessionScore) {
+        SessionPage(score: item.sessionScore, spacing: Space.section) {
             header
             if let open = model.open { openCard(open) }
             SessionVoiceCard(model: model)

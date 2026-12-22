@@ -78,7 +78,7 @@ struct SessionStepList: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 HeraPage {
-                    HeraCard(padding: Space.medium) {
+                    RowCard {
                         VStack(alignment: .leading, spacing: 0) {
                             ForEach(model.run.steps) { step in
                                 row(step).id(step.index)

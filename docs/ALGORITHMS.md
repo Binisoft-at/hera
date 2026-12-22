@@ -135,7 +135,7 @@ Sources:
 
 ## Energy
 
-*How much is left in your tank right now?*
+*How much is left in your tank?*
 
 1. **Start with yesterday** What was left in the evening goes into the night with you.
 2. **Sleep fills** The first hours fill most. Missing sleep from the last nights lowers the highest level, and a restless night fills less.
@@ -212,7 +212,7 @@ Sources:
 
 ## Biological Age
 
-*At which age does an average person of your sex have the same risk as you?*
+*Which age do your values fit?*
 
 1. **Start at your real age** If everything is typical for your age and sex, you stay there: 0 years difference.
 2. **Look up each habit** Large studies show how steps, sleep or fitness go along with risk. Hera turns this into years.

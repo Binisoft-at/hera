@@ -15,6 +15,17 @@ struct HeraCard<Content: View>: View {
     }
 }
 
+/// A card for rows: its words start where they do in every other card. Rows bring room of their own, so there is less above and below.
+struct RowCard<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        HeraCard(padding: 0) {
+            content.padding(.horizontal, Space.large).padding(.vertical, Space.medium)
+        }
+    }
+}
+
 /// A heading above a group of cards, with an optional button at the end.
 struct SectionTitle: View {
     let title: String
@@ -262,11 +273,16 @@ extension EmptyHint {
 /// The page behind every screen: Hera's background and a readable width on the Mac and iPad.
 struct HeraPage<Content: View>: View {
     var spacing: CGFloat = Space.medium
+    /// Room above the first card in a window of the Mac. The iPhone has its large title there, the Mac only the toolbar.
+    var topOnMac: CGFloat = 0
     @ViewBuilder var content: Content
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: spacing) { content }
+                #if os(macOS)
+                .padding(.top, topOnMac)
+                #endif
                 .padding(.horizontal, Space.page)
                 .padding(.bottom, Space.section)
                 .frame(maxWidth: 760)

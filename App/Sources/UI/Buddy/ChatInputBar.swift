@@ -33,13 +33,14 @@ struct ChatInputBar: View {
         #endif
     }
 
-    /// Messages fade out behind the bar instead of running into its texts.
+    /// Messages fade out behind the bar instead of running into its texts. The fade ends where the first of them starts, no matter how
+    /// high large text or a long question makes the bar.
     private var fade: some View {
-        LinearGradient(stops: [
-            Gradient.Stop(color: Palette.background.opacity(0), location: 0),
-            Gradient.Stop(color: Palette.background, location: 0.22),
-            Gradient.Stop(color: Palette.background, location: 1),
-        ], startPoint: .top, endPoint: .bottom)
+        VStack(spacing: 0) {
+            LinearGradient(colors: [Palette.background.opacity(0), Palette.background], startPoint: .top, endPoint: .bottom)
+                .frame(height: Space.large)
+            Palette.background
+        }
         .ignoresSafeArea()
         .allowsHitTesting(false)
     }
@@ -86,11 +87,12 @@ struct ChatInputBar: View {
 
     private var sourceLine: some View {
         let who = source
-        let words = who.note ?? who.brain.title
+        let name = who.note ?? who.brain.title, words = tr("Who answers: \(name)", "Wer antwortet: \(name)")
         return Button { onOpen(app.buddy.settings.usesCloud ? .claude : .buddySettings) } label: {
             HStack(spacing: 4) {
                 Image(systemName: who.brain.symbol).imageScale(.small)
-                Text(words).multilineTextAlignment(.leading)
+                // A note is a sentence of its own.
+                Text(who.note ?? words).multilineTextAlignment(.leading)
                 Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(Palette.axis)
             }
             .font(.caption.weight(.medium))
@@ -100,7 +102,7 @@ struct ChatInputBar: View {
         }
         .buttonStyle(.plain)
         .padding(.horizontal, Space.page)
-        .accessibilityLabel(tr("Who answers: \(words)", "Wer antwortet: \(words)"))
+        .accessibilityLabel(words)
         .accessibilityHint(tr("Opens the buddy settings", "Öffnet die Buddy-Einstellungen"))
     }
 
@@ -108,7 +110,8 @@ struct ChatInputBar: View {
 
     private var field: some View {
         HStack(alignment: .bottom, spacing: Space.small) {
-            TextField(tr("Ask Hera something …", "Frag Hera etwas …"), text: $text, axis: .vertical)
+            // The system's own grey for the words in an empty field is too light to read on this background.
+            TextField(tr("Your question", "Deine Frage"), text: $text, prompt: Text(tr("Ask Hera something …", "Frag Hera etwas …")).foregroundStyle(Palette.axis), axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.body)
                 .lineLimit(1...5)

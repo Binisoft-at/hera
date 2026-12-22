@@ -134,7 +134,7 @@ struct LabSampleFields: View {
     }
 
     var body: some View {
-        Section(tr("Sample", "Abnahme")) {
+        Section(heading: tr("Sample", "Abnahme")) {
             DatePicker(tr("Day", "Tag"), selection: $day, in: ...Date(), displayedComponents: .date)
             LabeledContent(tr("Laboratory", "Labor")) {
                 HStack(spacing: Space.small) {

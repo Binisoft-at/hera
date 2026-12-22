@@ -38,6 +38,7 @@ struct JournalSetupView: View {
         .listStyle(.insetGrouped)
         .environment(\.editMode, .constant(isSorting && !isSearching ? EditMode.active : EditMode.inactive))
         #endif
+        .settingsRoom()
         .scrollContentBackground(.hidden)
         .background(Palette.background.ignoresSafeArea())
         .animation(.snappy, value: app.store.activeFactors.map(\.id))
@@ -69,7 +70,7 @@ struct JournalSetupView: View {
         let asked = self.asked, favourites = self.favourites
         let others = Array(asked.dropFirst(favourites.count))
         if !favourites.isEmpty {
-            Section(tr("Asked first", "Zuerst gefragt")) {
+            Section(heading: tr("Asked first", "Zuerst gefragt")) {
                 ForEach(favourites) { factor in chosenRow(factor, in: favourites, offset: 0) }
                     .onMove { source, target in app.store.moveFactors(asked, from: source, to: target) }
             }
@@ -88,7 +89,7 @@ struct JournalSetupView: View {
                 }
         } header: {
             HStack {
-                Text(tr("Your questions", "Deine Fragen"))
+                SettingsHeader(tr("Your questions", "Deine Fragen"))
                 Spacer()
                 #if os(iOS)
                 if asked.count > 1 {
@@ -100,7 +101,7 @@ struct JournalSetupView: View {
                 #endif
             }
         } footer: {
-            Text(advice(asked.count))
+            SettingsFooter(advice(asked.count))
         }
         .listRowBackground(Palette.card)
     }
@@ -154,7 +155,7 @@ struct JournalSetupView: View {
             }
             .buttonStyle(.plain)
         } header: {
-            Text(tr("All questions", "Alle Fragen"))
+            SettingsHeader(tr("All questions", "Alle Fragen"))
         }
         .listRowBackground(Palette.card)
     }
@@ -170,7 +171,7 @@ struct JournalSetupView: View {
                                        detail: "\(app.store.automaticFactors.count)")
             }
         } footer: {
-            Text(tr("Hera fills these in from your data, without asking.", "Diese füllt Hera aus deinen Daten aus, ohne zu fragen."))
+            SettingsFooter(tr("Hera fills these in from your data, without asking.", "Diese füllt Hera aus deinen Daten aus, ohne zu fragen."))
         }
         .listRowBackground(Palette.card)
     }
@@ -184,8 +185,8 @@ struct JournalSetupView: View {
             }
             .tint(Palette.accent)
         } footer: {
-            Text(tr("Hidden until you want them. Switching this off stops the questions; your answers stay.",
-                    "Ausgeblendet, bis du sie möchtest. Beim Ausschalten enden die Fragen, deine Antworten bleiben."))
+            SettingsFooter(tr("Hidden until you want them. Switching this off stops the questions; your answers stay.",
+                              "Ausgeblendet, bis du sie möchtest. Beim Ausschalten enden die Fragen, deine Antworten bleiben."))
         }
         .listRowBackground(Palette.card)
     }
@@ -201,7 +202,7 @@ struct JournalSetupView: View {
             .listRowBackground(Palette.card)
         }
         if !measured.isEmpty {
-            Section(JournalSlot.automatic.title) {
+            Section(heading: JournalSlot.automatic.title) {
                 ForEach(measured) { factor in
                     JournalSetupLink(factor: factor) { open(factor) }
                 }

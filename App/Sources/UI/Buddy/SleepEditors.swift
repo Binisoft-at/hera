@@ -7,7 +7,7 @@ struct ClockRow: View {
     @Binding var time: ClockTime
 
     var body: some View {
-        DatePicker(title, selection: date, displayedComponents: .hourAndMinute)
+        DatePicker(selection: date, displayedComponents: .hourAndMinute) { SettingsTitle(title) }
     }
 
     private var date: Binding<Date> {
@@ -69,7 +69,7 @@ struct SleepMorningEditor: View {
             Section {
                 ClockRow(title: tr("Lights out the evening before", "Licht aus am Abend davor"), time: $morning.bedtime)
                 ClockRow(title: tr("Wake up", "Aufstehen"), time: $morning.wake)
-                Toggle(tr("With an alarm", "Mit Wecker"), isOn: $morning.alarm)
+                Toggle(isOn: $morning.alarm) { SettingsTitle(tr("With an alarm", "Mit Wecker")) }
             } footer: {
                 SettingsFooter(tr("\(inBed) in bed", "\(inBed) im Bett"))
             }
@@ -78,7 +78,7 @@ struct SleepMorningEditor: View {
                 Button(tr("Monday to Friday", "Montag bis Freitag")) { days = Set(1...5) }
                 Button(tr("Every day", "Jeden Tag")) { days = Set(1...7) }
             } header: {
-                Text(tr("The same on these days", "An diesen Tagen genauso"))
+                SettingsHeader(tr("The same on these days", "An diesen Tagen genauso"))
             }
         }
         .toolbar {
@@ -106,8 +106,8 @@ struct SleepExceptionEditor: View {
     var body: some View {
         SettingsForm(title: tr("Exception", "Ausnahme")) {
             Section {
-                DatePicker(tr("Morning of", "Morgen am"), selection: $date, in: DayKey(Date()).start()..., displayedComponents: .date)
-                Toggle(tr("With an alarm", "Mit Wecker"), isOn: $hasAlarm)
+                DatePicker(selection: $date, in: DayKey(Date()).start()..., displayedComponents: .date) { SettingsTitle(tr("Morning of", "Morgen am")) }
+                Toggle(isOn: $hasAlarm) { SettingsTitle(tr("With an alarm", "Mit Wecker")) }
                 if hasAlarm { ClockRow(title: tr("Wake up", "Aufstehen"), time: $wake) }
             } footer: {
                 SettingsFooter(tr("Hera plans the evening before with it.", "Hera plant damit den Abend davor."))

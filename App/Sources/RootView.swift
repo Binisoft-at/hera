@@ -12,7 +12,6 @@ struct RootView: View {
         MainPages()
             .modifier(AppChrome(app: app))
             .modifier(TourPresenter(app: app))
-            .windowColour()
             .onOpenURL { url in app.open(url) }
             .task {
                 // The tour opens by itself once after install, and as "What's new" after updates.
@@ -48,7 +47,9 @@ struct TabPage: View {
                 case .biology: BiologyView()
                 }
             }
-            .navigationDestination(for: AppPlace.self) { PlacePage(place: $0) }
+            .navigationDestination(for: AppPlace.self) { PlacePage(place: $0).titleColour(isInSheet: app.isSandbox) }
+            // Only the tour shows these pages in a sheet.
+            .titleColour(isInSheet: app.isSandbox)
         }
     }
 }
@@ -133,7 +134,7 @@ private struct MacPages: View {
         NavigationSplitView {
             List(selection: Binding<Row?> { selected } set: { choose($0) }) {
                 Section {
-                    ForEach(HeraTab.pages, id: \.self) { tab in SidebarLabel(title: tab.title, symbol: tab.symbol).tag(Row.tab(tab)) }
+                    ForEach(HeraTab.pages, id: \.self) { tab in Label(tab.title, systemImage: tab.symbol).tag(Row.tab(tab)) }
                 }
                 Section {
                     row(tr("All metrics", "Alle Messwerte"), "square.grid.2x2", .allMetrics)
@@ -148,7 +149,8 @@ private struct MacPages: View {
             }
             // Otherwise the list has a colour of its own and ends below the window's buttons.
             .scrollContentBackground(.hidden)
-            .navigationSplitViewColumnWidth(min: 200, ideal: 226, max: 300)
+            // Wide enough for the question in the bar below. On two lines it would make the bar jump from page to page.
+            .navigationSplitViewColumnWidth(min: 200, ideal: 248, max: 300)
             .safeAreaInset(edge: .bottom) { AskHeraBar().padding(Space.medium) }
         } detail: {
             TabPage(tab: app.tab)
@@ -162,8 +164,10 @@ private struct MacPages: View {
         .buddyOverlay()
     }
 
+    /// Without a colour of its own: the system writes in white on the chosen row, and in black or white on the grey one of a window
+    /// that is not in front. The colour below the white words is `AccentColor`, which has a darker shade for the dark look of the Mac.
     private func row(_ title: String, _ symbol: String, _ place: AppPlace) -> some View {
-        SidebarLabel(title: title, symbol: symbol).tag(Row.page(place))
+        Label(title, systemImage: symbol).tag(Row.page(place))
     }
 
     /// The row of the page that is open, also when something was opened on top of it.
@@ -180,17 +184,6 @@ private struct MacPages: View {
         case .page(let place)?: app.paths[app.tab] = [place]
         case nil: break
         }
-    }
-}
-
-/// The system writes in white on the selected row. On the light accent colour of the dark look nobody could read that.
-private struct SidebarLabel: View {
-    let title: String
-    let symbol: String
-    @Environment(\.backgroundProminence) private var prominence
-
-    var body: some View {
-        Label(title, systemImage: symbol).foregroundStyle(prominence == .increased ? Palette.onAccent : Palette.text)
     }
 }
 #endif
@@ -250,7 +243,7 @@ private struct SheetPage: View {
         #if os(macOS)
         .scrollEdgeEffectStyle(.soft, for: .top)
         .frame(minWidth: 560, idealWidth: 640, minHeight: 520, idealHeight: 680)
-        .presentationBackground(Palette.background)
+        .sheetEdgeColour()
         #else
         // The sheet covers the page that shows these messages otherwise.
         .shortMessages(app.toasts, bottomPadding: Space.large)
@@ -281,7 +274,8 @@ struct TourPresenter: ViewModifier {
         content.sheet(item: $app.tour) { request in
             TourView(startAt: request.startAt, host: app) { app.finishTour() }
                 .frame(minWidth: 820, idealWidth: 1_000, minHeight: 560, idealHeight: 760)
-                .presentationBackground(Palette.background)
+                .sheetEdgeColour()
+                .appearanceFromSettings()
         }
         #endif
     }

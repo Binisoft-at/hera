@@ -12,6 +12,11 @@ extension BuddyMessage {
     var sentences: [BuddySentence] { lines.enumerated().map { BuddySentence(id: $0.offset, symbol: $0.element.symbol, text: $0.element.text) } }
 }
 
+extension String {
+    /// "7h 45m" stays on one line. Only for showing: her texts are also compared, copied and checked, always with a normal space.
+    var unbrokenDurations: String { replacingOccurrences(of: #"(\d)h (\d)"#, with: "$1h\u{00A0}$2", options: .regularExpression) }
+}
+
 /// Her sentences, one below the other.
 struct BuddySentences: View {
     let sentences: [BuddySentence]
@@ -20,7 +25,7 @@ struct BuddySentences: View {
         ForEach(sentences) { sentence in
             HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
                 Image(systemName: sentence.symbol).foregroundStyle(Palette.label).frame(width: 24).accessibilityHidden(true)
-                Text(sentence.text).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+                Text(sentence.text.unbrokenDurations).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
             }
             .font(.subheadline)
             .accessibilityElement(children: .combine)

@@ -118,7 +118,7 @@ struct ClaudeModelSection: View {
                     .accessibilityAddTraits(isChosen(model) ? .isSelected : [])
             }
         } header: {
-            Text(tr("Model", "Modell"))
+            SettingsHeader(tr("Model", "Modell"))
         } footer: {
             SettingsFooter(tr("Prices in dollars for a million text pieces, read and written. A piece is a bit shorter than a word. A question with its answer usually costs a few cents or less.",
                               "Preise in Dollar für eine Million Textstücke, gelesen und geschrieben. Ein Stück ist etwas kürzer als ein Wort. Eine Frage samt Antwort kostet meist wenige Cent oder weniger."))
@@ -158,7 +158,7 @@ struct HoldBackSection: View {
 
     var body: some View {
         Section {
-            Toggle(tr("Hold back health values", "Gesundheitswerte zurückhalten"), isOn: hides)
+            Toggle(isOn: hides) { SettingsTitle(tr("Hold back health values", "Gesundheitswerte zurückhalten")) }
         } footer: {
             SettingsFooter(tr("Claude then only gets your question and the names of your journal questions, no answers and no numbers. What comes back is more general.",
                               "Claude bekommt dann nur deine Frage und die Namen deiner Journal-Fragen, keine Antworten und keine Werte. Was zurückkommt, ist allgemeiner."))

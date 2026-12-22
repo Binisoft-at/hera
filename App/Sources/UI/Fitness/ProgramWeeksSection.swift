@@ -63,7 +63,7 @@ struct ProgramWeeksSection: View {
     @ViewBuilder private func content(_ week: ProgramWeekPlan) -> some View {
         weekNote(week)
         if !week.everyDay.isEmpty {
-            HeraCard(padding: Space.medium) {
+            RowCard {
                 VStack(alignment: .leading, spacing: 0) {
                     heading(tr("Every day", "Jeden Tag"), nil)
                     ForEach(week.everyDay) { item in ProgramItemRow(planned: item, showsState: false, opened: $opened) }
@@ -72,7 +72,7 @@ struct ProgramWeeksSection: View {
         }
         let days = week.days.filter { !$0.items.isEmpty }
         if !days.isEmpty {
-            HeraCard(padding: Space.medium) {
+            RowCard {
                 VStack(alignment: .leading, spacing: Space.small) {
                     ForEach(days) { day in
                         if day.id != days.first?.id { Hairline() }
@@ -86,7 +86,7 @@ struct ProgramWeeksSection: View {
         }
         let extra = program.onDemandItems(week: week.number)
         if !extra.isEmpty {
-            HeraCard(padding: Space.medium) {
+            RowCard {
                 VStack(alignment: .leading, spacing: 0) {
                     heading(tr("When you need it", "Bei Bedarf"), nil)
                     ForEach(extra) { item in ProgramPlainRow(item: item, opened: $opened) }

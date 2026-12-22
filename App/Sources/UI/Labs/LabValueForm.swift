@@ -24,7 +24,7 @@ struct LabValueForm: View {
                 }
             }
         } header: {
-            Text(tr("Marker", "Marker"))
+            SettingsHeader(tr("Marker", "Marker"))
         } footer: {
             if marker == nil { Text(tr("A test Hera doesn't know is kept as printed.", "Ein Test, den Hera nicht kennt, bleibt wie gedruckt.")) }
         }
@@ -41,7 +41,7 @@ struct LabValueForm: View {
             LabeledContent(tr("From", "Von")) { TextField(tr("Lower limit", "Untere Grenze"), text: $input.low, prompt: Text(verbatim: "–")).labText() }
             LabeledContent(tr("To", "Bis")) { TextField(tr("Upper limit", "Obere Grenze"), text: $input.high, prompt: Text(verbatim: "–")).labText() }
         } header: {
-            Text(tr("Range on the report", "Bereich im Befund"))
+            SettingsHeader(tr("Range on the report", "Bereich im Befund"))
         } footer: {
             Text(tr("Only the range of your lab gets a colour. Leave a side empty if there is only one limit.",
                     "Nur der Bereich deines Labors bekommt eine Farbe. Lass eine Seite leer, wenn es nur eine Grenze gibt."))
@@ -127,7 +127,7 @@ struct LabPreview: View {
         let engine = LabStatusEngine(library: app.store.labLibrary, person: app.store.labPerson)
         let marker = result.markerId.flatMap { engine.library[$0] }
         let status = engine.status(of: result, on: day ?? DayKey(Date()), fasting: fasting)
-        Section(tr("This is how Hera reads it", "So liest es Hera")) {
+        Section(heading: tr("This is how Hera reads it", "So liest es Hera")) {
             HStack(spacing: Space.medium) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(result.shownValue(of: marker, in: marker.map { app.store.labUnit($0) })).font(.title3.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()

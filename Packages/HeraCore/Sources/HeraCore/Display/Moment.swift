@@ -174,7 +174,7 @@ public struct HeraMoment: Sendable {
             var result = card.result
             result.drivers = []
             return HeraSnapshot.Score(result: result, word: card.word, reasons: card.rows.filter(\.isAvailable).prefix(5).map {
-                .init(id: $0.id, title: $0.title, detail: [$0.value, $0.typical].compactMap { $0 }.joined(separator: " · "), effect: Double($0.points ?? 0))
+                .init(id: $0.id, title: $0.title, detail: Self.detail($0, of: kind), effect: Double($0.points ?? 0))
             })
         }
         let past = record.energy.curve.filter { $0.date <= now }
@@ -188,6 +188,13 @@ public struct HeraMoment: Sendable {
                                     questions: questions, questionsDay: questionsDay, plan: planItems, bedtime: bedtime?.lightsOut)
         snapshot.presence = presence
         return snapshot
+    }
+
+    /// The numbers behind a reason. The parts of Strain add up to it, in % as on its page: "19 of 19" says nothing on a widget. No steps,
+    /// because a widget is only drawn again when a score changes, and until then it would show fewer than the app.
+    private static func detail(_ row: ScoreCard.Row, of kind: ScoreKind) -> String {
+        if kind == .strain, let points = row.points { return MetricID.strain.text(Double(points)) }
+        return [row.value, row.typical].compactMap { $0 }.joined(separator: " · ")
     }
 }
 

@@ -91,6 +91,67 @@ struct SettingsLabel: View {
     }
 }
 
+/// The words of a switch, a choice or a date, in the same colour as every other row. The system draws them in pure black.
+struct SettingsTitle: View {
+    let text: String
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View { Text(text).foregroundStyle(isEnabled ? Palette.text : Palette.label) }
+}
+
+/// The heading above a group of rows, in the colour of every other heading.
+struct SettingsHeader: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View { Text(text).foregroundStyle(Palette.text) }
+}
+
+extension Section where Parent == SettingsHeader, Content: View, Footer == EmptyView {
+    /// A group with that heading and nothing below it.
+    init(heading: String, @ViewBuilder content: () -> Content) {
+        self.init(content: content, header: { SettingsHeader(heading) })
+    }
+}
+
+/// The words of a row that does something. The symbol stands in the same square as in the rows around it, so all words start at one edge.
+struct SettingsActionLabel: View {
+    let title: String
+    let symbol: String
+    var isDanger = false
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    init(_ title: String, symbol: String, isDanger: Bool = false) {
+        self.title = title
+        self.symbol = symbol
+        self.isDanger = isDanger
+    }
+
+    var body: some View {
+        #if os(macOS)
+        // There the row is a push button, which brings its own measures.
+        Label(title, systemImage: symbol)
+        #else
+        HStack(spacing: Space.medium) {
+            SymbolBadge(symbol: symbol, tint: tint, size: 30)
+            Text(title).foregroundStyle(tint).multilineTextAlignment(.leading)
+        }
+        .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+        .contentShape(.rect)
+        #endif
+    }
+
+    private var tint: Color {
+        guard isEnabled else { return Palette.label }
+        return isDanger ? Palette.danger : Palette.accent
+    }
+}
+
 /// A value that is only shown, in a grey that can be read on the card.
 struct SettingsValueRow: View {
     let title: String
@@ -203,7 +264,6 @@ struct SettingsNumberRow: View {
             }
             if isWrong { Text(limits).font(.footnote).foregroundStyle(Palette.worse) }
         }
-        .frame(minHeight: 34)
         .contentShape(.rect)
         .onTapGesture { isFocused = true }
         .onAppear { text = NumberInput.text(value, decimals: decimals) }

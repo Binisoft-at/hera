@@ -178,10 +178,10 @@ struct BioDisplayTests {
         other[.alcoholDays] = .number(0, on: Self.today)
         #expect(line("alcohol", other) == tr("No alcohol", "Kein Alkohol"))
         other[.smoking] = .choice("never", on: Self.today)
-        #expect(line("nicotine", other) == tr("Smoking: Never", "Rauchen: Nie"))
+        #expect(line("nicotine", other) == tr("Smoking:\u{00A0}Never", "Rauchen:\u{00A0}Nie"))
         other[.support] = .choice("several", on: Self.today)
         other[.conditions] = .choices(["none"], on: Self.today)
-        HeraLanguage.$forced.withValue(true) { #expect(line("mind", other) == "Verlass auf mehrere" && line("health", other) == "Krankheiten: Keine") }
+        HeraLanguage.$forced.withValue(true) { #expect(line("mind", other) == "Verlassen kannst du dich auf mehrere" && line("health", other) == "Krankheiten: Keine") }
     }
 
     @Test("The questionnaire knows where to go on, and taps give the right answers")

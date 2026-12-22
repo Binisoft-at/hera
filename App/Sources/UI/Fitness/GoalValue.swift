@@ -155,7 +155,7 @@ struct GoalMetricPicker: View {
             ForEach(groups) { group in
                 VStack(alignment: .leading, spacing: Space.small) {
                     SectionTitle(group.group.title)
-                    HeraCard(padding: Space.medium) {
+                    RowCard {
                         LazyVStack(spacing: 0) {
                             ForEach(group.metrics, id: \.self) { metric in
                                 if metric != group.metrics.first { Hairline().padding(.leading, 44) }

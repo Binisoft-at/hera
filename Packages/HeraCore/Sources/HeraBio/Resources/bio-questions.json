@@ -241,7 +241,7 @@
       "kind": "number",
       "title": {"en": "Wine on such a day", "de": "Wein an so einem Tag"},
       "why": {"en": "A quarter litre has about 24 g of alcohol.", "de": "Ein Viertel hat ungefähr 24 g Alkohol."},
-      "input": {"low": 0, "high": 20, "step": 0.5, "unit": {"en": "× ¼ l", "de": "× ¼ l"}},
+      "input": {"low": 0, "high": 20, "step": 0.5, "unit": {"en": "× 0.25 l", "de": "× 0,25 l"}},
       "showIf": {"question": "alcoholDays", "above": 0},
       "feeds": ["alcohol"],
       "repeats": true,

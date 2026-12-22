@@ -135,7 +135,16 @@ struct WelcomeView: View {
         .padding(.bottom, Space.small)
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity)
-        .background(Palette.background.opacity(0.94).ignoresSafeArea(edges: .bottom))
+        .background(alignment: .top) {
+            // Nothing shines through behind the buttons, and what scrolls there fades out just above them instead of being cut off.
+            Palette.background.ignoresSafeArea(edges: .bottom)
+                .overlay(alignment: .top) {
+                    LinearGradient(colors: [Palette.background.opacity(0), Palette.background], startPoint: .top, endPoint: .bottom)
+                        .frame(height: Space.large)
+                        .offset(y: -Space.large)
+                        .allowsHitTesting(false)
+                }
+        }
     }
 
     /// The quiet way past a page. Closing with ✕ works everywhere.
@@ -164,7 +173,7 @@ private struct WelcomeDots: View {
     var body: some View {
         HStack(spacing: Space.small) {
             ForEach(0..<count, id: \.self) { dot in
-                Capsule().fill(dot == index ? Palette.text : Palette.track).frame(width: dot == index ? 20 : 8, height: 8)
+                Capsule().fill(dot == index ? Palette.text : Palette.control).frame(width: dot == index ? 20 : 8, height: 8)
             }
         }
         .animation(.snappy, value: index)
@@ -235,7 +244,8 @@ struct WelcomePage<Content: View>: View {
     var mood: BuddyMood = .idle
     /// How tall she is where there is room for it.
     var figureHeight: CGFloat = 96
-    var spacing: CGFloat = Space.section
+    /// Everything can be seen without scrolling: she only gets the room that the words leave, and the parts stand closer together.
+    var isOneScreen = false
     let title: String
     let text: String
     @ViewBuilder let content: Content
@@ -243,11 +253,19 @@ struct WelcomePage<Content: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     /// What can be seen of the page without scrolling.
     @State private var room: CGFloat = 0
+    /// How high the words and the cards are. They don't depend on her size.
+    @State private var wordsHeight: CGFloat = 0
+    @State private var contentHeight: CGFloat = 0
+
+    private var spacing: CGFloat { isOneScreen ? Space.large : Space.section }
+    private var bottom: CGFloat { isOneScreen ? Space.large : Space.section }
 
     /// Smaller on a phone on its side and with very large text, so that the words can still be seen.
     private var figureSize: CGFloat {
         let most = typeSize.isAccessibilitySize ? figureHeight * 0.6 : figureHeight
-        let size = room > 0 ? min(most, (room * 0.29).rounded()) : most
+        guard room > 0 else { return most }
+        let left = room - Space.large - Space.medium - wordsHeight - spacing - contentHeight - bottom
+        let size = min(most, isOneScreen ? left.rounded(.down) : (room * 0.29).rounded())
         return size < 80 ? 64 : size
     }
 
@@ -256,16 +274,19 @@ struct WelcomePage<Content: View>: View {
             VStack(spacing: spacing) {
                 VStack(spacing: Space.medium) {
                     BuddyFigure(mood: mood, size: figureSize)
-                    Text(title).font(.largeTitle.weight(.semibold)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
-                    Text(text).font(.body).foregroundStyle(Palette.body).lineSpacing(3)
+                    VStack(spacing: Space.medium) {
+                        Text(title).font(.largeTitle.weight(.semibold)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
+                        Text(text).font(.body).foregroundStyle(Palette.body).lineSpacing(3)
+                    }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
                 }
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                content
+                content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .padding(.horizontal, Space.page)
             .padding(.top, Space.large)
-            .padding(.bottom, Space.section)
+            .padding(.bottom, bottom)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }

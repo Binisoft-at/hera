@@ -52,7 +52,7 @@ struct ImportPreview: View {
     }
 
     private var labCheck: some View {
-        HeraCard {
+        StartCard {
             NavigationLink { LabScanView(text: review.labText ?? result.text) } label: {
                 StartRow(symbol: "checklist", tint: Palette.info, title: tr("Check the open lab values", "Offene Laborwerte prüfen"),
                          detail: tr("Opens them row by row under “Read a report”", "Öffnet sie Zeile für Zeile unter „Befund einlesen“"))
@@ -62,7 +62,7 @@ struct ImportPreview: View {
     }
 
     private var source: some View {
-        HeraCard {
+        StartCard {
             NavigationLink { ImportTextPage(title: result.name ?? tr("Pasted text", "Eingefügter Text"), text: String(result.text.prefix(200_000))) } label: {
                 StartRow(symbol: "text.alignleft", tint: Palette.label, title: tr("Show the text", "Text ansehen"))
             }

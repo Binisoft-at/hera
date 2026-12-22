@@ -75,15 +75,13 @@ struct ImportPromptPage: View {
     @ViewBuilder private var factsRow: some View {
         let known = facts
         if !known.isEmpty {
-            HeraCard(padding: 0) {
+            StartCard {
                 NavigationLink { ImportFactsPage(facts: known, chosen: $chosen) } label: {
-                    StartRow(symbol: "person.crop.circle", tint: Palette.info, title: tr("What may the AI know about you?", "Was darf die KI über dich wissen?"),
+                    StartRow(symbol: "person.crop.circle", tint: Palette.info, title: tr("What the AI may know", "Was die KI wissen darf"),
                              detail: chosen.isEmpty ? tr("Nothing so far. Choose what helps it.", "Bisher nichts. Wähl aus, was ihr hilft.")
                                  : tr("\(chosen.count) of \(known.count) values go along", "\(chosen.count) von \(known.count) Angaben gehen mit"))
                 }
                 .buttonStyle(.plain)
-                .padding(.horizontal, Space.large)
-                .padding(.vertical, Space.small)
             }
         }
     }

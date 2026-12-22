@@ -145,7 +145,7 @@ struct InsightWeekCard: View {
     private var today: DayKey { DayKey(Date()) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.small) {
+        VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(tr("Your week", "Deine Woche"))
             HeraCard {
                 if let book {
@@ -215,7 +215,7 @@ struct InsightAlmostReady: View {
 
     var body: some View {
         if !results.isEmpty {
-            VStack(alignment: .leading, spacing: Space.small) {
+            VStack(alignment: .leading, spacing: Space.medium) {
                 SectionTitle(JournalWeek.almostReadyTitle)
                 HeraCard {
                     VStack(alignment: .leading, spacing: Space.large) {

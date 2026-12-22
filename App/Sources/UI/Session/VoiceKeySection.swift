@@ -18,24 +18,24 @@ struct VoiceKeySection: View {
         Section {
             state
             Button { paste() } label: {
-                Label(voices.hasKey ? tr("Paste another key", "Anderen Schlüssel einfügen") : tr("Paste key", "Schlüssel einfügen"), systemImage: "doc.on.clipboard")
+                SettingsActionLabel(voices.hasKey ? tr("Paste another key", "Anderen Schlüssel einfügen") : tr("Paste key", "Schlüssel einfügen"), symbol: "doc.on.clipboard")
             }
             .sensoryFeedback(.success, trigger: voices.keyState) { _, new in new == .works }
             if voices.hasKey {
-                Button { Task { await voices.testKey() } } label: { Label(tr("Test", "Testen"), systemImage: "checkmark.shield") }
+                Button { Task { await voices.testKey() } } label: { SettingsActionLabel(tr("Test", "Testen"), symbol: "checkmark.shield") }
             }
             if typesByHand { field } else {
-                Button { withAnimation(.snappy) { typesByHand = true } } label: { Label(tr("Type it in", "Von Hand eingeben"), systemImage: "keyboard") }
+                Button { withAnimation(.snappy) { typesByHand = true } } label: { SettingsActionLabel(tr("Type it in", "Von Hand eingeben"), symbol: "keyboard") }
             }
             if let hint { Label(hint, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Palette.worse) }
             if let page = Self.keyPage {
-                Link(destination: page) { Label(tr("Create a key at ElevenLabs", "Schlüssel bei ElevenLabs anlegen"), systemImage: "arrow.up.right.square") }
+                Link(destination: page) { SettingsActionLabel(tr("Create a key at ElevenLabs", "Schlüssel bei ElevenLabs anlegen"), symbol: "arrow.up.right.square") }
             }
             if voices.hasKey {
                 delete
             }
         } header: {
-            Text(tr("Your ElevenLabs key", "Dein ElevenLabs-Schlüssel"))
+            SettingsHeader(tr("Your ElevenLabs key", "Dein ElevenLabs-Schlüssel"))
         } footer: {
             VoiceFooter(tr("The key stays in your keychain and only goes to ElevenLabs. Your other Apple devices and Binisoft apps can use it too. The test costs no characters.",
                            "Der Schlüssel bleibt in deinem Schlüsselbund und geht nur an ElevenLabs. Deine anderen Apple-Geräte und Binisoft-Apps können ihn mitbenutzen. Der Test kostet keine Zeichen."))
@@ -45,7 +45,7 @@ struct VoiceKeySection: View {
     }
 
     private var delete: some View {
-        Button(role: .destructive) { asksToDelete = true } label: { Label(tr("Delete key", "Schlüssel löschen"), systemImage: "trash") }
+        Button(role: .destructive) { asksToDelete = true } label: { SettingsActionLabel(tr("Delete key", "Schlüssel löschen"), symbol: "trash", isDanger: true) }
         .foregroundStyle(Palette.danger)
         .confirmationDialog(tr("Delete the key?", "Schlüssel löschen?"), isPresented: $asksToDelete, titleVisibility: .visible) {
             Button(tr("Delete", "Löschen"), role: .destructive) { withAnimation(.snappy) { voices.deleteKey() } }
@@ -62,7 +62,7 @@ struct VoiceKeySection: View {
         let key = voices.maskedKey ?? ""
         switch voices.keyState {
         case .none:
-            VoiceRow(title: tr("No key yet", "Noch kein Schlüssel"), symbol: "key", tint: Palette.label, note: tr("Copy it at ElevenLabs, then paste it here.", "Kopier ihn bei ElevenLabs und füg ihn hier ein."))
+            VoiceRow(title: tr("No key yet", "Noch kein Schlüssel"), symbol: "key", tint: Palette.label, note: tr("Copy it at ElevenLabs, then paste it here.", "Kopier ihn bei ElevenLabs und füg ihn ein."))
         case .saved:
             VoiceRow(title: key, symbol: "key.fill", tint: Palette.info, note: tr("Tap Test to see if it works.", "Tipp auf Testen, um zu sehen, ob er funktioniert."))
         case .testing:
@@ -82,7 +82,8 @@ struct VoiceKeySection: View {
 
     private var field: some View {
         HStack(spacing: Space.small) {
-            SecureField(tr("ElevenLabs key", "ElevenLabs-Schlüssel"), text: $typed)
+            SecureField(tr("ElevenLabs key", "ElevenLabs-Schlüssel"), text: $typed, prompt: Text(tr("ElevenLabs key", "ElevenLabs-Schlüssel")).foregroundStyle(Palette.axis))
+                .labelsHidden()
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled()
                 #if os(iOS)
@@ -129,7 +130,7 @@ struct AccountVoiceSection: View {
     var body: some View {
         @Bindable var voices = voices
         Section {
-            Toggle(tr("Use ElevenLabs", "ElevenLabs verwenden"), isOn: $voices.settings.usesElevenLabs)
+            Toggle(isOn: $voices.settings.usesElevenLabs) { SettingsTitle(tr("Use ElevenLabs", "ElevenLabs verwenden")) }
                 .onChange(of: voices.settings.usesElevenLabs) { _, isOn in
                     if isOn, voices.account == nil { Task { await voices.loadAccount() } }
                 }
@@ -138,15 +139,15 @@ struct AccountVoiceSection: View {
                     if let allowance = account.allowance { AllowanceRow(allowance: allowance) }
                     choice(tr("Female voice", "Weibliche Stimme"), id: voices.settings.voices.female, isFemale: true)
                     choice(tr("Male voice", "Männliche Stimme"), id: voices.settings.voices.male, isFemale: false)
-                    Picker(tr("Usually speaks", "Es spricht meistens"), selection: $voices.settings.voices.standard) {
+                    Picker(selection: $voices.settings.voices.standard) {
                         Text(tr("The female voice", "Die weibliche Stimme")).tag(VoiceChoice.female)
                         Text(tr("The male voice", "Die männliche Stimme")).tag(VoiceChoice.male)
                         Text(tr("The device", "Das Gerät")).tag(VoiceChoice.system)
-                    }
-                    Picker(tr("Quality", "Qualität"), selection: $voices.settings.voices.model) {
+                    } label: { SettingsTitle(tr("Usually speaks", "Es spricht meistens")) }
+                    Picker(selection: $voices.settings.voices.model) {
                         Text(tr("Best quality", "Beste Qualität")).tag(SpeechModel.multilingual)
                         Text(tr("Half the price", "Halber Preis")).tag(SpeechModel.flash)
-                    }
+                    } label: { SettingsTitle(tr("Quality", "Qualität")) }
                 } else if voices.isLoadingAccount {
                     HStack(spacing: Space.medium) {
                         ProgressView().controlSize(.small).frame(width: 30)
@@ -155,11 +156,11 @@ struct AccountVoiceSection: View {
                     .frame(minHeight: 34)
                 } else {
                     VoiceRow(title: tr("Your voices aren't loaded", "Deine Stimmen sind nicht geladen"), symbol: "wifi.exclamationmark", tint: Palette.worse, note: voices.accountProblem?.text)
-                    Button { Task { await voices.loadAccount() } } label: { Label(tr("Try again", "Noch einmal versuchen"), systemImage: "arrow.clockwise") }
+                    Button { Task { await voices.loadAccount() } } label: { SettingsActionLabel(tr("Try again", "Noch einmal versuchen"), symbol: "arrow.clockwise") }
                 }
             }
         } header: {
-            Text(tr("ElevenLabs voices", "ElevenLabs-Stimmen"))
+            SettingsHeader(tr("ElevenLabs voices", "ElevenLabs-Stimmen"))
         } footer: {
             VoiceFooter(tr("A program can ask for one of the two voices. If you change voice or quality, Hera creates the texts again, and that costs characters. Longer sessions always ask first.",
                            "Ein Programm kann sich eine der beiden Stimmen wünschen. Änderst du Stimme oder Qualität, erstellt Hera die Texte neu, und das kostet Zeichen. Bei längeren Einheiten fragt sie immer zuerst."))

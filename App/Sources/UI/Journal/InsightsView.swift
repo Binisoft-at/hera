@@ -43,14 +43,19 @@ struct InsightsView: View {
                 .accessibilityAddTraits(.isHeader)
             if let run = app.health.insights {
                 HStack(spacing: 6) {
-                    Text(tr("Last \(run.windowDays) days, as of \(HeraFormat.relativeDay(run.today, today: DayKey(Date())))",
-                            "Letzte \(run.windowDays) Tage, Stand: \(HeraFormat.relativeDay(run.today, today: DayKey(Date())))"))
+                    Text(tr("Last \(run.windowDays) days, as of \(asOf(run.today))", "Letzte \(run.windowDays) Tage, Stand: \(asOf(run.today))"))
                     if app.health.isSearchingPatterns { ProgressView().controlSize(.mini) }
                 }
                 .font(.subheadline)
                 .foregroundStyle(Palette.label)
             }
         }
+    }
+
+    /// Inside a sentence "today" and "yesterday" are small. A weekday and a month keep their capital.
+    private func asOf(_ day: DayKey) -> String {
+        let today = DayKey(Date()), text = HeraFormat.relativeDay(day, today: today)
+        return today - day < 2 ? text.lowercased() : text
     }
 
     // MARK: Nothing yet
@@ -87,7 +92,7 @@ struct InsightsView: View {
     // MARK: Patterns
 
     @ViewBuilder private func patterns(_ board: InsightBoard) -> some View {
-        VStack(alignment: .leading, spacing: Space.small) {
+        VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(tr("What stands out", "Was auffällt"), detail: tr("Links, not causes. Tap a card for the numbers.", "Zusammenhänge, keine Ursachen. Tippe auf eine Karte für die Zahlen."))
             if board.cards.isEmpty {
                 HeraCard {
@@ -112,7 +117,7 @@ struct InsightsView: View {
     }
 
     private func filters(_ board: InsightBoard) -> some View {
-        VStack(spacing: 2) {
+        VStack(spacing: Space.small) {
             if board.metrics.count > 1 {
                 // The chips have their own margin and reach to the edge of the page.
                 ChipRow(items: [MetricID?.none] + board.metrics.map { MetricID?.some($0) }, selection: $metric,

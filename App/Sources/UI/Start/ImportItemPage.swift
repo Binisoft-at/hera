@@ -72,7 +72,7 @@ private struct ImportProgramPage: View {
     private var phases: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(tr("Phases", "Phasen"))
-            StartList(items: program.phases) { phase in
+            StartList(items: program.phases, inset: Space.large) { phase in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(phase.title.isEmpty ? phase.key : phase.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                     Text(ImportWords.weeks(phase.weeks)).font(.footnote).foregroundStyle(Palette.label)
@@ -104,7 +104,7 @@ private struct ImportProgramPage: View {
     private var targets: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(tr("Targets", "Zielwerte"))
-            StartList(items: program.targets) { target in
+            StartList(items: program.targets, inset: Space.large) { target in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(target.summary).font(.subheadline).foregroundStyle(Palette.text)
                     if !target.text.isEmpty { Text(target.text).font(.footnote).foregroundStyle(Palette.label) }
@@ -117,7 +117,7 @@ private struct ImportProgramPage: View {
     private var rules: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(tr("Rules", "Regeln"), detail: tr("They change the day by your values. Hera tells you each time.", "Sie passen den Tag an deine Werte an. Hera sagt es dir jedes Mal."))
-            StartList(items: program.rules) { rule in
+            StartList(items: program.rules, inset: 60) { rule in
                 HStack(spacing: Space.medium) {
                     SymbolBadge(symbol: "arrow.triangle.branch", tint: Palette.info)
                     Text(rule.text.isEmpty ? rule.conditions.map(ImportWords.condition).joined(separator: tr(" and ", " und ")) : rule.text)

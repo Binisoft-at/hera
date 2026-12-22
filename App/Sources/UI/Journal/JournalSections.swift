@@ -166,10 +166,11 @@ struct JournalPlanSection: View {
     }
 
     private func card(title: String, items: [PlannedItem]) -> some View {
-        HeraCard(padding: Space.medium) {
+        RowCard {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Palette.label).padding(.horizontal, 4)
-                ForEach(items) { item in PlanRow(item: item) }
+                Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Palette.label)
+                // The tick has a margin of its own, so its circle starts where the words do.
+                ForEach(items) { item in PlanRow(item: item).padding(.leading, -Space.medium) }
             }
         }
     }
@@ -190,7 +191,8 @@ struct JournalNoteCard: View {
         VStack(alignment: .leading, spacing: Space.small) {
             SectionTitle(tr("Note", "Notiz"))
             HeraCard {
-                TextField(tr("What was special about this day?", "Was war an diesem Tag besonders?"), text: $text, axis: .vertical)
+                TextField(tr("Note", "Notiz"), text: $text,
+                          prompt: Text(tr("What was special about this day?", "Was war an diesem Tag besonders?")).foregroundStyle(Palette.axis), axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(.body)
                     .foregroundStyle(Palette.text)

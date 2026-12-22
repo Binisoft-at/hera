@@ -84,7 +84,7 @@ struct JournalCheckInCard: View {
     private var checkIn: CheckIn { app.store.notes[day]?.checkIn ?? CheckIn() }
 
     var body: some View {
-        HeraCard(padding: Space.medium) {
+        RowCard {
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text(day == DayKey(Date()) ? tr("How are you?", "Wie geht es dir?") : tr("How were you?", "Wie ging es dir?"))

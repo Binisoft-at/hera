@@ -19,7 +19,7 @@ struct FitnessGoalsSection: View {
     private var finished: [StoredPlan<GoalPlan>] { app.store.goals.filter(\.isFinished) }
 
     private func list(_ goals: [StoredPlan<GoalPlan>]) -> some View {
-        HeraCard(padding: Space.medium) {
+        RowCard {
             VStack(spacing: 0) {
                 ForEach(goals) { goal in
                     if goal.id != goals.first?.id { Hairline().padding(.leading, 44) }

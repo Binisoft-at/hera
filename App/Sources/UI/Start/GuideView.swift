@@ -9,10 +9,10 @@ struct GuideView: View {
     private var isSearching: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
-        HeraPage(spacing: Space.section) {
+        HeraPage(spacing: Space.section, topOnMac: Space.medium) {
             if isSearching { GuideResults(query: query) } else { contents }
         }
-        .searchable(text: $query, prompt: tr("Search: HRV, zone 2, Oura …", "Suchen: HRV, Zone 2, Oura …"))
+        .modifier(GuideSearchField(text: $query, prompt: tr("Search: HRV, zone 2, Oura …", "Suchen: HRV, Zone 2, Oura …")))
         #if os(iOS)
         .textInputAutocapitalization(.never)
         #endif
@@ -43,6 +43,20 @@ struct GuideView: View {
             SectionTitle(title, detail: detail)
             GuideList(rows: rows)
         }
+    }
+}
+
+/// Always visible on the iPhone. Otherwise it only shows after pulling the page down, and nobody knows that these long lists can be searched.
+struct GuideSearchField: ViewModifier {
+    @Binding var text: String
+    let prompt: String
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
+        #else
+        content.searchable(text: $text, prompt: prompt)
+        #endif
     }
 }
 
@@ -107,7 +121,7 @@ private struct GuideResults: View {
     }
 
     private var ask: some View {
-        HeraCard {
+        StartCard {
             Button { app.open(.buddy(question: searched)) } label: {
                 StartRow(symbol: "bubble.left.fill", title: tr("Ask Hera", "Hera fragen"), detail: tr("“\(searched)”", "„\(searched)“"))
             }

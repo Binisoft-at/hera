@@ -11,7 +11,7 @@ struct InsightExperiments: View {
     var body: some View {
         let items = app.store.startedExperiments
         let open = items.filter { !$0.stored.isFinished }, filed = items.filter { $0.stored.isFinished }
-        VStack(alignment: .leading, spacing: Space.small) {
+        VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(tr("Experiments", "Experimente"), detail: tr("Change one thing, then compare.", "Ändere eine Sache und vergleiche."),
                          actionTitle: tr("New", "Neu")) { app.open(.experiment(key: nil)) }
             ForEach(open) { item in ExperimentCard(item: item) }
@@ -49,7 +49,7 @@ struct InsightExperiments: View {
     @ViewBuilder private var ideas: some View {
         let all = ExperimentIdeaRow.open(app)
         if !all.isEmpty {
-            VStack(alignment: .leading, spacing: Space.small) {
+            VStack(alignment: .leading, spacing: Space.medium) {
                 SectionTitle(tr("Ideas to try", "Ideen zum Ausprobieren"))
                 HeraCard(padding: 0) {
                     VStack(spacing: 0) {

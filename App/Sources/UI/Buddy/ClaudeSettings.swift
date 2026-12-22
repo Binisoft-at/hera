@@ -120,13 +120,13 @@ struct ClaudeSettingsView: View {
         Section {
             SettingsLabel(title: tr("This month", "Dieser Monat"), symbol: "creditcard", tint: ScoreKind.energy.ink, note: spent)
             if let url = ClaudeConsole.limits.url {
-                Link(destination: url) { Label(tr("Set a monthly limit", "Monatslimit festlegen"), systemImage: "arrow.up.right.square") }
+                Link(destination: url) { SettingsActionLabel(tr("Set a monthly limit", "Monatslimit festlegen"), symbol: "arrow.up.right.square") }
             }
             if let url = ClaudeConsole.billing.url {
-                Link(destination: url) { Label(tr("Credit and bills", "Guthaben und Rechnungen"), systemImage: "arrow.up.right.square") }
+                Link(destination: url) { SettingsActionLabel(tr("Credit and bills", "Guthaben und Rechnungen"), symbol: "arrow.up.right.square") }
             }
         } header: {
-            Text(tr("Costs", "Kosten"))
+            SettingsHeader(tr("Costs", "Kosten"))
         } footer: {
             SettingsFooter(tr("Hera's own estimate for this device. Your bill comes from Anthropic. When the limit of your workspace is reached, Claude pauses and Hera goes on with the model on this device.",
                               "Heras eigene Schätzung für dieses Gerät. Die Rechnung kommt von Anthropic. Ist das Limit deines Workspace erreicht, macht Claude Pause und Hera antwortet mit dem Modell auf diesem Gerät weiter."))
@@ -164,22 +164,22 @@ private struct ClaudeKeySection: View {
         Section {
             state
             Button { paste() } label: {
-                Label(app.buddy.maskedKey == nil ? tr("Paste key", "Schlüssel einfügen") : tr("Paste another key", "Anderen Schlüssel einfügen"), systemImage: "doc.on.clipboard")
+                SettingsActionLabel(app.buddy.maskedKey == nil ? tr("Paste key", "Schlüssel einfügen") : tr("Paste another key", "Anderen Schlüssel einfügen"), symbol: "doc.on.clipboard")
             }
             if app.buddy.maskedKey != nil {
-                Button { Task { await app.buddy.testKey() } } label: { Label(tr("Test", "Testen"), systemImage: "checkmark.shield") }
+                Button { Task { await app.buddy.testKey() } } label: { SettingsActionLabel(tr("Test", "Testen"), symbol: "checkmark.shield") }
             }
             if typesByHand { field } else {
-                Button { withAnimation(.snappy) { typesByHand = true } } label: { Label(tr("Type it in", "Von Hand eingeben"), systemImage: "keyboard") }
+                Button { withAnimation(.snappy) { typesByHand = true } } label: { SettingsActionLabel(tr("Type it in", "Von Hand eingeben"), symbol: "keyboard") }
             }
             if let problem {
                 Label(problem, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Palette.worse)
             }
             if let url = ClaudeConsole.keys.url {
-                Link(destination: url) { Label(tr("Create a key in the Claude Console", "Schlüssel in der Claude Console anlegen"), systemImage: "arrow.up.right.square") }
+                Link(destination: url) { SettingsActionLabel(tr("Create a key in the Claude Console", "Schlüssel in der Claude Console anlegen"), symbol: "arrow.up.right.square") }
             }
         } header: {
-            Text(tr("Your key", "Dein Schlüssel"))
+            SettingsHeader(tr("Your key", "Dein Schlüssel"))
         } footer: {
             SettingsFooter(tr("The key stays in your keychain and only goes to Anthropic. Your other Apple devices and Binisoft apps can use it too. The test sends nothing about you and costs nothing.",
                               "Der Schlüssel bleibt in deinem Schlüsselbund und geht nur an Anthropic. Deine anderen Apple-Geräte und Binisoft-Apps können ihn mitbenutzen. Der Test sendet nichts über dich und kostet nichts."))
@@ -222,7 +222,7 @@ private struct ClaudeKeySection: View {
 
     @ViewBuilder private func remedy(_ failure: ClaudeFailure) -> some View {
         if failure.remedy == .openConsole, let url = ClaudeConsole.billing.url {
-            Link(destination: url) { Label(tr("Add credit in the Claude Console", "Guthaben in der Claude Console aufladen"), systemImage: "arrow.up.right.square") }
+            Link(destination: url) { SettingsActionLabel(tr("Add credit in the Claude Console", "Guthaben in der Claude Console aufladen"), symbol: "arrow.up.right.square") }
         }
         if failure.remedy == .chooseModel {
             Text(tr("Choose another model below.", "Wähl unten ein anderes Modell.")).font(.subheadline).foregroundStyle(Palette.body)
@@ -241,7 +241,7 @@ private struct ClaudeKeySection: View {
 
     private var field: some View {
         HStack(spacing: Space.small) {
-            SecureField(tr("Key", "Schlüssel"), text: $typed, prompt: Text(verbatim: "sk-ant-…"))
+            SecureField(tr("Key", "Schlüssel"), text: $typed, prompt: Text(verbatim: "sk-ant-…").foregroundStyle(Palette.axis))
                 .labelsHidden()
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled()

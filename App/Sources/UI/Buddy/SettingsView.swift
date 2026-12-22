@@ -47,7 +47,7 @@ struct SettingsView: View {
             }
             SettingsPlaceRow(label: SettingsLabel(title: tr("A new goal", "Neues Ziel"), symbol: "flag.fill", tint: ScoreKind.strain.ink, note: goals)) { app.open(.goal(key: nil)) }
         } header: {
-            Text(tr("You", "Du"))
+            SettingsHeader(tr("You", "Du"))
         }
     }
 
@@ -89,7 +89,7 @@ struct SettingsView: View {
                 }
             }
         } header: {
-            Text(verbatim: "Hera")
+            SettingsHeader("Hera")
         }
     }
 
@@ -114,7 +114,7 @@ struct SettingsView: View {
             NavigationLink { TrashView() } label: { SettingsLabel(title: tr("Trash", "Papierkorb"), symbol: "trash", tint: Palette.label) }
             NavigationLink { EraseSettingsView() } label: { SettingsLabel(title: tr("Delete", "Löschen"), symbol: "eraser", tint: Palette.danger) }
         } header: {
-            Text(tr("Your data", "Deine Daten"))
+            SettingsHeader(tr("Your data", "Deine Daten"))
         }
     }
 
@@ -162,7 +162,7 @@ struct SettingsView: View {
                               note: tr("What Hera did. Without health values.", "Was Hera getan hat. Ohne Gesundheitswerte."))
             }
         } header: {
-            Text(tr("Help", "Hilfe"))
+            SettingsHeader(tr("Help", "Hilfe"))
         }
     }
 
@@ -170,7 +170,7 @@ struct SettingsView: View {
         Section {
             SettingsValueRow(title: "Version", value: AppVersion.main.display)
         } header: {
-            Text(tr("About Hera", "Über Hera"))
+            SettingsHeader(tr("About Hera", "Über Hera"))
         } footer: {
             VStack(alignment: .leading, spacing: Space.small) {
                 Text(tr("Not a medical device", "Kein Medizinprodukt")).font(.footnote.weight(.semibold)).foregroundStyle(Palette.body)

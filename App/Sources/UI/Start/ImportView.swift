@@ -58,19 +58,21 @@ struct ImportChoosePage: View {
                              detail: PlatformInfo.isMac ? tr("CSV, text, PDF or photo. Or drop it here.", "CSV, Text, PDF oder Foto. Oder zieh sie hierher.")
                                  : tr("CSV, text, PDF or photo", "CSV, Text, PDF oder Foto"))
                 }
-                Hairline().padding(.leading, 48)
+                .padding(.horizontal, Space.large)
+                Hairline().padding(.leading, 64)
                 NavigationLink { ImportPastePage() } label: {
                     StartRow(symbol: "doc.on.clipboard.fill", tint: Palette.info, title: tr("Paste text", "Text einfügen"),
                              detail: tr("The whole answer of another AI, or a table", "Die ganze Antwort einer anderen KI oder eine Tabelle"))
                 }
-                Hairline().padding(.leading, 48)
+                .padding(.horizontal, Space.large)
+                Hairline().padding(.leading, 64)
                 NavigationLink(value: AppPlace.labScan) {
                     StartRow(symbol: "testtube.2", tint: ScoreKind.stress.ink, title: tr("Read a report", "Befund einlesen"),
-                             detail: tr("Photograph lab results or open the PDF", "Laborbefund fotografieren oder als PDF öffnen"))
+                             detail: tr("Lab results as a photo or PDF", "Laborbefund als Foto oder PDF"))
                 }
+                .padding(.horizontal, Space.large)
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, Space.large)
             .padding(.vertical, Space.small)
         }
     }
@@ -113,14 +115,15 @@ struct ImportChoosePage: View {
                     StartRow(symbol: "doc.text.magnifyingglass", tint: Palette.label, title: tr("Example file", "Beispieldatei"),
                              detail: tr("See what a Hera file looks like and try the import", "Sieh dir eine Hera-Datei an und probier den Import aus"))
                 }
-                Hairline().padding(.leading, 48)
+                .padding(.horizontal, Space.large)
+                Hairline().padding(.leading, 64)
                 NavigationLink { ImportExportPage() } label: {
                     StartRow(symbol: "square.and.arrow.up", tint: Palette.label, title: tr("Take my data with me", "Meine Daten mitnehmen"),
                              detail: tr("Everything you entered as a file, or only one part", "Alles, was du eingetragen hast, als Datei oder nur ein Teil davon"))
                 }
+                .padding(.horizontal, Space.large)
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, Space.large)
             .padding(.vertical, Space.small)
         }
     }

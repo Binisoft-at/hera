@@ -11,7 +11,7 @@ struct BiologyView: View {
         // Calculated once per redraw and handed down; the groups open and close in their own view.
         let labs = app.store.labHistory
         let result = app.health.bioAge.result(on: app.day)
-        HeraPage(spacing: Space.section) {
+        HeraPage(spacing: Space.section, topOnMac: Space.medium) {
             top(result, labs)
             BodyValues()
             LabSummary(labs: labs, rejected: result?.rejected ?? [])
@@ -85,19 +85,35 @@ struct BiologyView: View {
 
     /// "As of 21 December", and the next Monday on the other side.
     private func stand(_ result: BioAgeResult) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(tr("As of \(HeraFormat.day(result.computedOn))", "Stand \(HeraFormat.day(result.computedOn))"))
-            Spacer(minLength: Space.small)
-            if app.isToday {
-                Text(BioWeek.nextUpdateText(from: BioWeek.day(at: Date())))
-            } else {
-                Button(tr("Show today", "Heute zeigen")) { withAnimation(.snappy) { app.day = DayKey(Date()) } }
-                    .buttonStyle(.plain).foregroundStyle(Palette.accent)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                computed(result)
+                Spacer(minLength: Space.small)
+                following
             }
+            // Large text: one below the other instead of two narrow columns.
+            VStack(alignment: .leading, spacing: 2) {
+                computed(result)
+                following
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(.footnote)
         .foregroundStyle(Palette.label)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func computed(_ result: BioAgeResult) -> some View {
+        Text(tr("As of \(HeraFormat.day(result.computedOn))", "Stand \(HeraFormat.day(result.computedOn))"))
+    }
+
+    @ViewBuilder private var following: some View {
+        if app.isToday {
+            Text(BioWeek.nextUpdateText(from: BioWeek.day(at: Date())))
+        } else {
+            Button(tr("Show today", "Heute zeigen")) { withAnimation(.snappy) { app.day = DayKey(Date()) } }
+                .buttonStyle(.plain).foregroundStyle(Palette.accent)
+        }
     }
 
     private var more: some View {

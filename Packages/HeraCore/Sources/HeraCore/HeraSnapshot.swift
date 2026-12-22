@@ -241,7 +241,7 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
             day: day, updatedAt: now, isGerman: HeraLanguage.isGerman,
             scores: [
                 score(.strain, 12, tr("Light", "Leicht"), [
-                    Reason(id: "everyday", title: tr("Everyday life", "Alltag"), detail: tr("3,120 steps", "3.120 Schritte"), effect: 12),
+                    Reason(id: "everyday", title: tr("Everyday life", "Alltag"), detail: MetricID.strain.text(12), effect: 12),
                 ], state: .provisional),
                 score(.recovery, 68, LevelBand(68).title, [
                     Reason(id: "hrv", title: MetricID.hrv.title, detail: usually(MetricID.hrv.text(59), MetricID.hrv.text(58)), effect: 3),

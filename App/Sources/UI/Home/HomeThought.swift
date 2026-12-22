@@ -58,7 +58,7 @@ private struct HomeThoughtCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button { withAnimation(.snappy) { isOpen.toggle() } } label: {
-                BuddyCard(mood: note.mood, title: note.title, text: first.joined(separator: " "), isOpen: isOpen)
+                BuddyCard(mood: note.mood, title: note.title, text: first.joined(separator: " ").unbrokenDurations, isOpen: isOpen)
                     .padding(Space.large)
                     .contentShape(.rect)
             }

@@ -164,3 +164,13 @@ struct DemoScroll: ViewModifier {
         }
     }
 }
+
+/// `-Demo -DemoAppearance dark` (or `light`), for the pictures of the Mac: a script can't switch the whole Mac over. It counts as if it
+/// had been chosen in the settings, but only for this run. Nothing is stored, and a choice made in the settings of this device comes first.
+enum DemoAppearance {
+    static func apply() {
+        let stored = UserDefaults.standard
+        guard LaunchOptions.current.isDemo, let look = stored.string(forKey: "DemoAppearance").flatMap(Appearance.init(rawValue:)) else { return }
+        stored.register(defaults: [Appearance.storageKey: look.rawValue])
+    }
+}

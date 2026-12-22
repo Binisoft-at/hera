@@ -149,7 +149,7 @@ struct SessionQuestion: View {
     }
 
     private var field: some View {
-        TextField(tr("Your answer", "Deine Antwort"), text: $text, axis: .vertical)
+        TextField(tr("Your answer", "Deine Antwort"), text: $text, prompt: Text(tr("Your answer", "Deine Antwort")).foregroundStyle(Palette.axis), axis: .vertical)
             .lineLimit(3...8)
             .textFieldStyle(.plain)
             .focused($isFocused)

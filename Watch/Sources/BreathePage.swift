@@ -23,13 +23,18 @@ struct BreathePage: View {
 
     private var start: some View {
         VStack(spacing: Space.small) {
-            Text(tr("In for 4 s, out for 6 s. Taps on your wrist lead you.", "4 s ein, 6 s aus. Ein Tippen am Handgelenk führt dich."))
-                .font(.footnote).foregroundStyle(Palette.label).multilineTextAlignment(.center)
-            Picker(tr("Length", "Dauer"), selection: $minutes) {
-                ForEach([1, 3, 5, 10], id: \.self) { Text("\($0) min").tag($0) }
+            Group {
+                // Two short lines, so that the smallest watch still shows "Start" without scrolling.
+                Text(tr("In for 4 s, out for 6 s.\nThe watch taps along.", "4 s ein, 6 s aus.\nDie Uhr tippt den Takt."))
+                    .font(.footnote).foregroundStyle(Palette.label).multilineTextAlignment(.center)
+                Picker(tr("Length", "Dauer"), selection: $minutes) {
+                    ForEach([1, 3, 5, 10], id: \.self) { Text("\($0) min").tag($0) }
+                }
+                .labelsHidden()
+                .frame(height: 44)
             }
-            .labelsHidden()
-            .frame(height: 44)
+            // As far from the edge as the title and "Start", which the system moves in by itself. Closer to it are the dots for the pages.
+            .scenePadding(.horizontal)
             Button { isRunning = true } label: {
                 Text(tr("Start", "Start")).fontWeight(.semibold).foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity)
             }

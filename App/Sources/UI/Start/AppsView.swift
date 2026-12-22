@@ -11,7 +11,7 @@ struct AppsView: View {
 
     var body: some View {
         let board = app.appsBoard
-        return HeraPage(spacing: Space.section) {
+        return HeraPage(spacing: Space.section, topOnMac: Space.medium) {
             summary(board)
             if app.health.isMirror { mirrorNote } else if !app.health.isDemo, AppsState.folder == nil { folderNote }
             if board.problemCount > 0 { AppsProblems(board: board) }
@@ -52,8 +52,8 @@ struct AppsView: View {
     private func summary(_ board: AppsBoard) -> some View {
         HeraCard {
             BuddyCard(mood: isChecking ? .thinking : board.problemCount > 0 ? .uncertain : .idle, title: headline(board),
-                      text: tr("Each app you use tells me more about your days. You need none of them.",
-                               "Jede App, die du benutzt, erzählt mir mehr über deine Tage. Du brauchst keine davon."),
+                      text: tr("Each one tells me more about your days. You need none of them.",
+                               "Jede erzählt mir mehr über deine Tage. Du brauchst keine davon."),
                       source: lastLook) {
                 if canCheck {
                     Button {
@@ -101,7 +101,7 @@ struct AppsView: View {
     }
 
     private func note(_ symbol: String, _ title: String, _ text: String) -> some View {
-        HeraCard { StartRow(symbol: symbol, tint: Palette.info, title: title, detail: text, trailing: nil) }
+        StartCard { StartRow(symbol: symbol, tint: Palette.info, title: title, detail: text, trailing: nil) }
     }
 
     // MARK: The apps
@@ -109,14 +109,14 @@ struct AppsView: View {
     private func list(_ board: AppsBoard) -> some View {
         VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(tr("Apps", "Apps"))
-            StartList(items: board.rows) { row in
+            StartList(items: board.rows, inset: Space.large + AppRow.badge + Space.medium) { row in
                 NavigationLink { AppDetailPage(sibling: row.app) } label: { AppRow(row: row, showsStatus: !app.health.isMirror) }.buttonStyle(.plain)
             }
         }
     }
 
     private var privacy: some View {
-        HeraCard {
+        StartCard {
             StartRow(symbol: "lock.fill", tint: Palette.label, title: tr("It stays on this device", "Es bleibt auf diesem Gerät"),
                      detail: tr("Every app puts small files into a shared folder, and Hera only reads them. She puts there what her widgets show: today's scores and your plan.",
                                 "Jede App legt kleine Dateien in einen gemeinsamen Ordner, und Hera liest sie nur. Sie selbst legt dort ab, was ihre Widgets zeigen: deine Scores von heute und deinen Plan."), trailing: nil)
@@ -129,10 +129,10 @@ struct AppsView: View {
                 StartCopyButton(title: tr("Copy report", "Bericht kopieren")) {
                     board.report(version: AppVersion.main.display, lastScan: app.health.apps.lastScan, hasFolder: AppsState.folder != nil)
                 }
-                Text(tr("For support: which app wrote when, without health values.", "Für den Support: welche App wann geschrieben hat, ohne Gesundheitswerte."))
+                Text(tr("For support, without health values.", "Für den Support, ohne Gesundheitswerte."))
                     .font(.footnote).foregroundStyle(Palette.label).multilineTextAlignment(.center)
             }
-            HeraCard {
+            StartCard {
                 NavigationLink { LogView(appName: AppInfo.name, mode: app.mode) } label: {
                     StartRow(symbol: "list.bullet.rectangle", tint: Palette.label, title: tr("Log", "Protokoll"), detail: tr("What Hera did and when, without health values", "Was Hera wann getan hat, ohne Gesundheitswerte"))
                 }
@@ -158,12 +158,14 @@ extension AppModel {
 }
 
 private struct AppRow: View {
+    static let badge: CGFloat = 40
+
     let row: AppsBoard.Row
     let showsStatus: Bool
 
     var body: some View {
         HStack(spacing: Space.medium) {
-            SymbolBadge(symbol: row.app.symbol, tint: row.app.tint, size: 40)
+            SymbolBadge(symbol: row.app.symbol, tint: row.app.tint, size: Self.badge)
             VStack(alignment: .leading, spacing: 4) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: Space.small) { name; pill }

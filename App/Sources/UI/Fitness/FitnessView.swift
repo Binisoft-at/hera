@@ -11,7 +11,7 @@ struct FitnessView: View {
     @AppStorage("fitness.hiddenSections") private var hidden = ""
 
     var body: some View {
-        HeraPage(spacing: Space.section) {
+        HeraPage(spacing: Space.section, topOnMac: Space.medium) {
             VStack(spacing: Space.medium) {
                 FitnessDayStrip()
                 BuddyNote(screen: .fitness)

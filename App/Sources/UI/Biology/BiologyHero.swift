@@ -45,20 +45,41 @@ struct BioAgeHeadline: View {
 
     /// The words under the dial, so left and right don't need a guess.
     private var ends: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-            Label(tr("younger", "jünger"), systemImage: "arrow.left").foregroundStyle(Palette.better)
-            Spacer(minLength: 0)
-            if let age = result.calendarAge {
-                Text(tr("Your age \(HeraFormat.number(age, decimals: 1))", "Dein Alter \(HeraFormat.number(age, decimals: 1))"))
-                    .foregroundStyle(Palette.body)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                younger
+                Spacer(minLength: 0)
+                calendarAge
+                Spacer(minLength: 0)
+                older
             }
-            Spacer(minLength: 0)
-            Label(tr("older", "älter"), systemImage: "arrow.right").foregroundStyle(Palette.worse).labelStyle(TrailingIconLabelStyle())
+            // Large text: the age gets a line of its own instead of being cut.
+            VStack(spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                    younger
+                    Spacer(minLength: 0)
+                    older
+                }
+                calendarAge
+            }
         }
         .font(.caption.weight(.medium))
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .frame(maxWidth: 330)
+    }
+
+    private var younger: some View { Label(tr("younger", "jünger"), systemImage: "arrow.left").foregroundStyle(Palette.better) }
+
+    private var older: some View {
+        Label(tr("older", "älter"), systemImage: "arrow.right").foregroundStyle(Palette.worse).labelStyle(TrailingIconLabelStyle())
+    }
+
+    @ViewBuilder private var calendarAge: some View {
+        if let age = result.calendarAge {
+            Text(tr("Your age \(HeraFormat.number(age, decimals: 1))", "Dein Alter \(HeraFormat.number(age, decimals: 1))"))
+                .foregroundStyle(Palette.body)
+        }
     }
 
     private var words: some View {

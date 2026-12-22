@@ -61,7 +61,7 @@ struct MetricGroupEditor: View {
                     .focused($isNaming)
                     .submitLabel(.done)
             }
-            Toggle(tr("Show on Home", "Auf der Startseite zeigen"), isOn: $draft.isOnHome).tint(Palette.accent)
+            Toggle(isOn: $draft.isOnHome) { SettingsTitle(tr("Show on Home", "Auf der Startseite zeigen")) }.tint(Palette.accent)
         }
         .listRowBackground(Palette.card)
     }
@@ -73,7 +73,7 @@ struct MetricGroupEditor: View {
             }
             .padding(.vertical, 4)
         } header: {
-            Text(tr("Symbol", "Symbol"))
+            SettingsHeader(tr("Symbol", "Symbol"))
         }
         .listRowBackground(Palette.card)
     }
@@ -110,7 +110,7 @@ struct MetricGroupEditor: View {
                 isPicking = true
             }
         } header: {
-            Text(tr("Metrics", "Messwerte"))
+            SettingsHeader(tr("Metrics", "Messwerte"))
         } footer: {
             if draft.metrics.isEmpty { SettingsFooter(tr("A group needs a name and at least one metric.", "Eine Gruppe braucht einen Namen und mindestens einen Messwert.")) }
         }
@@ -171,7 +171,7 @@ struct MetricPicker: View {
             ForEach(MetricGroup.allCases, id: \.self) { group in
                 let found = metrics(in: group)
                 if !found.isEmpty {
-                    Section(group.title) {
+                    Section(heading: group.title) {
                         ForEach(found, id: \.self) { metric in row(metric) }
                     }
                     .listRowBackground(Palette.card)

@@ -62,7 +62,8 @@ struct ScoreRing: View {
         Circle()
             .inset(by: lineWidth / 2)
             .trim(from: max(0, range.lowerBound / 100), to: min(1, range.upperBound / 100))
-            .stroke(score.kind.gradient[0].opacity(0.35), style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt, dash: [2, 2]))
+            // The first colour of the ring was hardly there on the light track.
+            .stroke(score.kind.ink.opacity(0.6), style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt, dash: [2, 2]))
             .rotationEffect(.degrees(-90))
     }
 

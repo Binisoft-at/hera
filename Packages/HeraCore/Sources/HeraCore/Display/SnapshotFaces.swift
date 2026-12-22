@@ -2,6 +2,11 @@ import Foundation
 import HeraBase
 import HeraReadiness
 
+public extension String {
+    /// "49–69 %" stays on one line. Without the invisible sign after the dash a narrow face starts the next line with "69 %".
+    var keepingRanges: String { replacingOccurrences(of: #"(\d)–(\d)"#, with: "$1–\u{2060}$2", options: .regularExpression) }
+}
+
 /// What of a snapshot fits on a small face. The full texts and the whole plan stay in the app and on the watch's pages.
 public extension HeraSnapshot {
     /// As many whole sentences of the insight as fit, at least the first one, so a face never ends in the middle of a thought.
@@ -12,7 +17,7 @@ public extension HeraSnapshot {
             guard text.isEmpty || longer.count <= characters else { break }
             text = longer
         }
-        return text
+        return text.keepingRanges
     }
 
     /// The plan in the order that helps now: what comes next, then what was left out, then what is done. The same hour of grace as

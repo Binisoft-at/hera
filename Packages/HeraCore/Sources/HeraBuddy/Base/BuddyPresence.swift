@@ -29,7 +29,7 @@ public enum BuddyPresence: String, Codable, CaseIterable, Identifiable, Sendable
         case .full: tr("Hera stands next to her notes as a figure.", "Hera steht als Figur neben ihren Hinweisen.")
         case .compact: tr("Hera is small and gives short notes.", "Hera ist klein und gibt kurze Hinweise.")
         case .quiet: tr("No figure and no notes. You still reach her at any time with “Ask Hera”.",
-                        "Keine Figur und keine Hinweise. Über „Frag Hera“ erreichst du sie trotzdem jederzeit.")
+                        "Keine Figur und keine Hinweise. Über „Frag\u{00A0}Hera“ erreichst du sie trotzdem jederzeit.")
         }
     }
 }

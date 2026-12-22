@@ -130,6 +130,8 @@ struct MomentTests {
             result.drivers = []
             #expect(snapshot.score(kind)?.result == result, "The same number, without the measured values behind it")
         }
+        let parts = try #require(snapshot.score(.strain)?.reasons)
+        #expect(!parts.isEmpty && parts.allSatisfy { $0.detail == MetricID.strain.text($0.effect) }, "In % and not as \"19 of 19\", which says nothing on a widget")
         #expect(snapshot.energy.contains { $0.isForecast } && snapshot.energy.contains { !$0.isForecast })
         let dates = snapshot.energy.map(\.date)
         #expect(dates == dates.sorted() && Set(dates).count == dates.count)

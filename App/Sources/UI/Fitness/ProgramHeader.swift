@@ -5,10 +5,13 @@ import HeraCore
 struct ProgramHeader: View {
     let stored: StoredProgram
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         let program = stored.program
         VStack(alignment: .leading, spacing: Space.medium) {
-            HStack(spacing: Space.medium) {
+            // Large text needs three lines for the name. The symbol stays next to the first one.
+            HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: Space.medium) {
                 SymbolBadge(symbol: stored.category.symbol, tint: stored.category.tint, size: 52)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(program.title).font(.title2.weight(.bold)).foregroundStyle(Palette.text)
@@ -175,10 +178,11 @@ struct ProgramTodayCard: View {
         if !items.isEmpty || !notes.isEmpty {
             VStack(alignment: .leading, spacing: Space.medium) {
                 SectionTitle(tr("Today", "Heute"), detail: count(items))
-                HeraCard(padding: Space.medium) {
+                RowCard {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(notes, id: \.self) { note in row(note) }
-                        ForEach(items) { item in PlanRow(item: item) }
+                        // The tick has a margin of its own, so its circle starts where the words do.
+                        ForEach(items) { item in PlanRow(item: item).padding(.leading, -Space.medium) }
                     }
                 }
             }
@@ -203,7 +207,6 @@ struct ProgramTodayCard: View {
             Image(systemName: "sparkles").foregroundStyle(Palette.info)
         }
         .padding(.vertical, Space.small)
-        .padding(.leading, Space.medium)
         .accessibilityElement(children: .combine)
     }
 }

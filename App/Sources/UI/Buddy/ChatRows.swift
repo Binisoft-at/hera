@@ -59,7 +59,6 @@ private struct PersonBubble: View {
                         .contentShape(Rectangle().inset(by: -4))
                 }
                 .buttonStyle(.plain)
-                .padding(.trailing, Space.small)
                 .accessibilityHint(tr("Puts it back into the field", "Holt sie zurück ins Eingabefeld"))
             }
         }
@@ -82,10 +81,10 @@ enum ChatBubble {
 extension ChatMessage {
     /// Written by a language model, and not one of Hera's own checked sentences.
     var isFromModel: Bool { brain == .onDevice || brain == .cloud }
-    /// In a few words, for the line below an answer.
+    /// In a few words, for the line below an answer. The same words as in the line above the field.
     var author: String {
         guard let brain else { return "Hera" }
-        return brain == .templates ? tr("Hera's checked text", "Heras geprüfter Text") : model ?? brain.title
+        return brain == .templates ? brain.title : model ?? brain.title
     }
 }
 
@@ -138,7 +137,6 @@ private struct BuddyAnswer: View {
         }
         .font(.caption)
         .foregroundStyle(Palette.label)
-        .padding(.leading, 4)
     }
 }
 
@@ -153,10 +151,14 @@ struct BuddyWords: View {
             if isFromModel {
                 Text(tr("Buddy assessment", "Buddy-Einordnung")).font(.caption.weight(.semibold)).foregroundStyle(Palette.label)
             }
-            Text(verbatim: text)
-                .font(.body)
-                .foregroundStyle(Palette.text)
-                .lineSpacing(2)
+            // One thought per line. A small gap shows where the next one starts when a line needs two rows.
+            VStack(alignment: .leading, spacing: Space.small) {
+                ForEach(Array(thoughts.enumerated()), id: \.offset) { _, thought in
+                    Text(verbatim: thought.unbrokenDurations).lineSpacing(2)
+                }
+            }
+            .font(.body)
+            .foregroundStyle(Palette.text)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, Space.large)
@@ -164,6 +166,8 @@ struct BuddyWords: View {
         .background(Palette.card, in: ChatBubble.shape(tail: .leading))
         .accessibilityElement(children: .combine)
     }
+
+    private var thoughts: [String] { text.split(whereSeparator: \.isNewline).map(String.init) }
 }
 
 /// A value behind an answer. Tapping it opens the page of the value.
