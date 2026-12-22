@@ -18,7 +18,7 @@ enum Packed {
 
 /// Reads and writes the device-only store away from the main thread.
 @ModelActor
-actor Archive {
+actor Archive: DayStore {
     // MARK: Days from Apple Health
 
     /// Replaces what is stored for these days.
@@ -62,36 +62,78 @@ actor Archive {
 
     // MARK: Results
 
-    func store<Result: Encodable>(results: [(day: DayKey, value: Result)], engines: String) throws {
-        guard let first = results.map(\.day).min(), let last = results.map(\.day).max() else { return }
+    func store(_ results: [DayResult], engines: String) throws {
+        guard let first = results.map(\.record.day).min(), let last = results.map(\.record.day).max() else { return }
         let from = first.text, to = last.text
         let known = try modelContext.fetch(FetchDescriptor<DayRow>(predicate: #Predicate { $0.day >= from && $0.day <= to }))
         var rows = Dictionary(known.map { ($0.day, $0) }, uniquingKeysWith: { first, _ in first })
         for result in results {
-            guard let payload = Packed.pack(result.value) else { continue }
-            if let row = rows[result.day.text] {
+            guard let payload = Packed.pack(result.record) else { continue }
+            let memory = Packed.pack(result.memory)
+            if let row = rows[result.record.day.text] {
                 row.payload = payload
+                row.memory = memory
                 row.engines = engines
                 row.updatedAt = Date()
             } else {
-                let row = DayRow(day: result.day, payload: payload, engines: engines)
+                let row = DayRow(day: result.record.day, payload: payload, memory: memory, engines: engines)
                 modelContext.insert(row)
-                rows[result.day.text] = row
+                rows[result.record.day.text] = row
             }
         }
         try modelContext.save()
     }
 
-    func results<Result: Decodable & Sendable>(from first: DayKey, to last: DayKey, as type: Result.Type = Result.self) throws -> [Result] {
+    private func rows(from first: DayKey, to last: DayKey) throws -> [DayRow] {
         let from = first.text, to = last.text
-        let rows = try modelContext.fetch(FetchDescriptor<DayRow>(predicate: #Predicate { $0.day >= from && $0.day <= to },
-                                                                  sortBy: [SortDescriptor(\.day)]))
-        return rows.compactMap { Packed.unpack($0.payload, as: type) }
+        return try modelContext.fetch(FetchDescriptor<DayRow>(predicate: #Predicate { $0.day >= from && $0.day <= to }, sortBy: [SortDescriptor(\.day)]))
+    }
+
+    func records(from first: DayKey, to last: DayKey) throws -> [DayRecord] {
+        try rows(from: first, to: last).compactMap { Packed.unpack($0.payload) }
+    }
+
+    func memories(from first: DayKey, to last: DayKey) throws -> [DayMemory] {
+        try rows(from: first, to: last).compactMap { Packed.unpack($0.memory) }
     }
 
     /// Versions of the engines behind the stored results.
     func storedEngines() throws -> Set<String> {
-        Set(try modelContext.fetch(FetchDescriptor<DayRow>()).map(\.engines))
+        var descriptor = FetchDescriptor<DayRow>()
+        descriptor.propertiesToFetch = [\.engines]
+        return Set(try modelContext.fetch(descriptor).map(\.engines))
+    }
+
+    // MARK: Biological Age
+
+    func bioAge() throws -> [BioAgeResult] {
+        try modelContext.fetch(FetchDescriptor<BioAgeRow>(sortBy: [SortDescriptor(\.week)])).compactMap { Packed.unpack($0.payload) }
+    }
+
+    func store(bioAge results: [BioAgeResult]) throws {
+        var rows = Dictionary(try modelContext.fetch(FetchDescriptor<BioAgeRow>()).map { ($0.week, $0) }, uniquingKeysWith: { first, _ in first })
+        for result in results {
+            guard let payload = Packed.pack(result) else { continue }
+            if let row = rows.removeValue(forKey: result.week.text) { row.payload = payload } else { modelContext.insert(BioAgeRow(week: result.week, payload: payload)) }
+        }
+        rows.values.forEach(modelContext.delete)
+        try modelContext.save()
+    }
+
+    // MARK: Small calculated things
+
+    func cached(_ key: String) throws -> Data? {
+        try modelContext.fetch(FetchDescriptor<CacheRow>(predicate: #Predicate { $0.key == key })).first?.payload
+    }
+
+    func cache(_ data: Data?, for key: String) throws {
+        let row = try modelContext.fetch(FetchDescriptor<CacheRow>(predicate: #Predicate { $0.key == key })).first
+        if let data {
+            if let row { row.payload = data; row.updatedAt = Date() } else { modelContext.insert(CacheRow(key: key, payload: data)) }
+        } else if let row {
+            modelContext.delete(row)
+        }
+        try modelContext.save()
     }
 
     // MARK: History per metric
@@ -146,14 +188,8 @@ actor Archive {
             .compactMap { Packed.unpack($0.payload, as: ExchangeDayFile.self) }
     }
 
-    /// App → first day with a file and number of days, for the "Your apps" page.
-    func fileOverview() throws -> [String: (first: String, last: String, days: Int)] {
-        var overview: [String: (first: String, last: String, days: Int)] = [:]
-        for row in try modelContext.fetch(FetchDescriptor<FactRow>()) {
-            let known = overview[row.source]
-            overview[row.source] = (min(known?.first ?? row.day, row.day), max(known?.last ?? row.day, row.day), (known?.days ?? 0) + 1)
-        }
-        return overview
+    func fileDays() throws -> [FileDay] {
+        try modelContext.fetch(FetchDescriptor<FactRow>()).map { FileDay(source: $0.source, day: $0.day) }
     }
 
     // MARK: Everything
@@ -164,6 +200,7 @@ actor Archive {
         try modelContext.delete(model: DayRow.self)
         try modelContext.delete(model: SeriesRow.self)
         try modelContext.delete(model: BioAgeRow.self)
+        try modelContext.delete(model: CacheRow.self)
         try modelContext.save()
     }
 }

@@ -156,6 +156,7 @@ import Testing
 
     @Test func suggestionsAreCloseButNeverForShortNames() {
         #expect(library.suggestions(for: "Feritin").first?.id == "ferritin")
+        #expect(library.suggestions(for: "Gerinnung (Quick)").map(\.id) == ["quick"])
         #expect(library.suggestions(for: "GOP").isEmpty)
         #expect(library.suggestions(for: "").isEmpty)
         #expect(library.suggestions(for: "Pankreas-Amylase").isEmpty)

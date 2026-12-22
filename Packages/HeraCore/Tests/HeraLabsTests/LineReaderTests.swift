@@ -100,6 +100,58 @@ import Testing
         }
     }
 
+    /// The promise of the review screen: whatever the order of the columns and whatever the text recognition broke, a row that
+    /// starts ticked has the right number. Unsure rows may be wrong, they are orange or unticked.
+    @Test func aTickedRowIsRight() {
+        var random = SeededRandom(state: 7)
+        let parser = parser()
+        let markers = LabLibrary.shared.markers.filter { $0.kind == .lab && $0.specimen == .blood && !$0.ranges.isEmpty && $0.shownUnit.unit != "ratio" }
+        var ticked = 0, wrong: [String] = [], clean = 0, needless: [String] = []
+        for round in 0..<4_200 {
+            guard let marker = markers.randomElement(using: &random), let range = marker.ranges.first else { continue }
+            let unit = marker.shownUnit
+            func printed(_ canonical: Double, _ digits: Int) -> String {
+                String(format: "%.\(digits)f", unit.fromCanonical(canonical)).replacingOccurrences(of: ".", with: ",")
+            }
+            let digits = max(1, marker.decimals(in: unit))
+            let low = range.low, high = range.high
+            let middle = low.map { l in high.map { (l + $0) / 2 } ?? l * 1.4 } ?? (high ?? 1) * 0.6
+            let value = printed(middle * Double.random(in: 0.7...1.4, using: &random), digits), earlier = printed(middle * Double.random(in: 0.7...1.4, using: &random), digits)
+            let dash = ["-", " - ", " – ", " bis "].randomElement(using: &random) ?? "-"
+            let limits = low.map { l in high.map { printed(l, digits) + dash + printed($0, digits) } ?? ">" + printed(l, digits) } ?? "< " + printed(high ?? 1, digits)
+            let layouts = [[value, unit.unit, limits], [unit.unit, limits, value], [limits, value, unit.unit], [limits, unit.unit, value], [value, limits, unit.unit],
+                           [unit.unit, value, limits], [value, unit.unit, limits, earlier], [value, earlier, unit.unit, limits], [value, unit.unit, earlier, limits],
+                           [unit.unit, limits, value, earlier], ["", unit.unit, limits], [value, unit.unit], [value, limits], [limits]]
+            let layout = round % layouts.count
+            var line = marker.names.de + "  " + layouts[layout].joined(separator: [" ", "  ", " | "].randomElement(using: &random) ?? " ")
+            // Every third line gets a typical mistake of text recognition in one of its numbers.
+            if round % 3 == 0 {
+                // Without a range nothing gives a lost comma away.
+                let (digit, letter) = [("0", "O"), ("1", "l"), ("1", "I"), ("5", "S"), ("8", "B"), (",", " "), (",", ", "), (",", "")].randomElement(using: &random) ?? ("0", "O")
+                let start = line.index(line.startIndex, offsetBy: marker.names.de.count + 2)
+                let hits = line[start...].indices.filter { line[$0...].hasPrefix(digit) }
+                if let hit = hits.randomElement(using: &random), !(layout == 11 && letter.isEmpty) { line.replaceSubrange(hit..<line.index(after: hit), with: letter) }
+            }
+            let row = parser.draft(lines: ["Kohlenstoff 5,5 x 6,5", line]).rows.last { $0.result.markerId != nil }
+            // The other half of the promise: an ordinary line that nothing broke needs no question.
+            if round % 3 != 0, [0, 4, 5, 6].contains(layout) {
+                clean += 1
+                if row?.isIncluded != true { needless.append("\(line) -> \(row?.result.issues.map(\.rawValue) ?? [])") }
+            }
+            guard let row, row.isIncluded else { continue }
+            ticked += 1
+            func number(_ text: String?) -> Double? { text.flatMap { Double($0.replacingOccurrences(of: ",", with: ".")) } }
+            let limitsAreRight = !row.result.hasPrintedRange || row.result.low == number(low.map { printed($0, digits) }) && row.result.high == number(high.map { printed($0, digits) })
+            if !limitsAreRight { wrong.append("limits \(layout): \(line) -> \(row.result.low ?? -1) \(row.result.high ?? -1)") }
+            if row.result.value.map({ abs($0 - (Double(value.replacingOccurrences(of: ",", with: ".")) ?? .nan)) < 1e-9 }) != true {
+                wrong.append("value \(layout): \(line) -> \(row.result.printedValue)")
+            }
+        }
+        #expect(ticked > 1_500)
+        #expect(needless.count * 50 < clean, "\(needless.count) of \(clean): \(needless.prefix(25).joined(separator: "\n"))")
+        #expect(wrong.isEmpty, "\(wrong.count) of \(ticked): \(wrong.prefix(25).joined(separator: "\n"))")
+    }
+
     /// Lines in which another number is the easy, wrong answer.
     @Test(arguments: [
         ("Kalium 3,5-5,1 mmol/l", nil, [LabIssue.valueMissing]),
@@ -107,7 +159,8 @@ import Testing
         ("Kalium mmol/l 3,5-5,1 4,2 4,0", 4.2, [.severalNumbers]),
         ("CRP mg/dl <0,5 0,9", 0.5, [.severalNumbers]),
         ("CRP 1,2 0,9 mg/dl <0,5", 1.2, [.severalNumbers]),
-        ("Vitamin D3 25-OH ng/ml 30-100", nil, [.wordsBeforeValue, .valueMissing]),
+        ("Vitamin D3 25-OH ng/ml 30-100", nil, [.valueMissing]),
+        ("Kalium 25-OH mmol/l 3,5-5,1", nil, [.wordsBeforeValue, .valueMissing]),
         ("Thrombozyten 245 000 /µl 150 000 - 400 000", 245_000, []),
         ("Kalium 4,2 mmol/l 3,5-5,1 4,0 3,9", 4.2, [.earlierValuesIgnored]),
         ("Kalium 5,1 - 3,5", nil, [.valueMissing]),
@@ -121,6 +174,34 @@ import Testing
         ("Hämoglobin (g/dl) 14,1 13,5-17,2", 14.1, []),
         ("- Kalium 4,2 mmol/l von 3,5 bis 5,1", 4.2, []),
         ("Eisen 95,3,1 µg/dl", nil, [.unreadableNumber]),
+        // Letters where digits were printed.
+        ("Kreatinin l,02 mg/dl 0,67-1,17", nil, [.unreadableNumber]),
+        ("Ferritin l20 ng/ml 30-400", nil, [.unreadableNumber]),
+        ("Ferritin 12O ng/ml 30-400", nil, [.unreadableNumber]),
+        ("Ferritin 122,O ng/ml 30-400", nil, [.unreadableNumber]),
+        ("eGFR CKD-EPI 2021 97 ml/min/1,73m² >60", 97, []),
+        ("Ferritin unter 5 ng/ml 30-400", 5, []),
+        ("12. Ferritin 122 ng/ml 30-400", 122, []),
+        ("Glukose 5,1 mmol/l (92 mg/dl) 3,9-5,5", 5.1, [.unreadRemainder]),
+        ("HbA1c 5,3 % / 34 mmol/mol", 5.3, [.unreadRemainder]),
+        ("Glukose 5,1 mmol/l (99 mg/dl) 3,9-5,5", 5.1, [.severalNumbers]),
+        ("PSA, frei 0,2 ng/ml", 0.2, [.wordsBeforeValue]),
+        ("Testosteron gesamt 5,2l ng/ml", nil, [.unreadableNumber]),
+        ("Harnstoff 94S,3 mg/dl", nil, [.severalNumbers, .unreadableNumber]),
+        // "bis" between two limits, and in front of one.
+        ("Natrium mmol/l 135 bis 145 141", 141, []),
+        ("Natrium 135 bis 145 mmol/l", nil, [.valueMissing]),
+        ("GOT 27 U/l bis 50", 27, []),
+        ("GOT   27   bis 50   U/l", 27, []),
+        ("Natrium 135 mmol/l bis 145 mmol/l 141", 135, [.severalNumbers]),
+        // Torn or misread limits, and a lost comma.
+        ("Cortisol µg/dl 4 8 - 19,5 10,2", 4, [.brokenNumber]),
+        ("Cortisol 10,2 µg/dl 4,8 - 19 5", 10.2, [.brokenNumber]),
+        ("Cortisol 10,2 µg/dl 4,8 - 19,S", 10.2, [.severalNumbers]),
+        ("Glukose 1057 mg/dl 70,3 - 99,1", 1057, [.brokenNumber]),
+        ("Gesamteiweiß 8,2 g/dl 6,5-85", 8.2, [.brokenNumber]),
+        ("BSG mm/h < 15", 15, [.valueOrLimit]),
+        ("BSG < 15 mm/h", 15, []),
     ] as [(String, Double?, [LabIssue])])
     func trickyLines(line: String, value: Double?, issues: [LabIssue]) {
         let reading = reader().read(line)
@@ -193,7 +274,7 @@ import Testing
         #expect(LabNumbers.read(text, decimal) == LabNumbers.Reading(value: value, isAmbiguous: ambiguous))
     }
 
-    @Test(arguments: ["1.2.3", "1,23.4,5", "12.34.567", "9999999999999999999", ""])
+    @Test(arguments: ["1.2.3", "02", "00,5", "1,23.4,5", "12.34.567", "9999999999999999999", ""])
     func refuses(text: String) { #expect(LabNumbers.read(text, .comma) == nil) }
 
     @Test func decimalSignOfTheDocument() {

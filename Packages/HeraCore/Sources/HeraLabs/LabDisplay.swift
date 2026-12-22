@@ -54,8 +54,7 @@ extension LabResult {
         if let marker, let canonical {
             let shown = unit ?? marker.shownUnit
             let sign = qualifier.map { $0.rawValue } ?? ""
-            if origin == .printed, !printedValue.isEmpty, marker.unit(self.unit)?.factor == shown.factor,
-               marker.unit(self.unit)?.offset == shown.offset, let value, let digits = LabDisplay.digits(of: printedValue) {
+            if origin == .printed, isPrinted(in: shown, of: marker), let value, let digits = LabDisplay.digits(of: printedValue) {
                 return LabDisplay.withUnit(sign + HeraFormat.number(value, decimals: digits), shown.unit)
             }
             return sign + marker.text(canonical, in: shown)
@@ -68,9 +67,16 @@ extension LabResult {
     public func printedForm(of marker: Biomarker?, in unit: LabUnit? = nil) -> String? {
         guard let marker, canonical != nil, !printedValue.isEmpty else { return nil }
         if origin.isComputed { return tr("Your lab printed \(printedValue).", "Dein Labor hat \(printedValue) gedruckt.") }
-        let shown = unit ?? marker.shownUnit
-        guard let own = marker.unit(self.unit), own.factor != shown.factor || own.offset != shown.offset else { return nil }
+        guard !isPrinted(in: unit ?? marker.shownUnit, of: marker) else { return nil }
         return tr("On the report: ", "Im Befund: ") + LabDisplay.withUnit(printedValue, self.unit ?? "")
+    }
+}
+
+private extension LabResult {
+    /// Same marker and same factor. On the card of urea a BUN of 15 mg/dl is 32 mg/dl, although the unit reads the same.
+    func isPrinted(in shown: LabUnit, of marker: Biomarker) -> Bool {
+        guard markerId == marker.id, let own = marker.unit(self.unit) else { return false }
+        return own.factor == shown.factor && own.offset == shown.offset
     }
 }
 

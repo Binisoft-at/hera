@@ -316,7 +316,7 @@ public struct HealthDay: Codable, Equatable, Sendable {
     }
 
     public var timeZone: TimeZone { TimeZone(identifier: timeZoneID) ?? .current }
-    public var start: Date { day.start(in: timeZone) }
+    public var start: Date { DayStarts.shared.start(of: day, in: timeZoneID) }
     public var minuteCount: Int { heartRate.count }
 
     /// The minute of the day a moment falls in, or nil when it is on another day.
@@ -336,5 +336,29 @@ public struct HealthDay: Codable, Equatable, Sendable {
     public var hasAnything: Bool {
         !heartRate.isEmpty || !steps.isEmpty || !effort.isEmpty || !totals.isEmpty || !workouts.isEmpty || !sleep.isEmpty
             || !hrv.isEmpty || restingHeartRate != nil
+    }
+}
+
+/// Remembers when days begin. Reading a day asks for it once per minute of data, and the calendar is slow to answer.
+private final class DayStarts: @unchecked Sendable {
+    static let shared = DayStarts()
+
+    private struct Key: Hashable {
+        let day: DayKey
+        let zone: String
+    }
+
+    private let lock = NSLock()
+    private var known: [Key: Date] = [:]
+
+    func start(of day: DayKey, in zone: String) -> Date {
+        let key = Key(day: day, zone: zone)
+        lock.lock()
+        defer { lock.unlock() }
+        if let start = known[key] { return start }
+        let start = day.start(in: TimeZone(identifier: zone) ?? .current)
+        if known.count > 20_000 { known = [:] }
+        known[key] = start
+        return start
     }
 }

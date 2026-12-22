@@ -164,8 +164,12 @@ public struct LabLibrary: Sendable {
         return false
     }
 
-    /// Up to three markers whose name is at most two typos away. For an unknown line on the review screen, never applied by itself.
+    private static let inBrackets = Pattern(#"\(([^()]+)\)"#)
+
+    /// Up to three markers for an unknown name: the one in brackets ("PTZ (Quick)") and those at most two typos away.
+    /// For the review screen, never applied by itself.
     public func suggestions(for name: String) -> [Biomarker] {
+        if let known = LabLibrary.inBrackets.first(in: name)?.groups[1].flatMap(marker(named:)) { return [known] }
         let key = Array(LabText.key(name).utf8)
         let limit = LabLibrary.allowedEdits(key.count)
         guard limit > 0 else { return [] }

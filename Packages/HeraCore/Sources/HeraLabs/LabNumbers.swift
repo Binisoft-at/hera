@@ -23,6 +23,8 @@ enum LabNumbers {
     static func read(_ text: String, _ decimal: LabDecimalSign) -> Reading? {
         let signs = text.filter { $0 == "." || $0 == "," }
         let parts = text.split(omittingEmptySubsequences: false) { $0 == "." || $0 == "," }.map(String.init)
+        // "02" and "00,5" are half of a number.
+        if let whole = parts.first, whole.count > 1, whole.first == "0" { return nil }
         guard let last = signs.last, let fraction = parts.last, let whole = parts.first else { return number(text) }
         if Set(signs).count == 2 {
             // The last sign is the decimal sign, the others separate thousands.

@@ -37,18 +37,39 @@ struct LabLineReader {
     // MARK: Patterns
 
     private static let num = LabNumbers.pattern
-    private static let highMark = Pattern(#"^(?:\+{1,3}|\(\+\)|H{1,2}|[↑▲↗]+|hoch|erhöht|high)$"#, ignoringCase: true)
-    private static let lowMark = Pattern(#"^(?:-{1,3}|\(-\)|L{1,2}|[↓▼↘]+|niedrig|erniedrigt|low)$"#, ignoringCase: true)
+    private static let highMark = Pattern(#"^(?:\+{1,3}|\([+H]\)|H{1,2}|[↑▲↗]+|(?i:hoch|erhöht|high))$"#)
+    /// Only the capital L. A small one is a misread 1: "5,2l".
+    private static let lowMark = Pattern(#"^(?:-{1,3}|\([-L]\)|L{1,2}|[↓▼↘]+|(?i:niedrig|erniedrigt|low))$"#)
     private static let unclearMark = Pattern(#"^(?:\*{1,3}|!{1,3}|A|\(\*\))$"#)
     static let textResult = Pattern(
-        #"(?<![\w])(negativ|positiv|negative|positive|neg\.?|pos\.?|nicht nachweisbar|n\.\s?n\.|not detected|grenzwertig|borderline|"#
-        + #"unauffällig|folgt|pending|hämolytisch|haemolyzed|hemolyzed|s\.\s?(?:kommentar|bemerkung)|1\s?:\s?\d+)(?![\w:])"#, ignoringCase: true)
+        #"(?<![\w])(negativ|positiv|negative|positive|neg\.?|pos\.?|nicht nachweisbar|n\.\s?[nb]\.|not detected|grenzwertig|borderline|zu wenig Material|"#
+        + #"kein Material|Material fehlt|nicht (?:bestimmt|durchgeführt|auswertbar|messbar)|insufficient|not performed|"#
+        + #"unauffällig|folgt|pending|hämolytisch|haemolyzed|hemolyzed|(?:s\.|siehe)\s?(?:kommentar|bemerkung|text)|1\s?:\s?\d+)(?![\w:])"#, ignoringCase: true)
     /// "1:80" is a dilution, not the number 1.
     private static let titer = Pattern(#"^[<>]?\s*1\s?:\s?\d+(?![\d:])"#)
     private static let hemolysis = Pattern(#"h(?:ä|ae|a|e)moly|\balte Probe"#, ignoringCase: true)
     private static let urineWords = Pattern(#"\b(?:i\.?\s?U\.?|im\s+(?:Urin|Harn)|in urine)(?=\s|$)"#, ignoringCase: true)
     private static let specimenWords = Pattern(
         #"\b(?:i\.\s?[SPB]\.|im\s+(?:Serum|Plasma|Blut|Vollblut)|\d\.\s*Gen(?:eration|\.)?)(?=\s|$)"#, ignoringCase: true)
+    /// The year of the formula must not become the value: "eGFR nach CKD-EPI 2021 97 ml/min".
+    private static let formulaYear = Pattern(#"(CKD-?\s?EPI|MDRD)[\s,]*(?:2009|2012|2021)(?![\w.,])"#, ignoringCase: true)
+    private static let kidneyFormula = Pattern(#"\b(?:nach\s+|n\.\s*)?(?:CKD-?\s?EPI|MDRD)\b"#, ignoringCase: true)
+    /// "unter 5" and "ca. 5" where the value is expected.
+    private static let wordSigns = [
+        (Pattern(#"^\s*(?:unter|kleiner(?: als)?|weniger als|less than|below)\s+(?=\d)"#, ignoringCase: true), "<"),
+        (Pattern(#"^\s*(?:über|größer(?: als)?|mehr als|greater than|more than|above)\s+(?=\d)"#, ignoringCase: true), ">"),
+        (Pattern(#"^\s*(?:ca\.?|etwa|approx\.?|about)\s*(?=\d)"#, ignoringCase: true), "~"),
+    ]
+    /// "12O", "122,O", "94S,3": a letter where a digit was printed.
+    private static let misreadDigit = Pattern(#"^(?:[OolISB|]+[\d.,]*|[.,]\p{L}.*)$"#)
+    /// The first digit stands right behind a letter, a point or a comma: "l20", "l,02".
+    private static let gluedInFront = Pattern(#"^\D*[\p{L}.,]\d"#)
+    /// Numbers that text recognition broke: "28, 0", "1,S", "0,l0", "1B,0", "091".
+    private static let brokenNumber = Pattern(#"\d[.,]\s+\d|(?<![\d.,])0\d|\d[.,]?[OolISB|](?!\p{L})|(?<![\p{L}\d])[OolISB|][.,]?\d"#)
+    /// "4 8 - 19,5": two bare numbers in a line that otherwise prints decimals are one number that lost its comma.
+    private static let bareNeighbours = Pattern(#"(?<![\d.,])\d+ \d+(?![\d]|[.,]\d)"#)
+    private static let decimals = Pattern(#"\d[.,](\d+)"#)
+    private static let numbering = Pattern(#"^\s*\d{1,3}[.)]?\s+(?=\p{L})"#)
     private static let wordsInBrackets = Pattern(#"^\s*\([^)\d]*\)"#)
     private static let target = Pattern(#"\b(?:Ziel(?:wert|bereich)?|optimal|target|goal)\b.*$"#, ignoringCase: true)
     private static let dates = Pattern(#"(?<![\d.,])(?:\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})(?!\d)|\d{4}-\d\d-\d\d|\d{1,2}/\d{1,2}/\d{4})(?:\s+\d{1,2}:\d\d(?!\d))?"#)
@@ -66,17 +87,21 @@ struct LabLineReader {
 
     private static let sexedRange = Pattern(
         #"(?:^|[\s(;,/])(m|w|f|♂|♀|männer|frauen|men|women|male|female|männl\.?|weibl\.?)\s*[:.]?\s*((?:<=?|>=?|bis|ab)?\s*"#
-        + num + #"(?:\s*-\s*"# + num + #")?)"#, ignoringCase: true)
-    private static let closedRange = Pattern(#"(?<![\w.,])("# + num + #")\s*(?:-|bis|to|\.{2,3}|…)\s*("# + num + #")(?![\w])"#, ignoringCase: true)
-    private static let upperLimit = Pattern(#"(<=|<|(?<!\p{L})bis(?:\s+zu)?|(?<!\p{L})unter|(?<!\p{L})up to|(?<!\p{L})below)\s*("# + num + ")", ignoringCase: true)
-    private static let lowerLimit = Pattern(#"(>=|>|(?<!\p{L})ab|(?<!\p{L})über|(?<!\p{L})mind\.|(?<!\p{L})above|(?<!\p{L})from)\s*("# + num + ")", ignoringCase: true)
-    /// "3,5-5,1 …" or "3,5 - 5,1 …" at the start, where the value should be.
-    private static let rangeFirst = Pattern("^" + num + #"\s*-\s*"# + num + #"(?=\s|$)(?!\s*-\s*\d)"#)
+        + num + #"(?:\s*(?:-|bis)\s*"# + num + #")?)"#, ignoringCase: true)
+    /// "bis 12O" must not become the limit 12.
+    private static let endOfNumber = #"(?!\w|[.,]\w)"#
+    private static let closedRange = Pattern(#"(?<![\w.,])("# + num + #")\s*(?:-|bis|to|\.{2,3}|…)\s*("# + num + ")" + endOfNumber, ignoringCase: true)
+    private static let upperLimit = Pattern(#"(<=|<|(?<!\p{L})bis(?:\s+zu)?|(?<!\p{L})unter|(?<!\p{L})up to|(?<!\p{L})below)\s*("# + num + ")" + endOfNumber, ignoringCase: true)
+    private static let lowerLimit = Pattern(#"(>=|>|(?<!\p{L})ab|(?<!\p{L})über|(?<!\p{L})mind\.|(?<!\p{L})above|(?<!\p{L})from)\s*("# + num + ")" + endOfNumber, ignoringCase: true)
+    /// "3,5-5,1 …" or "3,5 bis 5,1 …" at the start, where the value should be.
+    private static let rangeFirst = Pattern("^" + num + #"\s*(?:-|bis|to|\.{2,3}|…)\s*"# + num + #"(?=\s|$)(?!\s*-\s*\d)"#, ignoringCase: true)
+    /// "27   bis 50": the gap between two columns shows that 27 is the value and 50 its limit.
+    private static let limitInNextColumn = Pattern(#"(?<=\d)(?:\s{2,}|\s*[|¦]\s*)bis (?=\d)"#, ignoringCase: true)
     /// "13,1 - 13,5-17,2": the first hyphen is the mark for "low".
     private static let valueWithLowMark = Pattern("^" + num + #"\s+-\s+(?:"# + num + #"\s*-\s*"# + num + "|[<>])")
     private static let valueFirst = Pattern(#"^((?:[^\s\d<>~]{1,3}\s+)?)(<=|>=|<|>|~)?\s*("# + num + #")(\S*)"#)
     private static let anyValue = Pattern(#"(<=|>=|<|>|~)?\s*("# + num + #")(\S*)"#)
-    private static let secondUnit = Pattern(#"\(\s*("# + num + #")\s*([^()\d][^()]*?)\s*\)"#)
+    private static let numberAtEnd = Pattern("(" + num + #")\s*$"#)
 
     private static func mark(_ token: String) -> LabMark? {
         highMark.matches(token) ? .high : lowMark.matches(token) ? .low : unclearMark.matches(token) ? .unclear : nil
@@ -93,8 +118,11 @@ struct LabLineReader {
     }
 
     private func readOnce(_ raw: String, urine: Bool) -> LabReading {
-        let line = LabLineReader.bullet.replacing(in: LabText.clean(raw), with: "")
-        let known = matchName(line)
+        var line = LabLineReader.bullet.replacing(in: LabText.clean(raw), with: "")
+        line = LabLineReader.formulaYear.replacing(in: line, with: "$1")
+        line = LabLineReader.limitInNextColumn.replacing(in: line, with: " <= ")
+        var known = matchName(line)
+        if known == nil, let unnumbered = matchName(LabLineReader.numbering.replacing(in: line, with: "")) { known = unnumbered }
         let name = known.map { (printed: $0.printed, rest: $0.rest) } ?? LabLineReader.unknownName(line)
         var facts = Facts(raw: raw, printedName: name.printed)
         facts.markerId = known?.id
@@ -107,6 +135,7 @@ struct LabLineReader {
             moveToUrine(&facts)
         }
         rest = LabLineReader.specimenWords.replacing(in: rest, with: " ")
+        rest = LabLineReader.kidneyFormula.replacing(in: rest, with: " ")
         if let brackets = LabLineReader.wordsInBrackets.first(in: rest), !LabUnitText.anyUnit.matches(brackets.groups[0] ?? "") {
             // "(enzymatisch)", but not "(g/dl)".
             rest.removeSubrange(brackets.range)
@@ -124,13 +153,25 @@ struct LabLineReader {
         rest = LabLineReader.gluedUnit.replacing(in: rest, with: " ")
 
         // Units first, because they contain digits.
-        let units = LabUnitText.anyUnit.all(in: rest).compactMap { $0.groups[0]?.trimmingCharacters(in: .whitespaces) }
+        for (words, sign) in LabLineReader.wordSigns { rest = words.replacing(in: rest, with: sign) }
+        let unitMatches = LabUnitText.anyUnit.all(in: rest)
+        let units = unitMatches.compactMap { $0.groups[0]?.trimmingCharacters(in: .whitespaces) }
         facts.unit = units.first { unit in facts.markerId.map { library.unit(unit, of: $0) != nil } ?? false } ?? units.first
-        let secondValue = LabLineReader.secondUnit.first(in: rest)
+        facts.pairs = unitMatches.compactMap { match in
+            guard let number = LabLineReader.numberAtEnd.first(in: String(rest[..<match.range.lowerBound]))?.groups[1], let unit = match.groups[0] else { return nil }
+            return (number, unit)
+        }
         rest = LabUnitText.anyUnit.replacing(in: rest, with: "  ")
         rest = LabLineReader.leaders.replacing(in: rest, with: " ")
+        // "27 U/l bis 50": where the unit stood is a gap now.
+        rest = LabLineReader.limitInNextColumn.replacing(in: rest, with: " <= ")
         let body = rest.trimmingCharacters(in: CharacterSet(charactersIn: " :="))
-        readBody(body, secondValue: secondValue, into: &facts)
+        readBody(body, into: &facts)
+        if LabLineReader.isBroken(body) { facts.dropLimits() }
+        if let sign = facts.sign, sign != "~", facts.range?.text == nil, !facts.issues.contains(.severalNumbers), !facts.pairs.contains(where: { $0.number == facts.value }) {
+            // "CRP mg/l <5": without a second number nobody can tell.
+            facts.issues.append(.valueOrLimit)
+        }
 
         let hasShape = !units.isEmpty && facts.value != nil
         let isShort = facts.value != nil || facts.text != nil || LabText.words(rest).count <= 2
@@ -138,14 +179,14 @@ struct LabLineReader {
     }
 
     /// Everything after the name, without units.
-    private func readBody(_ body: String, secondValue: Pattern.Match?, into facts: inout Facts) {
+    private func readBody(_ body: String, into facts: inout Facts) {
         if let titer = LabLineReader.titer.first(in: body)?.groups[0] {
             facts.text = titer
             return
         }
         let startsWithRange = LabLineReader.rangeFirst.first(in: body).map { isRising($0.groups[0] ?? "") } ?? false
         if !startsWithRange || LabLineReader.valueWithLowMark.matches(body), let match = LabLineReader.valueFirst.first(in: body) {
-            readValueFirst(body, match, secondValue: secondValue, into: &facts)
+            readValueFirst(body, match, into: &facts)
             return
         }
         // Range or words come first; what is left is the value.
@@ -160,7 +201,11 @@ struct LabLineReader {
         facts.take(range)
         facts.value = match.groups[2]
         facts.sign = match.groups[1]
-        if let glued = match.groups[3], !glued.isEmpty { facts.mark = LabLineReader.mark(glued) }
+        if let glued = match.groups[3], !glued.isEmpty {
+            facts.mark = LabLineReader.mark(glued)
+            if facts.mark == nil, LabLineReader.misreadDigit.matches(glued) { facts.isMisread = true }
+        }
+        if LabLineReader.gluedInFront.matches(range.rest) { facts.isMisread = true }
         if LabNumbers.any.all(in: range.rest).count > 1 {
             facts.issues.append(.severalNumbers)
         } else {
@@ -175,7 +220,7 @@ struct LabLineReader {
             ?? LabText.words(String(range.rest[..<match.range.lowerBound])).lazy.compactMap(LabLineReader.mark).first
     }
 
-    private func readValueFirst(_ body: String, _ match: Pattern.Match, secondValue: Pattern.Match?, into facts: inout Facts) {
+    private func readValueFirst(_ body: String, _ match: Pattern.Match, into facts: inout Facts) {
         facts.value = match.groups[3]
         facts.sign = match.groups[2]
         facts.mark = LabLineReader.mark((match.groups[1] ?? "").trimmingCharacters(in: .whitespaces))
@@ -184,7 +229,11 @@ struct LabLineReader {
             if let mark = LabLineReader.mark(glued) {
                 facts.mark = facts.mark ?? mark
             } else {
-                if glued.first?.isLetter == true { facts.issues.append(.wordsBeforeValue) }
+                if LabLineReader.misreadDigit.matches(glued) {
+                    facts.isMisread = true
+                } else if glued.first?.isLetter == true {
+                    facts.issues.append(.wordsBeforeValue)
+                }
                 tail = glued + tail
             }
         }
@@ -208,11 +257,12 @@ struct LabLineReader {
                 facts.issues.append(.valueMissing)
                 return
             }
-            if !numbers.isEmpty { facts.issues.append(isSameValue(secondValue, facts) ? .unreadRemainder : .severalNumbers) }
+            if !numbers.isEmpty { facts.issues.append(numbers.count == 1 && hasSameValueInAnotherUnit(facts) ? .unreadRemainder : .severalNumbers) }
         } else if !range.isSexed {
             let before = numbers.filter { $0.range.lowerBound < range.position }.count
-            if before > 0 { facts.issues.append(.severalNumbers) }
-            if numbers.count > before { facts.issues.append(.earlierValuesIgnored) }
+            if before > 0 { facts.issues.append(before == 1 && hasSameValueInAnotherUnit(facts) ? .unreadRemainder : .severalNumbers) }
+            // "135 mmol/l bis 145 mmol/l 141": with two units the first number can be a limit as well.
+            if numbers.count > before { facts.issues.append(facts.pairs.count > 1 ? .severalNumbers : .earlierValuesIgnored) }
         } else if range.needsSex {
             facts.issues.append(.rangeNeedsSex)
         }
@@ -224,17 +274,24 @@ struct LabLineReader {
         facts.mark = facts.mark ?? LabText.words(range.rest).lazy.filter { $0 != "-" }.compactMap(LabLineReader.mark).first
     }
 
+    private static func isBroken(_ text: String) -> Bool {
+        brokenNumber.matches(text) || bareNeighbours.matches(text) && decimals.matches(text)
+    }
+
     private func isRising(_ text: String) -> Bool {
         let limits = LabNumbers.any.all(in: text).compactMap { $0.groups[0].flatMap { LabNumbers.read($0, decimal)?.value } }
         return limits.count == 2 && limits[0] < limits[1]
     }
 
     /// "5,3 % (34 mmol/mol)": the same result in a second unit, which nobody has to check.
-    private func isSameValue(_ second: Pattern.Match?, _ facts: Facts) -> Bool {
-        guard let second, let id = facts.markerId, let unit = facts.unit, let value = facts.value.flatMap({ LabNumbers.read($0, decimal)?.value }),
-              let other = second.groups[1].flatMap({ LabNumbers.read($0, decimal)?.value }), let otherUnit = second.groups[2],
-              let a = library.canonical(value, unit: unit, of: id), let b = library.canonical(other, unit: otherUnit, of: id) else { return false }
-        return a.markerId == b.markerId && abs(a.value - b.value) <= 0.03 * abs(a.value)
+    private func hasSameValueInAnotherUnit(_ facts: Facts) -> Bool {
+        guard let id = facts.markerId, let unit = facts.unit, let value = facts.value.flatMap({ LabNumbers.read($0, decimal)?.value }),
+              let first = library.canonical(value, unit: unit, of: id) else { return false }
+        return facts.pairs.contains { number, other in
+            guard LabUnitText.key(other) != LabUnitText.key(unit), let value = LabNumbers.read(number, decimal)?.value,
+                  let second = library.canonical(value, unit: other, of: id) else { return false }
+            return first.markerId == second.markerId && abs(first.value - second.value) <= 0.03 * abs(first.value)
+        }
     }
 
     // MARK: Cells of a table or of the edit form
@@ -274,6 +331,8 @@ struct LabLineReader {
             let around = LabText.words(String(value[..<match.range.lowerBound])) + [match.groups[3] ?? ""] + LabText.words(String(value[match.range.upperBound...]))
             let extra = around.filter { !$0.isEmpty }
             facts.mark = extra.lazy.compactMap(LabLineReader.mark).first
+            facts.isMisread = LabLineReader.misreadDigit.matches(match.groups[3] ?? "") && facts.mark == nil
+                || LabLineReader.gluedInFront.matches(value)
             if LabNumbers.any.all(in: value).count > 1 {
                 facts.issues.append(.severalNumbers)
             } else if extra.contains(where: { LabLineReader.mark($0) == nil && LabLineReader.letterOrDigit.matches($0) }) {
@@ -287,6 +346,7 @@ struct LabLineReader {
         let rangeText = LabUnitText.anyUnit.replacing(in: LabLineReader.gluedUnit.replacing(in: LabText.clean(cells.range), with: " "), with: " ")
         let range = readRange(LabLineReader.target.replacing(in: rangeText, with: ""))
         facts.take(range)
+        if LabLineReader.isBroken(rangeText) { facts.dropLimits() }
         if range.needsSex { facts.issues.append(.rangeNeedsSex) }
         facts.rangeText = cells.range
         facts.mark = facts.mark ?? LabText.words(range.rest).lazy.filter { $0 != "-" }.compactMap(LabLineReader.mark).first
@@ -402,11 +462,23 @@ struct LabLineReader {
         var sign: String?
         var mark: LabMark?
         var unit: String?
+        /// Every number with the unit behind it.
+        var pairs: [(number: String, unit: String)] = []
         var text: String?
         var range: RangeReading?
         var rangeText = ""
         var note: String?
+        /// A letter stands inside the number.
+        var isMisread = false
         var issues: [LabIssue] = []
+
+        /// Half a limit is worse than none. The printed text stays for the review screen.
+        mutating func dropLimits() {
+            range?.low = nil
+            range?.high = nil
+            issues.removeAll { $0 == .earlierValuesIgnored }
+            if !issues.contains(.severalNumbers) { issues.append(.brokenNumber) }
+        }
 
         mutating func take(_ range: RangeReading) {
             self.range = range
@@ -426,22 +498,23 @@ struct LabLineReader {
             result.textResult = text
             result.printedValue = text
         } else if let printed = facts.value {
-            if let number = LabNumbers.read(printed, decimal) {
+            if !facts.isMisread, let number = LabNumbers.read(printed, decimal) {
                 result.value = number.value
                 result.qualifier = sign.flatMap(LabQualifier.init)
                 if number.isAmbiguous { issues.append(.ambiguousSeparator) }
             } else {
                 issues.append(.unreadableNumber)
+                issues.removeAll { $0 == .brokenNumber }
             }
         }
-        checkUnit(&result, &issues)
+        checkUnit(&result, &issues, rangeText: facts.rangeText)
         if let value = result.value, result.qualifier == nil, result.hasPrintedRange, let mark = result.labMark, mark != .unclear {
             let own = LabStatusEngine.compare(value, nil, low: result.low, high: result.high,
                                               lowInclusive: result.lowInclusive, highInclusive: result.highInclusive)
             if own != (mark == .high ? .high : .low) { issues.append(.flagDisagrees) }
         }
         if LabLineReader.hemolysis.matches(facts.raw) { issues.append(.hemolysis) }
-        if isConfirmed { issues.removeAll { [.severalNumbers, .wordsBeforeValue, .unreadRemainder, .ambiguousSeparator, .joinedLines].contains($0) } }
+        if isConfirmed { issues.removeAll { [.severalNumbers, .valueOrLimit, .brokenNumber, .wordsBeforeValue, .unreadRemainder, .ambiguousSeparator, .joinedLines].contains($0) } }
         result.issues = issues
         let confidence = result.textResult != nil && facts.markerId != nil ? 0.6
             : result.value == nil ? 0 : max(0, 1 - issues.map(\.cost).reduce(0, +))
@@ -450,7 +523,7 @@ struct LabLineReader {
                           looksLikeResult: looksLikeResult)
     }
 
-    private func checkUnit(_ result: inout LabResult, _ issues: inout [LabIssue]) {
+    private func checkUnit(_ result: inout LabResult, _ issues: inout [LabIssue], rangeText: String) {
         guard let value = result.value, let id = result.markerId, let marker = library[id] else { return }
         if result.unit == nil {
             if marker.units[0].unit == "ratio" {
@@ -480,6 +553,19 @@ struct LabLineReader {
                   fittingUnit(owner, low: result.low, high: result.high) != nil {
             issues.append(.unitDoubtful)
         }
+        if !issues.contains(.brokenNumber), hasLostDecimalSign(result, value, owner, hit.unit, rangeText) { issues.append(.brokenNumber) }
+    }
+
+    /// "1057 mg/dl 70,3-99,1" and "6,5-85": one number is printed without decimals, and ten times less would fit.
+    private func hasLostDecimalSign(_ result: LabResult, _ value: Double, _ marker: Biomarker, _ unit: LabUnit, _ rangeText: String) -> Bool {
+        let limits = LabNumbers.any.all(in: rangeText).compactMap { $0.groups[0] }
+        func digits(_ text: String) -> Int? { LabLineReader.decimals.first(in: text)?.groups[1]?.count }
+        guard result.low != nil || result.high != nil, let most = (limits + [result.printedValue]).compactMap(digits).max() else { return false }
+        let shift = pow(10, Double(most))
+        if digits(result.printedValue) == nil, limits.allSatisfy({ digits($0) != nil }), let high = result.high ?? result.low.map({ $0 * 2 }), value > high { return true }
+        guard limits.contains(where: { digits($0) == nil }), !fits(marker, unit, low: result.low, high: result.high) else { return false }
+        func shifted(_ limit: Double?) -> Double? { limit.map { $0 == $0.rounded() ? $0 / shift : $0 } }
+        return fits(marker, unit, low: result.low, high: shifted(result.high)) || fits(marker, unit, low: shifted(result.low), high: result.high)
     }
 
     /// The one unit whose fallback range agrees with the printed limits. nil when none or several do.

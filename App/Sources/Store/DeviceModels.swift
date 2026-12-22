@@ -26,13 +26,16 @@ final class HealthDayRow {
 final class DayRow {
     var day: String = ""
     var payload: Data?
+    /// The few numbers later days need (`DayMemory`), so a year of them loads quickly.
+    var memory: Data?
     /// Versions of the engines that made it, so an update never changes history silently.
     var engines: String = ""
     var updatedAt: Date = Date()
 
-    init(day: DayKey, payload: Data, engines: String) {
+    init(day: DayKey, payload: Data, memory: Data?, engines: String) {
         self.day = day.text
         self.payload = payload
+        self.memory = memory
         self.engines = engines
     }
 }
@@ -151,6 +154,19 @@ final class ChatRow {
     init(role: String, text: String, payload: Data? = nil) {
         self.role = role
         self.text = text
+        self.payload = payload
+    }
+}
+
+/// Small calculated things under a name, for example the found patterns. Can always be made again.
+@Model
+final class CacheRow {
+    var key: String = ""
+    var payload: Data?
+    var updatedAt: Date = Date()
+
+    init(key: String, payload: Data) {
+        self.key = key
         self.payload = payload
     }
 }

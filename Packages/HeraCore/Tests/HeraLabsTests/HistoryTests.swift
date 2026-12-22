@@ -105,6 +105,16 @@ import Testing
         #expect(history.notes(for: try #require(history.latest("glucose"))).isEmpty)
     }
 
+    @Test func inflammationHidesTheIronStores() throws {
+        func note(_ crp: LabResult) throws -> [String] {
+            let history = LabHistory(reports: [report([result("ferritin", 120, "ng/ml"), crp])], engine: engine())
+            return history.notes(for: try #require(history.latest("ferritin")))
+        }
+        #expect(try note(result("crp", 1.2, "mg/dl")) == [LabWording.ferritinWithInflammation])
+        #expect(try note(result("crp", 0.5, "mg/dl")).isEmpty)
+        #expect(try note(result("crp", 0.5, "mg/dl", .less)).isEmpty)
+    }
+
     // MARK: Biological Age
 
     /// The PhenoAge vector of the spec, with the numbers as a laboratory prints them.
@@ -181,6 +191,12 @@ import Testing
         #expect(printed.printedForm(of: ldl) == nil)
         #expect(printed.shownValue(of: ldl, in: mmol) == "3.31 mmol/L")
         #expect(printed.printedForm(of: ldl, in: mmol) == "On the report: 128 mg/dl")
+        // Urea nitrogen on the card of urea: the unit reads the same, the number doesn't.
+        let urea = try #require(LabLibrary.shared["urea"])
+        var nitrogen = result("bun", 15, "mg/dl")
+        nitrogen.printedValue = "15"
+        #expect(nitrogen.shownValue(of: urea) == "32 mg/dL")
+        #expect(nitrogen.printedForm(of: urea) == "On the report: 15 mg/dl")
         #expect(ldl.rangeText(low: nil, high: 3, in: mmol) == "up to 3.00 mmol/L")
         #expect(ldl.rangeText(low: nil, high: nil) == nil)
         var limit = result("crp", 0.5, "mg/dl", .less)

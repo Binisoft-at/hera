@@ -107,6 +107,8 @@ public struct LabStatusEngine: Sendable {
 
     /// Fallback range and zone of these belong to a fasting sample only.
     private static let needsFasting: Set<String> = ["glucose", "insulin", "c_peptide"]
+    /// Printed values of the direct test are about ten times lower than the calculated ones this range is made for.
+    private static let onlyPrintedRange: Set<String> = ["testosterone_free"]
     /// People on blood thinners have their own target for these.
     private static let clottingTests: Set<String> = ["inr", "quick", "aptt"]
     /// Above it an infection is likely, so the heart zones of hs-CRP mean nothing. AHA/CDC 2003.
@@ -153,7 +155,7 @@ public struct LabStatusEngine: Sendable {
 
     /// The fallback range for this person. nil under 18, in pregnancy and when sex or age would decide but aren't known.
     public func generalRange(of marker: Biomarker, on day: DayKey) -> LabRange? {
-        guard !person.settings.isPregnant else { return nil }
+        guard !person.settings.isPregnant, !LabStatusEngine.onlyPrintedRange.contains(marker.id) else { return nil }
         let age = person.age(on: day)
         if let age, age < 18 { return nil }
         let candidates = marker.ranges.filter { $0.sex == nil || $0.sex == person.sex }

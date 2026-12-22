@@ -1,0 +1,299 @@
+import Foundation
+import SwiftData
+import SwiftUI
+import BinisoftKit
+import HeraCore
+
+/// Everything calculated, ready to show. Pages only read from here; `DayCalculator` does the work in the background.
+@MainActor
+@Observable
+final class HealthCenter {
+    enum Phase: Equatable {
+        /// Reading what is stored.
+        case starting
+        case ready
+    }
+
+    private(set) var phase = Phase.starting
+    private(set) var isCalculating = false
+    /// 0…1 while the whole history is calculated.
+    private(set) var progress: Double?
+    /// Results by day: the newest six weeks and every day that was looked at.
+    private(set) var records: [DayKey: DayRecord] = [:]
+    private(set) var series: [MetricID: MetricSeries] = [:]
+    private(set) var bioAge: [BioAgeResult] = []
+    private(set) var tonight = TonightPlan()
+    private(set) var insights: InsightRun?
+    private(set) var isSearchingPatterns = false
+    /// The other Binisoft apps: when each last wrote, and what couldn't be read.
+    private(set) var apps = AppsState()
+    private(set) var span: ClosedRange<DayKey>?
+    /// Counts up with every new result, so pages can animate and caches notice.
+    private(set) var version = 0
+
+    let isDemo: Bool
+    #if os(iOS)
+    /// nil in demos and on the tour's practice page.
+    let sync: HealthSync?
+    #endif
+
+    @ObservationIgnored let archive: any DayStore
+    @ObservationIgnored let store: HeraStore
+    @ObservationIgnored private let calculator: DayCalculator
+    @ObservationIgnored private let realArchive: Archive?
+    @ObservationIgnored var onResult: (() -> Void)?
+
+    // One run at a time; what is asked meanwhile is combined into the next one.
+    @ObservationIgnored private var wanted: Wanted?
+    @ObservationIgnored private var worker: Task<Void, Never>?
+    @ObservationIgnored private var patternTask: Task<Void, Never>?
+    @ObservationIgnored private var loading: Set<DayKey> = []
+    @ObservationIgnored private var isHistoryPending = false
+
+    private struct Wanted {
+        var from: DayKey?
+        var isFull = false
+        var corrects = false
+    }
+
+    /// Records kept in memory besides the newest ones.
+    private static let cacheLimit = 180
+
+    init(container: ModelContainer, store: HeraStore, isDemo: Bool) {
+        self.store = store
+        self.isDemo = isDemo
+        if isDemo {
+            let demo = DemoWorld.shared
+            archive = MemoryDayStore(days: demo.health.days, files: demo.files)
+            realArchive = nil
+        } else {
+            let real = Archive(modelContainer: container)
+            archive = real
+            realArchive = real
+        }
+        calculator = DayCalculator(store: archive)
+        #if os(iOS)
+        sync = realArchive.map { HealthSync(archive: $0) }
+        #endif
+    }
+
+    // MARK: Start
+
+    /// Shows what is stored, then brings it up to date.
+    func start() async {
+        guard phase == .starting else { return }
+        let today = DayKey(Date())
+        if let stored = try? await archive.records(from: today - DayCalculator.keptRecords, to: today) {
+            for record in stored { records[record.day] = record }
+        }
+        series = (try? await archive.allSeries()) ?? [:]
+        bioAge = (try? await archive.bioAge()) ?? []
+        insights = await calculator.lastInsights()
+        span = try? await archive.healthSpan()
+        apps.load()
+        phase = .ready
+        version += 1
+        #if os(iOS)
+        connect()
+        #endif
+        await scanApps()
+        let inputs = store.inputs(sources: apps.sources)
+        if (try? await calculator.needsFullRun(inputs)) == true || isDemo {
+            recalculate(from: nil)
+        } else if wanted == nil {
+            recalculate(from: today - 1)
+        }
+        #if os(iOS)
+        if let sync {
+            sync.startListening()
+            await sync.refresh()
+        }
+        #endif
+    }
+
+    /// Coming back to the app: new values from Apple Health and the other apps, and "now" has moved on.
+    func refresh() async {
+        guard phase == .ready, !isDemo else { return }
+        await scanApps()
+        recalculate(from: DayKey(Date()) - 1)
+        #if os(iOS)
+        await sync?.refresh()
+        #endif
+    }
+
+    /// True once the person has decided about Apple Health (or there is none on this device).
+    var hasBeenAsked: Bool {
+        #if os(iOS)
+        guard let sync else { return true }
+        return sync.phase == .unavailable || sync.hasAccessBeenAsked
+        #else
+        return true
+        #endif
+    }
+
+    #if os(iOS)
+    private func connect() {
+        guard let sync else { return }
+        sync.onNewDays = { [weak self] first, last, isHistory in
+            guard let self else { return }
+            // While the past is still arriving, only today's surroundings are worth calculating.
+            if isHistory { isHistoryPending = true; return }
+            let today = DayKey(Date())
+            let isWhole = isHistoryPending && last >= today && (sync.isHistoryComplete)
+            if isWhole { isHistoryPending = false }
+            span = try? await archive.healthSpan()
+            recalculate(from: isWhole ? nil : first)
+            await worker?.value
+        }
+        sync.onProfile = { [weak self] reader in
+            guard let self else { return }
+            let health = await reader.profile(merging: Profile())
+            store.updatePerson { $0.take(fromHealth: health) }
+        }
+    }
+    #endif
+
+    // MARK: Reading
+
+    var today: DayRecord? { records[DayKey(Date())] ?? records.values.max { $0.day < $1.day } }
+
+    /// The results of a day. nil while they are read from the archive; the page updates by itself.
+    func record(_ day: DayKey) -> DayRecord? {
+        if let known = records[day] { return known }
+        guard phase == .ready, !loading.contains(day), day <= DayKey(Date()) else { return nil }
+        loading.insert(day)
+        Task {
+            let found = (try? await archive.records(from: day - 7, to: day + 7)) ?? []
+            if records.count > Self.cacheLimit {
+                let keep = DayKey(Date()) - DayCalculator.keptRecords
+                records = records.filter { $0.key >= keep }
+            }
+            for record in found where records[record.day] == nil { records[record.day] = record }
+            // A day without anything stays in the list, so it isn't asked again with every redraw.
+            if records[day] != nil { loading.remove(day) }
+        }
+        return nil
+    }
+
+    /// The minutes of a day, for the charts on detail pages.
+    func healthDay(_ day: DayKey) async -> HealthDay? { try? await archive.healthDays(from: day, to: day).first }
+
+    subscript(metric: MetricID) -> MetricSeries { series[metric] ?? MetricSeries() }
+
+    var currentBioAge: BioAgeResult? { bioAge.last }
+
+    // MARK: Calculating
+
+    /// Called for everything the person changes.
+    func personChanged(_ change: DataChange) {
+        if change.isFull { recalculate(from: nil) } else if let from = change.from { recalculate(from: from, corrects: true) }
+        if change.touchesPatterns { searchPatterns(after: .seconds(4)) }
+        if change == .display { onResult?() }
+    }
+
+    /// nil = the whole history.
+    func recalculate(from day: DayKey?, corrects: Bool = false) {
+        var next = wanted ?? Wanted(from: day)
+        if let day { next.from = min(next.from ?? day, day) } else { next.isFull = true }
+        next.corrects = next.corrects || corrects
+        wanted = next
+        guard phase == .ready, worker == nil else { return }
+        worker = Task { [weak self] in
+            // Several quick taps become one run.
+            try? await Task.sleep(for: .milliseconds(250))
+            while let self, let job = self.wanted {
+                self.wanted = nil
+                await self.run(job)
+            }
+            self?.worker = nil
+            if self?.wanted != nil { self?.recalculate(from: self?.wanted?.from) }
+        }
+    }
+
+    private func run(_ job: Wanted) async {
+        isCalculating = true
+        defer {
+            isCalculating = false
+            progress = nil
+        }
+        if job.isFull { progress = 0 }
+        let inputs = store.inputs(sources: apps.sources), started = Date()
+        do {
+            let result = try await calculator.run(from: job.isFull ? nil : job.from, inputs: inputs, corrects: job.corrects) { [weak self] share in
+                guard job.isFull else { return }
+                Task { @MainActor in self?.progress = share }
+            }
+            if result.isFull { records = [:]; loading = [] }
+            for record in result.records { records[record.day] = record }
+            series = result.series
+            bioAge = result.bioAge
+            tonight = result.tonight
+            version += 1
+            let seconds = Date().timeIntervalSince(started)
+            AppLog.info("Calculated \(result.range.count) days in \(String(format: "%.1f", seconds)) s", category: "scores")
+            onResult?()
+            if insights?.today != inputs.today { searchPatterns(after: .seconds(2)) }
+        } catch is CancellationError {
+            AppLog.notice("A calculation was interrupted", category: "scores")
+        } catch {
+            AppLog.error("The scores couldn't be calculated: \(error.localizedDescription)", category: "scores")
+        }
+    }
+
+    /// Links between habits and results, once things have been quiet for a moment.
+    func searchPatterns(after delay: Duration) {
+        patternTask?.cancel()
+        patternTask = Task(priority: .utility) { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard let self, !Task.isCancelled else { return }
+            isSearchingPatterns = true
+            defer { isSearchingPatterns = false }
+            let settings = isDemo ? InsightSettings(shuffles: 299) : InsightSettings()
+            if let run = try? await calculator.insights(store.inputs(sources: apps.sources), factors: store.patternFactors, series: series, settings: settings) {
+                insights = run
+                onResult?()
+            }
+        }
+    }
+
+    // MARK: Other Binisoft apps
+
+    /// Reads what the other apps wrote into the shared folder since the last look.
+    func scanApps() async {
+        guard !isDemo, let realArchive, let root = AppsState.folder else { return }
+        let known = apps.seen
+        let scan = await Task.detached(priority: .utility) { ExchangeFolders.scan(root: root, known: known, ownFolder: AppInfo.name) }.value
+        apps.take(scan)
+        guard !scan.files.isEmpty else { return }
+        do {
+            try await realArchive.store(files: scan.files)
+            AppLog.info("Other apps: \(scan.files.count) new day files", category: "apps")
+            if let first = scan.files.compactMap({ DayKey($0.day) }).min() { recalculate(from: first) }
+        } catch {
+            AppLog.error("Day files couldn't be saved: \(error.localizedDescription)", category: "apps")
+        }
+    }
+
+    // MARK: Settings
+
+    /// Settings → "Calculate everything again".
+    func recalculateEverything() { recalculate(from: nil) }
+
+    /// Deletes everything read from Apple Health and calculated from it. Apple Health itself isn't touched.
+    func eraseHealthData() async {
+        do {
+            try await realArchive?.eraseHealthData()
+            records = [:]
+            series = [:]
+            bioAge = []
+            insights = nil
+            tonight = TonightPlan()
+            span = nil
+            version += 1
+            WidgetBridge.erase()
+            AppLog.notice("Calculated data was deleted by the person", category: "store")
+        } catch {
+            AppLog.error("Deleting failed: \(error.localizedDescription)", category: "store")
+        }
+    }
+}

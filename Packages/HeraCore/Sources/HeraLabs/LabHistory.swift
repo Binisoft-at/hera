@@ -113,6 +113,9 @@ public struct LabHistory: Sendable {
 
     // MARK: Notes under a value
 
+    /// mg/L. WHO ferritin guideline 2020, https://www.ncbi.nlm.nih.gov/books/NBK569877/.
+    private static let inflammationCRP = 5.0
+
     /// Sentences a value needs to be read correctly: calculated by Hera, assumes fasting, HbA1c with low haemoglobin, the lipid goal in use.
     public func notes(for point: LabPoint) -> [String] {
         guard let id = point.result.markerId else { return [] }
@@ -121,6 +124,9 @@ public struct LabHistory: Sendable {
         if id == "homa_ir", point.fasting == nil { notes.append(LabWording.assumesFasting) }
         if id == "hba1c", points(in: point.reportId).contains(where: { $0.result.markerId == "hemoglobin" && $0.status?.range == .low }) {
             notes.append(LabWording.hba1cUnreliable)
+        }
+        if id == "ferritin", points(in: point.reportId).contains(where: { ["crp", "hs_crp"].contains($0.result.markerId) && $0.result.exact ?? 0 > LabHistory.inflammationCRP }) {
+            notes.append(LabWording.ferritinWithInflammation)
         }
         if let goal = engine.person.settings.lipidGoal.sentence(for: id) { notes.append(goal) }
         if point.result.issues.contains(.feuOrDdu) { notes.append(LabIssue.feuOrDdu.text) }

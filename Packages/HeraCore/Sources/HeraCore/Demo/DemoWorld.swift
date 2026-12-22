@@ -1,0 +1,175 @@
+import Foundation
+import HeraBase
+import HeraBio
+import HeraJournal
+import HeraLabs
+import HeraPrograms
+import HeraReadiness
+
+/// Everything a made-up person has in Hera: Apple Health, the other apps' day files, answers, lab reports and plans.
+/// For screenshots, the tour's practice page and tests. Nothing in here comes from a real person.
+public struct DemoWorld: Sendable {
+    public static let days = 120
+
+    /// Made once per launch, for the current day.
+    public static let shared = DemoWorld(now: Date(), timeZone: .current)
+
+    public let health: DemoHealth
+    public let files: [ExchangeDayFile]
+    public let person: Person
+    public let answers: [JournalAnswer]
+    public let checkIns: [DayKey: CheckIn]
+    public let modes: [DayKey: DayMode]
+    public let reports: [LabReport]
+    public let measurements: [MeasurementEntry]
+    public let running: [(program: Program, run: ProgramRun)]
+    public let goals: [GoalPlan]
+    public let experiment: (plan: ExperimentPlan, start: DayKey)
+    public let customFactor: JournalFactor
+
+    public init(now: Date, timeZone: TimeZone, count: Int = Self.days) {
+        let today = DayKey(now, timeZone: timeZone), first = today - (count - 1)
+        health = DemoHealth(count: count, now: now, timeZone: timeZone)
+        var person = Person(profile: DemoHealth.profile, answers: Self.questionnaire(on: today - 40), startedOn: today - 75)
+        person.nutrition.water = 2_500
+        self.person = person
+        let green = JournalFactor.custom("green-tea", answer: .yesNo, slot: .daytime)
+        customFactor = {
+            var factor = green
+            factor.title = LocalText("Green tea", "Grüner Tee")
+            return factor
+        }()
+
+        // Answers follow the body a little, so the patterns page has something true to find.
+        let sick = Set((12...16).map { today - $0 })
+        var answers: [JournalAnswer] = [], checkIns: [DayKey: CheckIn] = [:], modes: [DayKey: DayMode] = [:], files: [ExchangeDayFile] = []
+        for day in DayKey.range(first, today) {
+            var dice = DemoHealth.Dice(day.number &* 131 &+ 7)
+            for _ in 0..<4 { _ = dice.next() }
+            let isWeekend = day.weekday >= 5, at = min(now, day.start(in: timeZone).addingTimeInterval(20 * 3_600))
+            func answer(_ id: String, _ value: JournalValue) { answers.append(JournalAnswer(day: day, factorID: id, value: value, changedAt: at)) }
+            let isSick = sick.contains(day)
+            if isSick { modes[day] = .sick }
+            let energy = isSick ? 2 : Int(Stats.clamp(dice.around(3.7, 0.9).rounded(), 1, 5))
+            checkIns[day] = CheckIn(energy: energy, body: isSick ? 2 : Int(Stats.clamp(dice.around(3.6, 0.9).rounded(), 1, 5)),
+                                    mood: Int(Stats.clamp(dice.around(isWeekend ? 4.2 : 3.6, 0.7).rounded(), 1, 5)))
+            // Today's questions are still open, apart from the check-in.
+            guard day < today else { continue }
+            let drinks = dice.next() < (isWeekend ? 0.55 : 0.1) && !isSick ? (dice.next() * 3).rounded(.up) : 0
+            answer("alcohol", .amount(drinks))
+            answer("lateMeal", dice.next() < 0.3 ? .yes : .no)
+            answer("magnesium", dice.next() < 0.55 ? .yes : .no)
+            answer("readInBed", dice.next() < 0.45 ? .yes : .no)
+            answer("screenTime", dice.next() < 0.5 ? .yes : .no)
+            answer("sauna", day.weekday == 7 && dice.next() < 0.7 ? .yes : .no)
+            answer(green.id, dice.next() < 0.4 ? .yes : .no)
+            answer("stressFelt", .scale(Int(Stats.clamp(dice.around(isWeekend ? 1.8 : 2.9, 0.9).rounded(), 1, 5))))
+        }
+        for day in DayKey.range(max(first, today - 60), today) { files += Self.files(day, now: now, timeZone: timeZone) }
+        self.answers = answers
+        self.checkIns = checkIns
+        self.modes = modes
+        self.files = files
+
+        reports = Self.reports(today: today)
+        var measured: [MeasurementEntry] = []
+        for age in [90, 60, 32, 4] {
+            let waist: Double = 84 - Double(90 - age) / 30
+            measured.append(MeasurementEntry(metric: .waist, day: today - age, value: waist))
+        }
+        for age in [45, 10] {
+            let upper: Double = 122 - Double(45 - age) / 9
+            measured.append(MeasurementEntry(metric: .systolic, day: today - age, value: upper.rounded()))
+            measured.append(MeasurementEntry(metric: .diastolic, day: today - age, value: 77))
+        }
+        measurements = measured
+        running = Self.programs(today: today, now: now)
+        goals = [
+            GoalPlan(key: "demo-vo2", title: tr("VO₂max above 48", "VO₂max über 48"), metric: .vo2Max, from: 45.6, goal: ValueGoal(.atLeast, 48), by: today + 70),
+            GoalPlan(key: "demo-sleep", title: tr("Asleep for 7 ½ hours", "7 ½ Stunden Schlaf"), metric: .timeAsleep, from: 412, goal: ValueGoal(.atLeast, 450), by: today + 30),
+        ]
+        experiment = (ExperimentPlan(key: "demo-magnesium", question: tr("Do I sleep deeper with magnesium?", "Schlafe ich mit Magnesium tiefer?"),
+                                     factor: "magnesium", outcome: .deepMinutes, baselineDays: 14, testDays: 14), today - 19)
+    }
+
+    // MARK: Questionnaire
+
+    private static func questionnaire(on day: DayKey) -> BioAnswers {
+        var answers = BioAnswers()
+        answers.prefill(from: DemoHealth.profile, on: day)
+        let choices: [(BioQuestionID, String)] = [
+            (.smoking, "never"), (.otherNicotine, "none"), (.binges, "rarely"), (.vegetables, "to4"), (.wholeGrains, "sometimes"), (.nuts, "often"),
+            (.fish, "once"), (.processedMeat, "sometimes"), (.sweetDrinks, "rarely"), (.readyMeals, "sometimes"), (.strengthSessions, "often"),
+            (.stress, "some"), (.support, "several"), (.lonely, "rarely"), (.motherAlive, "yes"), (.fatherAlive, "yes"),
+            (.motherEarlyHeartAttack, "no"), (.fatherEarlyHeartAttack, "no"), (.outdoors, "to60"),
+        ]
+        for (id, choice) in choices { answers[id] = .choice(choice, on: day) }
+        for (id, number) in [(BioQuestionID.waist, 83.0), (.alcoholDays, 1.5), (.beers, 1), (.wines, 1), (.spirits, 0), (.strengthMinutes, 60),
+                             (.motherAge, 66), (.fatherAge, 69), (.sunburns, 1)] { answers[id] = .number(number, on: day) }
+        for id in [BioQuestionID.conditions, .medicines] { answers[id] = .choices(["none"], on: day) }
+        answers[.supplements] = .choices(["creatine"], on: day)
+        return answers
+    }
+
+    // MARK: Lab reports
+
+    /// Three made-up check-ups. Values are in the canonical unit of each marker.
+    private static func reports(today: DayKey) -> [LabReport] {
+        let library = LabLibrary.shared
+        let values: [(String, [Double])] = [
+            ("leukocytes", [5.9, 5.4, 5.2]), ("erythrocytes", [4.9, 5.0, 5.0]), ("hemoglobin", [148, 151, 152]), ("hematocrit", [43.8, 44.6, 44.9]),
+            ("mcv", [88.4, 88.9, 89.1]), ("rdw_cv", [13.1, 12.8, 12.7]), ("platelets", [231, 224, 228]), ("lymphocytes_pct", [31.5, 33.2, 34.0]),
+            ("total_cholesterol", [5.35, 4.95, 4.62]), ("ldl", [3.42, 3.05, 2.71]), ("hdl", [1.31, 1.42, 1.49]), ("triglycerides", [1.24, 1.02, 0.91]),
+            ("apob", [1.02, 0.93, 0.84]), ("glucose", [5.27, 5.05, 4.94]), ("hba1c", [5.4, 5.3, 5.2]), ("creatinine", [84, 86, 85]),
+            ("albumin", [44.8, 45.6, 46.1]), ("alp", [66, 62, 60]), ("alt", [34, 28, 25]), ("ggt", [27, 22, 19]), ("hs_crp", [1.4, 0.8, 0.6]),
+            ("ferritin", [92, 108, 121]), ("vitamin_d", [46, 71, 88]), ("vitamin_b12", [295, 340, 372]), ("tsh", [2.1, 1.9, 1.8]),
+            ("testosterone_total", [17.6, 18.9, 19.8]), ("magnesium", [0.80, 0.83, 0.85]),
+        ]
+        return [250, 128, 24].enumerated().map { index, age in
+            let results = values.enumerated().compactMap { number, entry -> LabResult? in
+                guard let marker = library[entry.0] else { return nil }
+                let hex = String(format: "%012x", index * 256 + number)
+                return LabResult(id: UUID(uuidString: "DE300000-0000-4000-9000-" + hex) ?? UUID(), markerId: entry.0, printedName: marker.names.text,
+                                 printedValue: "\(entry.1[index])", value: entry.1[index], unit: marker.canonicalUnit, canonical: entry.1[index])
+            }
+            return LabReport(id: UUID(uuidString: "DE300000-0000-4000-A000-00000000000\(index)") ?? UUID(), day: today - age, lab: "Labor Beispiel",
+                             fasting: true, results: results)
+        }
+    }
+
+    // MARK: Programs
+
+    private static func programs(today: DayKey, now: Date) -> [(program: Program, run: ProgramRun)] {
+        let wanted: [(BuiltInProgram, Int)] = [(.betterSleep, 9), (.zone2, 16)]
+        return wanted.compactMap { item, age -> (program: Program, run: ProgramRun)? in
+            guard let program = item.program(german: HeraLanguage.isGerman) else { return nil }
+            var run = ProgramRun(program: program.key, start: today - age)
+            // Most of the past days are ticked, today is open.
+            for day in DayKey.range(today - age, today - 1) {
+                let agenda = Agenda([ActiveProgram(program: program, run: run)], on: day, today: today, values: [:], clock: DayClock(wake: ClockTime(minutes: 412), bed: ClockTime(minutes: 1_395)))
+                for planned in agenda.items where planned.state != .done && (day.number * 7 + planned.item.key.count) % 5 != 0 {
+                    run.set(planned.mark(at: day.start().addingTimeInterval(19 * 3_600)))
+                }
+            }
+            return (program, run)
+        }
+    }
+
+    // MARK: Other apps
+
+    private static func files(_ day: DayKey, now: Date, timeZone: TimeZone) -> [ExchangeDayFile] {
+        var dice = DemoHealth.Dice(day.number &* 77 &+ 3)
+        for _ in 0..<4 { _ = dice.next() }
+        let isWorkday = day.weekday <= 5
+        let moment = min(now, day.start(in: timeZone).addingTimeInterval(19 * 3_600)), stamp = ExchangeDate.string(moment, timeZone: timeZone)
+        let share = Stats.clamp(now.timeIntervalSince(day.start(in: timeZone).addingTimeInterval(8 * 3_600)) / (11 * 3_600), 0, 1)
+        guard share > 0 else { return [] }
+        let done = Int((dice.between(isWorkday ? 4 : 1, isWorkday ? 11 : 5) * share).rounded()), titles = ["E-Mails", "Präsentation", "Einkauf", "Rechnung", "Anruf"]
+        var theo = (0..<done).map { ExchangeFact(id: "task-\(day.number)-\($0)", kind: "task.done", ref: "list", refTitle: "Liste", title: titles[$0 % titles.count], at: stamp) }
+        if isWorkday { theo.append(ExchangeFact(id: "ph-\(day.number)", kind: "ph", ref: "focus", refTitle: "Fokus", value: (dice.between(1, 4.5) * share * 2).rounded() / 2, at: stamp)) }
+        var finn = [ExchangeFact(id: "logged-\(day.number)", kind: "habit.done", ref: "logged", refTitle: "Erfasst", at: stamp)]
+        if dice.next() < 0.6 { finn.append(ExchangeFact(id: "eat-\(day.number)", kind: "spending", ref: "eating-out", refTitle: "Restaurant", value: dice.between(9, 42).rounded(), currency: "EUR", at: stamp)) }
+        return [ExchangeDayFile(source: "theo", day: day.text, generatedAt: stamp, facts: theo),
+                ExchangeDayFile(source: "finn", day: day.text, generatedAt: stamp, facts: finn)]
+    }
+}

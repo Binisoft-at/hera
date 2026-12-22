@@ -51,6 +51,12 @@ import Testing
         #expect(judge(result("vitamin_d", 49.95, "nmol/l"))?.range == .low)
     }
 
+    /// Values of the direct test are about ten times lower than the general range.
+    @Test func freeTestosteroneNeedsThePrintedRange() {
+        #expect(judge(result("testosterone_free", 9.1, "pg/ml"))?.range == .noRange)
+        #expect(judge(result("testosterone_free", 9.1, "pg/ml", low: 8.7, high: 54.7))?.range == .inRange)
+    }
+
     @Test func thePrintedRangeWins() throws {
         let value = try #require(judge(result("ldl", 128, "mg/dl", high: 130)))
         #expect(value.range == .inRange && value.source == .report && value.tone == .good && value.isOptimal == false)
@@ -265,7 +271,8 @@ import Testing
             }
             return LabIssue.allCases.map(\.text) + LabDraftIssue.allCases.map(\.text) + LabCategory.allCases.map(\.title) + LipidGoal.allCases.map(\.title)
                 + LabRegionTexts.all + states + [LabWording.noRange, LabWording.outsideRange, LabWording.insideButFlagged, LabWording.contact, LabWording.footer,
-                                                 LabWording.tipsNote, LabWording.computed, LabWording.hba1cUnreliable, LabWording.assumesFasting]
+                                                 LabWording.tipsNote, LabWording.computed, LabWording.hba1cUnreliable, LabWording.assumesFasting,
+                                                 LabWording.ferritinWithInflammation]
         }
         let english = all(), german = HeraLanguage.$forced.withValue(true) { all() }
         #expect(english.count == german.count)

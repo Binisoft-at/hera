@@ -2676,7 +2676,8 @@
    "Reticulocytes",
    "Retis",
    "RET%",
-   "Retikulozyten relativ"
+   "Retikulozyten relativ",
+   "Reticulocyten"
   ],
   "category": "blood_count",
   "kind": "lab",
@@ -3453,7 +3454,8 @@
    "Cholesterin",
    "Cholesterin gesamt",
    "Gesamt-Cholesterin",
-   "Cholesterin, gesamt"
+   "Cholesterin, gesamt",
+   "Cholesterol, Total"
   ],
   "category": "lipids",
   "kind": "lab",
@@ -3573,7 +3575,9 @@
    "LDL direkt",
    "LDL berechnet",
    "LDL-Cholesterin berechnet",
-   "Low Density Lipoprotein"
+   "Low Density Lipoprotein",
+   "LDL-Cholesterin direkt",
+   "LDL-Cholesterol (calc)"
   ],
   "category": "lipids",
   "kind": "lab",
@@ -10505,7 +10509,10 @@
    "CRP hochsensitiv",
    "High Sensitivity C Reactive Protein (hs-CRP)",
    "High Sensitivity C Reactive Protein",
-   "Cardio-CRP"
+   "Cardio-CRP",
+   "CRP (hochsens.)",
+   "CRP (hs)",
+   "CRP high sensitive"
   ],
   "category": "inflammation_immune",
   "kind": "lab",
@@ -11777,7 +11784,10 @@
    "25-OH-Vitamin D3",
    "Vitamin D 25-OH gesamt",
    "25-Hydroxy-Vitamin D",
-   "Vitamin D, 25-Hydroxy"
+   "Vitamin D, 25-Hydroxy",
+   "Vitamin D, 25-OH, Total",
+   "Vitamin D,25-OH,Total,IA",
+   "Vitamin D3 (25-OH)"
   ],
   "category": "vitamins_minerals",
   "kind": "lab",
@@ -14820,7 +14830,7 @@
   "refRangeStatus": "typical-not-verified",
   "refRangeNote": "calculated method, not verified; ABIM lists 70 to 300 pg/mL for men, MHH 1.00 to 28.28 pg/mL (direct assay",
   "plausible": {
-   "low": 73.3,
+   "low": 0.5,
    "high": 14000.0
   },
   "variation": null,
@@ -16478,7 +16488,9 @@
    "Thromboplastinzeit",
    "PT %",
    "Normotest",
-   "Prothrombin Time"
+   "Prothrombin Time",
+   "PTZ (Quick)",
+   "PTZ"
   ],
   "category": "coagulation",
   "kind": "lab",

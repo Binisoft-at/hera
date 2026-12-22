@@ -1,0 +1,240 @@
+import Foundation
+import SwiftData
+import BinisoftKit
+import HeraCore
+
+/// A program in the library. Built-in ones are only stored once they were started, starred or changed.
+struct StoredProgram: Identifiable, Equatable {
+    enum State: String { case library, active, paused, finished }
+
+    var program: Program
+    var run: ProgramRun?
+    var state: State
+    var isFavourite = false
+    var order = 0.0
+    var isBuiltIn = false
+
+    var id: String { program.key }
+    var isRunning: Bool { state == .active || state == .paused }
+    var active: ActiveProgram? { run.map { ActiveProgram(program: program, run: $0) } }
+}
+
+/// A goal, an experiment or an own session.
+struct StoredPlan<Content: Codable & Equatable>: Identifiable, Equatable {
+    var id: UUID
+    var key: String
+    var content: Content
+    var startDay: DayKey?
+    var isFinished: Bool
+}
+
+extension HeraStore {
+    private enum PlanKind { static let goal = "goal", experiment = "experiment", session = "session" }
+
+    func loadPlans() {
+        var marks: [String: [DoneMark]] = [:]
+        for mark in fetch(#Predicate<ProgramMark> { $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt)]) {
+            guard let data = mark.answers, let done = try? JSONDecoder().decode(DoneMark.self, from: data) else { continue }
+            marks[mark.programKey, default: []].append(done)
+        }
+        var stored: [StoredProgram] = [], seen: Set<String> = []
+        let builtIn = Set(BuiltInProgram.allCases.map(\.rawValue))
+        for record in fetch(#Predicate<ProgramRecord> { $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)]) {
+            guard seen.insert(record.key).inserted, let data = record.content,
+                  let program = try? PlanArchive.decode(Program.self, from: data).content else { continue }
+            var run = record.pauses.flatMap { try? JSONDecoder().decode(ProgramRun.self, from: $0) }
+            if run == nil, let start = record.startDay.flatMap({ DayKey($0) }) { run = ProgramRun(program: record.key, start: start) }
+            for mark in marks[record.key] ?? [] { run?.set(mark) }
+            stored.append(StoredProgram(program: program, run: run, state: .init(rawValue: record.stateRaw) ?? .library, isFavourite: record.isFavourite,
+                                        order: record.sortOrder, isBuiltIn: builtIn.contains(record.category)))
+        }
+        for item in BuiltInProgram.allCases {
+            guard let program = item.program(german: HeraLanguage.isGerman), seen.insert(program.key).inserted else { continue }
+            stored.append(StoredProgram(program: program, state: .library, order: 1_000 + Double(stored.count), isBuiltIn: true))
+        }
+        programs = stored.sorted { ($0.isFavourite ? 0 : 1, $0.order, $0.program.title) < ($1.isFavourite ? 0 : 1, $1.order, $1.program.title) }
+
+        goals = plans(PlanKind.goal)
+        experiments = plans(PlanKind.experiment)
+        sessions = plans(PlanKind.session)
+    }
+
+    private func plans<Content: Codable & Equatable>(_ kind: String) -> [StoredPlan<Content>] {
+        var seen: Set<String> = []
+        return fetch(#Predicate<PlanRecord> { $0.kindRaw == kind && $0.deletedAt == nil }, sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)]).compactMap { record in
+            guard seen.insert(record.key).inserted, let data = record.content, let content = try? PlanArchive.decode(Content.self, from: data).content else { return nil }
+            return StoredPlan(id: record.uuid, key: record.key, content: content, startDay: record.startDay.flatMap { DayKey($0) }, isFinished: record.isFinished)
+        }
+    }
+
+    var runningPrograms: [ActiveProgram] { programs.filter(\.isRunning).compactMap(\.active) }
+
+    func program(_ key: String) -> StoredProgram? { programs.first { $0.id == key } }
+
+    // MARK: Programs
+
+    private func record(program key: String) -> ProgramRecord? {
+        fetch(#Predicate<ProgramRecord> { $0.key == key && $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)]).first
+    }
+
+    private func recordOrNew(_ program: Program) -> ProgramRecord {
+        if let known = record(program: program.key) { return known }
+        let builtIn = BuiltInProgram.allCases.first { $0.program(german: true)?.key == program.key || $0.program(german: false)?.key == program.key }
+        let record = ProgramRecord(key: program.key, title: program.title, category: builtIn?.rawValue ?? "", content: try? PlanArchive.encode(program),
+                                   sortOrder: Double(programs.count))
+        context.insert(record)
+        return record
+    }
+
+    /// Adds a program to the library or replaces the version with the same key. Progress stays.
+    func saveProgram(_ program: Program) {
+        let record = recordOrNew(program)
+        record.title = program.title
+        record.content = try? PlanArchive.encode(program)
+        record.touch()
+        loadPlans()
+        save(.display)
+    }
+
+    func start(_ program: Program, on day: DayKey) {
+        let record = recordOrNew(program)
+        let before = (record.stateRaw, record.startDay, record.pauses)
+        // A second round starts with an empty list of ticks.
+        let old = marks(of: program.key)
+        old.forEach { $0.moveToTrash() }
+        record.stateRaw = StoredProgram.State.active.rawValue
+        record.startDay = day.text
+        record.pauses = try? JSONEncoder().encode(ProgramRun(program: program.key, start: day))
+        record.touch()
+        loadPlans()
+        save(.display)
+        toasts.show(tr("“\(program.title)” started", "„\(program.title)“ gestartet"), symbol: "flag.fill") { [weak self] in
+            (record.stateRaw, record.startDay, record.pauses) = before
+            record.touch()
+            old.forEach { $0.restoreFromTrash() }
+            self?.loadPlans()
+            self?.save(.display)
+        }
+    }
+
+    /// Changes the run (pause, resume, end, move an item) and keeps everything but the ticks in the program's own record.
+    func changeRun(_ key: String, message: String? = nil, symbol: String = "checkmark.circle.fill", _ change: (inout ProgramRun) -> Void) {
+        guard let record = record(program: key), var run = program(key)?.run else { return }
+        let before = (record.pauses, record.stateRaw)
+        change(&run)
+        run.marks = []
+        record.pauses = try? JSONEncoder().encode(run)
+        let isPaused = run.pauses.contains { $0.to == nil }
+        record.stateRaw = (run.ended != nil ? StoredProgram.State.finished : isPaused ? .paused : .active).rawValue
+        record.touch()
+        loadPlans()
+        save(.display)
+        guard let message else { return }
+        toasts.show(message, symbol: symbol) { [weak self] in
+            (record.pauses, record.stateRaw) = before
+            record.touch()
+            self?.loadPlans()
+            self?.save(.display)
+        }
+    }
+
+    func setFavourite(_ isFavourite: Bool, program: Program) {
+        let record = recordOrNew(program)
+        record.isFavourite = isFavourite
+        record.touch()
+        loadPlans()
+        save(.display)
+    }
+
+    func deleteProgram(_ key: String) {
+        guard let record = record(program: key) else { return }
+        let marks = marks(of: key)
+        record.moveToTrash()
+        marks.forEach { $0.moveToTrash() }
+        loadPlans()
+        save(.display)
+        toasts.show(tr("“\(record.title)” deleted", "„\(record.title)“ gelöscht"), symbol: "trash") { [weak self] in
+            record.restoreFromTrash()
+            marks.forEach { $0.restoreFromTrash() }
+            self?.loadPlans()
+            self?.save(.display)
+        }
+    }
+
+    // MARK: Ticks
+
+    private func marks(of key: String) -> [ProgramMark] { fetch(#Predicate<ProgramMark> { $0.programKey == key && $0.deletedAt == nil }) }
+
+    /// Saves what happened with an item; nil takes it back.
+    func mark(_ item: PlannedItem, _ mark: DoneMark?) {
+        let key = item.program, name = item.item.key, day = item.day.text, slot = item.slot
+        let known = fetch(#Predicate<ProgramMark> { $0.programKey == key && $0.itemKey == name && $0.day == day && $0.deletedAt == nil }).filter { row in
+            row.answers.flatMap { try? JSONDecoder().decode(DoneMark.self, from: $0) }?.slot == slot
+        }
+        known.forEach { $0.moveToTrash() }
+        if let mark {
+            let row = ProgramMark(programKey: key, itemKey: name, day: item.day, state: mark.state.rawValue, value: mark.value)
+            row.answers = try? JSONEncoder().encode(mark)
+            context.insert(row)
+        }
+        loadPlans()
+        save(.display)
+    }
+
+    func toggle(_ item: PlannedItem) {
+        mark(item, item.state == .done ? nil : item.mark(at: Date()))
+    }
+
+    // MARK: Goals, experiments, own sessions
+
+    private func plan(_ kind: String, _ key: String) -> PlanRecord? {
+        fetch(#Predicate<PlanRecord> { $0.kindRaw == kind && $0.key == key && $0.deletedAt == nil }).first
+    }
+
+    private func savePlan(_ kind: String, key: String, title: String, content: Data?, startDay: DayKey?) {
+        if let known = plan(kind, key) {
+            known.title = title
+            known.content = content
+            known.startDay = startDay?.text ?? known.startDay
+            known.touch()
+        } else {
+            let record = PlanRecord(key: key, kind: kind, title: title, content: content, startDay: startDay)
+            record.sortOrder = Double(goals.count + experiments.count + sessions.count)
+            context.insert(record)
+        }
+        loadPlans()
+        save(.display)
+    }
+
+    func saveGoal(_ goal: GoalPlan, startingOn day: DayKey = DayKey(Date())) {
+        savePlan(PlanKind.goal, key: goal.key, title: goal.title, content: try? PlanArchive.encode(goal), startDay: plan(PlanKind.goal, goal.key) == nil ? day : nil)
+    }
+
+    func saveExperiment(_ experiment: ExperimentPlan, startingOn day: DayKey?) {
+        savePlan(PlanKind.experiment, key: experiment.key, title: experiment.question, content: try? PlanArchive.encode(experiment), startDay: day)
+    }
+
+    func saveSession(_ item: ProgramItem) {
+        savePlan(PlanKind.session, key: item.key, title: item.title, content: try? PlanArchive.encode(item), startDay: nil)
+    }
+
+    func setFinished(_ isFinished: Bool, plan id: UUID) {
+        guard let record = fetch(#Predicate<PlanRecord> { $0.uuid == id }).first else { return }
+        record.isFinished = isFinished
+        record.touch()
+        loadPlans()
+        save(.display)
+    }
+
+    func deletePlan(_ id: UUID) {
+        guard let record = fetch(#Predicate<PlanRecord> { $0.uuid == id }).first else { return }
+        record.moveToTrash()
+        loadPlans()
+        save(.display)
+        toasts.show(tr("“\(record.title)” deleted", "„\(record.title)“ gelöscht"), symbol: "trash") { [weak self] in
+            record.restoreFromTrash()
+            self?.loadPlans()
+            self?.save(.display)
+        }
+    }
+}

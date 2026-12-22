@@ -155,7 +155,7 @@ public struct LabReport: Codable, Equatable, Identifiable, Sendable {
 /// What the reader noticed about a line. Codes are stored; `text` explains them on the review screen.
 public enum LabIssue: String, Codable, CaseIterable, Sendable {
     case unknownMarker, urineAnalyteNotSupported
-    case valueMissing, unreadableNumber, severalNumbers, wordsBeforeValue, unreadRemainder
+    case valueMissing, unreadableNumber, severalNumbers, valueOrLimit, brokenNumber, wordsBeforeValue, unreadRemainder
     case ambiguousSeparator, unitMissing, unknownUnit, unitInferred, unitDoubtful, feuOrDdu, ureaOrBun
     case implausible, flagDisagrees, hemolysis, rangeNeedsSex, earlierValuesIgnored, notInSource
     case joinedLines, repeated
@@ -168,8 +168,8 @@ public enum LabIssue: String, Codable, CaseIterable, Sendable {
         case .unknownMarker, .urineAnalyteNotSupported, .valueMissing, .unreadableNumber, .notInSource: 1
         case .repeated: 0.6
         case .severalNumbers, .unitMissing, .unknownUnit: 0.5
-        case .implausible, .hemolysis, .unitDoubtful, .ureaOrBun: 0.4
-        case .unitInferred, .flagDisagrees: 0.3
+        case .implausible, .brokenNumber, .hemolysis, .unitDoubtful, .ureaOrBun: 0.4
+        case .unitInferred, .flagDisagrees, .valueOrLimit: 0.3
         case .ambiguousSeparator, .wordsBeforeValue, .feuOrDdu, .rangeNeedsSex, .joinedLines: 0.2
         case .unreadRemainder: 0.1
         case .earlierValuesIgnored: 0
@@ -186,6 +186,9 @@ public enum LabIssue: String, Codable, CaseIterable, Sendable {
         case .unreadableNumber: tr("The number can't be read.", "Die Zahl ist nicht lesbar.")
         case .severalNumbers: tr("Several numbers in this line. Which one is the result?",
                                  "Mehrere Zahlen in dieser Zeile. Welche ist das Ergebnis?")
+        case .valueOrLimit: tr("This can be the result or only the limit.", "Das kann der Wert sein oder nur die Grenze.")
+        case .brokenNumber: tr("A comma or a digit may be missing. Please compare with the report.",
+                               "Vielleicht fehlt ein Komma oder eine Ziffer. Vergleiche bitte mit dem Befund.")
         case .wordsBeforeValue: tr("There are unread words before the value.", "Vor dem Wert stehen Wörter, die nicht gelesen wurden.")
         case .unreadRemainder: tr("Part of the line was not read.", "Ein Teil der Zeile wurde nicht gelesen.")
         case .ambiguousSeparator: tr("Is the point or comma a decimal sign or a thousands separator?",

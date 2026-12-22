@@ -77,6 +77,11 @@ public enum LabWording {
            "Dein Hämoglobin ist in derselben Probe niedrig. HbA1c ist dann weniger verlässlich.")
     }
 
+    /// WHO: with raised CRP ferritin no longer shows the iron stores.
+    public static var ferritinWithInflammation: String {
+        tr("Your CRP is raised in the same sample. Ferritin reads too high then.", "Dein CRP ist in derselben Probe erhöht. Ferritin fällt dann zu hoch aus.")
+    }
+
     public static var assumesFasting: String {
         tr("Assumes the sample was taken fasting.", "Setzt voraus, dass du bei der Abnahme nüchtern warst.")
     }

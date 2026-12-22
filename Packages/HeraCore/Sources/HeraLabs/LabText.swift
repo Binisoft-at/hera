@@ -126,8 +126,8 @@ enum LabUnitText {
     private static let superscripts: [Character: Character] = ["⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5",
                                                                "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9"]
     private static let sameUnit: [String: String] = [
-        "tsd/ul": "10^3/ul", "tsd./ul": "10^3/ul", "tausend/ul": "10^3/ul", "thou/ul": "10^3/ul", "k/ul": "10^3/ul",
-        "mio/ul": "10^6/ul", "mio./ul": "10^6/ul", "mill/ul": "10^6/ul", "mill./ul": "10^6/ul", "m/ul": "10^6/ul",
+        "tsd/ul": "10^3/ul", "tsd./ul": "10^3/ul", "tausend/ul": "10^3/ul", "thou/ul": "10^3/ul", "thousand/ul": "10^3/ul", "k/ul": "10^3/ul",
+        "mio/ul": "10^6/ul", "mio./ul": "10^6/ul", "mill/ul": "10^6/ul", "mill./ul": "10^6/ul", "million/ul": "10^6/ul", "m/ul": "10^6/ul",
         "zellen/ul": "/ul", "cells/ul": "/ul", "zellen/nl": "/nl", "cells/nl": "/nl", "zellen/pl": "/pl", "cells/pl": "/pl",
         "sek": "s", "sec": "s", "seconds": "s", "vol%": "%", "vol.-%": "%", "vol-%": "%", "vol.%": "%",
         "mm/1h": "mm/h", "mm/std": "mm/h", "mmn.w": "mm/h", "um3": "fl", "pg/zelle": "pg", "pg/cell": "pg", "inr": "ratio",
