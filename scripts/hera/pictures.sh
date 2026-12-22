@@ -41,8 +41,32 @@ found.sort(key=lambda d: (best not in d['name'], 'Max' in d['name'] or 'Ultra' i
 print(found[0]['udid'] if found else '')" "$1" "$2" "$3"
 }
 
+# True while the iPhone shows only the empty launch screen (one colour below the status bar).
+is_blank() {
+  xcrun simctl io "$id" screenshot --type=png "$LOG_DIR/pace.png" > /dev/null 2>&1 || return 0
+  sips -z 64 32 -s format bmp "$LOG_DIR/pace.png" --out "$LOG_DIR/pace.bmp" > /dev/null 2>&1
+  python3 -c "
+import sys
+data = open(sys.argv[1], 'rb').read()
+start, step = int.from_bytes(data[10:14], 'little'), int.from_bytes(data[28:30], 'little') // 8
+rows = data[start:start + 32 * 54 * step] if int.from_bytes(data[22:26], 'little', signed=True) > 0 else data[start + 32 * 10 * step:]
+sys.exit(0 if all(max(rows[c::step]) - min(rows[c::step]) < 40 for c in range(3)) else 1)" "$LOG_DIR/pace.bmp"
+}
+
+# Some Macs need 15 seconds for a start that takes others two. Every picture then waits longer, or it shows nothing.
+measure_pace() {
+  local begin=$SECONDS
+  xcrun simctl terminate "$id" "$bundle" 2>/dev/null
+  xcrun simctl launch "$id" "$bundle" -Demo > /dev/null
+  while is_blank && [ $((SECONDS - begin)) -lt 60 ]; do sleep 1; done
+  local seconds=$((SECONDS - begin))
+  slower=0; [ "$seconds" -gt 5 ] && slower=$((seconds * 3 / 2))
+  rm -f "$LOG_DIR/pace.png" "$LOG_DIR/pace.bmp"
+  echo "first picture after $seconds s, every picture waits $slower s longer"
+}
+
 shoot() { # <file> <seconds> <arguments…>, on the iPhone that start_phone has started
-  local file=$1 wait=$2; shift 2
+  local file=$1 wait=$(($2 + ${slower:-0})); shift 2
   xcrun simctl terminate "$id" "$bundle" 2>/dev/null
   xcrun simctl launch "$id" "$bundle" "$@" > /dev/null
   sleep "$wait"
@@ -67,6 +91,7 @@ start_phone() {
     grep -q '"insights":{' "$demo" 2>/dev/null && break
     sleep 5
   done
+  measure_pace
 }
 
 phone() {
