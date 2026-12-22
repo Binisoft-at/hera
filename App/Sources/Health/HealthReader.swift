@@ -38,6 +38,7 @@ struct HealthReader: Sendable {
         await attempt("night values") { try await readNightValues(span, into: &days) }
         await attempt("workouts") { try await readWorkouts(span, into: &days) }
         await attempt("mind") { try await readMind(span, into: &days) }
+        await attempt("daylight") { try await readDaylight(span, into: &days) }
         await attempt("glucose") { try await readGlucose(span, into: &days) }
         let now = Date()
         return (keys.compactMap { key in
@@ -162,11 +163,11 @@ struct HealthReader: Sendable {
         let descriptor = HKSampleQueryDescriptor(predicates: [.heartbeatSeries(predicate(span))],
                                                  sortDescriptors: [SortDescriptor(\.startDate)])
         for series in try await descriptor.result(for: store) {
-            var beats: [HeartBeat] = []
+            var beats: [Heartbeat] = []
             for try await beat in HKHeartbeatSeriesQueryDescriptor(series).results(for: store) {
-                beats.append(HeartBeat(time: beat.timeIntervalSinceStart, afterGap: beat.precededByGap))
+                beats.append(Heartbeat(time: beat.timeIntervalSinceStart, precededByGap: beat.precededByGap))
             }
-            guard let value = BeatVariability.rmssd(beats) else { continue }
+            guard let value = HeartbeatVariability.rmssd(beats) else { continue }
             days[key(series.startDate)]?.hrv.append(HRVSample(kind: .beatRMSSD, date: series.startDate, milliseconds: value))
         }
     }
@@ -188,7 +189,7 @@ struct HealthReader: Sendable {
             .compactMap { workout.statistics(for: HKQuantityType($0))?.sumQuantity()?.doubleValue(for: .meter()) }.max()
         let samples = (try? await quantities(HKQuantityType(.heartRate),
                                              DateInterval(start: workout.startDate, end: max(workout.startDate, workout.endDate)))) ?? []
-        let peak = WorkoutPeak.bpm(samples.map { TimedSample(start: $0.startDate, end: $0.endDate, value: $0.quantity.doubleValue(for: HealthTypes.bpm)) })
+        let peak = HeartAnchorEngine.peak(of: samples.map { TimedSample(start: $0.startDate, end: $0.endDate, value: $0.quantity.doubleValue(for: HealthTypes.bpm)) })
         return WorkoutRecord(
             id: workout.uuid, kind: HealthTypes.kind(workout.workoutActivityType),
             title: metadata[George.title] as? String ?? metadata[HKMetadataKeyWorkoutBrandName] as? String,
@@ -245,13 +246,21 @@ struct HealthReader: Sendable {
         }
     }
 
+    /// Minutes outside in bright light, for the hours after waking up.
+    private func readDaylight(_ span: DateInterval, into days: inout [DayKey: HealthDay]) async throws {
+        for sample in try await quantities(HKQuantityType(.timeInDaylight), span) {
+            days[key(sample.startDate)]?.daylight.append(timed(sample, .minute()))
+        }
+    }
+
     private func readGlucose(_ span: DateInterval, into days: inout [DayKey: HealthDay]) async throws {
         var byDay: [DayKey: [TimedSample]] = [:]
         for sample in try await quantities(HKQuantityType(.bloodGlucose), span) {
             byDay[key(sample.startDate), default: []].append(timed(sample, HealthTypes.glucose))
         }
         for (day, samples) in byDay {
-            for (metric, value) in GlucoseDay.metrics(samples) { days[day]?.totals[metric] = value }
+            let summary = Glucose.day(day, samples: samples, wokeUp: nil, firstFood: nil, now: Date(), timeZone: timeZone)
+            for (metric, value) in summary.metrics { days[day]?.totals[metric] = value }
         }
     }
 

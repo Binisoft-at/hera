@@ -32,6 +32,8 @@ final class HealthCenter {
     private(set) var version = 0
 
     let isDemo: Bool
+    /// The Mac shows what the iPhone calculated; it has no Apple Health and never calculates itself.
+    let isMirror: Bool
     #if os(iOS)
     /// nil in demos and on the tour's practice page.
     let sync: HealthSync?
@@ -40,7 +42,8 @@ final class HealthCenter {
     @ObservationIgnored let archive: any DayStore
     @ObservationIgnored let store: HeraStore
     @ObservationIgnored private let calculator: DayCalculator
-    @ObservationIgnored private let realArchive: Archive?
+    /// nil in demos.
+    @ObservationIgnored let realArchive: Archive?
     @ObservationIgnored var onResult: (() -> Void)?
 
     // One run at a time; what is asked meanwhile is combined into the next one.
@@ -62,6 +65,7 @@ final class HealthCenter {
     init(container: ModelContainer, store: HeraStore, isDemo: Bool) {
         self.store = store
         self.isDemo = isDemo
+        isMirror = PlatformInfo.isMac && !isDemo
         if isDemo {
             let demo = DemoWorld.shared
             archive = MemoryDayStore(days: demo.health.days, files: demo.files)
@@ -82,22 +86,16 @@ final class HealthCenter {
     /// Shows what is stored, then brings it up to date.
     func start() async {
         guard phase == .starting else { return }
-        let today = DayKey(Date())
-        if let stored = try? await archive.records(from: today - DayCalculator.keptRecords, to: today) {
-            for record in stored { records[record.day] = record }
-        }
-        series = (try? await archive.allSeries()) ?? [:]
-        bioAge = (try? await archive.bioAge()) ?? []
-        insights = await calculator.lastInsights()
-        span = try? await archive.healthSpan()
-        apps.load()
+        await readStored()
         phase = .ready
         version += 1
+        onResult?()
+        guard !isMirror else { return }
         #if os(iOS)
         connect()
         #endif
         await scanApps()
-        let inputs = store.inputs(sources: apps.sources)
+        let today = DayKey(Date()), inputs = store.inputs(sources: apps.sources)
         if (try? await calculator.needsFullRun(inputs)) == true || isDemo {
             recalculate(from: nil)
         } else if wanted == nil {
@@ -111,9 +109,30 @@ final class HealthCenter {
         #endif
     }
 
+    private func readStored() async {
+        let today = DayKey(Date())
+        if let stored = try? await archive.records(from: today - DayCalculator.keptRecords, to: today) {
+            for record in stored { records[record.day] = record }
+        }
+        series = (try? await archive.allSeries()) ?? [:]
+        bioAge = (try? await archive.bioAge()) ?? []
+        insights = await calculator.lastInsights()
+        span = try? await archive.healthSpan()
+        if !isDemo { apps.load() }
+    }
+
+    /// Mac: the iPhone sent something new.
+    func reloadCopies(startedOver: Bool) async {
+        if startedOver { records = [:] }
+        loading = []
+        await readStored()
+        version += 1
+        onResult?()
+    }
+
     /// Coming back to the app: new values from Apple Health and the other apps, and "now" has moved on.
     func refresh() async {
-        guard phase == .ready, !isDemo else { return }
+        guard phase == .ready, !isDemo, !isMirror else { return }
         await scanApps()
         recalculate(from: DayKey(Date()) - 1)
         #if os(iOS)
@@ -176,6 +195,12 @@ final class HealthCenter {
     }
 
     /// The minutes of a day, for the charts on detail pages.
+    /// Waits until the day is read, for callers that can't redraw.
+    func loadedRecord(_ day: DayKey) async -> DayRecord? {
+        if let known = records[day] { return known }
+        return try? await archive.records(from: day, to: day).first
+    }
+
     func healthDay(_ day: DayKey) async -> HealthDay? { try? await archive.healthDays(from: day, to: day).first }
 
     subscript(metric: MetricID) -> MetricSeries { series[metric] ?? MetricSeries() }
@@ -186,6 +211,7 @@ final class HealthCenter {
 
     /// Called for everything the person changes.
     func personChanged(_ change: DataChange) {
+        guard !isMirror else { onResult?(); return }
         if change.isFull { recalculate(from: nil) } else if let from = change.from { recalculate(from: from, corrects: true) }
         if change.touchesPatterns { searchPatterns(after: .seconds(4)) }
         if change == .display { onResult?() }
@@ -193,6 +219,7 @@ final class HealthCenter {
 
     /// nil = the whole history.
     func recalculate(from day: DayKey?, corrects: Bool = false) {
+        guard !isMirror else { return }
         var next = wanted ?? Wanted(from: day)
         if let day { next.from = min(next.from ?? day, day) } else { next.isFull = true }
         next.corrects = next.corrects || corrects
@@ -242,6 +269,7 @@ final class HealthCenter {
 
     /// Links between habits and results, once things have been quiet for a moment.
     func searchPatterns(after delay: Duration) {
+        guard !isMirror else { return }
         patternTask?.cancel()
         patternTask = Task(priority: .utility) { [weak self] in
             try? await Task.sleep(for: delay)
@@ -291,6 +319,9 @@ final class HealthCenter {
             span = nil
             version += 1
             WidgetBridge.erase()
+            #if os(iOS)
+            MacLink.startNewEpoch()
+            #endif
             AppLog.notice("Calculated data was deleted by the person", category: "store")
         } catch {
             AppLog.error("Deleting failed: \(error.localizedDescription)", category: "store")

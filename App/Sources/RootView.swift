@@ -3,174 +3,217 @@ import SwiftData
 import BinisoftKit
 import HeraCore
 
-/// iPhone/iPad: tab bar (a sidebar on iPad) with a bottom accessory. Mac: split view.
+/// iPhone and iPad: tab bar (a sidebar on iPad) with the buddy's bar above it. Mac: split view.
 struct RootView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        navigation
+        MainPages()
             .modifier(AppChrome(app: app))
             .modifier(TourPresenter(app: app))
             .onOpenURL { url in app.open(url) }
             .task {
-                // The tour opens by itself once after install (and as "What's new" after updates).
-                try? await Task.sleep(for: .milliseconds(800))
+                // The tour opens by itself once after install, and as "What's new" after updates.
+                try? await Task.sleep(for: .milliseconds(900))
                 app.offerTourIfNeeded()
             }
     }
+}
 
-    @ViewBuilder
-    private var navigation: some View {
+/// The whole app without its sheets. The tour shows the same pages on its practice store.
+struct MainPages: View {
+    var body: some View {
         #if os(macOS)
-        MacRoot()
+        MacPages()
         #else
-        PhoneRoot()
+        PhonePages()
         #endif
     }
 }
 
+/// A tab with everything that can be opened on top of it.
+struct TabPage: View {
+    let tab: HeraTab
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        NavigationStack(path: app.path(of: tab)) {
+            Group {
+                switch tab {
+                case .home, .add: HomeView()
+                case .journal: JournalView()
+                case .fitness: FitnessView()
+                case .biology: BiologyView()
+                }
+            }
+            .navigationDestination(for: AppPlace.self) { PlacePage(place: $0) }
+        }
+    }
+}
+
+/// Every place of the app and the view that shows it.
+struct PlacePage: View {
+    let place: AppPlace
+
+    var body: some View {
+        switch place {
+        case .metric(let metric): MetricDetailView(metric: metric)
+        case .allMetrics: AllMetricsView()
+        case .programs: ProgramsView()
+        case .program(let key): ProgramDetailView(key: key)
+        case .biomarkers: BiomarkersView()
+        case .biomarker(let id): BiomarkerDetailView(id: id)
+        case .labReport(let id): LabReportView(id: id)
+        case .confidence: ConfidenceView()
+        case .workout(let id): WorkoutDetailView(id: id)
+        case .insights: InsightsView()
+        case .apps: AppsView()
+        case .guide: GuideView()
+        case .create: CreateView()
+        case .buddy(let question): BuddyChatView(question: question)
+        case .importData(let start): ImportView(start: start)
+        case .settings: SettingsView()
+        case .checkIn: CheckInView()
+        case .dayPicker: DayPickerView()
+        case .newMeasurement(let metric): MeasurementEditor(metric: metric)
+        case .journalFactor(let id): FactorEditor(id: id)
+        case .journalSetup: JournalSetupView()
+        case .goal(let key): GoalEditor(key: key)
+        case .experiment(let key): ExperimentEditor(key: key)
+        case .session(let start): SessionPlayer(start: start)
+        case .labScan: LabScanView()
+        case .questionnaire: QuestionnaireView()
+        case .arrangeHome: ArrangeHomeView()
+        case .metricGroup(let id): MetricGroupEditor(id: id)
+        case .welcome: WelcomeView()
+        }
+    }
+}
+
 #if os(iOS)
-private struct PhoneRoot: View {
+private struct PhonePages: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
         @Bindable var app = app
         TabView(selection: $app.tab) {
-            Tab("Items", systemImage: "checklist", value: AppTab.items) {
-                NavigationStack { ItemListView(filter: .open) }
+            ForEach(HeraTab.pages, id: \.self) { tab in
+                Tab(tab.title, systemImage: tab.symbol, value: tab) { TabPage(tab: tab) }
             }
-            Tab("Done", systemImage: "checkmark.circle", value: AppTab.done) {
-                NavigationStack { ItemListView(filter: .done) }
-            }
-            Tab(value: AppTab.search, role: .search) {
-                NavigationStack { SearchView() }
-            }
+            // Its own round button next to the tabs, like Bevel's "+". Choosing it opens the create page.
+            Tab(HeraTab.add.title, systemImage: HeraTab.add.symbol, value: HeraTab.add, role: .search) { Color.clear }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .minimizingTabBar()
-        .tabViewBottomAccessory {
-            SummaryAccessory()
-        }
-    }
-}
-
-/// The bottom accessory: what's going on right now, one tap to add.
-private struct SummaryAccessory: View {
-    @Environment(AppModel.self) private var app
-    @Query(filter: #Predicate<Item> { $0.deletedAt == nil && !$0.isDone }, sort: \Item.sortOrder)
-    private var open: [Item]
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "checklist")
-                .foregroundStyle(Brand.accent)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(open.isEmpty ? "All done" : "\(open.count) open")
-                    .font(.subheadline.weight(.semibold))
-                if let next = open.inListOrder.first {
-                    Text("Next: \(next.displayTitle)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-            Spacer()
-            Button {
-                app.sheet = .newItem(nil)
-            } label: {
-                Image(systemName: "plus.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(Brand.accent)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("New Item")
-        }
-        .padding(.horizontal, 16)
+        .tabBarMinimizeBehavior(.onScrollDown)
+        .tabViewBottomAccessory { AskHeraBar() }
+        .buddyOverlay()
     }
 }
 #endif
 
 #if os(macOS)
-private struct MacRoot: View {
+private struct MacPages: View {
     @Environment(AppModel.self) private var app
+    @State private var isAskShown = false
 
     var body: some View {
         @Bindable var app = app
         NavigationSplitView {
-            List(selection: $app.sidebar) {
-                Label("Items", systemImage: "checklist").tag(SidebarItem.items)
-                Label("Done", systemImage: "checkmark.circle").tag(SidebarItem.done)
-                Label("Recently Deleted", systemImage: "trash").tag(SidebarItem.trash)
-            }
-            .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 300)
-        } detail: {
-            NavigationStack {
-                switch app.sidebar ?? .items {
-                case .items: ItemListView(filter: .open)
-                case .done: ItemListView(filter: .done)
-                case .trash: ItemListView(filter: .trash)
+            List(selection: Binding<HeraTab?> { app.tab } set: { if let tab = $0 { app.show(tab) } }) {
+                Section {
+                    ForEach(HeraTab.pages, id: \.self) { tab in Label(tab.title, systemImage: tab.symbol).tag(tab) }
+                }
+                Section(tr("More", "Mehr")) {
+                    row(tr("All metrics", "Alle Messwerte"), "square.grid.2x2", .allMetrics)
+                    row(tr("Programs", "Programme"), "flag", .programs)
+                    row(tr("Lab values", "Laborwerte"), "testtube.2", .biomarkers)
+                    row(tr("Patterns", "Muster"), "point.3.connected.trianglepath.dotted", .insights)
+                    row(tr("Binisoft apps", "Binisoft-Apps"), "square.stack.3d.up", .apps)
+                    row(tr("What the numbers mean", "Was die Zahlen bedeuten"), "questionmark.circle", .guide)
                 }
             }
+            .navigationSplitViewColumnWidth(min: 200, ideal: 226, max: 300)
+            .safeAreaInset(edge: .bottom) { AskHeraBar().padding(Space.medium) }
+        } detail: {
+            TabPage(tab: app.tab)
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(HeraTab.add.title, systemImage: "plus") { app.open(.create) }
+                    }
+                }
         }
+        .buddyOverlay()
+    }
+
+    private func row(_ title: String, _ symbol: String, _ place: AppPlace) -> some View {
+        Button { app.open(place) } label: { Label(title, systemImage: symbol).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }
+            .buttonStyle(.plain)
     }
 }
 #endif
 
-/// The sheets any screen can open, toasts and undo. Shared by the window and the tour's practice page.
+/// Sheets, messages and Undo. Shared by the window and the tour's practice page.
 struct AppChrome: ViewModifier {
     @Bindable var app: AppModel
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: $app.sheet) { sheet in
-                SheetContent(sheet: sheet)
+            .sheet(item: $app.sheet) { place in
+                SheetPage(place: place)
                     .environment(app)
+                    .tint(Palette.accent)
+                    .appearanceFromSettings()
             }
             .toasts(app.toasts)
             .undoableChanges(in: app.container.mainContext)
     }
 }
 
-private struct SheetContent: View {
-    let sheet: AppSheet
+/// A sheet with its own navigation, so a page inside can open the next one, and a button that closes it.
+private struct SheetPage: View {
+    let place: AppPlace
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        switch sheet {
-        case .create:
-            HeraCreateSheet()
-        case .newItem(let folder):
-            ItemEditor(item: nil, folder: folder)
-        case .editItem(let item):
-            ItemEditor(item: item, folder: item.liveFolder)
-        case .newFolder:
-            FolderEditor(folder: nil)
-        case .renameFolder(let folder):
-            FolderEditor(folder: folder)
-        case .importData:
-            ImportView()
-        case .settings:
-            NavigationStack {
-                SettingsView()
-            }
-            .sheetFrame(minWidth: 520, minHeight: 600)
+        NavigationStack {
+            PlacePage(place: place)
+                .navigationDestination(for: AppPlace.self) { PlacePage(place: $0) }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(tr("Close", "Schließen"), systemImage: "xmark") { dismiss() }
+                    }
+                }
+        }
+        #if os(macOS)
+        .frame(minWidth: 560, idealWidth: 640, minHeight: 560, idealHeight: 720)
+        #else
+        .presentationDetents(detents)
+        #endif
+    }
+
+    #if os(iOS)
+    private var detents: Set<PresentationDetent> {
+        switch place {
+        case .create, .checkIn, .dayPicker, .newMeasurement: [.medium, .large]
+        default: [.large]
         }
     }
+    #endif
 }
 
-/// Full screen on iPhone/iPad, a large sheet on the Mac.
+/// Full screen on iPhone and iPad, a large sheet on the Mac.
 struct TourPresenter: ViewModifier {
     @Bindable var app: AppModel
 
     func body(content: Content) -> some View {
         #if os(iOS)
         content.fullScreenCover(item: $app.tour) { request in
-            TourView(steps: request.steps, host: app) { app.finishTour() }
-                .appearanceFromSettings()
+            TourView(startAt: request.startAt, host: app) { app.finishTour() }.appearanceFromSettings()
         }
         #else
         content.sheet(item: $app.tour) { request in
-            TourView(steps: request.steps, host: app) { app.finishTour() }
-                .frame(minWidth: 760, idealWidth: 900, minHeight: 620, idealHeight: 760)
+            TourView(startAt: request.startAt, host: app) { app.finishTour() }
+                .frame(minWidth: 860, idealWidth: 1_000, minHeight: 660, idealHeight: 800)
         }
         #endif
     }

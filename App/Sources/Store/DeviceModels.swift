@@ -95,6 +95,7 @@ final class MeasurementRow: SoftDeletable {
 final class BioAgeRow {
     var week: String = ""
     var payload: Data?
+    var updatedAt: Date = Date()
 
     init(week: DayKey, payload: Data) {
         self.week = week.text

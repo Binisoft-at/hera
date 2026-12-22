@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import BinisoftKit
+import HeraCore
 
 @main
 struct HeraApp: App {
@@ -8,71 +9,95 @@ struct HeraApp: App {
     @NSApplicationDelegateAdaptor(MainWindowGuard.self) private var windowGuard
     #endif
     @State private var app: AppModel
+    @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.standard
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         AppLog.bootstrap(appName: AppInfo.name)
+        HeraLanguage.load()
         BinisoftTips.configure()
         let opened = Persistence.open()
-        _app = State(initialValue: AppModel(container: opened.container, mode: opened.mode))
+        let app = AppModel(container: opened.container, mode: opened.mode)
+        _app = State(initialValue: app)
+        #if os(iOS)
+        // Has to happen before the app has finished launching.
+        HealthSync.registerBackgroundTasks { await app.health.refresh() }
+        #endif
+        // Also runs when iOS starts Hera in the background for new Apple Health data.
+        Task { await app.start() }
     }
 
     var body: some Scene {
         WindowGroup(id: "main") {
             RootView()
+                // Texts are made when a page is drawn, so another language means drawing everything again.
+                .id(language)
                 .environment(app)
                 .modelContainer(app.container)
+                .tint(Palette.accent)
                 .appearanceFromSettings()
         }
-        .defaultSize(width: 1000, height: 720)
+        .defaultSize(width: 1_120, height: 800)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await app.becameActive() } }
+        }
         #if os(macOS)
         // macOS may otherwise finish launching without the main window (see MainWindowGuard).
         .defaultLaunchBehavior(.presented)
         #endif
-        .commands {
-            HeraCommands(app: app)
-        }
+        .commands { HeraCommands(app: app) }
 
         #if os(macOS)
         Settings {
-            NavigationStack {
-                SettingsView()
-            }
-            .environment(app)
-            .modelContainer(app.container)
-            .appearanceFromSettings()
-            .frame(minWidth: 520, minHeight: 600)
+            NavigationStack { SettingsView() }
+                .environment(app)
+                .modelContainer(app.container)
+                .tint(Palette.accent)
+                .appearanceFromSettings()
+                .frame(minWidth: 560, minHeight: 640)
         }
         #endif
     }
 }
 
-/// Menu bar commands and keyboard shortcuts (Mac, iPad with a keyboard). While the tour is
-/// open they act on its practice page.
+/// Menu bar commands and keyboard shortcuts (Mac, iPad with a keyboard). While the tour is open they act on its practice page.
 struct HeraCommands: Commands {
     let app: AppModel
 
+    private var target: AppModel { app.commandTarget }
+
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("New Item") { app.commandTarget.sheet = .newItem(nil) }
+            Button(tr("Create…", "Neu…")) { target.open(.create) }
                 .keyboardShortcut("n")
-            Button("Create…") { app.commandTarget.sheet = .create }
-                .keyboardShortcut("n", modifiers: [.command, .shift])
-            Button("New Folder…") { app.commandTarget.sheet = .newFolder }
-                .keyboardShortcut("n", modifiers: [.command, .option])
+            Button(tr("New measurement…", "Neuer Messwert…")) { target.open(.newMeasurement(nil)) }
+                .keyboardShortcut("m", modifiers: [.command, .shift])
             Divider()
-            Button("Import My Data…") { app.commandTarget.sheet = .importData }
+            Button(tr("Import my data…", "Meine Daten importieren…")) { target.open(.importData(.choose)) }
                 .keyboardShortcut("i", modifiers: [.command, .shift])
         }
-        CommandMenu("Go") {
-            Button("Items") { app.sidebar = .items; app.tab = .items }
-                .keyboardShortcut("1")
-            Button("Done") { app.sidebar = .done; app.tab = .done }
-                .keyboardShortcut("2")
-            Button("Recently Deleted") { app.sidebar = .trash; app.showTrash = true }
-                .keyboardShortcut("3")
+        CommandMenu(tr("Go", "Gehe zu")) {
+            ForEach(Array(HeraTab.pages.enumerated()), id: \.element) { index, tab in
+                Button(tab.title) { target.show(tab) }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
+            }
+            Button(tr("All metrics", "Alle Messwerte")) { target.open(.allMetrics) }
+                .keyboardShortcut("5")
+            Divider()
+            Button(tr("Previous day", "Vorheriger Tag")) { target.move(byDays: -1) }
+                .keyboardShortcut(.leftArrow)
+            Button(tr("Next day", "Nächster Tag")) { target.move(byDays: 1) }
+                .keyboardShortcut(.rightArrow)
+                .disabled(target.isToday)
+            Button(tr("Today", "Heute")) { target.day = DayKey(Date()) }
+                .keyboardShortcut("t")
+            Divider()
+            Button(tr("Ask Hera…", "Frag Hera…")) { target.open(.buddy(question: nil)) }
+                .keyboardShortcut("k")
         }
         CommandGroup(replacing: .help) {
-            Button("\(AppInfo.name) Tour") { app.startTour() }
+            Button(tr("Hera tour", "Hera-Tour")) { app.startTour() }
+            Button(tr("What the numbers mean", "Was die Zahlen bedeuten")) { target.open(.guide) }
         }
     }
 }

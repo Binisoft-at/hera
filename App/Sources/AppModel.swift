@@ -3,75 +3,6 @@ import SwiftData
 import BinisoftKit
 import HeraCore
 
-enum HeraTab: String, Hashable, CaseIterable {
-    case home, journal, fitness, biology, add
-
-    var title: String {
-        switch self {
-        case .home: tr("Home", "Start")
-        case .journal: "Journal"
-        case .fitness: "Fitness"
-        case .biology: tr("Biology", "Biologie")
-        case .add: tr("Add", "Neu")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .home: "heart.fill"
-        case .journal: "book.fill"
-        case .fitness: "figure.run"
-        case .biology: "leaf.fill"
-        case .add: "plus"
-        }
-    }
-}
-
-/// Mac and iPad sidebar.
-enum SidebarItem: Hashable {
-    case tab(HeraTab)
-    case programs, metrics, labs, buddy, apps
-}
-
-/// Every sheet the app can show, in one place, so any screen, the buddy, a widget link and the tour can open any of them.
-enum AppSheet: Identifiable, Hashable {
-    case create
-    case metric(MetricID)
-    case allMetrics
-    case buddy(question: String?)
-    case importData(ImportStart)
-    case settings
-    case checkIn
-    case dayPicker
-    case newMeasurement(MetricID?)
-    case journalFactor(id: String?)
-    case newGoal
-    case newExperiment
-    case programs
-    case program(key: String)
-    case session(program: String, item: String)
-    case labScan
-    case labReport(UUID)
-    case biomarkers
-    case biomarker(String)
-    case questionnaire
-    case confidence
-    case workout(UUID)
-    case insights
-    case apps
-    case welcome
-
-    var id: String { String(describing: self) }
-}
-
-/// What the import page starts with.
-enum ImportStart: Hashable {
-    case choose
-    case prompt(String)
-    case text(String)
-    case file(URL)
-}
-
 struct TourRequest: Identifiable {
     let id = UUID()
     let startAt: String?
@@ -92,6 +23,12 @@ final class AppModel {
     let health: HealthCenter
     /// The only place that changes what the person entered.
     let store: HeraStore
+    let buddy: BuddyCenter
+    /// iPhone ↔ Mac on the local network. nil in demos and on the tour's practice page.
+    let macLink: MacLink?
+    #if os(iOS)
+    @ObservationIgnored private let watch = WatchLink()
+    #endif
 
     var tab: HeraTab = .home {
         didSet {
@@ -101,11 +38,13 @@ final class AppModel {
             sheet = .create
         }
     }
-    var sidebar: SidebarItem? = .tab(.home)
+    /// Pages that were opened on top of each tab.
+    var paths: [HeraTab: [AppPlace]] = [:]
     /// The day every screen shows. Changed by the day picker or by swiping the rings.
     var day = DayKey(Date())
-    var sheet: AppSheet?
-    /// A second sheet on top of the first, for example "How is this calculated?" from a metric.
+    var sheet: AppPlace?
+    /// What the buddy, the widgets and the watch know right now.
+    private(set) var moment: HeraMoment?
     var tour: TourRequest?
     /// The practice page's model while the tour is open: menu commands act there.
     var tourModel: AppModel?
@@ -118,11 +57,141 @@ final class AppModel {
         sync = SyncMonitor(mode: isSandbox ? .demo : mode, appName: AppInfo.name)
         toasts = ToastCenter()
         store = HeraStore(context: container.mainContext, toasts: toasts)
-        health = HealthCenter(container: container, isDemo: isSandbox || mode == .demo)
-        store.onChange = { [weak health] change in health?.personChanged(change) }
+        let isDemo = isSandbox || mode == .demo
+        health = HealthCenter(container: container, store: store, isDemo: isDemo)
+        buddy = BuddyCenter(isDemo: isDemo)
+        macLink = health.realArchive.map { MacLink(archive: $0) }
+        buddy.app = self
+        store.onChange = { [weak self] change in self?.changed(change) }
+        health.onResult = { [weak self] in self?.refreshMoment() }
+        macLink?.onReceived = { [weak self] startedOver in
+            guard let self else { return }
+            store.loadPerson()
+            store.reload()
+            await health.reloadCopies(startedOver: startedOver)
+        }
         guard !isSandbox else { return }
         applyLaunchOptions()
         if !launch.isDemo { store.purgeExpired() }
+    }
+
+    /// Reads what is stored and brings it up to date. Called once per launch.
+    func start() async {
+        #if os(iOS)
+        if !isSandbox, !launch.isDemo {
+            watch.onAction = { [weak self] action in self?.take(action) }
+            watch.start()
+        }
+        #endif
+        await health.start()
+        if !isSandbox, !launch.isDemo { macLink?.start() }
+    }
+
+    /// The app came to the front.
+    func becameActive() async {
+        guard !isSandbox else { return }
+        followToday()
+        await health.refresh()
+        #if os(iOS)
+        macLink?.start()
+        #endif
+    }
+
+    // MARK: Keeping everything in step
+
+    private func changed(_ change: DataChange) {
+        agendas = [:]
+        health.personChanged(change)
+        refreshMoment()
+    }
+
+    @ObservationIgnored private var agendas: [DayKey: Agenda] = [:]
+    @ObservationIgnored private var agendaVersion = -1
+
+    /// What the running programs plan for a day.
+    func agenda(on day: DayKey) -> Agenda {
+        // Read first, so a page that shows the plan follows both.
+        let version = health.version, programs = store.runningPrograms
+        if version != agendaVersion {
+            agendas = [:]
+            agendaVersion = version
+        }
+        if let known = agendas[day] { return known }
+        let today = DayKey(Date()), zone = TimeZone.current
+        let clock = Agenda.clock(wake: health.series[.wakeTime], bed: health.series[.bedtime], tonight: health.tonight.bedtime,
+                                 workouts: (health.records[day]?.workouts ?? []) + (health.records[today]?.workouts ?? []), today: today, timeZone: zone)
+        let values = programs.isEmpty ? [:] : health.series.mapValues { $0.dictionary(from: today - 45, to: today) }
+        let agenda = Agenda(programs, on: day, today: today, values: values, modes: store.notes.compactMapValues { $0.mode == .normal ? nil : $0.mode }, clock: clock)
+        agendas[day] = agenda
+        return agenda
+    }
+
+    func openQuestions(on day: DayKey) -> Int {
+        let progress = store.journal.progress(on: day, factors: store.activeFactors)
+        return progress.asked - progress.answered
+    }
+
+    private func refreshMoment() {
+        guard let record = health.today else { moment = nil; buddy.momentChanged(); return }
+        let today = record.day, agenda = agenda(on: today), zone = TimeZone.current
+        let latest = store.labReports.first.map { report -> HeraMoment.Labs in
+            let count = store.labHistory.count(in: report.id)
+            return HeraMoment.Labs(total: count.compared, outside: count.compared - count.inRange, day: report.day)
+        }
+        let names = Dictionary(record.workouts.map { ($0.id, workoutName($0)) }) { first, _ in first }
+        let new = HeraMoment(record: record, series: health.series, profile: store.person.profile, bedtime: health.tonight.bedtime, caffeine: health.tonight.caffeine,
+                             forecast: health.tonight.forecast, plan: agenda.plan(timeZone: zone), questions: watchQuestions(on: today),
+                             planItems: agenda.snapshotItems(timeZone: zone), openQuestions: openQuestions(on: today), bioAge: health.currentBioAge, labs: latest,
+                             workoutNames: names, now: Date())
+        moment = new
+        buddy.momentChanged()
+        guard !isSandbox, !launch.isDemo else { return }
+        let snapshot = new.snapshot(persona: buddy.persona)
+        #if os(iOS)
+        WidgetBridge.publish(snapshot)
+        watch.send(snapshot)
+        macLink?.start()
+        #endif
+    }
+
+    /// George's name for a session he recorded, otherwise the kind of workout.
+    func workoutName(_ workout: WorkoutRecord) -> String {
+        if let id = workout.georgeSessionID, let session = store.strength.first(where: { $0.id == id }), !session.title.isEmpty { return session.title }
+        return workout.title ?? workout.kind.title
+    }
+
+    // MARK: Watch
+
+    /// The first questions of the day in a form a watch can ask: yes and no, or one tap more.
+    private func watchQuestions(on day: DayKey) -> [HeraSnapshot.Question] {
+        store.activeFactors.compactMap { factor -> HeraSnapshot.Question? in
+            let answer = store.journal.answer(factor.id, on: day)?.value
+            switch factor.answer {
+            case .yesNo:
+                return .init(id: factor.id, title: factor.title.text, symbol: factor.symbol, answer: answer.flatMap(factor.stored))
+            case .amount(let unit, let step, let start, _, _):
+                return .init(id: factor.id, title: factor.title.text, symbol: factor.symbol, step: answer == nil ? start : step, unit: unit.plural.text, answer: answer.flatMap(factor.stored))
+            case .scale, .time: return nil
+            }
+        }.prefix(8).map { $0 }
+    }
+
+    private func take(_ action: WatchAction) {
+        switch action {
+        case .answer(let day, let factor, let value, let date):
+            guard let factor = store.factors[factor] else { return }
+            // An answer given later on the iPhone is newer than one that took hours to arrive.
+            if let known = store.journal.ownAnswer(factor.id, on: day), known.changedAt > date { return }
+            store.answer(factor, value.flatMap { factor.value(stored: $0) }, on: day, at: date)
+        case .mark(let day, let program, let item, let isDone, let date):
+            guard let planned = agenda(on: day).item(program: program, snapshotKey: item) else { return }
+            store.mark(planned, isDone ? planned.mark(at: date) : nil)
+        case .mindful(let start, let end):
+            #if os(iOS)
+            Task { await health.sync?.saveMindfulSession(DateInterval(start: start, end: end)) }
+            #endif
+        case .refresh: break
+        }
     }
 
     /// Where menu commands act: the practice page during the tour, otherwise this model.
@@ -130,19 +199,35 @@ final class AppModel {
 
     var isToday: Bool { day == DayKey(Date()) }
 
-    /// Opens a page from any other page. A sheet that is open closes first.
-    func open(_ next: AppSheet) {
-        guard sheet != nil else { sheet = next; return }
+    /// Opens any page or sheet from anywhere. A sheet that is open closes first.
+    func open(_ place: AppPlace) {
+        guard sheet != nil else { present(place); return }
         sheet = nil
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(450))
-            sheet = next
+            present(place)
         }
+    }
+
+    private func present(_ place: AppPlace) {
+        guard place.isPage else { sheet = place; return }
+        guard paths[tab]?.last != place else { return }
+        paths[tab, default: []].append(place)
+    }
+
+    func path(of tab: HeraTab) -> Binding<[AppPlace]> {
+        Binding { self.paths[tab] ?? [] } set: { self.paths[tab] = $0 }
+    }
+
+    func move(byDays days: Int) {
+        let next = day + days
+        guard next <= DayKey(Date()) else { return }
+        day = next
     }
 
     func show(_ tab: HeraTab) {
         self.tab = tab
-        sidebar = .tab(tab)
+        paths[tab] = []
     }
 
     /// After midnight "today" is a new day.
@@ -182,7 +267,7 @@ final class AppModel {
     func open(_ url: URL) {
         if url.isFileURL {
             AppLog.info("A file was opened with Hera", category: "import")
-            open(AppSheet.importData(.file(url)))
+            open(AppPlace.importData(.file(url)))
             return
         }
         let parts = [url.host()].compactMap { $0 } + url.pathComponents.filter { $0 != "/" }
@@ -210,29 +295,29 @@ final class AppModel {
         case "fitness": show(.fitness)
         case "biology": show(.biology)
         case "create": sheet = .create
-        case "metrics": sheet = .allMetrics
-        case "strain": sheet = .metric(.strain)
-        case "recovery": sheet = .metric(.recovery)
-        case "sleep": sheet = .metric(.sleepScore)
-        case "stress": sheet = .metric(.stress)
-        case "energy": sheet = .metric(.energy)
-        case "nutrition": sheet = .metric(.nutrition)
-        case "hrv": sheet = .metric(.hrv)
-        case "bioage": sheet = .metric(.biologicalAge)
+        case "metrics": open(.allMetrics)
+        case "strain": open(.metric(.strain))
+        case "recovery": open(.metric(.recovery))
+        case "sleep": open(.metric(.sleepScore))
+        case "stress": open(.metric(.stress))
+        case "energy": open(.metric(.energy))
+        case "nutrition": open(.metric(.nutrition))
+        case "hrv": open(.metric(.hrv))
+        case "bioage": show(.biology); open(.metric(.biologicalAge))
+        case "confidence": show(.biology); open(.confidence)
+        case "biomarkers": show(.biology); open(.biomarkers)
+        case "programs": show(.fitness); open(.programs)
+        case "insights": show(.journal); open(.insights)
+        case "apps": open(.apps)
+        case "guide": open(.guide)
         case "buddy": sheet = .buddy(question: nil)
         case "import": sheet = .importData(.choose)
         case "settings": sheet = .settings
-        case "programs": sheet = .programs
-        case "biomarkers": sheet = .biomarkers
-        case "confidence": sheet = .confidence
         case "questionnaire": sheet = .questionnaire
-        case "insights": sheet = .insights
-        case "apps": sheet = .apps
         case "welcome": sheet = .welcome
         case "checkin": sheet = .checkIn
         default: break
         }
-        if case .tab(let shown) = sidebar, shown != tab { sidebar = .tab(tab) }
         if launch.startTour { startTour(at: launch.tourStep) }
     }
 }

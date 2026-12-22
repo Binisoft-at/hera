@@ -114,7 +114,15 @@ actor Archive: DayStore {
         var rows = Dictionary(try modelContext.fetch(FetchDescriptor<BioAgeRow>()).map { ($0.week, $0) }, uniquingKeysWith: { first, _ in first })
         for result in results {
             guard let payload = Packed.pack(result) else { continue }
-            if let row = rows.removeValue(forKey: result.week.text) { row.payload = payload } else { modelContext.insert(BioAgeRow(week: result.week, payload: payload)) }
+            if let row = rows.removeValue(forKey: result.week.text) {
+                // Same bytes, same date: the Mac then doesn't fetch it again.
+                if row.payload != payload {
+                    row.payload = payload
+                    row.updatedAt = Date()
+                }
+            } else {
+                modelContext.insert(BioAgeRow(week: result.week, payload: payload))
+            }
         }
         rows.values.forEach(modelContext.delete)
         try modelContext.save()

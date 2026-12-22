@@ -3,34 +3,42 @@ import SwiftData
 import BinisoftKit
 import HeraCore
 
-/// The interactive tour: the real Items screen on a throwaway practice store, with the coach card
-/// on top. Each step watches the page and ticks itself off once you've done what it describes.
+/// The interactive tour: the real app on a throwaway store with a made-up person, and the coach card on top. Each step
+/// watches the page and ticks itself off once you've done what it describes.
 struct TourView: View {
-    let steps: [TourStep<HeraTourSnapshot>]
+    let startAt: String?
     /// The real app's model: its menu commands are pointed at the practice page meanwhile.
     let host: AppModel
     let onFinish: () -> Void
 
-    @State private var sandbox: AppModel?
+    @State private var practice: AppModel?
 
     var body: some View {
         Group {
-            if let sandbox {
-                PracticePage(steps: steps, startAt: host.launch.tourStep, onFinish: onFinish)
-                    .environment(sandbox)
-                    .modelContainer(sandbox.container)
-                    .modifier(AppChrome(app: sandbox))
+            if let practice {
+                PracticePage(steps: steps, startAt: startAt ?? host.launch.tourStep, onFinish: onFinish)
+                    .environment(practice)
+                    .modelContainer(practice.container)
+                    .modifier(AppChrome(app: practice))
+                    .tint(Palette.accent)
             } else {
-                ProgressView()
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Palette.background)
             }
         }
-        .onAppear {
-            guard sandbox == nil else { return }
+        .task {
+            guard practice == nil else { return }
             let model = AppModel(container: Persistence.practiceStore(), mode: .demo, isSandbox: true)
-            sandbox = model
+            practice = model
             host.tourModel = model
+            await model.start()
         }
         .onDisappear { host.tourModel = nil }
+    }
+
+    /// Everything the first time and on replay, otherwise only what is new.
+    private var steps: [TourStep<HeraTourSnapshot>] {
+        let catalog = HeraTour.catalog(), offered = TourSchedule().stepsToOffer(catalog)
+        return offered.isEmpty ? catalog.allSteps : offered
     }
 }
 
@@ -40,30 +48,28 @@ private struct PracticePage: View {
     let onFinish: () -> Void
 
     @Environment(AppModel.self) private var app
-    @Query(filter: #Predicate<Item> { $0.deletedAt == nil }, sort: \Item.sortOrder)
-    private var items: [Item]
-    @Query(filter: #Predicate<Item> { $0.deletedAt != nil })
-    private var trashed: [Item]
-    @Query(filter: #Predicate<Folder> { $0.deletedAt == nil })
-    private var folders: [Folder]
 
     var body: some View {
-        NavigationStack {
-            // Inside the stack, so the coach sits below the navigation bar and the + stays reachable.
-            ItemListView(filter: .open)
-                .tourCoach(steps: steps, snapshot: snapshot, startAt: startAt, onClose: onFinish)
-        }
+        MainPages()
+            .tourCoach(steps: steps, snapshot: snapshot, startAt: startAt, onClose: onFinish)
     }
 
     private var snapshot: HeraTourSnapshot {
         var snapshot = HeraTourSnapshot()
-        snapshot.itemCount = items.count
-        snapshot.doneCount = items.filter(\.isDone).count
-        snapshot.trashedCount = trashed.count
-        snapshot.folderCount = folders.count
-        snapshot.order = items.filter { !$0.isDone }.map(\.uuid.uuidString)
-        if case .create = app.sheet { snapshot.isCreateOpen = true }
-        if case .editItem = app.sheet { snapshot.isEditorOpen = true }
+        let today = DayKey(Date()), store = app.store
+        snapshot.day = app.day.number
+        snapshot.tab = app.tab.rawValue
+        snapshot.openMetrics = app.paths.values.joined().count { if case .metric = $0 { true } else { false } }
+        snapshot.checkInAnswers = store.notes[today].map { note in [note.checkIn.energy, note.checkIn.body, note.checkIn.mood].compactMap { $0 }.count } ?? 0
+        snapshot.journalAnswers = store.answers.count
+        snapshot.runningPrograms = store.programs.count(where: \.isRunning)
+        snapshot.favourites = store.layout.favourites.map(\.rawValue)
+        switch app.sheet {
+        case .create?: snapshot.isCreateOpen = true
+        case .importData?: snapshot.isImportOpen = true
+        case .buddy?: snapshot.isBuddyOpen = true
+        default: break
+        }
         return snapshot
     }
 }

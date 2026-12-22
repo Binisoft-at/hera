@@ -1,0 +1,91 @@
+import SwiftUI
+import HeraCore
+
+enum HeraTab: String, Hashable, CaseIterable {
+    case home, journal, fitness, biology, add
+
+    static let pages: [HeraTab] = [.home, .journal, .fitness, .biology]
+
+    var title: String {
+        switch self {
+        case .home: tr("Home", "Start")
+        case .journal: "Journal"
+        case .fitness: "Fitness"
+        case .biology: tr("Biology", "Biologie")
+        case .add: tr("Add", "Neu")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .home: "heart.fill"
+        case .journal: "book.fill"
+        case .fitness: "figure.run"
+        case .biology: "leaf.fill"
+        case .add: "plus"
+        }
+    }
+}
+
+/// Every page and sheet of the app in one place, so any screen, the buddy, a widget and the tour can open any of them with
+/// `app.open(…)`. Pages with something to read slide in; forms and choices come up as a sheet.
+enum AppPlace: Identifiable, Hashable {
+    // Pages
+    case metric(MetricID)
+    case allMetrics
+    case programs
+    case program(key: String)
+    case biomarkers
+    case biomarker(String)
+    case labReport(UUID)
+    case confidence
+    case workout(UUID)
+    case insights
+    case apps
+    case guide
+    // Sheets
+    case create
+    case buddy(question: String?)
+    case importData(ImportStart)
+    case settings
+    case checkIn
+    case dayPicker
+    case newMeasurement(MetricID?)
+    case journalFactor(id: String?)
+    case journalSetup
+    case goal(key: String?)
+    case experiment(key: String?)
+    /// `day` nil = an own session from the library, without a program.
+    case session(SessionStart)
+    case labScan
+    case questionnaire
+    case arrangeHome
+    case metricGroup(UUID?)
+    case welcome
+
+    var id: String { String(describing: self) }
+
+    var isPage: Bool {
+        switch self {
+        case .metric, .allMetrics, .programs, .program, .biomarkers, .biomarker, .labReport, .confidence, .workout, .insights, .apps, .guide: true
+        default: false
+        }
+    }
+}
+
+/// Which session the player opens.
+enum SessionStart: Hashable {
+    /// `PlannedItem.id` on that day.
+    case planned(id: String, day: DayKey)
+    /// An own session or one from a program that isn't running.
+    case item(ProgramItem)
+}
+
+/// What the import page starts with.
+enum ImportStart: Hashable {
+    case choose
+    /// `HeraPrompt.rawValue`
+    case prompt(String)
+    case text(String)
+    case file(URL)
+}

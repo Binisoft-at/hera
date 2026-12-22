@@ -31,6 +31,8 @@
 	<string>$(APP_CLOUDKIT_CONTAINER)</string>
 	<key>SharedCloudKitContainer</key>
 	<string>$(SHARED_CLOUDKIT_CONTAINER)</string>
+	<key>SharedKeychainGroup</key>
+	<string>$(SHARED_KEYCHAIN_GROUP)</string>
 	<key>SharedAppGroup</key>
 	<string>$(SHARED_APP_GROUP)</string>
 	<key>CFBundleDocumentTypes</key>
