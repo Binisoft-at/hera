@@ -31,6 +31,8 @@ public enum BloodPressureLevel: Int, CaseIterable, Comparable, Sendable {
 public struct BloodPressureSummary: Equatable, Sendable {
     /// The guideline asks for readings on at least three days. One reading on its own never gets a level.
     public static let minimumDays = 3
+    /// Days a reading is shown for, on every page. Its level needs newer ones.
+    static let reach = 365
 
     /// The newest day with a reading; several readings of a day count as their average.
     public let latest: BioPressureReading
@@ -38,19 +40,19 @@ public struct BloodPressureSummary: Equatable, Sendable {
     public let median: BioBloodPressure
     /// nil with too few or too old readings.
     public let level: BloodPressureLevel?
-    /// The newest reading is from the last 7 days and so high that the text says to measure again and call a doctor.
+    /// The newest reading is so high that the text says to measure again and call a doctor. As long as Biology says it.
     public let isVeryHigh: Bool
     private let isOld: Bool
 
     /// nil without a reading in the year before `day`.
     public init?(upper: MetricSeries, lower: MetricSeries, on day: DayKey) {
-        guard let newest = upper.latest(on: day, within: 365) else { return nil }
+        guard let newest = upper.latest(on: day, within: Self.reach) else { return nil }
         let readings = upper.dictionary(from: newest.day - 90, to: newest.day).map { BioPressureReading(day: $0.key, systolic: $0.value, diastolic: lower[$0.key]) }
         guard let median = BioDailySeries.bloodPressure(readings, endingOn: day) else { return nil }
         latest = BioPressureReading(day: newest.day, systolic: newest.value, diastolic: lower[newest.day])
         self.median = median
         isOld = day - newest.day >= 90
-        isVeryHigh = latest.isVeryHigh && day - newest.day <= 7
+        isVeryHigh = latest.isUrgent(on: day)
         level = isOld || median.days < Self.minimumDays ? nil : BloodPressureLevel(upper: median.systolic, lower: median.diastolic)
     }
 

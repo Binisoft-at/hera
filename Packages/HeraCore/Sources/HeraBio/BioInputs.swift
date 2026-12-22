@@ -48,7 +48,12 @@ public struct BioBloodPressure: Codable, Equatable, Sendable {
 public extension BioPressureReading {
     /// From here on the text says to measure again and call a doctor.
     var isVeryHigh: Bool { Self.isVeryHigh(systolic, diastolic) }
-    static func isVeryHigh(_ upper: Double, _ lower: Double?) -> Bool { upper >= 180 || (lower ?? 0) >= 110 }
+    /// Rounded as it is printed, so an average of 179.5 never stands there as 180 without the text.
+    static func isVeryHigh(_ upper: Double, _ lower: Double?) -> Bool {
+        upper.rounded(.toNearestOrEven) >= 180 || (lower ?? 0).rounded(.toNearestOrEven) >= 110
+    }
+    /// Very high and still news: until the end of the week after the reading. Biology and the page of the blood pressure both ask here.
+    func isUrgent(on day: DayKey) -> Bool { isVeryHigh && BioWeek.update(for: day) - self.day <= 7 }
 }
 
 /// One lab value: marker id of the lab module, canonical unit of that marker, day the blood was taken.

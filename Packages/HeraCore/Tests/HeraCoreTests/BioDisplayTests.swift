@@ -23,6 +23,29 @@ struct BioDisplayTests {
         return inputs
     }
 
+    @Test("Blood pressure asks for three days, and the list counts days")
+    func pressureDays() throws {
+        try HeraLanguage.$forced.withValue(false) {
+            var inputs = Self.inputs()
+            for (days, text) in [(1, "1 day with readings, last on 14 December"), (2, "2 days with readings, last on 14 December")] {
+                inputs.bloodPressure = BioBloodPressure(systolic: 124, diastolic: 80, readings: days, days: days, lastDay: Self.today - 1)
+                let check = try #require(BioAgeEngine.evaluate(inputs, on: Self.today).checks(labDays: [:], on: Self.today).first { $0.id == "bloodPressure" })
+                #expect(check.detail == text)
+            }
+            #expect(BloodPressureSummary.minimumDays == 3)
+            let gap = BioAgeEngine.evaluate(Self.inputs(), on: Self.today).gaps.first { $0.action == .measureBloodPressure }
+            #expect(gap?.text.contains("three days") == true)
+        }
+    }
+
+    @Test("Hera says the same years apart as Biology, also later in the week")
+    func gapInFacts() throws {
+        let result = BioAgeEngine.evaluate(Self.inputs(), on: Self.today + 5)
+        let years = try #require(result.heraAge), age = try #require(result.calendarAge)
+        let facts = HeraFacts.biologicalAge(years, exactAge: age + 5 / 365.25, gap: years - age, day: Self.today + 5)
+        #expect(facts.first { $0.id == HeraFactID.ageGap }?.number == years - age)
+    }
+
     @Test("Blood is listed value by value, and every open row says what helps")
     func checks() throws {
         let result = BioAgeEngine.evaluate(Self.inputs(), on: Self.today)

@@ -56,8 +56,9 @@ struct GuideMetricPage: View {
     private var latest: String {
         let today = DayKey(Date())
         guard let last = app.health.series[metric]?.latest(on: today) else { return tr("No value yet", "Noch kein Wert") }
-        let day = last.day == today ? tr("today", "heute") : last.day == today - 1 ? tr("yesterday", "gestern") : HeraFormat.day(last.day)
-        return metric.text(last.value) + ", " + day
+        let date = HeraFormat.day(last.day, withYear: last.day.year != today.year)
+        let day = last.day == today ? tr("today", "heute") : last.day == today - 1 ? tr("yesterday", "gestern") : date
+        return app.health.glance(metric, on: last.day).valueText + ", " + day
     }
 
     private func details(_ guide: MetricGuide) -> [(title: String, text: String)] {

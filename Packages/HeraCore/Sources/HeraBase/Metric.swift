@@ -154,7 +154,7 @@ public enum MetricCatalog {
         m(.stress, .scores, "Stress", "Stress", "", "waveform.path.ecg", .number(decimals: 0), .average, .lowerIsBetter, span: 100, 0...100),
         m(.energy, .scores, "Energy", "Energie", "%", "bolt.fill", .number(decimals: 0), .average, .higherIsBetter, span: 100, 0...100),
         m(.nutrition, .scores, "Nutrition", "Ernährung", "", "leaf.fill", .number(decimals: 0), .average, .higherIsBetter, span: 100, 0...100),
-        m(.biologicalAge, .scores, "Biological Age", "Biologisches Alter", "years", de: "Jahre", "hourglass", .number(decimals: 1), .latest, .lowerIsBetter, span: 4, 18...90),
+        m(.biologicalAge, .scores, "Biological Age", "Biologisches Alter", "years", de: "Jahre", "hourglass", .number(decimals: 0), .latest, .lowerIsBetter, span: 4, 18...90),
 
         m(.steps, .activity, "Steps", "Schritte", "", "figure.walk", .number(decimals: 0), .sum, .higherIsBetter, span: 2_000, 0...16_000),
         m(.exerciseMinutes, .activity, "Exercise time", "Trainingszeit", "", "figure.run", .duration, .sum, .higherIsBetter, span: 30, 0...120),

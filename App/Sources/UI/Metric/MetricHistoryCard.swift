@@ -17,6 +17,8 @@ struct MetricHistoryCard: View {
         let from: DayKey
         let to: DayKey
         let version: Int
+        /// Of the chosen day: its record can arrive after the page.
+        let chosen: UsualRange?
 
         func showsSameDays(as other: BandRequest) -> Bool { metric == other.metric && from == other.from && to == other.to }
     }
@@ -27,7 +29,7 @@ struct MetricHistoryCard: View {
     var body: some View {
         let series = app.health[metric]
         let data = ChartData.make(series, metric: metric, range: range, end: last)
-        let request = BandRequest(metric: metric, from: data.from, to: data.to, version: app.health.version)
+        let request = BandRequest(metric: metric, from: data.from, to: data.to, version: app.health.version, chosen: knownRange(in: app.health.records[app.day]))
         let usual = shownBand(for: request)
         VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(tr("History", "Verlauf"))
@@ -62,11 +64,17 @@ struct MetricHistoryCard: View {
     private func loadBand(_ request: BandRequest, _ series: MetricSeries) async {
         guard request.metric.info.hasUsualRange, !series.isEmpty else { band = nil; return }
         let kind = app.health.records[app.day]?.recovery.hrvKind
+        let known = app.health.records.compactMapValues { record in knownRange(in: record) }
         let value = await Task.detached(priority: .userInitiated) {
-            UsualBand(request.metric, series: series, from: request.from, to: request.to, hrvKind: kind)
+            UsualBand(request.metric, series: series, from: request.from, to: request.to, hrvKind: kind, known: known)
         }.value
         guard !Task.isCancelled else { return }
         band = (request, value)
+    }
+
+    /// The range the number at the top and the Health Monitor are compared with. nil on days they have no value for.
+    private func knownRange(in record: DayRecord?) -> UsualRange? {
+        record?.tiles.first { $0.metric == metric && $0.range.value != nil }?.range
     }
 
     // MARK: Controls

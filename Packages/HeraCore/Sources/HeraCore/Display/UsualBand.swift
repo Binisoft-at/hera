@@ -27,7 +27,9 @@ public struct UsualBand: Equatable, Sendable {
 
     /// The range of every day comes from the 60 days before it, exactly as the word next to the number does.
     /// Empty for metrics without a usual range.
-    public init(_ metric: MetricID, series: MetricSeries, from: DayKey, to: DayKey, hrvKind: HRVKind? = nil) {
+    /// - Parameter known: ranges of the Health Monitor. They win: HRV is compared only with nights that were measured in the same way,
+    ///   and the series doesn't say which ones those are.
+    public init(_ metric: MetricID, series: MetricSeries, from: DayKey, to: DayKey, hrvKind: HRVKind? = nil, known: [DayKey: UsualRange] = [:]) {
         self.init()
         guard metric.info.hasUsualRange, from <= to else { return }
         let length = to - from
@@ -36,7 +38,8 @@ public struct UsualBand: Equatable, Sendable {
         let days = stride(from: length, through: 0, by: -step).reversed().map { from + $0 }
         var segment = 0
         for day in days {
-            guard let range = UsualRange.of(metric, on: day, hrvKind: hrvKind ?? .sdnn, value: { series[$0] }), let low = range.low, let high = range.high, low < high else {
+            let range = known[day] ?? UsualRange.of(metric, on: day, hrvKind: hrvKind ?? .sdnn, value: { series[$0] })
+            guard let low = range?.low, let high = range?.high, low < high else {
                 segment += 1
                 continue
             }

@@ -25,7 +25,7 @@ public enum BioUpdateReason: String, Codable, CaseIterable, Sendable {
 
 /// Things worth saying next to the number. Texts: `BioNote.text`.
 public enum BioNote: String, Codable, CaseIterable, Sendable {
-    /// Systolic from 180 or diastolic from 120: show this alone, without years.
+    /// See `BioPressureReading.isVeryHigh`: show this alone, without years.
     case veryHighBloodPressure
     case possibleInfection, crpBelowLimit, markersFilled, glucoseNotFasting, creatineAndCreatinine, cortisoneAndBlood
     case contraceptionAndCRP, betaBlocker, otherConditions, bmiWithMuscles, nicotineAssumption, sexUnknown
@@ -209,8 +209,9 @@ public struct BioAgeResult: Codable, Equatable, Identifiable, Sendable {
     public var phenoAge: Double? { blood?.phenoAge }
     public var phenoFilled: [PhenoMarker] { blood?.filled ?? [] }
 
-    /// The whole number people see. Rounded in this one place; the range is ± 2.7 years at best, so decimals would lie.
-    public var rounded: Int? { heraAge.map { Int($0.rounded()) } }
+    /// The whole number people see. The range is ± 2.7 years at best, so decimals would lie. `MetricID.biologicalAge` has none for the
+    /// same reason and rounds the same way.
+    public var rounded: Int? { heraAge.map { Int($0.rounded(.toNearestOrEven)) } }
 
     /// Likely range, ends rounded to half years.
     public var likelyRange: ClosedRange<Double>? {

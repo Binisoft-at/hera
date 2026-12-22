@@ -29,7 +29,8 @@ struct BiologyView: View {
 
     @ViewBuilder private func top(_ result: BioAgeResult?, _ labs: LabHistory) -> some View {
         VStack(alignment: .leading, spacing: Space.medium) {
-            BuddyNote(screen: .biology)
+            // She would say the years that the card below leaves out.
+            if result?.isUrgent != true { BuddyNote(screen: .biology) }
             if app.health.phase == .starting {
                 BioPlaceholder()
             } else if let result {

@@ -37,7 +37,23 @@ struct BloodPressureTests {
         #expect(summary(readings)?.level == nil && summary(readings)?.basis.contains("3 months old") == true)
         #expect(summary(readings, on: 99)?.level == .high)
         #expect(summary([400: (140, 90)]) == nil && summary([:]) == nil)
-        #expect(summary([2: (150, 112)])?.isVeryHigh == true && summary([2: (185, 95)])?.isVeryHigh == true && summary([9: (185, 95)])?.isVeryHigh == false && summary([2: (150, 95)])?.isVeryHigh == false)
+        #expect(summary([2: (150, 112)])?.isVeryHigh == true && summary([2: (185, 95)])?.isVeryHigh == true && summary([14: (185, 95)])?.isVeryHigh == false && summary([2: (150, 95)])?.isVeryHigh == false)
+    }
+
+    @Test("The text about a very high one stays as long as in Biology, and goes by the printed number")
+    func urgent() throws {
+        #expect(today.weekday == 5)
+        for age in 0...20 {
+            let reading = BioPressureReading(day: today - age, systolic: 185, diastolic: 95)
+            // Until the Sunday after the week of the reading.
+            #expect(reading.isUrgent(on: today) == (age <= 11), "\(age)")
+            #expect(summary([age: (185, 95)])?.isVeryHigh == reading.isUrgent(on: today), "\(age)")
+        }
+        let printed: [(Double, Double?, Bool)] = [(179.6, 80, true), (179.4, 80, false), (150, 109.6, true), (150, 109.4, false), (150, nil, false)]
+        for (upper, lower, isHigh) in printed {
+            let pressure = try #require(summary([0: (upper, lower)]))
+            #expect(pressure.isVeryHigh == isHigh, "\(pressure.latestText)")
+        }
     }
 
     @Test("Without the lower number the upper one decides alone")

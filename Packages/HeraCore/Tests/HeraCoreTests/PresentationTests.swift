@@ -67,5 +67,9 @@ struct SeriesTests {
         #expect(ChartData.axis(low: 0, high: 0, minimumSpan: 2_000).first == 0)
         #expect(ChartData.make(MetricSeries(), metric: .recovery, range: .week, end: today).axis == [0, 25, 50, 75, 100])
         #expect(ChartData.axis(low: .nan, high: 3, minimumSpan: 1).isEmpty)
+        // A line at 32.5 would carry the number 32 where values have no decimals.
+        #expect(ChartData.axis(low: 32.8, high: 38.9, minimumSpan: 4) == [32.5, 35, 37.5, 40])
+        #expect(ChartData.axis(low: 32.8, high: 38.9, metric: .biologicalAge) == [30, 35, 40, 45])
+        #expect(ChartData.axis(low: 32.8, high: 38.9, metric: .weight) == [32.5, 35, 37.5, 40])
     }
 }

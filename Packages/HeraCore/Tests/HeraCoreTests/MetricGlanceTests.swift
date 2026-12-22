@@ -58,6 +58,39 @@ struct MetricGlanceTests {
         #expect(MetricGlance.line(.weight, series: MetricSeries(), on: day).isEmpty)
     }
 
+    @Test("A blood pressure is shown as long as on its own page, and has no second middle value")
+    func bloodPressure() {
+        func summary(_ upper: MetricSeries) -> BloodPressureSummary? { BloodPressureSummary(upper: upper, lower: MetricSeries(), on: day) }
+        for back in [0, 89, 90, 120, 364, 365, 400] {
+            let upper = MetricSeries([day - back: 122])
+            let glance = MetricGlance(.systolic, series: upper, on: day)
+            #expect(glance.value == (back < 365 ? 122 : nil) && glance.day == summary(upper)?.latest.day, "\(back)")
+            #expect(MetricGlance(.diastolic, series: upper, on: day).value == glance.value)
+        }
+        let often = MetricSeries(Dictionary(uniqueKeysWithValues: (0..<40).map { (day - $0, 120 + Double($0 % 7)) }))
+        for metric in [MetricID.systolic, .diastolic] {
+            let glance = MetricGlance(metric, series: often, on: day)
+            #expect(glance.range.days >= 7 && glance.baseline == nil && glance.usualText == nil && MetricDelta(glance) == nil)
+        }
+        let weight = MetricGlance(.weight, series: often, on: day)
+        #expect(weight.baseline != nil && MetricDelta(weight) != nil)
+    }
+
+    @Test("Biological Age is a whole number everywhere, the same as in Biology")
+    func biologicalAge() {
+        var result = BioAgeEngine.evaluate(BioDisplayTests.inputs(), on: day)
+        HeraLanguage.$forced.withValue(false) {
+            for (years, text) in [(34.4, "34"), (34.5, "34"), (34.6, "35"), (35.5, "36")] {
+                let glance = MetricGlance(.biologicalAge, series: MetricSeries([day - 1: years]), on: day)
+                #expect(glance.valueText == "≈\u{00A0}\(text)\u{00A0}years")
+                #expect(MetricID.biologicalAge.text(years, withUnit: false) == text)
+                result.heraAge = years
+                #expect(BioTexts.headline(result) == "≈ \(text)" && result.rounded.map(String.init) == text)
+            }
+            #expect(!MetricGlance(.biologicalAge, series: MetricSeries(), on: day).valueText.contains("≈"))
+        }
+    }
+
     @Test("Part of a series as a dictionary")
     func slices() {
         let series = MetricSeries([day - 9: 1, day - 4: 2, day: 3])

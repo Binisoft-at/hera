@@ -132,7 +132,8 @@ public extension BioAgeResult {
         case .foodLog: return tr("\(count) of \(BioWeek.windowDays) days logged", "\(count) von \(BioWeek.windowDays) Tagen eingetragen")
         case .journal: return tr("\(count) of \(BioWeek.windowDays) days in your journal", "\(count) von \(BioWeek.windowDays) Tagen im Journal")
         case .manual where item.id == .bloodPressure:
-            let readings = count == 1 ? tr("1 reading", "1 Messung") : tr("\(count) readings", "\(count) Messungen")
+            // Several readings of a day are one: their average.
+            let readings = count == 1 ? tr("1 day with readings", "1 Tag mit Messungen") : tr("\(count) days with readings", "\(count) Tage mit Messungen")
             guard let day = item.day else { return readings }
             return readings + ", " + date(tr("last on", "zuletzt am"), day, today)
         default: break

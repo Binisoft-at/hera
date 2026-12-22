@@ -2,7 +2,7 @@ import SwiftUI
 import BinisoftKit
 import HeraCore
 
-/// Which body values the page shows. Until somebody chooses, it is the usual ones plus everything with a value from the last year.
+/// Which body values the page shows. Until somebody chooses, it is the usual ones plus everything with a value that is still shown.
 enum BodyChoice {
     static let storageKey = "biology.bodyValues"
 
@@ -37,7 +37,11 @@ struct BodyValues: View {
     }
 
     private var shown: [MetricID] {
-        BodyChoice.shown(stored) { app.health[$0].latest(on: app.day, within: 365) != nil }
+        BodyChoice.shown(stored) { metric in
+            // A tile without a number isn't worth its place. HRV and the like come back tomorrow, so they keep theirs.
+            let reach = metric.info.isMeasuredNowAndThen ? MetricGlance.reach(metric) : 365
+            return app.health[metric].latest(on: app.day, within: reach) != nil
+        }
     }
 
     var body: some View {

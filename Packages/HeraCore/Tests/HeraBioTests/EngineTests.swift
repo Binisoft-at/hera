@@ -354,6 +354,31 @@ import HeraBase
         #expect(try JSONDecoder().decode(BioInputs.self, from: JSONSerialization.data(withJSONObject: json)).latestBloodPressure == nil)
     }
 
+    /// The text of an old reading has gone, so the same kind of reading is news again.
+    @Test func aSecondHighBloodPressureIsSaidToo() {
+        var inputs = Make.fitMan()
+        inputs.latestBloodPressure = BioPressureReading(day: monday - 8, systolic: 186, diastolic: 100)
+        let first = Make.result(inputs)
+        #expect(first.notes.isEmpty)
+        inputs.latestBloodPressure = BioPressureReading(day: monday + 2, systolic: 188, diastolic: 101)
+        let second = Make.result(inputs, on: monday + 2, history: [first])
+        #expect(second.notes == [.veryHighBloodPressure] && second.updates == [.measurement])
+        #expect(Make.result(inputs, on: monday + 3, history: [second]) == second)
+    }
+
+    /// Biology and the page of the blood pressure ask the same function, so they start and stop on the same day.
+    @Test func aHighReadingIsUrgentOnTheSameDaysEverywhere() {
+        for age in 0...20 {
+            for weekday in 0..<7 {
+                let day = monday + weekday, reading = BioPressureReading(day: day - age, systolic: 186, diastolic: 100)
+                var inputs = Make.fitMan()
+                inputs.latestBloodPressure = reading
+                #expect((Make.result(inputs, on: day).notes == [.veryHighBloodPressure]) == reading.isUrgent(on: day), "\(age) \(weekday)")
+            }
+        }
+        #expect(BioPressureReading.isVeryHigh(179.6, 80) && !BioPressureReading.isVeryHigh(179.4, 109.4))
+    }
+
     @Test func staysTheSameUntilMonday() {
         let first = Make.result(Make.fitMan())
         var changed = Make.fitMan()

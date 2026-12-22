@@ -30,7 +30,7 @@ public enum BioAgeEngine {
         var updates: [BioUpdateReason] = []
         // A week without a number isn't fixed yet: whoever adds the missing data shouldn't wait for Monday.
         if let current = history.last(where: { $0.week == week && $0.algorithm == algorithm }), current.hasNumber {
-            let changes = used.eventChanges(since: current.inputs)
+            let changes = used.eventChanges(since: current.inputs, week: week)
             guard !changes.isEmpty else { return current }
             used = current.inputs.replacingEvents(from: used)
             updates = BioUpdateReason.allCases.filter { changes.contains($0) || current.updates.contains($0) }

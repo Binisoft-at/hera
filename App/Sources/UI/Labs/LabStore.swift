@@ -140,9 +140,8 @@ extension AppModel {
     /// The whole list with the newest values. Make it once per page and pass it down.
     func labOverview() -> LabOverview {
         let today = DayKey(Date()), history = store.labHistory
-        let measured = history.engine.library.markers.filter { marker in
-            marker.healthMetric.map { health[$0].latest(on: today) != nil } ?? false
-        }
+        // The same question the row asks, so nothing counts as measured and then says "No data".
+        let measured = history.engine.library.markers.filter { health.labValue($0) != nil }
         return LabOverview(history, today: today, measuredInHealth: Set(measured.map(\.id)))
     }
 

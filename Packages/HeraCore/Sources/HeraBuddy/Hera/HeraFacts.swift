@@ -224,8 +224,9 @@ public enum HeraFacts {
     // MARK: Biology
 
     /// Whole years with a range, as the number isn't more exact than that (Biological Age spec 06).
-    /// `exactAge` comes with decimals; the birth date itself never becomes a fact.
-    public static func biologicalAge(_ value: Double?, exactAge: Double?, low: Double? = nil, high: Double? = nil, day: DayKey) -> [BuddyFact] {
+    /// `exactAge` comes with decimals; the birth date itself never becomes a fact. `gap`: the years between the two ages as Biology
+    /// says them, from the Monday of the result.
+    public static func biologicalAge(_ value: Double?, exactAge: Double?, gap: Double? = nil, low: Double? = nil, high: Double? = nil, day: DayKey) -> [BuddyFact] {
         let years = LocalText("years", "Jahre")
         var estimate = metric(.biologicalAge, value, day: day, low: low, high: high, reason: .notEnoughHistory, importance: .high)
         if estimate.number != nil { estimate.format = .number(decimals: 0, unit: years) }
@@ -235,7 +236,7 @@ public enum HeraFacts {
                                format: .number(decimals: 0, unit: years), day: day, importance: .background))
         if let value, value.isFinite {
             facts.append(BuddyFact(id: HeraFactID.ageGap, label: LocalText("Biological Age compared with your age", "Biologisches Alter im Vergleich zu deinem Alter"),
-                                   number: value - exactAge, format: .signed(decimals: 0, unit: years), day: day,
+                                   number: gap ?? value - exactAge, format: .signed(decimals: 0, unit: years), day: day,
                                    metric: .biologicalAge))
         }
         return facts

@@ -10,9 +10,9 @@ public struct MetricDelta: Equatable, Sendable {
     /// Arrow for the direction, never a judgement.
     public var symbol: String
 
-    /// nil while there are fewer than 7 values to compare with.
+    /// nil while there is no usual value to compare with, see `MetricGlance.baseline`.
     public init?(_ glance: MetricGlance) {
-        guard let value = glance.value, glance.range.days >= 7, let median = glance.range.median else { return nil }
+        guard let value = glance.value, let median = glance.baseline else { return nil }
         let metric = glance.metric, gap = value - median
         guard gap.isFinite else { return nil }
         difference = gap

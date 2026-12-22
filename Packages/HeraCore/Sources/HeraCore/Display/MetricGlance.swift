@@ -28,7 +28,8 @@ public struct MetricGlance: Equatable, Identifiable, Sendable {
     public var trend: RangeTrend?
 
     public var id: MetricID { metric }
-    public var valueText: String { metric.text(value) }
+    /// Biological Age is an estimate and says so with the same sign as on its own page.
+    public var valueText: String { (metric == .biologicalAge && value != nil ? "≈\u{00A0}" : "") + metric.text(value) }
     public var usual: ClosedRange<Double>? {
         guard let low = range.low, let high = range.high, low <= high else { return nil }
         return low...high
@@ -47,8 +48,20 @@ public struct MetricGlance: Equatable, Identifiable, Sendable {
         baseline.map { tr("Usually \(metric.text($0))", "Sonst \(metric.text($0))") }
     }
 
-    /// The middle of the last 60 days: the number people call their baseline. nil with fewer than seven days.
-    public var baseline: Double? { range.days >= ReadinessConstants.UsualRange.minimumDays ? range.median : nil }
+    /// The middle of the last 60 days: the number people call their baseline. nil with fewer than seven days, and for blood pressure:
+    /// its middle value covers three months and stands in `BloodPressureSummary`.
+    public var baseline: Double? {
+        guard !Self.isBloodPressure(metric), range.days >= ReadinessConstants.UsualRange.minimumDays else { return nil }
+        return range.median
+    }
+
+    private static func isBloodPressure(_ metric: MetricID) -> Bool { metric == .systolic || metric == .diastolic }
+
+    /// How many days a value is shown for, its own day included. Weight and VO₂max don't come every day.
+    public static func reach(_ metric: MetricID) -> Int {
+        if isBloodPressure(metric) { return BloodPressureSummary.reach }
+        return metric.info.daily == .latest || metric.info.isMeasuredNowAndThen ? 90 : 1
+    }
 
     /// The word next to the value: against the usual range, or on the metric's own scale where it has no usual range.
     /// - Parameter isRunning: the day still goes on, so a number that grows until the evening isn't judged yet.
@@ -62,13 +75,12 @@ public struct MetricGlance: Equatable, Identifiable, Sendable {
     }
 
     /// - Parameters:
-    ///   - within: days to look at, `day` included. Weight and VO₂ max don't come every day.
+    ///   - within: days to look at, `day` included. nil for the usual `reach`.
     ///   - hrvKind: how HRV was measured, `RecoveryDay.hrvKind`. Only for the spread while there are few nights.
     public init(_ metric: MetricID, series: MetricSeries, tile: HealthMonitor.Tile? = nil, on day: DayKey, lineDays: Int = 28, within: Int? = nil,
                 hrvKind: HRVKind? = nil) {
         self.metric = metric
-        let reach = within ?? (metric.info.daily == .latest || metric.info.isMeasuredNowAndThen ? 90 : 1)
-        let latest = series.latest(on: day, within: reach)
+        let latest = series.latest(on: day, within: within ?? Self.reach(metric))
         value = latest?.value
         self.day = latest?.day
         isOlder = latest.map { $0.day < day } ?? false

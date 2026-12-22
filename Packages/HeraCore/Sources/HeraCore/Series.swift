@@ -230,11 +230,13 @@ public struct ChartData: Equatable, Sendable {
         if metric.info.minimumSpan == 100, metric.info.gauge == 0...100 { return [0, 25, 50, 75, 100] }
         // Round in the unit people read.
         let factor = metric.shownFactor
-        return axis(low: low * factor, high: high * factor, minimumSpan: metric.info.minimumSpan * factor).map { $0 / factor }
+        return axis(low: low * factor, high: high * factor, minimumSpan: metric.info.minimumSpan * factor, isWhole: metric.shownDecimals == 0)
+            .map { $0 / factor }
     }
 
-    /// Four lines at a round step. `minimumSpan` stops tiny changes from looking dramatic.
-    public static func axis(low: Double, high: Double, minimumSpan: Double) -> [Double] {
+    /// Four lines at a round step. `minimumSpan` stops tiny changes from looking dramatic. `isWhole` for values without decimals: a line
+    /// at 32.5 would carry the number 32.
+    public static func axis(low: Double, high: Double, minimumSpan: Double, isWhole: Bool = false) -> [Double] {
         guard low.isFinite, high.isFinite, high >= low, minimumSpan > 0 else { return [] }
         let extra = max(0, minimumSpan - (high - low)) / 2
         // Something that can't be negative never gets a negative axis.
@@ -244,6 +246,7 @@ public struct ChartData: Equatable, Sendable {
         for _ in 0..<40 {
             for factor in [1, 2, 2.5, 5] {
                 let step = factor * pow(10, exponent)
+                if isWhole, abs(step - step.rounded()) > 1e-9 { continue }
                 let start = (bottom / step + 1e-9).rounded(.down) * step
                 if start + 3 * step >= top - 1e-9 { return (0..<4).map { start + Double($0) * step } }
             }

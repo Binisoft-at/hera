@@ -161,8 +161,8 @@ struct ConfidenceRules: View {
     }
 
     private var measured: [Rule] {
-        [Rule(status: .upToDate, text: tr("Waist, body fat and weight up to 3 months. Blood pressure also needs 3 readings on 2 days.",
-                                          "Taille, Körperfett und Gewicht bis 3 Monate. Beim Blutdruck braucht es dazu 3 Messungen an 2 Tagen.")),
+        [Rule(status: .upToDate, text: tr("Waist, body fat and weight up to 3 months. Blood pressure also needs readings on 3 days.",
+                                          "Taille, Körperfett und Gewicht bis 3 Monate. Beim Blutdruck braucht es dazu Messungen an 3 Tagen.")),
          Rule(status: .stillGood, text: tr("Up to 6 months. Counts a little less every week.", "Bis 6 Monate. Zählt jede Woche etwas weniger.")),
          Rule(status: .refreshSuggested, text: tr("6 to 12 months. A new measurement takes a minute.", "6 bis 12 Monate. Eine neue Messung dauert eine Minute."))]
     }

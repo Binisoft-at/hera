@@ -254,7 +254,7 @@ public extension BioGap {
         case .moveOutdoors: tr("Walk briskly, run or hike outdoors for 20 minutes with your watch. Three times is best.",
                                "Geh zügig, lauf oder wandere 20 Minuten draußen mit deiner Uhr. Am besten dreimal.")
         case .measureWaist: tr("Measure your waist.", "Miss deinen Taillenumfang.")
-        case .measureBloodPressure: tr("Measure your blood pressure three times, on at least two days.", "Miss deinen Blutdruck dreimal, an mindestens zwei Tagen.")
+        case .measureBloodPressure: tr("Measure your blood pressure on three days.", "Miss deinen Blutdruck an drei Tagen.")
         case .addBloodTest: tr("Add a blood test with all nine values.", "Trag einen Bluttest mit allen neun Werten ein.")
         case .completeBloodTest: tr("Your blood test is missing: \(markerNames).", "In deinem Bluttest fehlt: \(markerNames).")
         case .repeatBloodTest: tr("Repeat your blood test when it suits you.", "Wiederhol deinen Bluttest, wenn es dir passt.")

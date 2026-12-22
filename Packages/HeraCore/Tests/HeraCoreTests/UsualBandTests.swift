@@ -49,6 +49,24 @@ struct UsualBandTests {
         #expect(band.range(on: day)?.contains(56) == true)
     }
 
+    @Test("The range of the Health Monitor wins, so the chart never contradicts the number above it")
+    func known() throws {
+        // Forty nights of beat-to-beat values around 80, before that and in between the other kind around 40.
+        var mixed: [DayKey: Double] = [:], sameKind: [DayKey: Double] = [:]
+        for back in 0...60 {
+            let isOther = back % 3 == 1
+            mixed[day - back] = (isOther ? 40 : 80) + Double(back % 5)
+            if !isOther { sameKind[day - back] = mixed[day - back] }
+        }
+        let range = try #require(UsualRange.of(.hrv, on: day, series: sameKind))
+        let tile = HealthMonitor.Tile(metric: .hrv, range: range)
+        let glance = MetricGlance(.hrv, series: MetricSeries(mixed), tile: tile, on: day)
+        let band = UsualBand(.hrv, series: MetricSeries(mixed), from: day - 6, to: day, known: [day: range])
+        #expect(band.range(on: day) == glance.usual)
+        let plain = UsualBand(.hrv, series: MetricSeries(mixed), from: day - 6, to: day)
+        #expect(plain.range(on: day) != glance.usual && plain.range(on: day - 1) == band.range(on: day - 1))
+    }
+
     @Test("Only for metrics with a usual range")
     func none() {
         #expect(UsualBand(.steps, series: falling, from: day - 30, to: day).points.isEmpty)

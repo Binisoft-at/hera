@@ -40,13 +40,15 @@ extension BioInputs {
         return result
     }
 
-    /// Things the person did on purpose. They count at once; averages of the watch wait for Monday.
-    func eventChanges(since old: BioInputs) -> Set<BioUpdateReason> {
+    /// Things the person did on purpose. They count at once; averages of the watch wait for Monday. `week` is the Monday of both.
+    func eventChanges(since old: BioInputs, week: DayKey) -> Set<BioUpdateReason> {
         var result: Set<BioUpdateReason> = []
         if blood != old.blood { result.insert(.blood) }
         if answers != old.answers { result.insert(.answers) }
         // A very high blood pressure is said at once, and so is the normal one after it. The average waits for Monday.
-        if waistCm != old.waistCm || gripKg != old.gripKg || (latestBloodPressure?.isVeryHigh ?? false) != (old.latestBloodPressure?.isVeryHigh ?? false) {
+        // A high one after another high one that was no news any more is said as well.
+        let isUrgent = latestBloodPressure?.isUrgent(on: week) ?? false, wasUrgent = old.latestBloodPressure?.isUrgent(on: week) ?? false
+        if waistCm != old.waistCm || gripKg != old.gripKg || isUrgent != wasUrgent {
             result.insert(.measurement)
         }
         if birthDay != old.birthDay || sex != old.sex || heightCm != old.heightCm || usesWheelchair != old.usesWheelchair
@@ -75,7 +77,7 @@ extension BioInputs {
     func hasVeryHighBloodPressure(on week: DayKey) -> Bool {
         let median = bloodPressure.map { BioPressureReading(day: $0.lastDay, systolic: $0.systolic, diastolic: $0.diastolic) }
         guard let reading = latestBloodPressure ?? median else { return false }
-        return reading.isVeryHigh && week - reading.day <= 7
+        return reading.isUrgent(on: week)
     }
 
     /// Days with watch data ever. Without that number, the largest count of any daily value.
