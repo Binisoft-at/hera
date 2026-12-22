@@ -1,83 +1,163 @@
-import WidgetKit
 import SwiftUI
+import WidgetKit
 import HeraCore
 
-/// Widgets read the small snapshot the app writes to the shared App Group (WidgetBridge).
+/// Home and Lock Screen widgets. They only show the snapshot the app wrote.
 @main
 struct HeraWidgets: WidgetBundle {
     var body: some Widget {
-        OpenItemsWidget()
+        TodayWidget()
+        ScoreWidget()
+        LockOverviewWidget()
     }
 }
 
-struct SummaryEntry: TimelineEntry {
-    let date: Date
-    let summary: ItemSummary
-}
-
-struct SummaryProvider: TimelineProvider {
-    func placeholder(in context: Context) -> SummaryEntry {
-        SummaryEntry(date: Date(), summary: .placeholder)
-    }
-
-    func getSnapshot(in context: Context, completion: @escaping (SummaryEntry) -> Void) {
-        let summary: ItemSummary = context.isPreview ? .placeholder : (WidgetBridge.read() ?? .placeholder)
-        completion(SummaryEntry(date: Date(), summary: summary))
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<SummaryEntry>) -> Void) {
-        let summary = WidgetBridge.read() ?? ItemSummary(openCount: 0, doneCount: 0, next: [], updatedAt: Date())
-        // The app reloads the timeline whenever the summary changes.
-        completion(Timeline(entries: [SummaryEntry(date: Date(), summary: summary)], policy: .never))
-    }
-}
-
-struct OpenItemsWidget: Widget {
+struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "OpenItems", provider: SummaryProvider()) { entry in
-            OpenItemsView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
+        StaticConfiguration(kind: "HeraToday", provider: OverviewProvider()) { entry in
+            TodayWidgetView(entry: entry).containerBackground(Palette.card, for: .widget)
         }
-        .configurationDisplayName("Open Items")
-        .description("What's next in \(AppInfo.name).")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular])
+        .configurationDisplayName("Today")
+        .description("Strain, recovery and sleep, and what they mean for today.")
+        .supportedFamilies([.systemMedium, .systemLarge])
     }
 }
 
-struct OpenItemsView: View {
+struct ScoreWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "HeraScore", intent: FaceIntent.self, provider: FaceProvider()) { entry in
+            ScoreWidgetView(entry: entry)
+        }
+        .configurationDisplayName("One Score")
+        .description("One score with its most important reason.")
+        .supportedFamilies([.systemSmall, .accessoryCircular])
+    }
+}
+
+struct LockOverviewWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "HeraLock", provider: OverviewProvider()) { entry in
+            LockOverviewView(entry: entry).containerBackground(.clear, for: .widget)
+        }
+        .configurationDisplayName("Hera Today")
+        .description("Recovery, strain and sleep.")
+        .supportedFamilies([.accessoryRectangular, .accessoryInline])
+    }
+}
+
+private struct LockOverviewView: View {
     @Environment(\.widgetFamily) private var family
-    let entry: SummaryEntry
+    let entry: FaceEntry
 
     var body: some View {
-        switch family {
-        case .accessoryCircular:
-            ZStack {
-                AccessoryWidgetBackground()
-                Text("\(entry.summary.openCount)")
-                    .font(.title2.bold())
-            }
-        case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: 1) {
-                Text(entry.summary.headline)
-                    .font(.headline)
-                ForEach(entry.summary.next.prefix(2), id: \.self) { title in
-                    Text(title)
-                        .font(.caption)
-                        .lineLimit(1)
-                }
-            }
-        default:
+        if family == .accessoryInline { InlineFace(entry: entry) } else { RectangularFace(entry: entry) }
+    }
+}
+
+private struct ScoreWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: FaceEntry
+
+    var body: some View {
+        if family == .accessoryCircular {
+            CircularFace(entry: entry).containerBackground(.clear, for: .widget)
+        } else {
             VStack(alignment: .leading, spacing: 6) {
-                Text(entry.summary.headline)
-                    .font(.headline)
-                ForEach(entry.summary.next, id: \.self) { title in
-                    Label(title, systemImage: "circle")
-                        .font(.caption)
-                        .lineLimit(1)
+                HStack {
+                    Label(entry.kind.title, systemImage: entry.kind.symbol).font(.caption.weight(.semibold)).foregroundStyle(entry.kind.ink)
+                    Spacer()
                 }
-                Spacer(minLength: 0)
+                StillRing(result: entry.result(entry.kind), size: 72, lineWidth: 8).frame(maxWidth: .infinity)
+                if entry.isCurrent, let score = entry.snapshot?.score(entry.kind) {
+                    Text(score.reasons.first.map { "\($0.title): \($0.detail)" } ?? score.word)
+                        .font(.caption2).foregroundStyle(Palette.label).lineLimit(2)
+                } else {
+                    Text(tr("Open Hera", "Hera öffnen")).font(.caption2).foregroundStyle(Palette.label)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .privacySensitive()
+            .widgetURL(FaceLink.url(entry.kind))
+            .containerBackground(Palette.card, for: .widget)
         }
+    }
+}
+
+private struct TodayWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: FaceEntry
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                ForEach([ScoreKind.strain, .recovery, .sleep]) { kind in
+                    if let url = FaceLink.url(kind) {
+                        Link(destination: url) {
+                            VStack(spacing: 4) {
+                                StillRing(result: entry.result(kind), size: 62, lineWidth: 7)
+                                Text(kind.title).font(.caption2.weight(.medium)).foregroundStyle(kind.ink)
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                    }
+                }
+            }
+            if entry.isCurrent, let snapshot = entry.snapshot {
+                if family == .systemLarge { large(snapshot) } else {
+                    Text(snapshot.headline).font(.footnote.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
+                }
+            } else {
+                Text(tr("Open Hera for today's numbers", "Öffne Hera für die Werte von heute")).font(.footnote).foregroundStyle(Palette.label)
+            }
+        }
+        .privacySensitive()
+        .widgetURL(URL(string: "hera://home"))
+    }
+
+    private func large(_ snapshot: HeraSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(snapshot.headline).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+            Text(snapshot.insight).font(.footnote).foregroundStyle(Palette.body).lineLimit(3)
+            Divider()
+            HStack {
+                Label(ScoreKind.energy.title, systemImage: ScoreKind.energy.symbol).foregroundStyle(ScoreKind.energy.ink)
+                Gauge(value: entry.result(.energy).value ?? 0, in: 0...100) { EmptyView() }
+                    .gaugeStyle(.accessoryLinearCapacity).tint(Gradient(colors: ScoreKind.energy.gradient))
+                Text(ScoreKind.energy.metric.text(entry.result(.energy).value)).foregroundStyle(Palette.text).monospacedDigit()
+            }
+            .font(.caption.weight(.semibold))
+            ForEach(snapshot.plan.prefix(3)) { item in
+                HStack {
+                    Image(systemName: item.isDone ? "checkmark.circle.fill" : item.symbol).foregroundStyle(item.isDone ? Palette.better : Palette.accent)
+                    Text(item.title).foregroundStyle(Palette.body).lineLimit(1)
+                    Spacer()
+                    if let time = item.time { Text(ClockTime(time).text).foregroundStyle(Palette.label).monospacedDigit() }
+                }
+                .font(.caption)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+/// `ScoreRing` without movement: widgets are pictures.
+private struct StillRing: View {
+    let result: ScoreResult
+    let size: CGFloat
+    let lineWidth: CGFloat
+
+    var body: some View {
+        ZStack {
+            Circle().inset(by: lineWidth / 2).stroke(Palette.track, lineWidth: lineWidth)
+            if let value = result.value, result.state.hasNumber {
+                Circle().inset(by: lineWidth / 2).trim(from: 0, to: max(0.004, min(1, value / 100)))
+                    .stroke(result.kind.ringGradient, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            Text(result.rounded.map(String.init) ?? "–").font(.system(size: size * 0.32, weight: .semibold, design: .rounded)).foregroundStyle(Palette.text)
+        }
+        .frame(width: size, height: size)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(result.kind.title)
+        .accessibilityValue(result.kind.metric.text(result.value))
     }
 }

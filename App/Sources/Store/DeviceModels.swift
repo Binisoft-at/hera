@@ -53,7 +53,7 @@ final class SeriesRow {
 /// A confirmed lab report.
 @Model
 final class LabReportRow: SoftDeletable {
-    var id: UUID = UUID()
+    var uuid: UUID = UUID()
     var collectedOn: String = ""
     var lab: String = ""
     @Attribute(.externalStorage) var payload: Data?
@@ -61,8 +61,8 @@ final class LabReportRow: SoftDeletable {
     var modifiedAt: Date = Date()
     var deletedAt: Date?
 
-    init(id: UUID, collectedOn: DayKey, lab: String, payload: Data) {
-        self.id = id
+    init(uuid: UUID, collectedOn: DayKey, lab: String, payload: Data) {
+        self.uuid = uuid
         self.collectedOn = collectedOn.text
         self.lab = lab
         self.payload = payload
@@ -72,7 +72,7 @@ final class LabReportRow: SoftDeletable {
 /// A value the person typed in or imported, for example a waist measurement.
 @Model
 final class MeasurementRow: SoftDeletable {
-    var id: UUID = UUID()
+    var uuid: UUID = UUID()
     var metric: String = ""
     var day: String = ""
     var value: Double = 0
@@ -127,12 +127,12 @@ final class FactRow {
 /// A gym session with its sets, from George.
 @Model
 final class StrengthRow {
-    var id: UUID = UUID()
+    var uuid: UUID = UUID()
     var day: String = ""
     @Attribute(.externalStorage) var payload: Data?
 
-    init(id: UUID, day: DayKey, payload: Data) {
-        self.id = id
+    init(uuid: UUID, day: DayKey, payload: Data) {
+        self.uuid = uuid
         self.day = day.text
         self.payload = payload
     }
@@ -141,7 +141,7 @@ final class StrengthRow {
 /// A message in the conversation with the buddy.
 @Model
 final class ChatRow {
-    var id: UUID = UUID()
+    var uuid: UUID = UUID()
     var date: Date = Date()
     /// "person" or "hera".
     var role: String = "person"

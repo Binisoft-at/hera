@@ -128,8 +128,7 @@ targets:
     sources:
       - path: Widgets/Sources
       - path: Widgets/Resources
-      - path: Shared/WidgetBridge.swift
-      - path: Shared/AppInfo.swift
+      - path: Shared
     dependencies:
       - package: HeraCore
       - package: BinisoftKit
@@ -152,8 +151,7 @@ targets:
     sources:
       - path: WatchWidgets/Sources
       - path: WatchWidgets/Resources
-      - path: Shared/WidgetBridge.swift
-      - path: Shared/AppInfo.swift
+      - path: Shared
     dependencies:
       - package: HeraCore
       - package: BinisoftKit

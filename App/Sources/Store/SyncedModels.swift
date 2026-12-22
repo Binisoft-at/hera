@@ -10,7 +10,7 @@ import HeraCore
 /// One answer in the journal. The newest one per day and factor counts.
 @Model
 final class JournalEntry: SoftDeletable {
-    var id: UUID = UUID()
+    var uuid: UUID = UUID()
     var day: String = ""
     var factorID: String = ""
     var value: Double = 0
@@ -18,6 +18,8 @@ final class JournalEntry: SoftDeletable {
     var createdAt: Date = Date()
     var modifiedAt: Date = Date()
     var deletedAt: Date?
+    /// Room for later additions without a new CloudKit schema.
+    var extras: Data?
 
     init(day: DayKey, factorID: String, value: Double, source: String = "manual") {
         self.day = day.text
@@ -30,7 +32,7 @@ final class JournalEntry: SoftDeletable {
 /// A journal factor the person made or a program brought along, or a change to a built-in one (hidden, favourite, order).
 @Model
 final class JournalFactorRecord: SoftDeletable {
-    var id: UUID = UUID()
+    var uuid: UUID = UUID()
     var factorID: String = ""
     /// The definition of a custom factor as JSON. nil for built-in ones.
     var definition: Data?
@@ -40,6 +42,8 @@ final class JournalFactorRecord: SoftDeletable {
     var createdAt: Date = Date()
     var modifiedAt: Date = Date()
     var deletedAt: Date?
+    /// Room for later additions without a new CloudKit schema.
+    var extras: Data?
 
     init(factorID: String, definition: Data? = nil) {
         self.factorID = factorID
@@ -50,7 +54,7 @@ final class JournalFactorRecord: SoftDeletable {
 /// How the person felt in the morning (1–5 each) and which kind of day it is.
 @Model
 final class DayNote: SoftDeletable {
-    var id: UUID = UUID()
+    var uuid: UUID = UUID()
     var day: String = ""
     var energy: Int?
     var bodyFeeling: Int?
@@ -60,6 +64,8 @@ final class DayNote: SoftDeletable {
     var createdAt: Date = Date()
     var modifiedAt: Date = Date()
     var deletedAt: Date?
+    /// Room for later additions without a new CloudKit schema.
+    var extras: Data?
 
     init(day: DayKey) { self.day = day.text }
 }
@@ -67,7 +73,7 @@ final class DayNote: SoftDeletable {
 /// A program: imported, built in or made with the buddy.
 @Model
 final class ProgramRecord: SoftDeletable {
-    var id: UUID = UUID()
+    var uuid: UUID = UUID()
     /// Stable key from the file, so importing it again updates instead of duplicating.
     var key: String = ""
     var title: String = ""
@@ -85,6 +91,8 @@ final class ProgramRecord: SoftDeletable {
     var createdAt: Date = Date()
     var modifiedAt: Date = Date()
     var deletedAt: Date?
+    /// Room for later additions without a new CloudKit schema.
+    var extras: Data?
 
     init(key: String, title: String, category: String = "", content: Data?, sortOrder: Double = 0) {
         self.key = key
@@ -98,7 +106,7 @@ final class ProgramRecord: SoftDeletable {
 /// Something done, skipped or moved in a program on a day.
 @Model
 final class ProgramMark: SoftDeletable {
-    var id: UUID = UUID()
+    var uuid: UUID = UUID()
     var programKey: String = ""
     var itemKey: String = ""
     var day: String = ""
@@ -109,6 +117,8 @@ final class ProgramMark: SoftDeletable {
     var createdAt: Date = Date()
     var modifiedAt: Date = Date()
     var deletedAt: Date?
+    /// Room for later additions without a new CloudKit schema.
+    var extras: Data?
 
     init(programKey: String, itemKey: String, day: DayKey, state: String, value: Double? = nil) {
         self.programKey = programKey
@@ -122,7 +132,7 @@ final class ProgramMark: SoftDeletable {
 /// A goal or an experiment, stored as its JSON definition.
 @Model
 final class PlanRecord: SoftDeletable {
-    var id: UUID = UUID()
+    var uuid: UUID = UUID()
     var key: String = ""
     /// "goal" or "experiment".
     var kindRaw: String = "goal"
@@ -134,6 +144,8 @@ final class PlanRecord: SoftDeletable {
     var createdAt: Date = Date()
     var modifiedAt: Date = Date()
     var deletedAt: Date?
+    /// Room for later additions without a new CloudKit schema.
+    var extras: Data?
 
     init(key: String, kind: String, title: String, content: Data?, startDay: DayKey?) {
         self.key = key
@@ -141,5 +153,23 @@ final class PlanRecord: SoftDeletable {
         self.title = title
         self.content = content
         self.startDay = startDay?.text
+    }
+}
+
+/// Small choices that follow the person to every device: the order of cards on Home, favourite metrics, own groups.
+@Model
+final class SettingRecord: SoftDeletable {
+    var uuid: UUID = UUID()
+    var key: String = ""
+    var content: Data?
+    var createdAt: Date = Date()
+    var modifiedAt: Date = Date()
+    var deletedAt: Date?
+    /// Room for later additions without a new CloudKit schema.
+    var extras: Data?
+
+    init(key: String, content: Data?) {
+        self.key = key
+        self.content = content
     }
 }

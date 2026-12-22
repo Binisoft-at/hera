@@ -1,37 +1,58 @@
 import Foundation
 import BinisoftKitCore
 import HeraCore
-#if os(iOS)
+#if os(iOS) || os(watchOS)
 import WidgetKit
 #endif
 
-/// The widget snapshot in the shared App Group: `<group>/Hera/snapshot.json`.
-/// Only this small summary goes there – never the app's data.
+/// The snapshot for widgets and complications in the shared folder of this device: `<group>/Hera/snapshot.json`.
+/// Each device has its own; the watch gets its copy from the iPhone.
 enum WidgetBridge {
-    nonisolated(unsafe) private static var lastPublished: ItemSummary?
-
     static var folder: URL? {
         guard let group = AppIdentifiers.main.sharedAppGroup,
               let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return nil }
         return root.appendingPathComponent(AppInfo.name, isDirectory: true)
     }
 
-    /// Writes the summary and reloads the widgets when something changed.
-    static func publish(_ summary: ItemSummary) {
-        guard !summary.hasSameContent(as: lastPublished), let folder else { return }
-        do {
-            try SnapshotFile<ItemSummary>(folder: folder, name: ItemSummary.fileName).write(summary)
-            lastPublished = summary
-            #if os(iOS)
-            WidgetCenter.shared.reloadAllTimelines()
-            #endif
-        } catch {
-            AppLog.warning("Widget snapshot not written: \(error.localizedDescription)", category: "widgets")
-        }
+    private static var file: SnapshotFile<HeraSnapshot>? {
+        folder.map { SnapshotFile<HeraSnapshot>(folder: $0, name: HeraSnapshot.fileName) }
     }
 
-    static func read() -> ItemSummary? {
-        guard let folder else { return nil }
-        return SnapshotFile<ItemSummary>(folder: folder, name: ItemSummary.fileName).read()
+    /// Writes the snapshot and reloads the widgets when a face would change.
+    static func publish(_ snapshot: HeraSnapshot) {
+        guard let file else { return }
+        let before = file.read()
+        do {
+            try file.write(snapshot)
+            protect(file.url)
+        } catch {
+            AppLog.warning("Widget snapshot not written: \(error.localizedDescription)", category: "widgets")
+            return
+        }
+        guard !snapshot.looksLike(before) else { return }
+        #if os(iOS) || os(watchOS)
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
+    }
+
+    static func read() -> HeraSnapshot? { file?.read() }
+
+    static func erase() {
+        guard let file else { return }
+        try? FileManager.default.removeItem(at: file.url)
+        #if os(iOS) || os(watchOS)
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
+    }
+
+    /// Out of device backups, readable after the first unlock (a complication has to work on a locked phone).
+    private static func protect(_ url: URL) {
+        var url = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? url.setResourceValues(values)
+        #if !os(macOS)
+        try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: url.path)
+        #endif
     }
 }
