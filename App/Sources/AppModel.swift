@@ -31,6 +31,8 @@ final class AppModel {
     let macLink: MacLink?
     #if os(iOS)
     @ObservationIgnored private let watch = WatchLink()
+    /// A model is looking up lab tests without a marker (see LabNamer).
+    @ObservationIgnored var namingTask: Task<Void, Never>?
     #endif
 
     var tab: HeraTab = .home {
@@ -95,6 +97,7 @@ final class AppModel {
         }
         #endif
         await health.start()
+        lookAgainAtLabs()
         if !isSandbox, !launch.isDemo { macLink?.start() }
     }
 

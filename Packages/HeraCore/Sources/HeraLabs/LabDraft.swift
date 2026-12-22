@@ -88,6 +88,8 @@ public struct LabDraftRow: Equatable, Identifiable, Sendable {
     public var isIncluded: Bool
     /// True after the person edited or confirmed the row.
     public var isConfirmed = false
+    /// True when a model said which test this is and Hera found nothing against it.
+    public var isAssigned = false
     /// The parts as text, for the edit form.
     public var cells: LabCells
     /// The line as it was read, to compare with the paper. Lives only as long as the draft.
@@ -112,6 +114,17 @@ public struct LabDraftRow: Equatable, Identifiable, Sendable {
 
     /// Whether `apply` will write it.
     var isWritten: Bool { isIncluded && canBeIncluded && duplicate?.isSame != true && (duplicate == nil || choice != .keepExisting) }
+}
+
+extension LabResult {
+    /// The name to remember for this marker. "Nitrit" under the heading "Harn" is learned as "Nitrit im Harn", so that it never counts for
+    /// blood. nil when Hera finds the marker by herself.
+    public func nameToLearn(_ library: LabLibrary) -> String? {
+        guard let markerId, let marker = library[markerId], !printedName.isEmpty else { return nil }
+        let place = LabLineReader.place(of: self)
+        let name = marker.specimen == .blood || LabWords(printedName).place != nil ? printedName : printedName + place.words
+        return library.marker(named: name) == nil ? name : nil
+    }
 }
 
 extension LabDraft {
@@ -147,7 +160,8 @@ extension LabDraft {
     }
 
     static func isSameTest(_ a: LabResult, _ b: LabResult) -> Bool {
-        if a.markerId != nil || b.markerId != nil { return a.markerId == b.markerId }
+        // One of the two may be from a time when Hera didn't know the test yet.
+        if a.markerId != nil, b.markerId != nil { return a.markerId == b.markerId }
         return LabText.key(a.printedName) == LabText.key(b.printedName) && LabUnitText.key(a.unit ?? "") == LabUnitText.key(b.unit ?? "")
     }
 
@@ -179,14 +193,11 @@ extension LabDraft {
         return parts.isEmpty ? tr("Nothing to import", "Nichts zu importieren") : parts.joined(separator: ", ")
     }
 
-    /// Names the person assigned by hand (name as printed → marker id). Store them for `LabLibrary.adding(personalNames:)`.
+    /// Names that were assigned, by hand or by a model (name as printed → marker id). Store them for `LabLibrary.adding(personalNames:)`.
     public func learnedNames(_ library: LabLibrary = .shared) -> [String: String] {
-        var names: [String: String] = [:]
-        for row in rows where row.isIncluded && row.isConfirmed {
-            guard let id = row.result.markerId, !row.result.printedName.isEmpty, library.marker(named: row.result.printedName) == nil else { continue }
-            names[row.result.printedName] = id
+        rows.filter { $0.isIncluded && ($0.isConfirmed || $0.isAssigned) }.reduce(into: [:]) { names, row in
+            if let name = row.result.nameToLearn(library), let id = row.result.markerId { names[name] = id }
         }
-        return names
     }
 
     /// The stored reports with this draft added. Values of a sample that is already stored go into its report, so that Hera can

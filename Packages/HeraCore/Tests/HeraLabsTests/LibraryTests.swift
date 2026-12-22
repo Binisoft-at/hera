@@ -8,8 +8,8 @@ import TestClock
     let library = LabLibrary.shared
 
     @Test func theFileIsComplete() {
-        #expect(library.markers.count == 156)
-        #expect(library.nameCount >= 998)
+        #expect(library.markers.count == 397)
+        #expect(library.nameCount >= 2_500)
         for marker in library.markers {
             #expect(marker.units.first?.unit == marker.canonicalUnit && marker.units.first?.isCanonical == true, "\(marker.id)")
             #expect(marker.unit(marker.displayUnit) != nil, "\(marker.id)")
@@ -160,7 +160,7 @@ import TestClock
         #expect(library.suggestions(for: "Gerinnung (Quick)").map(\.id) == ["quick"])
         #expect(library.suggestions(for: "GOP").isEmpty)
         #expect(library.suggestions(for: "").isEmpty)
-        #expect(library.suggestions(for: "Pankreas-Amylase").isEmpty)
+        #expect(library.suggestions(for: "Musterase").isEmpty)
         #expect(library.suggestions(for: "Natriom").count <= 3)
     }
 
@@ -176,12 +176,12 @@ import TestClock
     }
 
     @Test func personalNamesWinAndDoNotLeak() {
-        let own = library.adding(personalNames: ["Pankreas-Amylase": "lipase", "Kalium": "sodium", "": "sodium", "X": "unknown_marker"])
-        #expect(own.marker(named: "pankreas amylase")?.id == "lipase")
+        let own = library.adding(personalNames: ["Musterase": "lipase", "Kalium": "sodium", "": "sodium", "X": "unknown_marker"])
+        #expect(own.marker(named: "musterase")?.id == "lipase")
         #expect(own.marker(named: "Kalium")?.id == "sodium")
         #expect(own.marker(named: "X") == nil)
         #expect(library.marker(named: "Kalium")?.id == "potassium")
-        #expect(library.marker(named: "Pankreas-Amylase") == nil)
+        #expect(library.marker(named: "Musterase") == nil)
     }
 
     // MARK: Damaged files

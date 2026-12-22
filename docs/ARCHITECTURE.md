@@ -59,6 +59,12 @@ after a week or a deleted workout, are found with HealthKit's anchored queries (
 **Mac**: a mirror. It finds the iPhone on the same network (`_hera._tcp`, encrypted with a key both have through the
 Keychain, or with a code typed by hand) and shows its results. It calculates nothing.
 
+**Unknown names on a lab report** go three steps, and nobody is asked: `LabWordIndex` compares words and abbreviations with the
+397 markers, then the model on the device chooses among the few that fit (`LabNaming.candidates`), then Claude if the owner
+agreed. A model gets the name, unit, printed range and heading, never a result, a day or the laboratory. Each answer has to pass
+`LabResult.assigned` (sample, unit, plausible value), otherwise the test stays as printed. When `LabLibrary.version` goes up,
+stored reports get a second look.
+
 The Mac only deletes what the person has deleted (`LinkPlace`, `LinkEntries`): the iPhone names lab reports and values that are gone
 for good, and says so when the health data were deleted. What a restored or new iPhone just doesn't have stays on the Mac, because it
 can be the last copy. How far a transfer has got is kept in the archive on both sides, never in the settings: those come back with a

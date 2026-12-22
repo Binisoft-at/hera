@@ -244,7 +244,7 @@ struct LabSuggestionsCard: View {
     }
 }
 
-/// Tests Hera has no page for. They are kept as printed and can get a marker in their report.
+/// Tests Hera has no page for. They are kept as printed.
 struct LabUnknownCard: View {
     let points: [LabPoint]
 
@@ -252,8 +252,8 @@ struct LabUnknownCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.small) {
-            SectionTitle(tr("Other tests", "Andere Tests"), detail: tr("Kept as printed. Open the report to give them a marker.",
-                                                                       "So gespeichert wie gedruckt. Im Befund kannst du sie zuordnen."))
+            SectionTitle(tr("Other tests", "Andere Tests"), detail: tr("Not in my list yet. I keep them the way they are printed.",
+                                                                       "Noch nicht in meiner Liste. Ich behalte sie so, wie sie gedruckt sind."))
             HeraCard(padding: 0) {
                 VStack(spacing: 0) {
                     ForEach(points) { point in

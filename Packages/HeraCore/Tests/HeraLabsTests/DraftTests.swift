@@ -6,18 +6,18 @@ import TestClock
 @testable import HeraLabs
 
 @Suite struct DraftTests {
-    private let lines = ["Labor: Musterlabor", "Abnahme: 14.03.2031 07:35", "Kalium 4,2 mmol/l 3,5-5,1", "CRP <0,06 mg/dl < 0,50", "Pankreas-Amylase 30 U/l <53"]
+    private let lines = ["Labor: Musterlabor", "Abnahme: 14.03.2031 07:35", "Kalium 4,2 mmol/l 3,5-5,1", "CRP <0,06 mg/dl < 0,50", "Musterase 30 U/l <53"]
 
     private func draft(_ lines: [String], existing: [LabReport] = [], hash: String? = nil) -> LabDraft { parser().draft(lines: lines, existing: existing, fileHash: hash) }
 
     @Test func savingAndImportingAgain() throws {
         let first = draft(lines, hash: "abc")
-        #expect(first.canSave && first.summary == "2 new, 1 to check")
+        #expect(first.canSave && first.summary == "3 new")
         let reports = first.apply(to: [])
-        #expect(reports.count == 1 && reports[0].results.map(\.markerId) == ["potassium", "crp"])
+        #expect(reports.count == 1 && reports[0].results.map(\.markerId) == ["potassium", "crp", nil])
         #expect(reports[0].day == sampleDay && reports[0].time == ClockTime(minutes: 455) && reports[0].lab == "Musterlabor" && reports[0].sourceFileHash == "abc")
         let again = draft(lines, existing: reports, hash: "abc")
-        #expect(again.issues == [.sameFile] && again.sameCount == 2 && again.newCount == 0 && !again.canSave)
+        #expect(again.issues == [.sameFile] && again.sameCount == 3 && again.newCount == 0 && !again.canSave)
         #expect(again.apply(to: reports) == reports)
     }
 
@@ -31,7 +31,7 @@ import TestClock
         #expect(second.apply(to: reports) == reports)
         second.rows[0].choice = .replace
         let replaced = second.apply(to: reports)
-        #expect(replaced.count == 1 && replaced[0].results.map(\.value) == [4.4, 0.06])
+        #expect(replaced.count == 1 && replaced[0].results.map(\.value) == [4.4, 0.06, 30])
         second.rows[0].choice = .keepBoth
         let both = second.apply(to: reports)
         #expect(both.count == 2 && both.flatMap(\.results).filter { $0.markerId == "potassium" }.map(\.value) == [4.2, 4.4])
@@ -45,9 +45,9 @@ import TestClock
             change(&new)
             return draft(new, existing: reports).sameCount
         }
-        #expect(duplicates { _ in } == 2)
-        #expect(duplicates { $0[1] = "Abnahme: 14.03.2031" } == 2)
-        #expect(duplicates { $0[0] = "Kommentar" } == 2)
+        #expect(duplicates { _ in } == 3)
+        #expect(duplicates { $0[1] = "Abnahme: 14.03.2031" } == 3)
+        #expect(duplicates { $0[0] = "Kommentar" } == 3)
         #expect(duplicates { $0[1] = "Abnahme: 14.03.2031 12:00" } == 0)
         #expect(duplicates { $0[1] = "Abnahme: 15.03.2031 07:35" } == 0)
         #expect(duplicates { $0[0] = "Labor: Anderes Labor" } == 0)
@@ -60,7 +60,7 @@ import TestClock
     @Test func aSecondPageOfTheSameSampleJoinsItsReport() {
         let reports = draft(lines).apply(to: [])
         let joined = draft(["Abnahme: 14.03.2031", "Natrium 140 mmol/l 136-145"], existing: reports).apply(to: reports)
-        #expect(joined.count == 1 && joined[0].results.map(\.markerId) == ["potassium", "crp", "sodium"])
+        #expect(joined.count == 1 && joined[0].results.map(\.markerId) == ["potassium", "crp", nil, "sodium"])
     }
 
     @Test func withoutADayNothingIsSaved() {
@@ -72,8 +72,8 @@ import TestClock
     }
 
     @Test func confirmingAndEditing() throws {
-        var open = draft(["Abnahme: 14.03.2031", "Ferritin 1.234 µg/l 30-400", "Pankreas-Amylase 30 U/l <53", "Natrium 136 - 145"])
-        #expect(open.rows.map(\.isIncluded) == [false, false, false])
+        var open = draft(["Abnahme: 14.03.2031", "Ferritin 1.234 µg/l 30-400", "Musterase 30 U/l <53", "Natrium 136 - 145"])
+        #expect(open.rows.map(\.isIncluded) == [false, true, false])
         open.confirm(open.rows[0].id)
         #expect(open.rows[0].isIncluded && open.rows[0].review == .ready)
         // Without a value there is nothing to confirm.
@@ -85,9 +85,9 @@ import TestClock
         // The person says what the unknown test is; Hera remembers the name.
         open.rows[1] = parser().edited(open.rows[1], cells: open.rows[1].cells, markerId: "lipase", decimalSign: .comma)
         #expect(open.rows[1].result.markerId == "lipase" && open.rows[1].result.value == 30)
-        #expect(open.learnedNames() == ["Pankreas-Amylase": "lipase"])
+        #expect(open.learnedNames() == ["Musterase": "lipase"])
         let library = LabLibrary.shared.adding(personalNames: open.learnedNames())
-        #expect(LabReportParser(library: library, person: person(), today: today).row("Pankreas-Amylase 30 U/l <53").isIncluded)
+        #expect(LabReportParser(library: library, person: person(), today: today).row("Musterase 30 U/l <53").isIncluded)
         #expect(open.apply(to: []).first?.results.count == 3)
     }
 
@@ -96,7 +96,7 @@ import TestClock
         open.rows[2] = parser().edited(open.rows[2], cells: open.rows[2].cells, markerId: nil, decimalSign: .comma)
         #expect(open.rows[2].result.markerId == nil && open.rows[2].isIncluded)
         let reports = open.apply(to: [])
-        #expect(reports[0].results.last?.printedName == "Pankreas-Amylase" && reports[0].results.last?.high == 53)
+        #expect(reports[0].results.last?.printedName == "Musterase" && reports[0].results.last?.high == 53)
         #expect(draft(lines, existing: reports).sameCount == 3)
         // A typed word instead of a number.
         let text = parser().edited(open.rows[0], cells: LabCells(name: "Kalium", value: "folgt", unit: "", range: ""), markerId: "potassium", decimalSign: .comma)
@@ -154,7 +154,7 @@ import TestClock
         let prompt = LabCSV.prompt()
         #expect(prompt.contains("date,time,marker,value,qualifier,unit,ref_low,ref_high,ref_text,panel,lab,fasting,note"))
         #expect(prompt.contains("Do not include my name, date of birth, insurance number, address or doctor."))
-        for marker in LabLibrary.shared.markers {
+        for marker in LabLibrary.shared.markers where !marker.isRare {
             #expect(prompt.contains(marker.names.en) || !marker.isMeasuredInLab, "\(marker.id)")
             // A name in the list must lead back to its marker.
             if marker.isMeasuredInLab { #expect(LabLibrary.shared.marker(named: marker.names.en)?.id == marker.id) }
@@ -183,7 +183,7 @@ import TestClock
                     result("ferritin", 1234, "µg/l", low: 30, high: 400), result("tsh", 1.234, "µU/ml", low: 0.27, high: 4.2), result("testosterone_total", 0.12, "ng/ml"),
                     result("neutrophils", 55.3, "%"), result("platelets", 245_000, "/µl", low: 150_000, high: 400_000),
                     LabResult(markerId: nil, printedName: "Test, \"neu\"", printedValue: "30", value: 30, unit: "U/l", high: 53, note: "Zeile 1\nZeile 2"),
-                    LabResult(markerId: nil, printedName: "ANA", printedValue: "1:80", textResult: "1:80", section: "Immunologie")],
+                    LabResult(markerId: "ana", printedName: "ANA", printedValue: "1:80", textResult: "1:80", section: "Immunologie")],
                    time: ClockTime(minutes: 455), lab: "Labor; Muster, Wien", fasting: true),
             report([result("ldl", 3.1, "mmol/l", high: 3)], day: sampleDay - 400, lab: nil, fasting: nil),
         ]
@@ -202,7 +202,7 @@ import TestClock
             #expect(row.result.lowInclusive == original.lowInclusive && row.result.highInclusive == original.highInclusive, "\(original.printedName)")
             #expect(row.result.textResult == original.textResult && row.result.note == original.note && row.result.section == original.section)
             #expect(!row.result.issues.contains(.ambiguousSeparator))
-            #expect(row.isIncluded == (original.markerId != nil), "\(original.printedName) \(row.result.issues)")
+            #expect(row.isIncluded, "\(original.printedName) \(row.result.issues)")
         }
         // The same file again adds nothing.
         var confirmed = found
@@ -253,7 +253,8 @@ import TestClock
         let text = "date,marker,value,unit,ref_low,ref_high\n2031-03-14,Ferritin,1.234,µg/l,30,400\n2031-03-14,Secret test,5,U/l,,\n2031-03-14,Glucose,5.2,mg/dl,,\n01/02/2031,Potassium,4.2,mmol/l,3.5,5.1\n"
             + "2032-01-01,Potassium,4.2,mmol/l,3.5,5.1\n"
         let drafts = LabCSV.read(text, parser: parser()).drafts
-        #expect(drafts[0].rows.allSatisfy { !$0.isIncluded })
+        // Only the test Hera doesn't know has no doubts: it stays as printed.
+        #expect(drafts[0].rows.map(\.isIncluded) == [false, true, false])
         #expect(drafts[1].day == nil && drafts[1].issues.contains(.dateAmbiguous) && drafts[1].dayCandidates.count == 2)
         #expect(drafts[2].day == nil && drafts[2].issues == [.dateInFuture])
     }

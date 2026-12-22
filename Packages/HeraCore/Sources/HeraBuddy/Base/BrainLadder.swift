@@ -42,7 +42,8 @@ public enum OnDeviceState: String, Codable, CaseIterable, Sendable {
 /// The owner's written yes to sending data to a cloud model. Changing what it covers asks again.
 public struct CloudConsent: Codable, Equatable, Sendable {
     /// Raise when the consent text changes in meaning.
-    public static let currentVersion = 1
+    /// 2: the names of unknown lab tests are sent too.
+    public static let currentVersion = 2
 
     public var version: Int
     public var day: DayKey
@@ -117,6 +118,8 @@ public enum BuddyTask: Equatable, Sendable {
     /// A question from the person. `hasLocalAnswer`: the templates know a complete answer.
     /// `needsHistory`: it is about another day than today, and only the cloud model can look that up.
     case question(hasLocalAnswer: Bool, needsHistory: Bool = false)
+    /// Say which test an unknown name on a lab report means.
+    case nameTests
 }
 
 /// Decides who answers. The list always ends with the templates, so there is always an answer.
@@ -128,6 +131,9 @@ public enum BrainLadder {
         case .reword:
             // Never the cloud: only a question the person asks may cost money or send data.
             return onDevice ? [.onDevice, .templates] : [.templates]
+        case .nameTests:
+            // What the device can say costs nothing and sends nothing, so the cloud only gets the rest. A test's name is health data.
+            return (onDevice ? [.onDevice] : []) + (cloud && !settings.hidesHealthDataFromCloud ? [.cloud] : [])
         case .question(let hasLocalAnswer, let needsHistory):
             // The small model only gets today's facts and would tell them as yesterday's.
             let onDevice = onDevice && !needsHistory

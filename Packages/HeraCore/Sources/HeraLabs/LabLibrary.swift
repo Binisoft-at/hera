@@ -13,6 +13,10 @@ public struct LabLibrary: Sendable {
     private let names: [String: String]
     private let units: [[String: UnitHit]]
     private let searchKeys: [SearchKey]
+    private let unitKeys: Set<String>
+    /// Names of ratios that need their stroke.
+    private let withSlash: Set<String>
+    let words: LabWordIndex
 
     struct UnitHit: Sendable {
         let markerId: String
@@ -25,16 +29,19 @@ public struct LabLibrary: Sendable {
         let isName: Bool
     }
 
-    public static let shared = LabLibrary(contentsOf: Bundle.module.url(forResource: "biomarkers", withExtension: "json"))
+    /// Rises when Hera learns more tests. The app then looks again at stored results it didn't know.
+    public static let version = 2
 
-    public init(contentsOf url: URL?) {
-        let data = url.flatMap { try? Data(contentsOf: $0) }
-        self.init(data: data ?? Data())
-    }
+    /// The tests most people get, with everything about them, and the many that are only made for a reason.
+    static let files = ["biomarkers", "biomarkers-more"]
 
-    public init(data: Data) {
-        self.init(markers: (try? JSONDecoder().decode(Tolerant<Biomarker>.self, from: data))?.elements ?? [])
-    }
+    public static let shared = LabLibrary(markers: files.flatMap { markers(contentsOf: Bundle.module.url(forResource: $0, withExtension: "json")) })
+
+    public init(contentsOf url: URL?) { self.init(markers: LabLibrary.markers(contentsOf: url)) }
+    public init(data: Data) { self.init(markers: LabLibrary.markers(data)) }
+
+    private static func markers(contentsOf url: URL?) -> [Biomarker] { markers(url.flatMap { try? Data(contentsOf: $0) } ?? Data()) }
+    private static func markers(_ data: Data) -> [Biomarker] { (try? JSONDecoder().decode(Tolerant<Biomarker>.self, from: data))?.elements ?? [] }
 
     public init(markers: [Biomarker]) {
         var position: [String: Int] = [:]
@@ -61,6 +68,12 @@ public struct LabLibrary: Sendable {
         self.position = position
         self.names = names
         self.searchKeys = searchKeys
+        words = LabWordIndex(unique)
+        unitKeys = Set(own.joined().map(\.0))
+        withSlash = Set(unique.filter { $0.units[0].unit == "ratio" }.flatMap { marker -> [String] in
+            let all = [marker.names.en, marker.names.de] + marker.aliases
+            return Set(all.filter { $0.contains("/") }.map(LabText.key)).subtracting(all.filter { !$0.contains("/") }.map(LabText.key)).sorted()
+        })
         units = unique.enumerated().map { index, marker in
             // The marker's own units win over those of its siblings.
             let siblings = marker.unitSiblings.compactMap { position[$0] }.flatMap { own[$0] }
@@ -73,6 +86,9 @@ public struct LabLibrary: Sendable {
         position = other.position
         units = other.units
         searchKeys = other.searchKeys
+        words = other.words
+        unitKeys = other.unitKeys
+        withSlash = other.withSlash
         self.names = names
     }
 
@@ -97,11 +113,24 @@ public struct LabLibrary: Sendable {
 
     func id(forKey key: String) -> String? { names[key] }
 
+    /// The marker with this printed name. "Cholesterin HDL" is not the ratio "Cholesterin/HDL", though both have the same letters.
+    func id(printed name: String) -> String? {
+        let key = LabText.key(name)
+        guard let id = names[key] else { return nil }
+        return withSlash.contains(key) && !name.contains("/") ? nil : id
+    }
+
     // MARK: Units
 
     /// The unit of a marker, or of the sibling that shares its name on paper.
     func unit(_ text: String, of markerId: String) -> UnitHit? {
         position[markerId].flatMap { units[$0][LabUnitText.key(text)] }
+    }
+
+    /// True for a unit that some marker is measured in.
+    func isUnit(_ text: String) -> Bool {
+        let key = LabUnitText.key(text)
+        return !key.isEmpty && unitKeys.contains(key)
     }
 
     /// A printed value in the canonical unit. The marker can change: "Neutrophile 55 %" belongs to the share, not the count.
@@ -214,5 +243,5 @@ public struct LabLibrary: Sendable {
     }
 
     /// The names the prompt for another AI lists, so that it writes the ones Hera knows.
-    public var promptNames: [String] { markers.filter(\.isMeasuredInLab).map(\.names.en) }
+    public var promptNames: [String] { markers.filter { $0.isMeasuredInLab && !$0.isRare }.map(\.names.en) }
 }

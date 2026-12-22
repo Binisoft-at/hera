@@ -66,6 +66,16 @@ struct LabListTests {
         #expect(overview.filters(favourites: ["ldl"]).contains(.favourites) && !overview.filters(favourites: ["blood_pressure_diastolic"]).contains(.favourites))
     }
 
+    @Test("A rare test only takes room once it has a value")
+    func rare() throws {
+        let marker = try #require(LabLibrary.shared.markers.first { $0.isRare && $0.mergeInto == nil && $0.kind != .derived })
+        let without = LabOverview(history(reports), today: Self.today)
+        #expect(!without.items.contains { $0.id == marker.id } && without.search(marker.name).contains { $0.id == marker.id })
+        #expect(without.items(.favourites, favourites: [marker.id]).map(\.id) == [marker.id] && without.filters(favourites: [marker.id]).contains(.favourites))
+        let report = LabReport(day: Self.today - 5, results: [LabResult(markerId: marker.id, printedName: marker.name, printedValue: "negativ", textResult: "negativ")])
+        #expect(LabOverview(history([report]), today: Self.today).items(.measured, favourites: []).map(\.id) == [marker.id])
+    }
+
     @Test("Groups keep every row")
     func grouping() {
         let overview = LabOverview(history(reports), today: Self.today)
@@ -170,9 +180,9 @@ struct LabListTests {
         let parser = LabReportParser(person: Self.person, today: Self.today)
         let old = LabReport(day: Self.today - 100, results: [result("ldl", 120, "mg/dL")])
         let first = parser.draft(lines: ["Abnahme: 14.03.2031", "Kalium 4,2 mmol/l 3,5-5,1", "Xyzabc 4 mg/l"])
-        #expect(first.rows.map(\.group) == [.ready, .unknown])
+        #expect(first.rows.map(\.group) == [.ready, .asPrinted])
         let changes = LabSaving.changes([first], in: [old])
-        #expect(changes.count == 1 && changes[0].results.count == 1)
+        #expect(changes.count == 1 && changes[0].results.map(\.markerId) == ["potassium", nil])
         #expect(LabSaving.changes([first], in: [old] + changes).isEmpty)
         let again = parser.draft(lines: ["Abnahme: 14.03.2031", "Kalium 4,2 mmol/l 3,5-5,1", "Natrium 140 mmol/l 136-145"], existing: changes)
         #expect(again.rows.map(\.group) == [.same, .ready])

@@ -10,6 +10,8 @@ struct BiomarkersView: View {
         BiomarkersPage(overview: app.labOverview())
             .respectsReduceMotion()
             .navigationTitle(tr("Lab values", "Laborwerte"))
+            // Also when Claude was allowed in the meantime: then more names can be found.
+            .task(id: app.buddy.namerKey) { app.nameStoredTests() }
     }
 }
 
@@ -184,7 +186,7 @@ private struct BiomarkersPage: View {
     }
 }
 
-/// Always visible on the iPhone: with more than 150 markers, searching is the fastest way.
+/// Always visible on the iPhone: with this many markers, searching is the fastest way.
 private struct LabSearch: ViewModifier {
     @Binding var text: String
 

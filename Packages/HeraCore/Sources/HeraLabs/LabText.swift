@@ -176,10 +176,11 @@ enum LabUnitText {
         #"(?:x\s*)?(?<![\d.,])10\s*(?:\^|\*\*|\*|E|e|exp|hoch)?\s*\+?(?:12|3|6|9|¹²|³|⁶|⁹)\s*/\s*[µμumnpf]?[lL]\b"#
         + #"|m[lL]\s*/\s*(?:min|s)\b(?:\s*/\s*(?:\{?1[.,]73(?:[_ ]?(?:m2|m²|m\^2|qm))?\}?))?"#
         + #"|m[lL]\s*/\s*kg\s*/\s*min\b|(?<![\w,.])/\s*min\b"#
-        + #"|(?<![\w,.])[A-Za-zµμ%.]{1,8}\s*/\s*(?:100\s*|1(?=h))?[A-Za-zµμ]{1,4}(?:²|\^2|2\b)?(?:\s*Hb\b)?(?:\s+(?:FEU|DDU))?"#
+        + #"|(?<![\w,.])[A-Za-zµμ%.]{1,8}\s*/\s*(?:100\s*|24\s*(?=h|Std)|1(?=h))?[A-Za-zµμ]{1,4}(?:²|\^2|2\b)?(?:\s*Hb\b)?(?:\s+(?:FEU|DDU))?"#
+        + #"|(?<![\w,.])/\s*100\s*(?:WBC|Leuko\w*|Lkz)"#
         + #"|(?<![\w,.])/\s*[µμu]?[npul]?[lL]\b"#
         + #"|[µμu]m(?:³|\^3|3\b)"#
         + #"|mm\s*n\.\s*W\.?"#
         + #"|(?:Vol\.?-?\s?)?%|‰"#
-        + #"|(?<![\w,.])(?:fl|fL|pg|fmol|sec|sek|Sek\.?|s|ms|INR|Ratio|ratio|mmHg|kPa|bpm|kg|lb)(?![\w/])"#)
+        + #"|(?<![\w,.])(?:fl|fL|mm|pg|fmol|sec|sek|Sek\.?|s|ms|INR|Ratio|ratio|mmHg|kPa|bpm|kg|lb)(?![\w/])"#)
 }

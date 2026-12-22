@@ -48,12 +48,13 @@ import Testing
     }
 
     /// Every name of every marker × every unit × no sign, "<", ">": same marker, same sign, right value.
-    @Test func everyNameWithEveryUnit() {
+    @Test(arguments: 0..<8)
+    func everyNameWithEveryUnit(part: Int) {
         let library = LabLibrary.shared
         let reader = reader()
         var lines = 0
         var wrong: [String] = []
-        for marker in library.markers {
+        for (index, marker) in library.markers.enumerated() where index % 8 == part {
             // Inside the range, so that only names, signs and units are tested.
             let range = marker.ranges.first
             let low = range?.low ?? marker.plausible.low, high = range?.high ?? low * 1.5 + 1
@@ -74,7 +75,7 @@ import Testing
                 }
             }
         }
-        #expect(lines > 8_900)
+        #expect(lines > 3_000)
         #expect(wrong.isEmpty, "\(wrong.count) of \(lines): \(wrong.prefix(20))")
     }
 
@@ -185,7 +186,7 @@ import Testing
         ("Glukose 5,1 mmol/l (92 mg/dl) 3,9-5,5", 5.1, [.unreadRemainder]),
         ("HbA1c 5,3 % / 34 mmol/mol", 5.3, [.unreadRemainder]),
         ("Glukose 5,1 mmol/l (99 mg/dl) 3,9-5,5", 5.1, [.severalNumbers]),
-        ("PSA, frei 0,2 ng/ml", 0.2, [.wordsBeforeValue]),
+        ("PSA, frei 0,2 ng/ml", 0.2, []),
         ("Testosteron gesamt 5,2l ng/ml", nil, [.unreadableNumber]),
         ("Harnstoff 94S,3 mg/dl", nil, [.severalNumbers, .unreadableNumber]),
         // "bis" between two limits, and in front of one.
@@ -220,7 +221,9 @@ import Testing
         #expect(reader().read("Harnstoff 15 mg/dl 6-20").result.issues.contains(.ureaOrBun))
         #expect(!reader().read("Harnstoff 34 mg/dl 17-48").result.issues.contains(.ureaOrBun))
         // No suffix: FEU is assumed, and asked.
-        #expect(reader().read("D-Dimer 0,31 mg/l <0,5").result.issues == [.feuOrDdu])
+        #expect(reader().read("D-Dimer 0,31 mg/l <0,25").result.issues.contains(.feuOrDdu))
+        // The usual limit of one of the two units answers it.
+        #expect(reader().read("D-Dimer 0,31 mg/l <0,5").result.issues.isEmpty)
         #expect(reader().read("D-Dimer 0,31 mg/l FEU <0,5").result.issues == [])
         #expect(isClose(reader().read("D-Dimer 0,31 mg/l DDU <0,25").result.canonical, 0.62))
     }
@@ -312,13 +315,14 @@ import Testing
     }
 
     @Test func unknownTestsAreKeptAsPrinted() {
-        let reading = reader().read("Pankreas-Amylase 30 U/l <53")
+        let reading = reader().read("Musterase 30 U/l <53")
         #expect(reading.result.markerId == nil)
-        #expect(reading.result.printedName == "Pankreas-Amylase")
+        #expect(reading.result.printedName == "Musterase")
         #expect(reading.result.value == 30)
         #expect(reading.result.high == 53)
         #expect(reading.result.canonical == nil)
-        #expect(reading.confidence == 0)
+        // Read cleanly, so there is nothing the person has to do.
+        #expect(reading.confidence == 1 && reading.result.issues == [.unknownMarker])
         let titer = reader().read("ANA-Titer 1:80")
         #expect(titer.result.value == nil)
         #expect(titer.result.textResult == "1:80")

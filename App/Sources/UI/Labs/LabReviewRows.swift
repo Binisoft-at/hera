@@ -114,7 +114,6 @@ struct LabDraftRowView: View {
     let day: DayKey?
     let edit: () -> Void
     let change: ((inout LabDraftRow) -> Void) -> Void
-    let assign: (String) -> Void
 
     @Environment(AppModel.self) private var app
 
@@ -193,8 +192,11 @@ struct LabDraftRowView: View {
                     if row.result.hasPrintedRange { LabStatusLabel(status: status) }
                 }
                 .font(.footnote)
-                if row.group == .check || row.group == .unknown {
-                    ForEach(row.result.issues.filter { $0 != .unknownMarker }, id: \.self) { issue in Text(issue.text).font(.footnote).foregroundStyle(Palette.worse) }
+                if row.result.issues.contains(.nameMatched), !row.isConfirmed {
+                    Label(tr("matched by Hera", "von Hera zugeordnet"), systemImage: "sparkles").font(.caption).foregroundStyle(Palette.label)
+                }
+                if row.group == .check {
+                    ForEach(row.result.issues.filter { $0.cost > 0 }, id: \.self) { issue in Text(issue.text).font(.footnote).foregroundStyle(Palette.worse) }
                 }
             }
             .multilineTextAlignment(.leading)
@@ -234,13 +236,8 @@ struct LabDraftRowView: View {
                 if row.canBeIncluded { small(tr("That's right", "Stimmt"), "checkmark") { change { $0.isConfirmed = true; $0.isIncluded = true } } }
                 small(tr("Correct it", "Ändern"), "pencil", action: edit)
             }
-        case .unknown:
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), alignment: .leading)], alignment: .leading, spacing: Space.small) {
-                ForEach(row.suggestions.compactMap { library[$0] }) { marker in small(marker.name, "arrow.turn.down.right") { assign(marker.id) } }
-                small(tr("Choose a marker", "Marker wählen"), "magnifyingglass", action: edit)
-            }
         case .conflict: conflict
-        case .ready, .same: EmptyView()
+        case .ready, .asPrinted, .same: EmptyView()
         }
     }
 

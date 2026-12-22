@@ -191,6 +191,9 @@ import Testing
         #expect(BrainLadder.steps(for: ask, settings: settings(cloud: true), availability: ready) == [.cloud, .onDevice, .templates])
         #expect(BrainLadder.steps(for: .question(hasLocalAnswer: true), settings: settings(), availability: ready) == [.templates])
         #expect(BrainLadder.steps(for: .question(hasLocalAnswer: false, needsHistory: true), settings: settings(), availability: ready) == [.templates])
+        #expect(BrainLadder.steps(for: .nameTests, settings: settings(cloud: true), availability: ready) == [.onDevice, .cloud])
+        #expect(BrainLadder.steps(for: .nameTests, settings: settings(), availability: ready) == [.onDevice])
+        #expect(BrainLadder.steps(for: .nameTests, settings: settings(cloud: true, consent: false), availability: ready) == [.onDevice])
         #expect(BrainLadder.steps(for: .reword, settings: settings(cloud: true), availability: ready) == [.onDevice, .templates])
         #expect(BrainLadder.steps(for: ask, settings: settings(cloud: true, consent: false), availability: ready) == [.onDevice, .templates])
     }

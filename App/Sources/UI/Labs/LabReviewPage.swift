@@ -34,6 +34,7 @@ struct LabReviewPage: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) { Button(tr("Save", "Sichern"), action: save).disabled(!scan.canSave) }
         }
+        .task(id: scan.drafts.map(\.id)) { await scan.nameTests(app) }
         .sheet(item: $edited) { target in
             LabRowSheet(scan: scan, rowID: target.id).environment(app).tint(Palette.accent)
         }
@@ -76,6 +77,16 @@ struct LabReviewPage: View {
                             .buttonStyle(.plain).font(.subheadline.weight(.medium)).foregroundStyle(Palette.accent).frame(minHeight: 44)
                     }
                 }
+                if group == .asPrinted, scan.isNaming {
+                    HStack(spacing: Space.small) {
+                        ProgressView().controlSize(.small)
+                        Text(tr("I'm looking up which tests these are. You can save already.", "Ich schau gerade nach, welche Tests das sind. Du kannst schon sichern."))
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Palette.label)
+                    .padding(.horizontal, 4)
+                    .transition(.opacity)
+                }
                 if group != .same || showsSame {
                     HeraCard(padding: 0) {
                         VStack(spacing: 0) {
@@ -83,7 +94,7 @@ struct LabReviewPage: View {
                                 if row.id != rows.first?.id { Hairline().padding(.horizontal, Space.large) }
                                 LabDraftRowView(row: row, day: draft.day, edit: { edited = RowTarget(id: row.id) }, change: { edit in
                                     withAnimation(.snappy) { scan.changeRow(row.id, reports, edit) }
-                                }, assign: { assign($0, to: row) })
+                                })
                             }
                         }
                     }
@@ -98,7 +109,8 @@ struct LabReviewPage: View {
         switch group {
         case .check: return number + ". " + tr("Compare them with the paper.", "Vergleich sie mit dem Papier.")
         case .conflict: return number + ". " + tr("Which value is right?", "Welcher Wert stimmt?")
-        case .unknown: return number + ". " + tr("Choose a marker, or keep them as printed.", "Wähl einen Marker, oder behalte sie wie gedruckt.")
+        case .asPrinted: return number + ". " + tr("Not in my list. I save them the way they are printed, and you don't have to do anything.",
+                                                   "Nicht in meiner Liste. Ich sichere sie so, wie sie gedruckt sind. Du musst nichts tun.")
         case .ready: return number
         case .same: return number + ". " + tr("Nothing to do.", "Nichts zu tun.")
         }
@@ -154,14 +166,6 @@ struct LabReviewPage: View {
     }
 
     // MARK: Changes
-
-    /// A marker for an unknown name. Hera remembers the name for the next report.
-    private func assign(_ markerID: String, to row: LabDraftRow) {
-        let parser = app.labParser, sign = scan.draft?.decimalSign ?? .comma
-        withAnimation(.snappy) {
-            scan.changeRow(row.id, reports) { $0 = parser.edited($0, cells: $0.cells, markerId: markerID, decimalSign: sign) }
-        }
-    }
 
     private func save() {
         guard let id = scan.save(app) else { return }

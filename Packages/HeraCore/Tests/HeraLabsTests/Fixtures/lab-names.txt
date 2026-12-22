@@ -1,0 +1,463 @@
+Leukozyten|G/l|leukocytes
+WBC|G/l|leukocytes
+Leukocyten|/nl|leukocytes
+Erythrozyten|T/l|erythrocytes
+Erythrocyten|T/l|erythrocytes
+Hämoglobin|g/dl|hemoglobin
+Haemoglobin|g/dl|hemoglobin
+Hb|g/dl|hemoglobin
+HGB|g/dl|hemoglobin
+Hämatokrit|%|hematocrit
+Haematokrit|%|hematocrit
+Hkt|%|hematocrit
+MCV|fl|mcv
+MCH|pg|mch
+MCHC|g/dl|mchc
+RDW|%|rdw_cv
+RDW-CV|%|rdw_cv
+EVB|%|rdw_cv
+Erythrozytenverteilungsbreite|%|rdw_cv
+Thrombozyten|G/l|platelets
+Thrombocyten|G/l|platelets
+PLT|G/l|platelets
+MPV|fl|mpv
+Thrombokrit|%|plateletcrit
+PCT (Thrombokrit)|%|plateletcrit
+PDW|fl|pdw
+Thrombozytenverteilungsbreite|fl|pdw
+P-LCR|%|plcr
+Neutrophile|%|neutrophils_pct
+Neutrophile Granulozyten|%|neutrophils_pct
+Neutrophile Granulozyten abs.|G/l|neutrophils
+Neutrophile absolut|G/l|neutrophils
+Neutrophile abs|G/l|neutrophils
+Neutrophile rel.|%|neutrophils_pct
+Neutrophile Gran. relativ|%|neutrophils_pct
+Segmentkernige|%|neutrophils_pct
+Segmentkernige Granulozyten|%|neutrophils_pct
+Stabkernige|%|neutrophils_band_pct
+Stabkernige Granulozyten|%|neutrophils_band_pct
+Lymphozyten|%|lymphocytes_pct
+Lymphozyten abs.|G/l|lymphocytes
+Lymphozyten absolut|G/l|lymphocytes
+Lymphozyten relativ|%|lymphocytes_pct
+Monozyten|%|monocytes_pct
+Monozyten absolut|G/l|monocytes
+Eosinophile|%|eosinophils_pct
+Eosinophile Granulozyten|%|eosinophils_pct
+Eosinophile absolut|G/l|eosinophils
+Basophile|%|basophils_pct
+Basophile Granulozyten absolut|G/l|basophils
+Unreife Granulozyten|%|immature_granulocytes_pct
+Unreife Granulozyten absolut|G/l|immature_granulocytes
+IG abs.|G/l|immature_granulocytes
+Normoblasten|/100 Leuko|nrbc_pct
+NRBC|%|nrbc_pct
+Erythroblasten|%|nrbc_pct
+Retikulozyten|%|reticulocytes_pct
+Retikulozyten absolut|G/l|reticulocytes
+Retikulozytenhämoglobin|pg|ret_he
+Ret-He|pg|ret_he
+Hypochrome Erythrozyten|%|hypochromic_pct
+BSG|mm/h|esr
+Blutsenkung|mm/h|esr
+Blutsenkung 1h|mm|esr
+BSG 1. Stunde|mm/h|esr
+CRP|mg/dl|crp
+C-reaktives Protein|mg/l|crp
+C-reaktives Protein (CRP)|mg/dl|crp
+CRP quantitativ|mg/dl|crp
+CRP hs|mg/l|hs_crp
+CRP hochsensitiv|mg/l|hs_crp
+hs-CRP|mg/l|hs_crp
+Natrium|mmol/l|sodium
+Kalium|mmol/l|potassium
+Calcium|mmol/l|calcium
+Kalzium|mmol/l|calcium
+Calcium gesamt|mmol/l|calcium
+Calcium korr.|mmol/l|corrected_calcium
+Chlorid|mmol/l|chloride
+Magnesium|mmol/l|magnesium
+Phosphat|mmol/l|phosphate
+Phosphat anorganisch|mmol/l|phosphate
+Anorg. Phosphat|mmol/l|phosphate
+Phosphor|mg/dl|phosphate
+Kreatinin|mg/dl|creatinine
+Creatinin|mg/dl|creatinine
+Kreatinin enzymatisch|mg/dl|creatinine
+eGFR|ml/min/1,73m²|egfr
+GFR|ml/min|egfr
+eGFR (CKD-EPI)|ml/min/1,73m²|egfr
+GFR nach CKD-EPI|ml/min|egfr
+eGFR (MDRD)|ml/min|egfr
+Glomeruläre Filtrationsrate|ml/min|egfr
+Kreatinin-Clearance|ml/min|creatinine_clearance
+Harnstoff|mg/dl|urea
+Harnstoff-N|mg/dl|bun
+BUN|mg/dl|bun
+Harnsäure|mg/dl|uric_acid
+Cystatin C|mg/l|cystatin_c
+Glukose|mg/dl|glucose
+Glucose|mg/dl|glucose
+Glucose nüchtern|mg/dl|glucose
+Nüchternglukose|mg/dl|glucose
+Blutzucker|mg/dl|glucose
+Blutzucker nüchtern|mg/dl|glucose
+BZ nüchtern|mg/dl|glucose
+Glucose (NaF)|mg/dl|glucose
+HbA1c|%|hba1c
+HbA1c (NGSP)|%|hba1c
+HbA1c (IFCC)|mmol/mol|hba1c
+HbA1c nach IFCC|mmol/mol|hba1c
+Hämoglobin A1c|%|hba1c
+Glykiertes Hämoglobin|%|hba1c
+Mittlere Glukose|mg/dl|eag
+Insulin|µU/ml|insulin
+Insulin nüchtern|µU/ml|insulin
+HOMA-IR|ratio|homa_ir
+HOMA Index|ratio|homa_ir
+C-Peptid|ng/ml|c_peptide
+Fructosamin|µmol/l|fructosamine
+Laktat|mmol/l|lactate
+Cholesterin|mg/dl|total_cholesterol
+Cholesterin gesamt|mg/dl|total_cholesterol
+Gesamtcholesterin|mg/dl|total_cholesterol
+Gesamt-Cholesterin|mg/dl|total_cholesterol
+HDL|mg/dl|hdl
+HDL-Cholesterin|mg/dl|hdl
+HDL Cholesterin|mg/dl|hdl
+LDL|mg/dl|ldl
+LDL-Cholesterin|mg/dl|ldl
+LDL-Cholesterin direkt|mg/dl|ldl
+LDL-Cholesterin berechnet|mg/dl|ldl
+LDL-Chol. (berechnet n. Friedewald)|mg/dl|ldl
+LDL Cholesterin (Friedewald)|mg/dl|ldl
+Non-HDL-Cholesterin|mg/dl|non_hdl
+Non HDL Cholesterin|mg/dl|non_hdl
+Nicht-HDL-Cholesterin|mg/dl|non_hdl
+Triglyceride|mg/dl|triglycerides
+Triglyzeride|mg/dl|triglycerides
+Neutralfette|mg/dl|triglycerides
+Chol/HDL-Quotient|ratio|tc_hdl_ratio
+Cholesterin/HDL|ratio|tc_hdl_ratio
+Quotient Chol/HDL|ratio|tc_hdl_ratio
+Atherogener Index|ratio|tc_hdl_ratio
+LDL/HDL-Quotient|ratio|ldl_hdl_ratio
+LDL/HDL|ratio|ldl_hdl_ratio
+Quotient LDL/HDL|ratio|ldl_hdl_ratio
+Lipoprotein (a)|nmol/l|lpa
+Lipoprotein(a)|mg/dl|lpa_mass
+Lp(a)|nmol/l|lpa
+Apolipoprotein B|mg/dl|apob
+Apo B|mg/dl|apob
+Apo A1|mg/dl|apoa1
+Remnant-Cholesterin|mg/dl|remnant_cholesterol
+GOT|U/l|ast
+GOT (ASAT)|U/l|ast
+ASAT (GOT)|U/l|ast
+AST (GOT)|U/l|ast
+GPT|U/l|alt
+GPT (ALAT)|U/l|alt
+ALAT (GPT)|U/l|alt
+ALT (GPT)|U/l|alt
+Gamma-GT|U/l|ggt
+GGT|U/l|ggt
+γ-GT|U/l|ggt
+Gamma GT|U/l|ggt
+Alkalische Phosphatase|U/l|alp
+AP|U/l|alp
+Alk. Phosphatase|U/l|alp
+Bilirubin gesamt|mg/dl|bilirubin_total
+Bilirubin|mg/dl|bilirubin_total
+Gesamtbilirubin|mg/dl|bilirubin_total
+Bilirubin direkt|mg/dl|bilirubin_direct
+Bilirubin indirekt|mg/dl|bilirubin_indirect
+Cholinesterase|U/l|cholinesterase
+CHE|U/l|cholinesterase
+LDH|U/l|ldh
+Lactat-Dehydrogenase|U/l|ldh
+GLDH|U/l|gldh
+Lipase|U/l|lipase
+Amylase|U/l|amylase
+Alpha-Amylase|U/l|amylase
+Pankreas-Amylase|U/l|amylase_pancreatic
+Ammoniak|µmol/l|ammonia
+Gallensäuren|µmol/l|bile_acids
+CK|U/l|ck
+CK gesamt|U/l|ck
+Creatinkinase|U/l|ck
+CK-NAC|U/l|ck
+CK-MB|U/l|ck_mb
+Troponin T|ng/l|troponin_t
+Troponin I|ng/l|troponin_i
+hs-Troponin I|ng/l|troponin_i
+NT-proBNP|pg/ml|nt_probnp
+BNP|pg/ml|bnp
+Myoglobin|µg/l|myoglobin
+Eisen|µg/dl|iron
+Eisen im Serum|µg/dl|iron
+Ferritin|ng/ml|ferritin
+Transferrin|mg/dl|transferrin
+Transferrinsättigung|%|tsat
+Transferrin-Sättigung|%|tsat
+Eisensättigung|%|tsat
+Löslicher Transferrinrezeptor|mg/l|stfr
+sTfR|mg/l|stfr
+Eisenbindungskapazität|µg/dl|tibc
+Gesamteiweiß|g/dl|total_protein
+Gesamteiweiss|g/dl|total_protein
+Eiweiß gesamt|g/dl|total_protein
+Gesamtprotein|g/dl|total_protein
+Albumin|g/dl|albumin
+Albumin|%|albumin_pct
+Alpha-1-Globulin|%|alpha1_globulin_pct
+Alpha-1-Globuline|%|alpha1_globulin_pct
+α1-Globulin|%|alpha1_globulin_pct
+Alpha-2-Globulin|%|alpha2_globulin_pct
+Beta-Globulin|%|beta_globulin_pct
+Beta-1-Globulin|%|beta1_globulin_pct
+Beta-2-Globulin|%|beta2_globulin_pct
+Gamma-Globulin|%|gamma_globulin_pct
+Gammaglobuline|%|gamma_globulin_pct
+Präalbumin|mg/dl|prealbumin
+Alpha-1-Antitrypsin|mg/dl|alpha1_antitrypsin
+Beta-2-Mikroglobulin|mg/l|beta2_microglobulin
+Haptoglobin|mg/dl|haptoglobin
+Coeruloplasmin|mg/dl|ceruloplasmin
+Freie Leichtketten Kappa|mg/l|kappa_free
+Freie Leichtketten Lambda|mg/l|lambda_free
+Kappa/Lambda-Quotient|ratio|kappa_lambda_ratio
+IgA|mg/dl|iga
+Immunglobulin G|mg/dl|igg
+IgM|mg/dl|igm
+IgE gesamt|kU/l|ige_total
+Gesamt-IgE|kU/l|ige_total
+IgG1|mg/dl|igg1
+IgG-Subklasse 4|mg/dl|igg4
+Komplement C3|mg/dl|complement_c3
+C3-Komplement|mg/dl|complement_c3
+Komplement C4|mg/dl|complement_c4
+Rheumafaktor|IU/ml|rheumatoid_factor
+RF|IU/ml|rheumatoid_factor
+Anti-CCP|U/ml|anti_ccp
+ANA|titer|ana
+Antinukleäre Antikörper|titer|ana
+Antistreptolysin|IU/ml|aslo
+ASLO|IU/ml|aslo
+Procalcitonin|ng/ml|procalcitonin
+Interleukin 6|pg/ml|il6
+TNF-alpha|pg/ml|tnf_alpha
+Transglutaminase-IgA|U/ml|ttg_iga
+Anti-Gliadin IgA|U/ml|gliadin_iga
+TSH|µU/ml|tsh
+TSH basal|mU/l|tsh
+TSH-basal|µU/ml|tsh
+fT3|pg/ml|ft3
+Freies T3|pg/ml|ft3
+FT4|ng/dl|ft4
+Freies T4|ng/dl|ft4
+T3 gesamt|ng/ml|t3_total
+T4 gesamt|µg/dl|t4_total
+TPO-AK|IU/ml|tpo_ab
+Anti-TPO|IU/ml|tpo_ab
+MAK (TPO-AK)|IU/ml|tpo_ab
+TAK|IU/ml|tg_ab
+Thyreoglobulin-AK|IU/ml|tg_ab
+TRAK|IU/l|trab
+Thyreoglobulin|ng/ml|thyroglobulin
+Calcitonin|pg/ml|calcitonin
+Vitamin D|ng/ml|vitamin_d
+25-OH-Vitamin D|ng/ml|vitamin_d
+25-OH-Vitamin D3|nmol/l|vitamin_d
+25-Hydroxy-Vitamin D|nmol/l|vitamin_d
+Vitamin D 25-OH|ng/ml|vitamin_d
+Vitamin D (25-OH)|ng/ml|vitamin_d
+Vitamin D3 (25-OH)|ng/ml|vitamin_d
+Vit. D (25-OH)|ng/ml|vitamin_d
+1,25-(OH)2-Vitamin D|pg/ml|vitamin_d_125
+Calcitriol|pg/ml|vitamin_d_125
+Vitamin B12|pg/ml|vitamin_b12
+Vit. B12|pg/ml|vitamin_b12
+Holotranscobalamin|pmol/l|holotc
+Holo-TC|pmol/l|holotc
+Folsäure|ng/ml|folate
+Folat|ng/ml|folate
+Homocystein|µmol/l|homocysteine
+Vitamin B1|µg/l|vitamin_b1
+Vitamin B2|µg/l|vitamin_b2
+Vitamin B6|µg/l|vitamin_b6
+Biotin|ng/l|biotin
+Vitamin K1|ng/ml|vitamin_k1
+Beta-Carotin|µg/dl|beta_carotene
+Coenzym Q10|mg/l|coq10
+Zink|µg/dl|zinc
+Kupfer|µg/dl|copper
+Selen|µg/l|selenium
+Jod im Harn|µg/l|urine_iodine
+Mangan|µg/l|manganese
+Chrom|µg/l|chromium
+Testosteron|ng/ml|testosterone_total
+Testosteron gesamt|ng/ml|testosterone_total
+Freies Testosteron|pg/ml|testosterone_free
+Freier Androgenindex|ratio|free_androgen_index
+FAI|ratio|free_androgen_index
+Bioverfügbares Testosteron|ng/ml|testosterone_bio
+SHBG|nmol/l|shbg
+Östradiol|pg/ml|estradiol
+Estradiol (E2)|pg/ml|estradiol
+17-beta-Östradiol|pg/ml|estradiol
+Progesteron|ng/ml|progesterone
+17-OH-Progesteron|ng/ml|ohp17
+LH|mU/ml|lh
+FSH|mU/ml|fsh
+Prolaktin|ng/ml|prolactin
+DHEA-S|µg/dl|dhea_s
+DHEAS|µg/dl|dhea_s
+Androstendion|ng/ml|androstenedione
+DHT|pg/ml|dht
+Dihydrotestosteron|pg/ml|dht
+AMH|ng/ml|amh
+Anti-Müller-Hormon|ng/ml|amh
+Cortisol|µg/dl|cortisol
+Cortisol basal|µg/dl|cortisol
+Cortisol 8 Uhr|µg/dl|cortisol
+ACTH|pg/ml|acth
+Aldosteron|ng/dl|aldosterone
+Renin|mU/l|renin
+IGF-1|ng/ml|igf1
+Somatomedin C|ng/ml|igf1
+STH|ng/ml|growth_hormone
+Wachstumshormon|ng/ml|growth_hormone
+Parathormon|pg/ml|pth
+Parathormon intakt|pg/ml|pth
+Beta-HCG|mIU/ml|hcg
+ß-HCG|mIU/ml|hcg
+Leptin|ng/ml|leptin
+INR|ratio|inr
+PTZ|%|quick
+Prothrombinzeit|%|quick
+Thromboplastinzeit|%|quick
+Quick|%|quick
+PT %|%|quick
+aPTT|s|aptt
+PTT|s|aptt
+APTT|sek|aptt
+Fibrinogen|mg/dl|fibrinogen
+Thrombinzeit|s|thrombin_time
+Antithrombin III|%|antithrombin
+Antithrombin|%|antithrombin
+D-Dimer|µg/l|d_dimer
+D-Dimere|mg/l|d_dimer
+Protein C|%|protein_c
+Protein S|%|protein_s
+Faktor VIII|%|factor_viii
+Lupus-Antikoagulans|ratio|lupus_anticoagulant
+PSA|ng/ml|psa
+PSA gesamt|ng/ml|psa
+Freies PSA|ng/ml|psa_free
+fPSA|ng/ml|psa_free
+PSA-Quotient|%|psa_free_ratio
+fPSA/PSA|%|psa_free_ratio
+CEA|ng/ml|cea
+CA 19-9|U/ml|ca19_9
+CA 125|U/ml|ca125
+CA 15-3|U/ml|ca15_3
+AFP|ng/ml|afp
+Alpha-Fetoprotein|ng/ml|afp
+NSE|ng/ml|nse
+S-100|µg/l|s100
+Cadmium|µg/l|cadmium
+Arsen|µg/l|arsenic
+Aluminium|µg/l|aluminium
+Nickel|µg/l|nickel
+HBs-Antigen|Index|hbs_ag
+HBsAg|S/CO|hbs_ag
+Anti-HBs|IU/l|anti_hbs
+HBs-Antikörper|IU/l|anti_hbs
+Anti-HBc|Index|anti_hbc
+Anti-HCV|S/CO|anti_hcv
+Hepatitis A IgG|IU/l|hav_igg
+HIV 1/2|S/CO|hiv
+HIV-Test|S/CO|hiv
+Borrelien IgG|U/ml|borrelia_igg
+Borrelien-IgM|U/ml|borrelia_igm
+FSME IgG|VIEU/ml|tbe_igg
+FSME-IgG|U/ml|tbe_igg
+Tetanus-IgG|IU/ml|tetanus_igg
+Diphtherie-IgG|IU/ml|diphtheria_igg
+Masern IgG|mIU/ml|measles_igg
+Röteln IgG|IU/ml|rubella_igg
+Varizellen IgG|mIU/ml|vzv_igg
+EBV-VCA IgG|U/ml|ebv_vca_igg
+EBNA-1 IgG|U/ml|ebv_ebna_igg
+CMV IgG|U/ml|cmv_igg
+Toxoplasmose IgG|IU/ml|toxo_igg
+SARS-CoV-2 IgG|BAU/ml|sars_cov2_igg
+Calprotectin|µg/g|stool_calprotectin
+Calprotectin im Stuhl|µg/g|stool_calprotectin
+Pankreas-Elastase|µg/g|stool_elastase
+Okkultes Blut im Stuhl|ng/ml|stool_blood
+Helicobacter-pylori-Antigen|Index|stool_helicobacter
+pH|ratio|blood_ph
+pCO2|mmHg|pco2
+pO2|mmHg|po2
+Base Excess|mmol/l|base_excess
+Standardbikarbonat|mmol/l|bicarbonate
+Sauerstoffsättigung|%|so2
+Osmolalität|mosm/kg|osmolality
+Spezifisches Gewicht|ratio|urine_specific_gravity
+Nitrit|text|urine_nitrite
+Ketonkörper|text|urine_ketones
+Urobilinogen|text|urine_urobilinogen
+Eiweiß im Harn|mg/dl|urine_total_protein
+Protein im Harn|mg/l|urine_total_protein
+Mikroalbumin|mg/l|urine_albumin
+Albumin/Kreatinin-Ratio|mg/g|urine_acr
+Protein/Kreatinin-Quotient|mg/g|urine_pcr
+Natrium im Harn|mmol/l|urine_sodium
+Magnesium im Vollblut|mmol/l|magnesium_whole
+Zink im Vollblut|mg/l|zinc_whole
+Selen im Vollblut|µg/l|selenium_whole
+Omega-3-Index|%|omega3_index
+Histamin|ng/ml|histamine
+DAO|U/ml|dao
+Tryptase|µg/l|tryptase
+ACE|U/l|ace
+Lysozym|mg/l|lysozyme
+Chol. gesamt|mg/dl|total_cholesterol
+Cholesterin HDL|mg/dl|hdl
+Cholesterin, LDL|mg/dl|ldl
+HDL-Chol.|mg/dl|hdl
+Trigl.|mg/dl|triglycerides
+Leukos|G/l|leukocytes
+Thrombos|G/l|platelets
+Erys|T/l|erythrocytes
+Lymphozyten rel.|%|lymphocytes_pct
+Lympho abs.|G/l|lymphocytes
+Eos. Granulozyten|%|eosinophils_pct
+Kreatinin i.S.|mg/dl|creatinine
+Creatinin (Jaffé)|mg/dl|creatinine
+Harnsäure i.S.|mg/dl|uric_acid
+Krea|mg/dl|creatinine
+Gesamt-Bilirubin|mg/dl|bilirubin_total
+Bilirubin, direkt|mg/dl|bilirubin_direct
+Eiweiß, gesamt|g/dl|total_protein
+Vitamin D3 25-OH|ng/ml|vitamin_d
+25 OH Vitamin D|ng/ml|vitamin_d
+Vit. B 12|pg/ml|vitamin_b12
+Vitamin B-12|pg/ml|vitamin_b12
+TPO-Antikörper|IU/ml|tpo_ab
+Thyreoglobulin-Antikörper|IU/ml|tg_ab
+TSH-Rezeptor-Antikörper|IU/l|trab
+Ferritin quantitativ|ng/ml|ferritin
+Ferritln|ng/ml|ferritin
+Hämogiobin|g/dl|hemoglobin
+Magnesium i.S.|mmol/l|magnesium
+Kalium i.P.|mmol/l|potassium
+Natrium (ISE)|mmol/l|sodium
+Alk.Phosphatase|U/l|alp
+Alk. Phosph.|U/l|alp
+gamma-Glutamyltransferase|U/l|ggt
+Transferrinsätt.|%|tsat
+Apolipoprotein A1|mg/dl|apoa1
+Homocystein im Plasma|µmol/l|homocysteine

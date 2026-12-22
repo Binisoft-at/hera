@@ -2652,7 +2652,9 @@
   ],
   "phenoAge": false,
   "fastingRecommended": false,
-  "unitSiblings": [],
+  "unitSiblings": [
+   "immature_granulocytes"
+  ],
   "mergeInto": null,
   "formulaId": null,
   "inBevel": false,
@@ -2756,7 +2758,9 @@
   ],
   "phenoAge": false,
   "fastingRecommended": false,
-  "unitSiblings": [],
+  "unitSiblings": [
+   "reticulocytes"
+  ],
   "mergeInto": null,
   "formulaId": null,
   "inBevel": false,
@@ -3441,7 +3445,8 @@
   "loincStatus": null,
   "note": "Assays are not harmonised. A result in mg/L is stored as printed and judged only against the printed range.",
   "whatIsIt_de": "Zellen, die Eisen brauchen, tragen Rezeptoren auf der Oberfläche, und Teile davon gelangen ins Blut. Je hungriger das Knochenmark, desto höher der Wert.",
-  "whyItMatters_de": "Anders als Ferritin reagiert er kaum auf Entzündungen. Das hilft, wenn Ferritin normal aussieht und trotzdem ein Eisenmangel vermutet wird."
+  "whyItMatters_de": "Anders als Ferritin reagiert er kaum auf Entzündungen. Das hilft, wenn Ferritin normal aussieht und trotzdem ein Eisenmangel vermutet wird.",
+  "anyUnit": true
  },
  {
   "id": "total_cholesterol",
@@ -4633,7 +4638,9 @@
    "Gesamtcholesterin/HDL-Quotient",
    "Chol/HDL-Quotient",
    "TC/HDL Ratio",
-   "Cholesterol/HDL Ratio"
+   "Cholesterol/HDL Ratio",
+   "Atherogener Index",
+   "Quotient Chol/HDL"
   ],
   "category": "lipids",
   "kind": "derived",
@@ -5875,7 +5882,8 @@
    "eGFR CKD-EPI",
    "GFR nach CKD-EPI",
    "geschätzte GFR",
-   "GFR MDRD"
+   "GFR MDRD",
+   "eGFR (MDRD)"
   ],
   "category": "kidney",
   "kind": "derived",
@@ -6883,7 +6891,8 @@
   "loincStatus": "display-verified",
   "note": null,
   "whatIsIt_de": "Das ist die reine Albuminkonzentration in einer Harnprobe. Sie hängt stark davon ab, wie viel du davor getrunken hast.",
-  "whyItMatters_de": "Weil Verdünnung sie verfälscht, solltest du das Verhältnis zu Kreatinin verfolgen."
+  "whyItMatters_de": "Weil Verdünnung sie verfälscht, solltest du das Verhältnis zu Kreatinin verfolgen.",
+  "anyUnit": true
  },
  {
   "id": "urine_creatinine",
@@ -6985,7 +6994,8 @@
   "loincStatus": "listed-in-package",
   "note": null,
   "whatIsIt_de": "Kreatinin im Harn zeigt, wie konzentriert die Probe ist. Labore verwenden es als Maßstab für andere Harnwerte.",
-  "whyItMatters_de": "Es hat für sich keine gesundheitliche Bedeutung und dient nur zum Berechnen von Verhältnissen."
+  "whyItMatters_de": "Es hat für sich keine gesundheitliche Bedeutung und dient nur zum Berechnen von Verhältnissen.",
+  "anyUnit": true
  },
  {
   "id": "sodium",
@@ -7510,7 +7520,9 @@
    "Corrected Calcium (Albumin-Adjusted)",
    "Albuminkorrigiertes Calcium",
    "Calcium korrigiert",
-   "Ca korr"
+   "Ca korr",
+   "Calcium korr.",
+   "Calcium albuminkorrigiert"
   ],
   "category": "electrolytes",
   "kind": "derived",
@@ -9779,7 +9791,9 @@
   ],
   "phenoAge": true,
   "fastingRecommended": false,
-  "unitSiblings": [],
+  "unitSiblings": [
+   "albumin_pct"
+  ],
   "mergeInto": null,
   "formulaId": null,
   "inBevel": true,
@@ -10658,6 +10672,11 @@
    },
    {
     "unit": "mm n.W.",
+    "factorToCanonical": 1,
+    "offset": 0
+   },
+   {
+    "unit": "mm",
     "factorToCanonical": 1,
     "offset": 0
    }
@@ -14028,7 +14047,8 @@
    "Thyroid Peroxidase Antibodies (TPO)",
    "TPO-Ak",
    "Thyreoperoxidase-Antikörper",
-   "TPOAb"
+   "TPOAb",
+   "Mikrosomale Antikörper"
   ],
   "category": "thyroid",
   "kind": "lab",
@@ -15729,7 +15749,8 @@
    "iPTH",
    "Parathormon",
    "Parathyroid Hormone",
-   "Parathyrin"
+   "Parathyrin",
+   "Parathormon intakt"
   ],
   "category": "hormones",
   "kind": "lab",

@@ -248,10 +248,8 @@
    "highInclusive": true,
    "flag": null,
    "canonicalValue": 245.0,
-   "confidence": 0.8,
-   "issues": [
-    "ambiguousSeparator"
-   ]
+   "confidence": 1.0,
+   "issues": []
   },
   {
    "line": "Leukozyten (WBC) 6,2 x10³/µl 3,9-10,2",
@@ -441,7 +439,7 @@
   },
   {
    "line": "Albumin 62,1 % 55,8-66,1",
-   "markerId": "albumin",
+   "markerId": "albumin_pct",
    "qualifier": null,
    "value": 62.1,
    "unit": "%",
@@ -450,11 +448,9 @@
    "lowInclusive": true,
    "highInclusive": true,
    "flag": null,
-   "canonicalValue": null,
-   "confidence": 0.5,
-   "issues": [
-    "unknownUnit"
-   ]
+   "canonicalValue": 62.1,
+   "confidence": 1.0,
+   "issues": []
   },
   {
    "line": "Kreatinin i.U. 120 mg/dl",
@@ -487,7 +483,7 @@
    "issues": []
   },
   {
-   "line": "Pankreas-Amylase 30 U/l <53",
+   "line": "Musterase 30 U/l <53",
    "markerId": null,
    "qualifier": null,
    "value": null,
@@ -498,14 +494,14 @@
    "highInclusive": true,
    "flag": null,
    "canonicalValue": null,
-   "confidence": 0.0,
+   "confidence": 1.0,
    "issues": [
     "unknownMarker"
    ]
   },
   {
    "line": "HBs-Antigen negativ",
-   "markerId": null,
+   "markerId": "hbs_ag",
    "qualifier": null,
    "value": null,
    "unit": null,
@@ -515,10 +511,8 @@
    "highInclusive": true,
    "flag": null,
    "canonicalValue": null,
-   "confidence": 0.0,
-   "issues": [
-    "unknownMarker"
-   ]
+   "confidence": 1.0,
+   "issues": []
   }
  ],
  "parseReport": {
@@ -568,14 +562,20 @@
     "issues": []
    },
    {
-    "markerId": null,
+    "markerId": "urine_leukocytes",
     "qualifier": null,
     "value": null,
     "unit": null,
     "canonicalValue": null,
-    "issues": [
-     "urineAnalyteNotSupported"
-    ]
+    "issues": []
+   },
+   {
+    "markerId": "urine_erythrocytes",
+    "qualifier": null,
+    "value": 2.0,
+    "unit": "/µl",
+    "canonicalValue": 2.0,
+    "issues": []
    },
    {
     "markerId": "urine_creatinine",

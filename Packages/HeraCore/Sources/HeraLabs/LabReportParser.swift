@@ -62,6 +62,10 @@ public struct LabReportParser: Sendable {
     private static let urineHeading = Pattern(
         #"^\W*(?:sammel|spontan|morgen|mittelstrahl|\d+\s*h)?[-\s]*(?:urine?|harn)[-\s]*"#
         + #"(?:status|analyse|untersuchung|diagnostik|chemie|analysis|chemistry|sediment)?\s*:?\s*$"#, ignoringCase: true)
+    private static let stoolHeading = Pattern(#"^\W*(?:stuhl|stool)[-\s]*(?:status|analyse|untersuchung|diagnostik|probe|test|analysis)?\s*:?\s*$"#, ignoringCase: true)
+    private static let salivaHeading = Pattern(#"^\W*(?:speichel|saliva)[-\s]*(?:analyse|untersuchung|diagnostik|probe|profil|test|analysis)?\s*:?\s*$"#, ignoringCase: true)
+    /// "Mineralstoffe im Vollblut", "Vollblut:".
+    private static let wholeBloodHeading = Pattern(#"^\W*(?:[\p{L}-]+\s+(?:und\s+[\p{L}-]+\s+)?(?:im|aus|in)\s+)?(?:EDTA-?\s?)?(?:vollblut|whole blood)(?:[-\s]*(?:analyse|untersuchung|analysis))?\s*:?\s*$"#, ignoringCase: true)
     private static let bloodHeading = Pattern(
         #"\b(?:blutbild|differentialblutbild|hämatologie|haematologie|hematology|serum|plasma|klinische chemie|chemistry|gerinnung|coagulation|"#
         + #"hormone|schilddrüse|thyroid|lipide|lipids|fettstoffwechsel|leber|niere|elektrolyte|electrolytes|vitamine|vitamins|immunologie|proteine|"#
@@ -73,6 +77,8 @@ public struct LabReportParser: Sendable {
         #"\bgeb\w*[.:]|\bgeboren|birth|\bdob\b|patient|name\s*:|adresse|address|stra(?:ß|ss)e|gasse\b|sv-?\s?n(?:r|umme)|versicherung|insurance|"#
         + #"\btel\b|telefon|phone|\bfax\b|e-?mail|@|\bdr\.|\bherrn?\b|\bfrau\b|\bmr\.?\b|\bmrs\.?\b|einsender|zuweis|fallnummer|auftrag|\border|iban"#,
         ignoringCase: true)
+
+    static func isPersonal(_ text: String) -> Bool { personal.matches(text) }
 
     private var fallbackSign: LabDecimalSign { HeraLanguage.isGerman ? .comma : .point }
 
@@ -94,7 +100,7 @@ public struct LabReportParser: Sendable {
         }
         let tableDays = Array(Set(headings.compactMap { $0?.days }.joined())).sorted(by: >)
         let day = sampleDay ?? tableDays.first
-        var urine = false
+        var place = LabPlace.blood
         var section: String?
         var index = 0
         while index < lines.count {
@@ -106,15 +112,15 @@ public struct LabReportParser: Sendable {
                 results.insert(index)
                 continue
             }
-            if let isUrine = LabReportParser.heading(text) {
-                urine = isUrine
+            if let own = LabReportParser.heading(text) {
+                place = own
                 section = text.trimmingCharacters(in: CharacterSet(charactersIn: " :"))
                 continue
             }
             let next = index + 1 < lines.count ? index + 1 : nil
-            var reading = read(lines[index], columns, day, reader, urine)
+            var reading = read(lines[index], columns, day, reader, place)
             var source = lines[index].text
-            if let next, let joined = join(index, next, lines, texts, reading, columns, day, reader, urine) {
+            if let next, let joined = join(index, next, lines, texts, reading, columns, day, reader, place) {
                 reading = joined
                 source += " " + lines[next].text
                 results.insert(next)
@@ -140,17 +146,17 @@ public struct LabReportParser: Sendable {
         return draft
     }
 
-    private func read(_ line: Line, _ columns: LabColumns?, _ day: DayKey?, _ reader: LabLineReader, _ urine: Bool) -> LabReading {
-        guard let row = line.row, let cells = columns?.cells(of: row, day: day) else { return reader.read(line.text, urine: urine) }
-        let reading = reader.read(cells, raw: line.text, urine: urine)
+    private func read(_ line: Line, _ columns: LabColumns?, _ day: DayKey?, _ reader: LabLineReader, _ place: LabPlace) -> LabReading {
+        guard let row = line.row, let cells = columns?.cells(of: row, day: day) else { return reader.read(line.text, place: place) }
+        let reading = reader.read(cells, raw: line.text, place: place)
         // The columns don't fit this line (a new table without a heading, text under the table): read it as text.
         guard reading.result.value == nil, reading.result.textResult == nil, cells.range.isEmpty else { return reading }
-        return reader.read(line.text, urine: urine)
+        return reader.read(line.text, place: place)
     }
 
     /// "LDL-" / "Cholesterin 128 mg/dl": a name broken over two lines, or a name with its value below. nil when the lines are independent.
     private func join(_ index: Int, _ next: Int, _ lines: [Line], _ texts: [String], _ reading: LabReading, _ columns: LabColumns?, _ day: DayKey?,
-                      _ reader: LabLineReader, _ urine: Bool) -> LabReading? {
+                      _ reader: LabLineReader, _ place: LabPlace) -> LabReading? {
         let first = texts[index], second = texts[next]
         guard LabReportParser.heading(second) == nil else { return nil }
         if isOnlyName(first) {
@@ -165,9 +171,9 @@ public struct LabReportParser: Sendable {
             var joined: LabReading
             if let columns, let row = lines[next].row, var cells = columns.cells(of: row, day: day) ?? columns.valueCells(of: row, day: day) {
                 cells.name = first + " " + cells.name
-                joined = reader.read(cells, raw: first + " " + second, urine: urine)
+                joined = reader.read(cells, raw: first + " " + second, place: place)
             } else {
-                joined = reader.read(first + " " + second, urine: urine)
+                joined = reader.read(first + " " + second, place: place)
             }
             let alone = reader.matchName(second)?.id
             if hasValueBelow || !first.hasSuffix("-") && alone != nil && alone != joinedName?.id { joined.add(.joinedLines) }
@@ -178,7 +184,7 @@ public struct LabReportParser: Sendable {
            let id = library.id(forKey: LabText.key(reading.result.printedName + second)) {
             var cells = reading.cells
             cells.name += " " + second
-            return reader.read(cells, raw: first + " " + second, markerId: id, urine: urine)
+            return reader.read(cells, raw: first + " " + second, markerId: id, place: place)
         }
         return nil
     }
@@ -188,11 +194,14 @@ public struct LabReportParser: Sendable {
             && LabReportParser.heading(text) == nil && !LabReportParser.personal.matches(text)
     }
 
-    /// true = urine from here on, false = blood, nil = no heading.
-    private static func heading(_ text: String) -> Bool? {
+    /// What the lines from here on were measured in. nil = no heading.
+    static func heading(_ text: String) -> LabPlace? {
         guard !digit.matches(text) || LabText.words(text).count <= 4 && !spacedNumber.matches(text), !LabLineReader.textResult.matches(text) else { return nil }
-        if urineHeading.matches(text) { return true }
-        return bloodHeading.matches(text) ? false : nil
+        if urineHeading.matches(text) { return .urine }
+        if stoolHeading.matches(text) { return .stool }
+        if salivaHeading.matches(text) { return .saliva }
+        if wholeBloodHeading.matches(text) { return .wholeBlood }
+        return bloodHeading.matches(text) ? .blood : nil
     }
 
     // MARK: Rows

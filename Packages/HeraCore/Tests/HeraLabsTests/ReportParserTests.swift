@@ -164,9 +164,11 @@ import TestClock
 
     @Test func urineNeverBecomesBlood() {
         let found = rows(["Urinstatus", "Leukozyten 2 /µl <10", "Kreatinin 120 mg/dl", "Serum", "Kreatinin 1,0 mg/dl 0,7-1,2", "Glukose im Harn 5 mg/dl <15"])
-        #expect(found.map(\.result.markerId) == [nil, "urine_creatinine", "creatinine", nil])
+        #expect(found.map(\.result.markerId) == ["urine_leukocytes", "urine_creatinine", "creatinine", "urine_glucose"])
         #expect(found.map(\.result.section) == ["Urinstatus", "Urinstatus", "Serum", "Serum"])
-        #expect(found[0].result.issues.contains(.urineAnalyteNotSupported))
+        // Known in blood only: kept as printed, never judged as blood.
+        let other = rows(["Harn", "Ferritin 12 µg/l"])
+        #expect(other[0].result.markerId == nil && other[0].result.issues == [.urineAnalyteNotSupported, .unknownMarker] && other[0].isIncluded)
         // Tests whose name only starts like a heading.
         #expect(rows(["Harnstoff 34 mg/dl 17-48", "Harnsäure 5,2 mg/dl 3,4-7,0"]).map(\.result.markerId) == ["urea", "uric_acid"])
     }
@@ -205,15 +207,19 @@ import TestClock
     }
 
     @Test func onlySureRowsStartTicked() {
-        let found = rows(["Kalium 4,2 mmol/l 3,5-5,1", "Ferritin 1.234 µg/l 30-400 ++", "Pankreas-Amylase 30 U/l <53", "Glucose 5,2 mg/dl", "Natrium 136 - 145", "Hepatitis B negativ mg/l"])
-        #expect(found.prefix(5).map(\.review) == [.ready, .check, .open, .check, .open])
-        #expect(found.prefix(5).map(\.isIncluded) == [true, false, false, false, false])
+        let found = rows(["Kalium 4,2 mmol/l 3,5-5,1", "Ferritin 1.234 µg/l 30-400 ++", "Musterase 30 U/l <53", "Glucose 5,2 mg/dl", "Natrium 136 - 145", "Hepatitis B negativ mg/l"])
+        #expect(found.prefix(5).map(\.review) == [.ready, .check, .ready, .check, .open])
+        #expect(found.prefix(5).map(\.isIncluded) == [true, false, true, false, false])
         for row in found where !row.result.issues.filter({ $0.cost >= 0.2 }).isEmpty { #expect(!row.isIncluded) }
     }
 
-    @Test func similarNamesAreOfferedNotApplied() {
-        let row = parser().row("Feritin 85 ng/ml 30-400")
-        #expect(row.result.markerId == nil && row.suggestions.first == "ferritin" && !row.isIncluded)
+    @Test func aSimilarNameNeedsUnitAndValueThatAgree() {
+        #expect(parser().row("Feritin 85 ng/ml 30-400").result.issues.isEmpty)
+        let row = parser().row("Ferrilin 85 ng/ml 30-400")
+        #expect(row.result.markerId == "ferritin" && row.result.issues == [.nameMatched] && row.isIncluded)
+        #expect(row.result.printedName == "Ferrilin")
+        let other = parser().row("Ferrilin 85 mmol/l")
+        #expect(other.result.markerId == nil && other.suggestions.first == "ferritin" && other.result.canonical == nil)
         #expect(parser().row("Ferritin 85 ng/ml").result.markerId == "ferritin")
         #expect(parser().row("").result.value == nil)
     }
@@ -248,7 +254,7 @@ import TestClock
     private let heading: [String?] = ["Analyse", "Ergebnis", "Einheit", "Referenzbereich", "Vorwert"]
     private let table: [[String?]] = [
         ["Leukozyten", "6,2", "G/l", "3,9 - 10,2", "5,8"], ["Hämoglobin", "14,1", "g/dl", "13,5 - 17,2", "13,2"], ["CRP", "<0,06", "mg/dl", "< 0,50", nil],
-        ["Kalium", "5,9 +", "mmol/l", "3,5 - 5,1", "4,2"], ["Ferritin", nil, "µg/l", "30 - 400", "85"], ["Pankreas-Amylase", "30", "U/l", "< 53", nil],
+        ["Kalium", "5,9 +", "mmol/l", "3,5 - 5,1", "4,2"], ["Ferritin", nil, "µg/l", "30 - 400", "85"], ["Musterase", "30", "U/l", "< 53", nil],
     ]
     private let columns = [0.05, 0.4, 0.52, 0.65, 0.85]
 
@@ -264,7 +270,7 @@ import TestClock
         #expect(rows.map(\.result.value) == [6.2, 14.1, 0.06, 5.9, nil, 30])
         #expect(rows.map(\.result.high) == [10.2, 17.2, 0.5, 5.1, 400, 53])
         #expect(rows[2].result.qualifier == .less && rows[3].result.labMark == .high)
-        #expect(rows.prefix(4).allSatisfy(\.isIncluded) && !rows[4].isIncluded && !rows[5].isIncluded)
+        #expect(rows.prefix(4).allSatisfy(\.isIncluded) && !rows[4].isIncluded && rows[5].isIncluded)
         #expect(rows.allSatisfy { $0.box?.page == 0 })
     }
 

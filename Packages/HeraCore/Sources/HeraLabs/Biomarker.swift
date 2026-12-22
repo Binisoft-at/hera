@@ -46,9 +46,13 @@ public struct Biomarker: Sendable, Identifiable, Hashable {
     public let formulaId: String?
     public let source: String?
     public let loinc: String?
+    /// Only measured for a reason. Such a marker is in no list until there is a value.
+    public let isRare: Bool
+    /// Laboratories use their own units for it, so any unit is right. Only values in a unit from `units` can be converted.
+    public let takesAnyUnit: Bool
 
     public enum Kind: String, Codable, Sendable { case lab, derived, healthkit }
-    public enum Specimen: String, Codable, Sendable { case blood, urine, body }
+    public enum Specimen: String, Codable, Sendable { case blood, urine, stool, saliva, body }
 
     public var name: String { names.text }
     public var isMeasuredInLab: Bool { kind != .healthkit }
@@ -209,7 +213,11 @@ public enum LabCategory: String, Codable, CaseIterable, Sendable, Identifiable {
     case heartMuscle = "heart_muscle"
     case coagulation
     case heavyMetals = "heavy_metals"
-    case screening, body, other
+    case screening
+    case tumourMarkers = "tumor_markers"
+    case infections, urine, stool
+    case bloodGas = "blood_gas"
+    case body, other
 
     public var id: String { rawValue }
 
@@ -232,6 +240,11 @@ public enum LabCategory: String, Codable, CaseIterable, Sendable, Identifiable {
         case .coagulation: tr("Clotting", "Gerinnung")
         case .heavyMetals: tr("Heavy metals", "Schwermetalle")
         case .screening: tr("Screening", "Vorsorge")
+        case .tumourMarkers: tr("Tumour markers", "Tumormarker")
+        case .infections: tr("Infections and vaccinations", "Infektionen und Impfschutz")
+        case .urine: tr("Urine", "Harn")
+        case .stool: tr("Stool", "Stuhl")
+        case .bloodGas: tr("Blood gases", "Blutgase")
         case .body: tr("Body", "Körper")
         case .other: tr("Other", "Sonstige")
         }
@@ -257,6 +270,11 @@ public enum LabCategory: String, Codable, CaseIterable, Sendable, Identifiable {
         case .coagulation: "syringe.fill"
         case .heavyMetals: "house.fill"
         case .screening: "stethoscope"
+        case .tumourMarkers: "magnifyingglass"
+        case .infections: "exclamationmark.shield.fill"
+        case .urine: "drop.triangle.fill"
+        case .stool: "leaf.fill"
+        case .bloodGas: "wind"
         case .body: "scalemass.fill"
         case .other: "list.clipboard.fill"
         }
@@ -375,7 +393,7 @@ extension Biomarker: Decodable {
     enum CodingKeys: String, CodingKey {
         case id, aliases, category, kind, specimen, canonicalUnit, defaultDisplayUnit, decimals, units, refRanges, refRangeStatus,
              optimal, higherIsWorse, lowerIsWorse, redFlags, plausible, variation, whatIsIt, whyItMatters, improve, related,
-             phenoAge, fastingRecommended, unitSiblings, mergeInto, formulaId, source, loinc
+             phenoAge, fastingRecommended, unitSiblings, mergeInto, formulaId, source, loinc, rare, anyUnit
         case nameEN = "name_en", nameDE = "name_de", whatIsItDE = "whatIsIt_de", whyItMattersDE = "whyItMatters_de"
     }
 
@@ -419,5 +437,7 @@ extension Biomarker: Decodable {
         formulaId = c.lenient(String.self, .formulaId)
         source = c.lenient(String.self, .source)
         loinc = c.lenient(String.self, .loinc)
+        isRare = c.lenient(Bool.self, .rare) ?? false
+        takesAnyUnit = c.lenient(Bool.self, .anyUnit) ?? false
     }
 }

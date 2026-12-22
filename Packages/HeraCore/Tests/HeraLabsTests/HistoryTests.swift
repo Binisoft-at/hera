@@ -85,13 +85,13 @@ import TestClock
     @Test func countsOnlyWhatCanBeCompared() {
         let results = [result("potassium", 4.2, "mmol/l", low: 3.5, high: 5.1), result("sodium", 150, "mmol/l", low: 136, high: 145),
                        result("crp", 5, "mg/l", .less, high: 5), result("ferritin", 20, "ng/ml", .less, low: 13, high: 150), result("magnesium", 0.8, "mmol/l"),
-                       LabResult(markerId: nil, printedName: "Pankreas-Amylase", printedValue: "30", value: 30, unit: "U/l", high: 53)]
+                       LabResult(markerId: nil, printedName: "Musterase", printedValue: "30", value: 30, unit: "U/l", high: 53)]
         let source = report(results)
         let history = LabHistory(reports: [source], engine: engine())
         #expect(history.count(in: source.id) == LabHistory.Count(inRange: 3, compared: 4))
         #expect(history.count == LabHistory.Count(inRange: 2, compared: 3))
         #expect(history.count.text == "2 of 3 in range")
-        #expect(history.unknownTests.map(\.result.printedName) == ["Pankreas-Amylase"])
+        #expect(history.unknownTests.map(\.result.printedName) == ["Musterase"])
         let empty = LabHistory(reports: [], engine: engine())
         #expect(empty.count.compared == 0 && empty.markers.isEmpty && empty.bioAgeValues.isEmpty)
     }

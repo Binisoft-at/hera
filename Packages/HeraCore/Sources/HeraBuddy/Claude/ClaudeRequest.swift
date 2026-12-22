@@ -26,7 +26,8 @@ public struct ClaudeRequest: Equatable, Sendable {
     public var betas: [String]
 
     /// Sampling settings, a thinking budget and a forced tool are left out on purpose: these models reject them.
-    public init(model: ClaudeModel, system: String, tools: [ToolSpec] = [], messages: [JSONValue], effort: Effort = .low,
+    /// `format`: a JSON schema when the answer has to be data and not text.
+    public init(model: ClaudeModel, system: String, tools: [ToolSpec] = [], messages: [JSONValue], effort: Effort = .low, format: JSONValue? = nil,
                 maxTokens: Int = ClaudeRequest.defaultMaxTokens, allowsTools: Bool = true, allowsFallback: Bool = true) {
         var body: [String: JSONValue] = [
             "model": .string(model.id),
@@ -38,6 +39,7 @@ public struct ClaudeRequest: Equatable, Sendable {
             "system": [["type": "text", "text": .string(system), "cache_control": ["type": "ephemeral"]]],
             "messages": .array(messages),
         ]
+        if let format { body["output_config"] = ["effort": .string(effort.rawValue), "format": ["type": "json_schema", "schema": format]] }
         if !tools.isEmpty {
             body["tools"] = .array(tools.map { tool in
                 ["name": .string(tool.name), "description": .string(tool.description), "strict": true,

@@ -18,6 +18,32 @@ public struct LabCells: Codable, Equatable, Sendable {
     }
 }
 
+/// What was sent to the laboratory. A heading or a word in the name says it; without one it is blood.
+enum LabPlace: String, Sendable {
+    case blood, wholeBlood, urine, stool, saliva
+
+    /// How the names of the library say it.
+    var words: String {
+        switch self {
+        case .blood: ""
+        case .wholeBlood: " im Vollblut"
+        case .urine: " im Harn"
+        case .stool: " im Stuhl"
+        case .saliva: " im Speichel"
+        }
+    }
+
+    /// Where a test of blood must not be used.
+    var specimen: Biomarker.Specimen? {
+        switch self {
+        case .blood, .wholeBlood: nil
+        case .urine: .urine
+        case .stool: .stool
+        case .saliva: .saliva
+        }
+    }
+}
+
 /// What one line says, before anybody confirmed it.
 struct LabReading {
     var result: LabResult
@@ -49,6 +75,8 @@ struct LabLineReader {
     private static let titer = Pattern(#"^[<>]?\s*1\s?:\s?\d+(?![\d:])"#)
     private static let hemolysis = Pattern(#"h(?:ä|ae|a|e)moly|\balte Probe"#, ignoringCase: true)
     private static let urineWords = Pattern(#"\b(?:i\.?\s?U\.?|im\s+(?:Urin|Harn)|in urine)(?=\s|$)"#, ignoringCase: true)
+    private static let stoolWords = Pattern(#"\b(?:im\s+Stuhl|in stool)(?=\s|$)"#, ignoringCase: true)
+    private static let salivaWords = Pattern(#"\b(?:im\s+Speichel|in saliva)(?=\s|$)"#, ignoringCase: true)
     private static let specimenWords = Pattern(
         #"\b(?:i\.\s?[SPB]\.|im\s+(?:Serum|Plasma|Blut|Vollblut)|\d\.\s*Gen(?:eration|\.)?)(?=\s|$)"#, ignoringCase: true)
     /// The year of the formula must not become the value: "eGFR nach CKD-EPI 2021 97 ml/min".
@@ -121,30 +149,42 @@ struct LabLineReader {
     // MARK: Whole line
 
     /// "1.234" that isn't plausible is read the other way round if that fits. Both readings keep the question.
-    func read(_ raw: String, urine: Bool = false) -> LabReading {
-        let reading = readOnce(raw, urine: urine)
+    func read(_ raw: String, place: LabPlace = .blood) -> LabReading {
+        let reading = readOnce(raw, place: place)
         guard reading.result.issues.contains(.ambiguousSeparator), reading.result.issues.contains(.implausible) else { return reading }
-        let other = LabLineReader(library: library, sex: sex, decimal: decimal.other, makeID: makeID).readOnce(raw, urine: urine)
+        let other = LabLineReader(library: library, sex: sex, decimal: decimal.other, makeID: makeID).readOnce(raw, place: place)
         return other.result.value != nil && !other.result.issues.contains(.implausible) ? other : reading
     }
 
-    private func readOnce(_ raw: String, urine: Bool) -> LabReading {
+    /// A guessed name counts only when unit, value and range agree with it. Otherwise the line is read without the guess.
+    private func readOnce(_ raw: String, place: LabPlace) -> LabReading {
+        let reading = readOnce(raw, place: place, guesses: true)
+        return LabLineReader.isWrongGuess(reading.result) ? readOnce(raw, place: place, guesses: false) : reading
+    }
+
+    static func isWrongGuess(_ result: LabResult) -> Bool {
+        result.issues.contains(.nameMatched)
+            && result.issues.contains { [.unknownUnit, .unitMissing, .unitDoubtful, .implausible, .ureaOrBun].contains($0) }
+    }
+
+    private func readOnce(_ raw: String, place: LabPlace, guesses: Bool) -> LabReading {
         var line = LabLineReader.bullet.replacing(in: LabText.clean(raw), with: "")
-        line = LabLineReader.formulaYear.replacing(in: line, with: "$1")
+        line = LabLineReader.hours(in: LabLineReader.formulaYear.replacing(in: line, with: "$1"))
         line = LabLineReader.limitInNextColumn.replacing(in: line, with: " <= ")
-        var known = matchName(line)
-        if known == nil, let unnumbered = matchName(LabLineReader.numbering.replacing(in: line, with: "")) { known = unnumbered }
+        var known = matchName(line, guesses: guesses)
+        if known == nil, let unnumbered = matchName(LabLineReader.numbering.replacing(in: line, with: ""), guesses: guesses) { known = unnumbered }
         let name = known.map { (printed: $0.printed, rest: $0.rest) } ?? LabLineReader.unknownName(line)
         var facts = Facts(raw: raw, printedName: name.printed)
         facts.markerId = known?.id
-        var rest = name.rest
-        if known == nil { facts.issues.append(.unknownMarker) }
-
-        rest = LabLineReader.dates.replacing(in: rest, with: " ")
-        if urine || LabLineReader.urineWords.matches(rest) {
-            rest = LabLineReader.urineWords.replacing(in: rest, with: " ")
-            moveToUrine(&facts)
+        var rest = LabLineReader.dates.replacing(in: name.rest, with: " ")
+        var place = place
+        for (words, own) in [(LabLineReader.urineWords, LabPlace.urine), (LabLineReader.stoolWords, .stool), (LabLineReader.salivaWords, .saliva)] where words.matches(rest) {
+            rest = words.replacing(in: rest, with: " ")
+            place = own
         }
+        move(&facts, to: place)
+        if facts.markerId == nil { facts.issues.append(.unknownMarker) } else if known?.isGuess == true { facts.issues.append(.nameMatched) }
+
         rest = LabLineReader.specimenWords.replacing(in: rest, with: " ")
         rest = LabLineReader.kidneyFormula.replacing(in: rest, with: " ")
         if let brackets = LabLineReader.wordsInBrackets.first(in: rest), !LabUnitText.anyUnit.matches(brackets.groups[0] ?? "") {
@@ -177,7 +217,13 @@ struct LabLineReader {
         rest = LabLineReader.leaders.replacing(in: rest, with: " ")
         // "27 U/l bis 50": where the unit stood is a gap now.
         rest = LabLineReader.limitInNextColumn.replacing(in: rest, with: " <= ")
-        let body = rest.trimmingCharacters(in: CharacterSet(charactersIn: " :="))
+        var body = rest.trimmingCharacters(in: CharacterSet(charactersIn: " :="))
+        if canBeNegative(facts.markerId) {
+            let value = LabLineReader.firstNumber.first(in: body)?.groups[0] ?? "", after = String(body.dropFirst(value.count))
+            readSigns(&body, range: after, into: &facts)
+            // The limits are read, and the signs in them would confuse everything else.
+            if facts.signedLimits != nil { body = String(body.dropLast(after.count)) + LabLineReader.signedRange.replacing(in: after, with: " ") }
+        }
         readBody(body, into: &facts)
         if LabLineReader.isBroken(body) { facts.dropLimits() }
         if let sign = facts.sign, sign != "~", facts.range?.text == nil, !facts.issues.contains(.severalNumbers), !facts.pairs.contains(where: { $0.number == facts.value }) {
@@ -185,9 +231,35 @@ struct LabLineReader {
             facts.issues.append(.valueOrLimit)
         }
 
-        let hasShape = !units.isEmpty && facts.value != nil
+        let hasShape = !units.isEmpty && facts.value != nil || isResultInWords(facts, rest: rest)
         let isShort = facts.value != nil || facts.text != nil || LabText.words(rest).count <= 2
         return finish(facts, looksLikeResult: facts.markerId == nil ? hasShape : isShort || LabNumbers.any.matches(rest))
+    }
+
+    private func canBeNegative(_ markerId: String?) -> Bool { markerId.flatMap { library[$0]?.plausible.low }.map { $0 < 0 } ?? false }
+
+    private static let minus = Pattern(#"^([<>]=?)?\s*[-–−]\s?(?=\d)"#)
+    private static let firstNumber = Pattern(#"^[<>]?=?\s*[-+–−]?\s?\d+(?:[.,]\d+)?"#)
+    private static let signedRange = Pattern(#"([-+–−]?)(\d+(?:[.,]\d+)?)\)?(?:\s+[-–−]\s+|\s*(?:bis|to)\s*|[-–−])\(?([-+–−]?)(\d+(?:[.,]\d+)?)"#)
+
+    /// The base excess goes below zero, and so does its range: "-2,3 mmol/l -2 - 3".
+    private func readSigns(_ value: inout String, range: String, into facts: inout Facts) {
+        if let match = LabLineReader.minus.first(in: value) {
+            facts.isNegative = true
+            value.replaceSubrange(match.range, with: match.groups[1] ?? "")
+        }
+        guard let match = LabLineReader.signedRange.first(in: range), let low = match.groups[2].flatMap({ LabNumbers.read($0, decimal)?.value }),
+              let high = match.groups[4].flatMap({ LabNumbers.read($0, decimal)?.value }) else { return }
+        func isBelow(_ sign: String?) -> Bool { sign.map { !$0.isEmpty && $0 != "+" } ?? false }
+        let limits = (isBelow(match.groups[1]) ? -low : low, isBelow(match.groups[3]) ? -high : high)
+        if limits.0 < limits.1 { facts.signedLimits = limits }
+    }
+
+    /// "Borrelien-Suchtest negativ" is a result, "Der Test war leider negativ, darum" isn't.
+    private func isResultInWords(_ facts: Facts, rest: String) -> Bool {
+        guard facts.text != nil, facts.value == nil, let first = LabText.words(rest).first else { return false }
+        return LabText.words(facts.printedName).count <= 4 && LabText.words(rest).count <= 3 && (LabLineReader.textResult.matches(first) || LabLineReader.titer.matches(rest))
+            && LabLineReader.threeLetters.matches(facts.printedName)
     }
 
     /// Everything after the name, without units.
@@ -324,24 +396,30 @@ struct LabLineReader {
     // MARK: Cells of a table or of the edit form
 
     /// `markerId` is what the person chose; nil = find it by the name. With `isConfirmed` a person typed it.
-    func read(_ cells: LabCells, raw: String, markerId: String? = nil, urine: Bool = false, isConfirmed: Bool = false) -> LabReading {
-        let reading = readOnce(cells, raw: raw, markerId: markerId, urine: urine, isConfirmed: isConfirmed)
+    func read(_ cells: LabCells, raw: String, markerId: String? = nil, place: LabPlace = .blood, isConfirmed: Bool = false) -> LabReading {
+        let reading = readOnce(cells, raw: raw, markerId: markerId, place: place, isConfirmed: isConfirmed)
         guard reading.result.issues.contains(.ambiguousSeparator), reading.result.issues.contains(.implausible) else { return reading }
         let other = LabLineReader(library: library, sex: sex, decimal: decimal.other, makeID: makeID)
-            .readOnce(cells, raw: raw, markerId: markerId, urine: urine, isConfirmed: isConfirmed)
+            .readOnce(cells, raw: raw, markerId: markerId, place: place, isConfirmed: isConfirmed)
         return other.result.value != nil && !other.result.issues.contains(.implausible) ? other : reading
     }
 
-    private func readOnce(_ cells: LabCells, raw: String, markerId: String?, urine: Bool, isConfirmed: Bool) -> LabReading {
+    private func readOnce(_ cells: LabCells, raw: String, markerId: String?, place: LabPlace, isConfirmed: Bool) -> LabReading {
+        let reading = readOnce(cells, raw: raw, markerId: markerId, place: place, isConfirmed: isConfirmed, guesses: true)
+        return LabLineReader.isWrongGuess(reading.result) ? readOnce(cells, raw: raw, markerId: markerId, place: place, isConfirmed: isConfirmed, guesses: false) : reading
+    }
+
+    private func readOnce(_ cells: LabCells, raw: String, markerId: String?, place: LabPlace, isConfirmed: Bool, guesses: Bool) -> LabReading {
         let name = LabLineReader.bullet.replacing(in: LabText.clean(cells.name), with: "")
         var facts = Facts(raw: raw, printedName: name)
         // A person who chose no marker wants the line as printed.
-        facts.markerId = markerId ?? (isConfirmed ? nil : library.id(forKey: LabText.key(name)) ?? matchName(name).flatMap { match in
-            // "Glucose nüchtern (NaF)": words behind a known name are fine, numbers are not.
-            LabNumbers.any.matches(match.rest) ? nil : match.id
-        })
-        if facts.markerId == nil { facts.issues.append(.unknownMarker) }
-        if markerId == nil, urine || LabLineReader.urineWords.matches(name) { moveToUrine(&facts) }
+        let hit = isConfirmed || markerId != nil ? nil : cellName(name, guesses: guesses)
+        facts.markerId = markerId ?? hit?.id
+        if markerId == nil, !isConfirmed {
+            let own: LabPlace? = LabLineReader.urineWords.matches(name) ? .urine : LabLineReader.stoolWords.matches(name) ? .stool : LabLineReader.salivaWords.matches(name) ? .saliva : nil
+            move(&facts, to: own ?? place)
+        }
+        if facts.markerId == nil { facts.issues.append(.unknownMarker) } else if hit?.isGuess == true { facts.issues.append(.nameMatched) }
 
         let unit = LabText.clean(cells.unit)
         facts.unit = unit.isEmpty ? nil : unit
@@ -350,6 +428,7 @@ struct LabLineReader {
             facts.unit = facts.unit ?? text
             value.removeSubrange(inside.range)
         }
+        if canBeNegative(facts.markerId) { readSigns(&value, range: LabText.clean(cells.range), into: &facts) }
         if LabLineReader.titer.matches(value) {
             facts.text = value
         } else if let match = LabLineReader.anyValue.first(in: value) {
@@ -379,17 +458,101 @@ struct LabLineReader {
         if LabLineReader.isBroken(rangeText) { facts.dropLimits() }
         facts.rangeText = cells.range
         facts.mark = facts.mark ?? LabText.words(range.rest).lazy.filter { $0 != "-" }.compactMap(LabLineReader.mark).first
-        var reading = finish(facts, looksLikeResult: facts.markerId != nil || facts.value != nil && facts.unit != nil, isConfirmed: isConfirmed)
+        // In a table a range beside the value is enough. Results in words stand there on their own.
+        let isResult = facts.value != nil && (facts.unit != nil || facts.range?.text != nil) || facts.text.map(LabLineReader.textResult.matches) == true || facts.text.map(LabLineReader.titer.matches) == true
+        var reading = finish(facts, looksLikeResult: facts.markerId != nil || isResult && LabLineReader.threeLetters.matches(name), isConfirmed: isConfirmed)
         reading.cells = cells
         return reading
     }
 
     // MARK: Name
 
+    struct Name {
+        var id: String
+        var printed: String
+        var rest: String
+        /// The name isn't quite the one Hera knows. Unit and value have to agree.
+        var isGuess = false
+    }
+
+    /// The marker of a line. The whole name counts, up to the first number, unit or result in words: "Cholesterin HDL" is not the total,
+    /// and "Bilirubin (indirekt)" is not the bilirubin that comes first.
+    func matchName(_ line: String, guesses: Bool = false) -> Name? {
+        let start = knownStart(line), whole = LabLineReader.unknownName(line)
+        let words = LabText.words(whole.printed), used = start.map { LabText.words($0.printed).count } ?? 0
+        guard used < words.count, words.count <= LabLineReader.longestName else { return start }
+        // "4,2mmol/l", "l,02", "(g/dl)" and "unter" belong to the value. "25-OH" doesn't, so the whole name comes first.
+        let end = words.indices.dropFirst(max(1, used)).first { isPartOfValue(words[$0]) } ?? words.count
+        let rest = LabText.words(whole.rest)
+        // A single sign is a misread "<", and the value isn't sure.
+        guard words[used..<end].allSatisfy({ !LabText.key($0).isEmpty || LabLineReader.joiner.matches($0) }) else { return start }
+        for count in end < words.count ? [words.count, end] : [end] where count > used {
+            let printed = words[..<count].joined(separator: " "), after = (words[count...] + rest).joined(separator: " ")
+            guard let hit = library.words.find(printed), !hit.isGuess || guesses && !after.isEmpty else { continue }
+            return Name(id: hit.markerId, printed: printed, rest: after, isGuess: hit.isGuess)
+        }
+        // Sugar two hours after the drink isn't fasting sugar.
+        if used < words.count, used > 0, LabLineReader.hour.matches(words[used]) { return nil }
+        guard let start, used < end, end < words.count || !rest.isEmpty else { return start }
+        let between = words[used..<end]
+        guard between.allSatisfy({ LabText.key($0).count > 1 || LabLineReader.joiner.matches($0) }) else { return start }
+        let printed = words[..<end].joined(separator: " "), after = (words[end...] + rest).joined(separator: " ")
+        let others = LabWords(between.joined(separator: " "))
+        if others.isEmpty { return Name(id: start.id, printed: printed, rest: after) }
+        guard library.words.trusts(start.id, beside: others) else { return nil }
+        return guesses ? Name(id: start.id, printed: printed, rest: after, isGuess: true) : start
+    }
+
+    private static let hour = Pattern(#"^\(?[1-3]h\)?$"#)
+    private static let minutes = Pattern(#"\b(?:nach\s+|after\s+)?(60|120|180)\s*min(?:uten|utes)?\b\.?"#, ignoringCase: true)
+    private static let spelledHours = Pattern(#"\b(?:nach|after)\s+([1-3])\s*(?:h|std|stunden?|hours?)\b\.?"#, ignoringCase: true)
+
+    /// "nach 120 min" and "nach 2 Std." → "2h", so the time is no number to read.
+    private static func hours(in text: String) -> String {
+        var text = text
+        for match in minutes.all(in: text).reversed() {
+            guard let count = match.groups[1].flatMap(Int.init) else { continue }
+            text.replaceSubrange(match.range, with: "\(count / 60)h")
+        }
+        return spelledHours.replacing(in: text, with: "$1h")
+    }
+
+    private static let joiner = Pattern(#"^[-–—:/,;.]+$"#)
+    private static let limitWords = Pattern(#"^(?:unter|über|bis|ab|kleiner|größer|below|under|over|above|up|less|more|than)$"#, ignoringCase: true)
+
+    private func isPartOfValue(_ word: String) -> Bool {
+        if LabLineReader.limitWords.matches(word) { return true }
+        if word.first == "(", library.isUnit(word.trimmingCharacters(in: CharacterSet(charactersIn: "()"))) { return true }
+        return word.contains(where: \.isNumber)
+    }
+
+    /// The marker for a name that stands alone, as in a stored result.
+    func marker(named name: String, place: LabPlace) -> (id: String, isGuess: Bool)? {
+        let hit = cellName(name, guesses: true)
+        var facts = Facts(raw: name, printedName: name, markerId: hit?.id)
+        move(&facts, to: place)
+        return facts.markerId.map { ($0, hit?.isGuess == true) }
+    }
+
+    private static let longestName = 8
+
+    private static func insideBrackets(_ text: String) -> String { brackets.all(in: text).compactMap { $0.groups[0] }.joined(separator: " ") }
+
+    /// The marker for the name cell of a table. "Glucose nüchtern (NaF)": words behind a known name are fine, numbers are not.
+    private func cellName(_ name: String, guesses: Bool) -> (id: String, isGuess: Bool)? {
+        let name = LabLineReader.hours(in: name)
+        if let id = library.id(printed: name) { return (id, false) }
+        if let hit = library.words.find(name), !hit.isGuess || guesses { return (hit.markerId, hit.isGuess) }
+        guard let start = knownStart(name), !LabNumbers.any.matches(start.rest) else { return nil }
+        let others = LabWords(start.rest)
+        if others.isEmpty { return (start.id, false) }
+        return guesses && library.words.trusts(start.id, beside: others) ? (start.id, true) : nil
+    }
+
     /// The longest run of words from the start whose name is known. A name never swallows a sign: "CRP < 0,5" must keep its "<".
-    func matchName(_ line: String) -> (id: String, printed: String, rest: String)? {
+    private func knownStart(_ line: String) -> Name? {
         let words = LabText.words(line)
-        for count in stride(from: min(words.count, 8), to: 0, by: -1) {
+        for count in stride(from: min(words.count, LabLineReader.longestName), to: 0, by: -1) {
             guard !words[..<count].contains(where: { $0.first == "<" || $0.first == ">" || $0.first == "~" }) else { continue }
             let last = words[count - 1]
             guard last == "%" || last == "#" || LabLineReader.letterOrDigit.matches(last) else { continue }
@@ -397,9 +560,11 @@ struct LabLineReader {
             var forms = [printed, LabLineReader.samplePrefix.replacing(in: printed, with: "")]
             // "Kreatinin (enzymatisch)" is a name, in "Hämoglobin (g/dl)" the brackets hold the unit.
             if printed.contains("("), !LabUnitText.anyUnit.matches(printed) { forms.append(LabLineReader.brackets.replacing(in: printed, with: " ")) }
-            for form in forms {
-                if let id = library.id(forKey: LabText.key(form)) {
-                    return (id, printed, words[count...].joined(separator: " "))
+            for (index, form) in forms.enumerated() {
+                if let id = library.id(printed: form) {
+                    // "Bilirubin (ind.)" is not the total.
+                    if index == 2, !library.words.trusts(id, beside: LabWords(LabLineReader.insideBrackets(printed))) { continue }
+                    return Name(id: id, printed: printed, rest: words[count...].joined(separator: " "))
                 }
             }
         }
@@ -419,11 +584,21 @@ struct LabLineReader {
         return (words[..<end].joined(separator: " "), words[end...].joined(separator: " "))
     }
 
-    /// Only albumin and creatinine have a urine marker. Leukocytes in urine must never become a blood count.
-    private func moveToUrine(_ facts: inout Facts) {
-        guard let id = facts.markerId, library[id]?.specimen != .urine else { return }
-        facts.markerId = ["creatinine": "urine_creatinine", "albumin": "urine_albumin"][id]
-        if facts.markerId == nil { facts.issues.append(.urineAnalyteNotSupported) }
+    /// Leukocytes in urine must never become a blood count: the same name under "Harn" is another marker, or none.
+    private func move(_ facts: inout Facts, to place: LabPlace) {
+        guard place != .blood else { return }
+        let marker = facts.markerId.flatMap { library[$0] }
+        if let specimen = place.specimen, marker?.specimen == specimen { return }
+        let name = facts.printedName + place.words
+        if let id = library.id(printed: name) ?? library.words.find(name).flatMap({ $0.isGuess ? nil : $0.markerId }),
+           place.specimen == nil || library[id]?.specimen == place.specimen {
+            facts.markerId = id
+        } else if place == .urine, let id = marker.flatMap({ library["urine_" + $0.id]?.id }) {
+            facts.markerId = id
+        } else if place.specimen != nil, marker != nil {
+            facts.markerId = nil
+            facts.issues.append(.urineAnalyteNotSupported)
+        }
     }
 
     // MARK: Range
@@ -552,6 +727,9 @@ struct LabLineReader {
         var note: String?
         /// A letter stands inside the number.
         var isMisread = false
+        /// Only for tests that can be below zero.
+        var isNegative = false
+        var signedLimits: (low: Double, high: Double)?
         var issues: [LabIssue] = []
 
         /// Half a limit is worse than none. The printed text stays for the review screen.
@@ -578,12 +756,16 @@ struct LabLineReader {
         if let range = facts.range {
             (result.low, result.high, result.lowInclusive, result.highInclusive) = (range.low, range.high, range.lowInclusive, range.highInclusive)
         }
+        if let limits = facts.signedLimits {
+            (result.low, result.high, result.lowInclusive, result.highInclusive) = (limits.low, limits.high, true, true)
+        }
         if let text = facts.text, facts.value == nil {
             result.textResult = text
             result.printedValue = text
         } else if let printed = facts.value {
             if !facts.isMisread, let number = LabNumbers.read(printed, decimal) {
-                result.value = number.value
+                result.value = facts.isNegative ? -number.value : number.value
+                if facts.isNegative { result.printedValue = (sign ?? "") + "-" + printed }
                 result.qualifier = sign.flatMap(LabQualifier.init)
                 if number.isAmbiguous { issues.append(.ambiguousSeparator) }
             } else {
@@ -602,17 +784,24 @@ struct LabLineReader {
         issues = issues.enumerated().filter { issues.firstIndex(of: $1) == $0 }.map(\.element)
         if isConfirmed { issues.removeAll { [.severalNumbers, .valueOrLimit, .brokenNumber, .wordsBeforeValue, .unreadRemainder, .ambiguousSeparator, .joinedLines].contains($0) } }
         result.issues = issues
-        let confidence = result.textResult != nil && facts.markerId != nil ? 0.6
-            : result.value == nil ? 0 : max(0, 1 - issues.map(\.cost).reduce(0, +))
+        let isRead = result.textResult == nil || LabLineReader.isPlainWord(result.textResult ?? "") && result.markerId.map { library[$0]?.takesAnyUnit == true } ?? true
+        let confidence = result.value == nil && result.textResult == nil ? 0 : max(0, (isRead ? 1 : 0.6) - issues.map(\.cost).reduce(0, +))
         return LabReading(result: result, confidence: (confidence * 100).rounded() / 100,
                           cells: LabCells(name: result.printedName, value: result.printedValue, unit: facts.unit ?? "", range: facts.rangeText),
                           looksLikeResult: looksLikeResult)
     }
 
-    private func checkUnit(_ result: inout LabResult, _ issues: inout [LabIssue], rangeText: String) {
+    private static let plainWord = Pattern(#"^\W*(?:negativ|positiv|negative|positive|neg|pos|nicht nachweisbar|not detected|n\.\s?n|unauffällig|grenzwertig|borderline|[<>]?\s*1\s?:\s?\d+)\W*$"#, ignoringCase: true)
+
+    /// A result in words that needs no second look, for a test that is answered in words.
+    static func isPlainWord(_ text: String) -> Bool { plainWord.matches(text) }
+
+    func checkUnit(_ result: inout LabResult, _ issues: inout [LabIssue], rangeText: String) {
         guard let value = result.value, let id = result.markerId, let marker = library[id] else { return }
         if result.unit == nil {
-            if marker.units[0].unit == "ratio" {
+            if marker.takesAnyUnit, marker.units[0].unit != "ratio" {
+                return
+            } else if marker.units[0].unit == "ratio" || value <= 1 && marker.unit("ratio") != nil {
                 result.unit = "ratio"
             } else if let unit = fittingUnit(marker, low: result.low, high: result.high) {
                 result.unit = unit.unit
@@ -623,7 +812,8 @@ struct LabLineReader {
             }
         }
         guard let printed = result.unit, let hit = library.unit(printed, of: id), let owner = library[hit.markerId] else {
-            issues.append(.unknownUnit)
+            // An index or a unit of the laboratory's own: kept as printed, compared with the printed range.
+            if !marker.takesAnyUnit { issues.append(.unknownUnit) }
             return
         }
         let canonical = hit.unit.toCanonical(value)
@@ -631,7 +821,12 @@ struct LabLineReader {
         result.markerId = hit.markerId
         result.canonical = canonical
         if result.qualifier == nil, !owner.plausible.contains(canonical) { issues.append(.implausible) }
-        if hit.markerId == "d_dimer", !hit.unit.unit.hasSuffix("FEU"), !hit.unit.unit.hasSuffix("DDU") { issues.append(.feuOrDdu) }
+        // "TSH 2,235": thousands would be impossible, so it is no question.
+        if issues.contains(.ambiguousSeparator), owner.plausible.contains(canonical),
+           !owner.plausible.contains(hit.unit.toCanonical(value < 1_000 ? value * 1_000 : value / 1_000)) { issues.removeAll { $0 == .ambiguousSeparator } }
+        // A limit of 0.5 is the usual one of FEU; the one of DDU is half of it.
+        let isFEU = result.low == nil && result.high.map { (0.45...0.85).contains(hit.unit.toCanonical($0)) } == true
+        if hit.markerId == "d_dimer", !hit.unit.unit.hasSuffix("FEU"), !hit.unit.unit.hasSuffix("DDU"), !isFEU { issues.append(.feuOrDdu) }
         if ["urea", "bun"].contains(hit.markerId), LabUnitText.key(printed) == "mg/dl", let high = result.high {
             // Urea up to about 43–50 mg/dL, urea nitrogen up to about 20–25 mg/dL. The same sample differs by 2.14.
             if hit.markerId == "urea" ? high <= 26 : high > 30 { issues.append(.ureaOrBun) }

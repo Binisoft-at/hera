@@ -209,6 +209,7 @@ final class LabScan {
         pictures = [:]
         fragments = [:]
         lines = [:]
+        asked = []
         parts = []
         locked = []
         lockedName = nil
@@ -258,6 +259,36 @@ final class LabScan {
             for position in drafts.indices { drafts[position].otherDays.removeAll { $0 == day } }
             drafts.append(new)
             index = drafts.count - 1
+        }
+    }
+
+    // MARK: Unknown names
+
+    /// Hera is asking a model about names she doesn't know. Nobody has to wait for it.
+    private(set) var isNaming = false
+    @ObservationIgnored private var asked: Set<UUID> = []
+
+    /// Rows that get a marker stay ticked and say who matched them.
+    func nameTests(_ app: AppModel) async {
+        let open = drafts.flatMap(\.unnamed).filter { !asked.contains($0.id) }
+        guard !open.isEmpty, app.buddy.canNameTests else { isNaming = false; return }
+        asked.formUnion(open.map(\.id))
+        withAnimation(.snappy) { isNaming = true }
+        defer {
+            // Another round has started, or the page is closed: those names are open again.
+            if Task.isCancelled { asked.subtract(open.map(\.id)) } else { withAnimation(.snappy) { isNaming = false } }
+        }
+        let library = app.store.labLibrary
+        await app.buddy.nameTests(open, library: library) { marker, results in
+            var count = 0
+            withAnimation(.snappy) {
+                for index in drafts.indices {
+                    let new = drafts[index].assign(marker, to: results, library)
+                    if new > 0 { drafts[index].match(with: app.store.labReports) }
+                    count += new
+                }
+            }
+            return count > 0
         }
     }
 

@@ -138,7 +138,8 @@ struct LabPreview: View {
             }
             .accessibilityElement(children: .combine)
             ForEach(result.issues, id: \.self) { issue in
-                Label(issue.text, systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(Palette.worse)
+                // Without a doubt it is only a note.
+                Label(issue.text, systemImage: issue.cost > 0 ? "exclamationmark.circle" : "info.circle").font(.footnote).foregroundStyle(issue.cost > 0 ? Palette.worse : Palette.label)
             }
         }
     }

@@ -102,7 +102,7 @@ public struct LabOverview: Sendable {
         self.today = today
         // The lower number has its own row only when a report printed one of the two: then both are lab values like any other.
         let isPair = history.latest(Self.upperPressure) == nil && history.latest(Self.lowerPressure) == nil
-        items = history.engine.library.alphabetical().compactMap { marker in
+        let all = history.engine.library.alphabetical().compactMap { marker -> LabListItem? in
             guard marker.mergeInto == nil, !(isPair && marker.id == Self.lowerPressure) else { return nil }
             let latest = history.latest(marker.id)
             if latest == nil, LabOverview.hiddenWithoutValue.contains(marker.id) { return nil }
@@ -110,7 +110,9 @@ public struct LabOverview: Sendable {
                                freshness: LabFreshness(latest?.day, today: today), isFromHealth: measuredInHealth.contains(marker.id),
                                isBloodPressure: isPair && marker.id == Self.upperPressure)
         }
-        byID = Dictionary(items.map { ($0.id, $0) }) { first, _ in first }
+        // A rare test stands in the lists once it has a value. The search and a star find it before that.
+        items = all.filter { !$0.marker.isRare || $0.isMeasured }
+        byID = Dictionary(all.map { ($0.id, $0) }) { first, _ in first }
     }
 
     public subscript(id: String) -> LabListItem? { byID[id] }
@@ -123,7 +125,7 @@ public struct LabOverview: Sendable {
     public func filters(favourites: Set<String>) -> [LabFilter] {
         var filters: [LabFilter] = hasResults ? [.measured] : []
         if items.contains(where: \.isOutside) { filters.append(.outside) }
-        if items.contains(where: { favourites.contains($0.id) }) { filters.append(.favourites) }
+        if favourites.contains(where: { byID[$0] != nil }) { filters.append(.favourites) }
         if items.contains(where: \.freshness.needsRefresh) { filters.append(.refresh) }
         filters += [.bioAge, .all]
         let measured = Set(items.filter(\.isMeasured).map(\.marker.category)), known = Set(items.map(\.marker.category))
@@ -134,7 +136,7 @@ public struct LabOverview: Sendable {
         switch filter {
         case .measured: items.filter(\.isMeasured)
         case .outside: items.filter(\.isOutside)
-        case .favourites: items.filter { favourites.contains($0.id) }
+        case .favourites: history.engine.library.alphabetical().compactMap { favourites.contains($0.id) ? byID[$0.id] : nil }
         case .refresh: items.filter(\.freshness.needsRefresh)
         case .bioAge: bioAgeItems
         case .all: items

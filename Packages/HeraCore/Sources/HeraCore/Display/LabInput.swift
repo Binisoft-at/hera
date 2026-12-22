@@ -106,9 +106,9 @@ public enum LabReviewGroup: Int, CaseIterable, Identifiable, Sendable {
     case check
     /// Another value for the same sample is already stored.
     case conflict
-    /// Hera doesn't know the name.
-    case unknown
     case ready
+    /// Hera has no marker for it. Saved as printed, nothing to do.
+    case asPrinted
     /// Already stored, nothing to do.
     case same
 
@@ -118,8 +118,8 @@ public enum LabReviewGroup: Int, CaseIterable, Identifiable, Sendable {
         switch self {
         case .check: tr("Please check", "Bitte prüfen")
         case .conflict: tr("Different from what is stored", "Anders als gespeichert")
-        case .unknown: tr("Unknown names", "Unbekannte Namen")
         case .ready: tr("Read well", "Gut gelesen")
+        case .asPrinted: tr("Kept as printed", "Wie gedruckt")
         case .same: tr("Already there", "Schon vorhanden")
         }
     }
@@ -128,8 +128,8 @@ public enum LabReviewGroup: Int, CaseIterable, Identifiable, Sendable {
 extension LabDraftRow {
     public var group: LabReviewGroup {
         if let duplicate { return duplicate.isSame ? .same : .conflict }
-        if result.markerId == nil { return .unknown }
-        return review == .ready ? .ready : .check
+        guard review == .ready else { return .check }
+        return result.markerId == nil ? .asPrinted : .ready
     }
 }
 

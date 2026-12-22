@@ -573,7 +573,9 @@ import Testing
         #expect(hidden.contains("Call the bank: geplant") && hidden.contains { $0.contains("Gesundheitswerte bleiben auf diesem Gerät") } && !hidden.contains { $0.contains("74") })
         for german in [false, true] {
             HeraLanguage.$forced.withValue(german) {
-                #expect(HeraCloud.consentText(model: .haiku55, hidesHealthData: false).count == 4)
+                #expect(HeraCloud.consentText(model: .haiku55, hidesHealthData: false).count == 5)
+                // Without health values no name of a test goes out either.
+                #expect(HeraCloud.consentText(model: .haiku55, hidesHealthData: true).count == 4)
                 #expect(HeraCloud.consentText(model: .opus55, hidesHealthData: false) != HeraCloud.consentText(model: .opus55, hidesHealthData: false, allowsFallback: false))
                 for hides in [false, true] { #expect(HeraCloud.consentText(model: .opus56, hidesHealthData: hides).joined().contains("30") && !HeraCloud.consentTitle().isEmpty) }
             }

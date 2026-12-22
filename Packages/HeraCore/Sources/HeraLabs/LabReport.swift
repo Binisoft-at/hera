@@ -155,6 +155,8 @@ public struct LabReport: Codable, Equatable, Identifiable, Sendable {
 /// What the reader noticed about a line. Codes are stored; `text` explains them on the review screen.
 public enum LabIssue: String, Codable, CaseIterable, Sendable {
     case unknownMarker, urineAnalyteNotSupported
+    /// The printed name isn't quite one Hera knows. She or a model matched it, and unit and value agree.
+    case nameMatched
     case valueMissing, unreadableNumber, severalNumbers, valueOrLimit, brokenNumber, wordsBeforeValue, unreadRemainder
     case ambiguousSeparator, unitMissing, unknownUnit, unitInferred, unitDoubtful, feuOrDdu, ureaOrBun
     case implausible, flagDisagrees, hemolysis, rangeNeedsSex, rangeUnclear, earlierValuesIgnored, notInSource
@@ -165,23 +167,26 @@ public enum LabIssue: String, Codable, CaseIterable, Sendable {
     /// just large enough to need a tap; `notInSource` is never ticked.
     var cost: Double {
         switch self {
-        case .unknownMarker, .urineAnalyteNotSupported, .valueMissing, .unreadableNumber, .notInSource: 1
+        // A test Hera doesn't know is kept as printed. There is nothing the person has to do.
+        case .unknownMarker, .urineAnalyteNotSupported, .nameMatched, .earlierValuesIgnored: 0
+        case .valueMissing, .unreadableNumber, .notInSource: 1
         case .repeated: 0.6
         case .severalNumbers, .unitMissing, .unknownUnit, .otherDay: 0.5
         case .implausible, .brokenNumber, .hemolysis, .unitDoubtful, .ureaOrBun: 0.4
         case .unitInferred, .flagDisagrees, .valueOrLimit: 0.3
         case .ambiguousSeparator, .wordsBeforeValue, .feuOrDdu, .rangeNeedsSex, .rangeUnclear, .joinedLines: 0.2
         case .unreadRemainder: 0.1
-        case .earlierValuesIgnored: 0
         }
     }
 
     public var text: String {
         switch self {
-        case .unknownMarker: tr("Hera doesn't know this test. Choose one or keep it as printed.",
-                                "Diesen Test kennt Hera nicht. Wähl einen aus oder behalte ihn wie gedruckt.")
-        case .urineAnalyteNotSupported: tr("A urine value. Hera only judges albumin and creatinine in urine.",
-                                           "Ein Harnwert. Hera beurteilt im Harn nur Albumin und Kreatinin.")
+        case .unknownMarker: tr("This test isn't in Hera's list. It is kept as printed.",
+                                "Dieser Test steht nicht in Heras Liste. Er bleibt so, wie er gedruckt ist.")
+        case .urineAnalyteNotSupported: tr("Hera knows this test only in blood. The value is kept as printed.",
+                                           "Diesen Test kennt Hera nur im Blut. Der Wert bleibt so, wie er gedruckt ist.")
+        case .nameMatched: tr("Matched by Hera. Tap the row if that isn't right.",
+                              "Von Hera zugeordnet. Tipp auf die Zeile, wenn das nicht stimmt.")
         case .valueMissing: tr("No value found, only a range or a name.", "Kein Wert gefunden, nur ein Bereich oder ein Name.")
         case .unreadableNumber: tr("The number can't be read.", "Die Zahl ist nicht lesbar.")
         case .severalNumbers: tr("Several numbers in this line. Which one is the result?",

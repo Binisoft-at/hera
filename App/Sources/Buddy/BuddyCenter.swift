@@ -609,6 +609,15 @@ final class BuddyCenter {
         return true
     }
 
+    /// One request beside the chat. It stands in the list of what was sent and in the month's costs like every other.
+    func send(_ request: ClaudeRequest, key: String, model: ClaudeModel) async throws -> ClaudeTurn {
+        sent.add(request)
+        let turn = try await ClaudeClient(key: key).turn(request, onRetry: {}) { _ in }
+        spending.add(turn.usage, model: ClaudeModel.answering(turn.modelID) ?? model, on: DayKey(Date()))
+        keep(spending, "buddy.spending")
+        return turn
+    }
+
     // MARK: Key and consent
 
     private func readKey() {
