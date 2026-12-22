@@ -41,6 +41,17 @@ struct LinkSettingsView: View {
         }
         .animation(.snappy, value: app.macLink?.isOn)
         .animation(.snappy, value: app.macLink?.state)
+        .task(id: app.macLink?.isOn) { await keepLooking() }
+    }
+
+    /// iPhone: a search ends after a while to save the battery. As long as this page is open the next one follows, until something arrived.
+    private func keepLooking() async {
+        guard !PlatformInfo.isMac, let link = app.macLink, link.isOn else { return }
+        let opened = Date()
+        while !Task.isCancelled, link.lastTransfer ?? .distantPast < opened {
+            link.start()
+            try? await Task.sleep(for: .seconds(25))
+        }
     }
 
     private func switching(_ link: MacLink) -> some View {

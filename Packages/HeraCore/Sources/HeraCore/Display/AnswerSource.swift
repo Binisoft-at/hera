@@ -45,7 +45,7 @@ public extension BrainKind {
 public extension ClaudeFailure {
     private static let known: [ClaudeFailure] = [
         .keyRejected, .noCredit, .notAllowed, .modelNotFound, .tooLarge, .rateLimited(retryAfter: nil), .serverBusy, .badRequest, .offline, .connectionLost,
-        .timedOut, .refused, .unreadable, .tooManySteps,
+        .timedOut, .refused, .unreadable, .tooManySteps, .cutOff, .unchecked,
     ]
 
     /// A notice in the chat keeps only its words. This finds the failure behind them again, whatever language they were written in,

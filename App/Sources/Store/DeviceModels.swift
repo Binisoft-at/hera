@@ -63,6 +63,8 @@ final class LabReportRow: SoftDeletable {
     var createdAt: Date = Date()
     var modifiedAt: Date = Date()
     var deletedAt: Date?
+    /// Mac: came from the iPhone. A report that was read on the Mac exists nowhere else, so only copies are replaced.
+    var isCopy: Bool = false
 
     init(uuid: UUID, collectedOn: DayKey, lab: String, payload: Data) {
         self.uuid = uuid
@@ -82,6 +84,8 @@ final class MeasurementRow: SoftDeletable {
     var createdAt: Date = Date()
     var modifiedAt: Date = Date()
     var deletedAt: Date?
+    /// Mac: came from the iPhone, see `LabReportRow.isCopy`.
+    var isCopy: Bool = false
 
     init(metric: MetricID, day: DayKey, value: Double) {
         self.metric = metric.rawValue

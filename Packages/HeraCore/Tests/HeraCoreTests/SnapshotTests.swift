@@ -90,7 +90,7 @@ struct SnapshotTests {
         sample.questionsDay = sample.day
         let shared = sample.forWidgets
         #expect(shared.questions.isEmpty && shared.questionsDay == nil && shared.bedtime == nil && shared.strainTarget == nil)
-        #expect(shared.scores.allSatisfy { $0.reasons.count <= 1 })
+        #expect(shared.scores.allSatisfy { $0.reasons.count <= 1 && $0.result.low == nil && $0.result.high == nil })
         #expect(shared.score(.recovery)?.reasons.first == sample.score(.recovery)?.reasons.first)
         #expect(shared.plan == sample.plan && shared.energy == sample.energy && shared.headline == sample.headline)
         sample.questions[0].answer = 2

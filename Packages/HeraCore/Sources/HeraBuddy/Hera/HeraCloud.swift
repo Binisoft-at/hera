@@ -16,13 +16,14 @@ public enum HeraCloud {
     }
 
     /// For the "What is sent" sheet, before or after sending. In the context's language.
-    /// What tools read later isn't in here; `ClaudeRequest.readableText` shows a whole conversation.
-    public static func report(question: String, context: BuddyContext, settings: BrainSettings, names: [String] = []) -> SentReport {
+    /// What tools read later isn't in here; `SentLog` holds every word that went out.
+    /// - Parameter continuesChat: the question goes into a conversation, so what was said there goes along again.
+    public static func report(question: String, context: BuddyContext, settings: BrainSettings, names: [String] = [], continuesChat: Bool = false) -> SentReport {
         let hides = settings.hidesHealthDataFromCloud
         let sent = facts(context, hidesHealthData: hides)
         return context.speak {
             SentReport(question: question, facts: sent, heldBack: hides ? context.facts.filter(\.isHealthData).count : 0,
-                       names: names, mayAskForMore: !hides)
+                       names: names, mayAskForMore: !hides, continuesChat: continuesChat)
         }
     }
 
@@ -31,16 +32,16 @@ public enum HeraCloud {
         ClaudeConversation(model: model, system: HeraPrompts.cloudSystem(persona, hasTools: !tools.isEmpty), tools: tools, hiddenNames: names)
     }
 
-    /// The conversation the next question goes into. A long one, or one with another model or other tools, starts afresh
+    /// The conversation the next question goes into. A long one, or one with another model, tone or other tools, starts afresh
     /// with the last exchanges as plain text. While health values are held back those stay here too, because
     /// earlier answers are full of them.
     public static func conversation(continuing old: ClaudeConversation?, chat: BuddyChat, model: ClaudeModel, persona: BuddyPersona, tools: [ToolSpec],
                                     settings: BrainSettings, names: [String] = []) -> ClaudeConversation {
-        guard let old else { return conversation(model: model, persona: persona, tools: tools, names: names) }
-        let isSame = old.model.id == model.id && old.tools == tools
+        let fresh = conversation(model: model, persona: persona, tools: tools, names: names)
+        guard let old else { return fresh }
+        let isSame = old.model.id == fresh.model.id && old.system == fresh.system && old.tools == fresh.tools
         guard !isSame || old.shouldRestart else { return old }
-        return (isSame ? old : conversation(model: model, persona: persona, tools: tools, names: names))
-            .restarted(with: settings.hidesHealthDataFromCloud ? [] : chat.recentExchanges(maxTokens: 2_000))
+        return fresh.restarted(with: settings.hidesHealthDataFromCloud ? [] : chat.recentExchanges(maxTokens: 2_000))
     }
 
     /// Adds a question with everything new since the last one.
@@ -53,7 +54,7 @@ public enum HeraCloud {
     public static func check(question: String, conversation: ClaudeConversation, context: BuddyContext, settings: BrainSettings) -> AnswerCheck {
         // In conversations about a plan more room is needed than for an explanation.
         AnswerCheck(facts: facts(context, hidesHealthData: settings.hidesHealthDataFromCloud), question: question, toolResults: [conversation.knownText],
-                    today: context.day, isGerman: LanguageGuard.isGerman(question) ?? context.isGerman, limits: TextLimits(characters: 1_600, sentences: 16))
+                    today: context.today, isGerman: LanguageGuard.isGerman(question) ?? context.isGerman, limits: TextLimits(characters: 1_600, sentences: 16))
     }
 
     // MARK: Consent

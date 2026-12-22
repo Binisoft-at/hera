@@ -95,7 +95,7 @@ struct BuddySettingsView: View {
         guard settings.usesCloud else { return tr("Off", "Aus") }
         guard settings.hasConsent else { return tr("Waiting", "Wartet") }
         guard app.buddy.maskedKey != nil else { return tr("Key missing", "Schlüssel fehlt") }
-        if case .failed = app.buddy.keyState { return tr("Check the key", "Schlüssel prüfen") }
+        if app.buddy.isKeyRejected { return tr("Check the key", "Schlüssel prüfen") }
         return tr("On", "An")
     }
 

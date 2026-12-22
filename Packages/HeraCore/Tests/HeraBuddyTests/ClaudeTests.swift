@@ -87,7 +87,7 @@ import Testing
         #expect(turn(stop: "refusal", text: "Half a sen").next == .giveUp(.refused))
         #expect(turn(stop: "schema_enforcement_failed").next == .giveUp(.schemaFailed))
         #expect(turn(stop: "model_context_window_exceeded").next == .giveUp(.tooLarge))
-        #expect(turn(stop: "end_turn", text: " \n").next == .giveUp(.emptyAnswer) && turn(stop: "max_tokens").next == .giveUp(.emptyAnswer))
+        #expect(turn(stop: "end_turn", text: " \n").next == .giveUp(.emptyAnswer) && turn(stop: "max_tokens").next == .giveUp(.cutOff))
         #expect(turn(stop: "tool_use").next == .giveUp(.unreadable) && turn(stop: "brand_new").next == .giveUp(.unreadable))
         #expect(turn(stop: "stop_sequence", text: "a").next == .show("a"))
     }
@@ -247,7 +247,11 @@ import Testing
         var chat = BuddyChat()
         for question in ["How did I sleep?", "What is my HRV?"] {
             chat.add(ChatMessage(role: .person, text: question, date: Date()))
-            chat.add(ChatMessage(role: .buddy, text: HeraAnswers.reply(to: question, context: context).message.body, date: Date(), brain: .templates))
+            chat.add(ChatMessage(role: .buddy, text: HeraAnswers.reply(to: question, context: context).message.body, date: Date(), brain: .cloud))
+        }
+        for (secret, brain) in [("Something only for this device", BrainKind.onDevice), ("Just between us", .templates)] {
+            chat.add(ChatMessage(role: .person, text: secret, date: Date()))
+            chat.add(ChatMessage(role: .buddy, text: "This stays here.", date: Date(), brain: brain))
         }
         func sent(_ settings: BrainSettings) -> String {
             // The tools change with the switch, so the conversation starts afresh, as in the app.
@@ -258,10 +262,37 @@ import Testing
         }
         let hidden = sent(hides), open = sent(HeraCloud.standardSettings)
         for value in ["7h 32m", "84%", "3h 12m", "58\u{00A0}ms"] { #expect(!hidden.contains(value) && open.contains(value), "\(value)") }
+        #expect(open.contains("How did I sleep?") && !hidden.contains("How did I sleep?"))
+        // What was asked and answered on this device never goes out later.
+        for text in ["only for this device", "between us", "This stays here"] { #expect(!open.contains(text) && !hidden.contains(text)) }
         // Nothing changed and it isn't long: the same conversation goes on, without the chat.
         var talk = conversation()
         HeraCloud.ask("Hi", in: &talk, context: context, settings: hides)
         #expect(HeraCloud.conversation(continuing: talk, chat: chat, model: talk.model, persona: context.persona, tools: talk.tools, settings: hides) == talk)
+        // Another tone is another set of instructions.
+        let other = HeraCloud.conversation(continuing: talk, chat: BuddyChat(), model: talk.model, persona: .hera(.direct), tools: talk.tools, settings: hides)
+        #expect(other.system != talk.system && other.messages.isEmpty)
+    }
+
+    /// The page "What Claude gets" shows every word that left, also of answers that never came.
+    @Test func whatWasSentStaysReadable() throws {
+        var log = SentLog(), chat = conversation()
+        #expect(log.text == nil)
+        HeraCloud.ask("How did I sleep?", in: &chat, context: Sample.context(), settings: HeraCloud.standardSettings)
+        log.add(chat.request())
+        // The same request again, after Claude was busy.
+        log.add(chat.request())
+        let first = try #require(log.text)
+        #expect(log.parts.count == 1 && first == chat.request().readableText && first.contains("How did I sleep?") && first.contains("hrv:"))
+        chat.add(try Sample.turn(Sample.fixture("tool")))
+        chat.add(results: [ToolResult(callID: "toolu_1", text: "average 49 ms"), ToolResult(callID: "toolu_2", text: "63%")])
+        log.add(chat.request())
+        #expect(log.parts.count == 2 && log.parts[1].contains("average 49 ms") && !log.parts[1].contains("How did I sleep?"))
+        // The person pressed stop, and the next question starts from before.
+        chat.takeBack()
+        HeraCloud.ask("And yesterday?", in: &chat, context: Sample.context(), settings: HeraCloud.standardSettings)
+        log.add(chat.request())
+        #expect(log.parts.count == 3 && log.text?.contains("average 49 ms") == true && log.parts[2].hasSuffix("And yesterday?"))
     }
 
     @Test func openCallsNeverBreakTheChat() throws {
@@ -302,6 +333,9 @@ import Testing
         #expect(ClaudeFailure.make(status: 429, errorType: nil, retryAfter: .nan).retryDelay(attempt: 1) == 2)
         #expect(ClaudeFailure.make(status: 401, errorType: nil, retryAfter: nil).retryDelay(attempt: 0) == nil)
         #expect(ClaudeFailure.schemaFailed.retryDelay(attempt: 0) == 1 && ClaudeFailure.schemaFailed.retryDelay(attempt: 1) == nil)
+        // A long answer that ran into the time limit would be paid for again and take as long again.
+        #expect(ClaudeFailure.timedOut.retryDelay(attempt: 0) == 1 && ClaudeFailure.timedOut.retryDelay(attempt: 1) == nil)
+        #expect(ClaudeFailure.timedOut.retryDelay(attempt: 0, hasStarted: true) == nil && ClaudeFailure.connectionLost.retryDelay(attempt: 0, hasStarted: true) == 1)
     }
 
     @Test(arguments: [(400, ClaudeFailure.badRequest), (401, .keyRejected), (402, .noCredit), (403, .notAllowed), (404, .modelNotFound), (409, .badRequest), (413, .tooLarge), (500, .serverBusy), (503, .serverBusy), (504, .timedOut), (529, .serverBusy)])
@@ -317,7 +351,7 @@ import Testing
     }
 
     @Test func textsAreFriendly() {
-        let all: [ClaudeFailure] = [.keyRejected, .noCredit, .notAllowed, .modelNotFound, .tooLarge, .rateLimited(retryAfter: 1), .serverBusy, .badRequest, .offline, .connectionLost, .timedOut, .refused, .schemaFailed, .emptyAnswer, .unreadable, .tooManySteps]
+        let all: [ClaudeFailure] = [.keyRejected, .noCredit, .notAllowed, .modelNotFound, .tooLarge, .rateLimited(retryAfter: 1), .serverBusy, .badRequest, .offline, .connectionLost, .timedOut, .refused, .schemaFailed, .emptyAnswer, .unreadable, .tooManySteps, .cutOff, .unchecked]
         for german in [false, true] {
             HeraLanguage.$forced.withValue(german) {
                 for failure in all { #expect(!failure.text.isEmpty && WordingGuard.problems(in: failure.text) == [] && LanguageGuard.isGerman(failure.text) != !german, "\(failure.text)") }
@@ -420,7 +454,27 @@ import Testing
         let weekly = reminder("07:00", weekdays: [5, 1, 1])
         #expect(weekly?.weekdays == [1, 5] && weekly?.day == nil)
         #expect(weekly.map { HeraChange.reminder($0).previewLines(factors: [], today: Sample.day) } == ["Stretch", "Mon, Fri, 07:00"])
+        #expect(HeraChange.Reminder.nextDay(for: Sample.clock("00:30"), after: Sample.clock("22:00"), on: Sample.day) == Sample.day + 1)
+        #expect(HeraChange.Reminder.nextDay(for: Sample.clock("00:30"), after: Sample.clock("00:10"), on: Sample.day) == Sample.day)
+        #expect(HeraChange.Reminder.nextDay(for: Sample.clock("22:00"), after: Sample.clock("22:00"), on: Sample.day) == Sample.day + 1)
         #expect(reminder("07:00", weekdays: [1, 2, 3, 4, 5, 6, 7]).map { HeraChange.reminder($0).previewLines(factors: [], today: Sample.day)[1] } == "Every day, 07:00")
+    }
+
+    /// A Mac that wasn't near the iPhone since yesterday: the numbers are old, the clock isn't.
+    @Test func oldNumbersKeepTheirDay() throws {
+        let context = BuddyContext(screen: .home, day: Sample.day, time: Sample.clock("20:00"), today: Sample.day + 1, clock: Sample.clock("09:15"), facts: Sample.facts(), persona: .hera())
+        for moved in [context, context.on(.sleep)] {
+            let lines = HeraPrompts.facts(for: moved).prefix(2).map(FactSheet.line)
+            #expect(lines == ["now: Now = Wednesday, 2026-12-23, 09:15", "factsDay: All values are from = Tuesday, 2026-12-22"])
+        }
+        #expect(!HeraPrompts.facts(for: Sample.context()).contains { $0.id == "factsDay" })
+        func read(_ name: String, _ input: JSONValue) -> HeraToolRequest { HeraTools.request(from: ToolCall(id: "c", name: name, input: input), specs: specs, factors: factors, context: context) }
+        #expect(read("get_scores", ["day": "2026-12-23"]) == .readScores(callID: "c", day: Sample.day + 1))
+        guard case .change(let proposal) = read("set_reminder", ["text": "Stretch", "time": "10:00", "day": .null, "weekdays": []]), case .reminder(let reminder) = proposal.change else { Issue.record("no reminder"); return }
+        #expect(reminder.day == Sample.day + 1)
+        #expect(error(read("set_reminder", ["text": "Stretch", "time": "21:00", "day": "2026-12-22", "weekdays": []])) != nil)
+        let check = HeraCloud.check(question: "", conversation: HeraCloud.conversation(model: .standard, persona: context.persona, tools: []), context: context, settings: HeraCloud.standardSettings)
+        #expect(check.problems(in: "These numbers are from December 22, and today is December 23.") == [])
     }
 
     @Test(arguments: [("Take 800 mg ibuprofen", false), ("Nimm zwei Tabletten", false), ("You have sleep apnea, call the doctor", false), ("Take your magnesium", true), ("Zahnarzt anrufen wegen Termin", true), ("Drink 2 glasses of water", true)])
@@ -511,6 +565,8 @@ import Testing
         var settings = HeraCloud.standardSettings
         let all = HeraCloud.report(question: "", context: Sample.context(), settings: settings).lines
         #expect(all.contains("Time asleep: 7h 32m (usually 6h 55m)") && all.contains("Strain target today: 46–78%") && all.first == "Your question, as you type it.")
+        #expect(!all.contains("Your chat with Claude so far."))
+        #expect(HeraCloud.report(question: "", context: Sample.context(), settings: settings, continuesChat: true).lines.contains("Your chat with Claude so far."))
         settings.hidesHealthDataFromCloud = true
         let hidden = HeraCloud.report(question: "Hi", context: Sample.context(german: true), settings: settings).lines
         #expect(hidden.contains("Call the bank: geplant") && hidden.contains { $0.contains("Gesundheitswerte bleiben auf diesem Gerät") } && !hidden.contains { $0.contains("74") })

@@ -467,6 +467,8 @@ final class HealthCenter {
             WidgetBridge.erase()
             #if os(iOS)
             MacLink.startNewEpoch()
+            #else
+            MacLink.forgetTransfers()
             #endif
             // The buddy and the watch know these numbers too.
             onResult?()

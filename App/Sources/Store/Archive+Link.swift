@@ -80,7 +80,9 @@ extension Archive {
                 guard let id = UUID(uuidString: key) else { continue }
                 try modelContext.delete(model: LabReportRow.self, where: #Predicate { $0.uuid == id })
                 guard copy.fields["deleted"] != "1", let day = copy.fields["day"].flatMap({ DayKey($0) }), let payload = copy.payload else { continue }
-                modelContext.insert(LabReportRow(uuid: id, collectedOn: day, lab: copy.fields["lab"] ?? "", payload: payload))
+                let row = LabReportRow(uuid: id, collectedOn: day, lab: copy.fields["lab"] ?? "", payload: payload)
+                row.isCopy = true
+                modelContext.insert(row)
             case "measurement":
                 guard let id = UUID(uuidString: key) else { continue }
                 try modelContext.delete(model: MeasurementRow.self, where: #Predicate { $0.uuid == id })
@@ -89,6 +91,7 @@ extension Archive {
                 let row = MeasurementRow(metric: metric, day: day, value: value)
                 row.uuid = id
                 row.modifiedAt = copy.changedAt
+                row.isCopy = true
                 modelContext.insert(row)
             case "person":
                 try modelContext.delete(model: ProfileRow.self)
@@ -104,16 +107,35 @@ extension Archive {
         try modelContext.save()
     }
 
-    /// Before the first transfer, or after the iPhone's data was deleted.
+    /// Ids of the lab reports and values that aren't in the trash. What was deleted for good leaves no row that could be sent.
+    func keptEntries() throws -> [String] {
+        try modelContext.fetch(FetchDescriptor<LabReportRow>(predicate: #Predicate { $0.deletedAt == nil })).map(\.uuid.uuidString)
+            + modelContext.fetch(FetchDescriptor<MeasurementRow>(predicate: #Predicate { $0.deletedAt == nil })).map(\.uuid.uuidString)
+    }
+
+    /// Removes copies of what the iPhone doesn't have any more.
+    func removeCopies(except kept: [String]) throws {
+        let kept = Set(kept)
+        for row in try modelContext.fetch(FetchDescriptor<LabReportRow>(predicate: #Predicate { $0.isCopy })) where !kept.contains(row.uuid.uuidString) {
+            modelContext.delete(row)
+        }
+        for row in try modelContext.fetch(FetchDescriptor<MeasurementRow>(predicate: #Predicate { $0.isCopy })) where !kept.contains(row.uuid.uuidString) {
+            modelContext.delete(row)
+        }
+        try modelContext.save()
+    }
+
+    /// Before the first transfer, or after the iPhone's data was deleted. What only this Mac has stays: its own lab reports,
+    /// values and chat.
     func eraseCopies() throws {
         try modelContext.delete(model: DayRow.self)
         try modelContext.delete(model: HealthDayRow.self)
         try modelContext.delete(model: SeriesRow.self)
         try modelContext.delete(model: BioAgeRow.self)
-        try modelContext.delete(model: LabReportRow.self)
-        try modelContext.delete(model: MeasurementRow.self)
+        try modelContext.delete(model: LabReportRow.self, where: #Predicate { $0.isCopy })
+        try modelContext.delete(model: MeasurementRow.self, where: #Predicate { $0.isCopy })
         try modelContext.delete(model: ProfileRow.self)
-        try modelContext.delete(model: CacheRow.self)
+        try modelContext.delete(model: CacheRow.self, where: #Predicate { !$0.key.starts(with: "local.") })
         try modelContext.save()
     }
 }

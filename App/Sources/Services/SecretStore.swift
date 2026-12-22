@@ -8,7 +8,8 @@ enum SecretStore {
     enum Item: String {
         /// The person's own Claude key.
         case claude = "claude.api-key"
-        case elevenLabs = "elevenlabs.api-key"
+        /// Under the name the other apps use too (docs/SISTER-APPS.md).
+        case elevenLabs = "elevenlabs.apiKey"
         /// What iPhone and Mac encrypt Hera Link with.
         case link = "hera.link-key"
 

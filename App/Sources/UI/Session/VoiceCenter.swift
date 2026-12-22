@@ -6,8 +6,9 @@ import HeraCore
 /// What the person chose for voice and sound. Stays on this device, because the installed voices differ from device to device.
 struct VoiceSettings: Codable, Equatable, Sendable {
     var speaks = true
-    /// Uses the bought voice when there is a key.
-    var usesElevenLabs = true
+    /// Uses the bought voice when there is a key. Off until the person switches it on or types in a key: one that came from
+    /// another app or device says nothing about sending Hera's texts to ElevenLabs.
+    var usesElevenLabs = false
     var voices = SpeechVoices(female: "", male: "")
     /// Voice of the device per language ("de": identifier). Missing = the best one installed.
     var deviceVoices: [String: String] = [:]

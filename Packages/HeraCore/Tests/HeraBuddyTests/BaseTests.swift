@@ -247,11 +247,16 @@ import Testing
 
     @Test func trimmingKeepsWholeExchanges() {
         var chat = BuddyChat()
-        for index in 0..<10 { chat.add(message(.person, "Question \(index)")); chat.add(message(.buddy, "Answer \(index)")) }
+        for index in 0..<10 { chat.add(message(.person, "Question \(index)")); chat.add(message(.buddy, "Answer \(index)", .cloud)) }
         let recent = chat.recentExchanges(maxTokens: 21)
         #expect(recent.map(\.question) == ["Question 7", "Question 8", "Question 9"])
         #expect(chat.recentExchanges(maxTokens: 10_000).count == 4)
         #expect(chat.recentExchanges(maxTokens: 1).isEmpty)
+    }
+
+    @Test func onlyCloudExchangesGoOut() {
+        let chat = BuddyChat(messages: [message(.person, "A"), message(.buddy, "a", .cloud), message(.person, "B"), message(.buddy, "b", .onDevice), message(.person, "C"), message(.buddy, "c", .templates)])
+        #expect(chat.recentExchanges(maxTokens: 10_000) == [.init(question: "A", answer: "a", brain: .cloud)])
     }
 
     @Test func cloudAnswersCanBeDeleted() {

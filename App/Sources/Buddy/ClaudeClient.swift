@@ -30,9 +30,10 @@ struct ClaudeClient: Sendable {
     func turn(_ request: ClaudeRequest, onRetry: @MainActor () -> Void, onEvent: @MainActor (ClaudeStreamEvent) -> Void) async throws -> ClaudeTurn {
         var attempt = 0
         while true {
-            do { return try await once(request, onEvent: onEvent) } catch {
+            var hasStarted = false
+            do { return try await once(request, hasStarted: &hasStarted, onEvent: onEvent) } catch {
                 let failure = Self.failure(error)
-                guard !Task.isCancelled, let delay = failure.retryDelay(attempt: attempt) else { throw failure }
+                guard !Task.isCancelled, let delay = failure.retryDelay(attempt: attempt, hasStarted: hasStarted) else { throw failure }
                 attempt += 1
                 await onRetry()
                 try await Task.sleep(for: .seconds(delay))
@@ -40,7 +41,7 @@ struct ClaudeClient: Sendable {
         }
     }
 
-    private func once(_ body: ClaudeRequest, onEvent: @MainActor (ClaudeStreamEvent) -> Void) async throws -> ClaudeTurn {
+    private func once(_ body: ClaudeRequest, hasStarted: inout Bool, onEvent: @MainActor (ClaudeStreamEvent) -> Void) async throws -> ClaudeTurn {
         var request = URLRequest(url: URL(string: ClaudeRequest.messagesURL)!)
         request.httpMethod = "POST"
         body.headers(key: key).forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
@@ -53,6 +54,7 @@ struct ClaudeClient: Sendable {
         }
         var parser = ClaudeStreamParser(), line = Data()
         for try await byte in bytes {
+            hasStarted = true
             line.append(byte)
             // A line at a time keeps the number of hops to the main thread low.
             guard byte == 0x0A else { continue }

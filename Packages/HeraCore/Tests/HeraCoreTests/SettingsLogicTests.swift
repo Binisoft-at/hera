@@ -51,13 +51,14 @@ struct SettingsLogicTests {
 
     @Test("A notice finds its failure again in both languages") func failures() {
         let failures: [ClaudeFailure] = [.keyRejected, .noCredit, .notAllowed, .modelNotFound, .tooLarge, .rateLimited(retryAfter: 20), .serverBusy, .badRequest,
-                                         .offline, .connectionLost, .timedOut, .refused, .schemaFailed, .emptyAnswer, .unreadable, .tooManySteps]
+                                         .offline, .connectionLost, .timedOut, .refused, .schemaFailed, .emptyAnswer, .unreadable, .tooManySteps, .cutOff, .unchecked]
         for german in [true, false] {
             for failure in failures {
                 let text = HeraLanguage.$forced.withValue(german) { failure.text }
                 // The language may have been changed since.
                 let found = HeraLanguage.$forced.withValue(!german) { ClaudeFailure.behind(text) }
                 #expect(found?.remedy == failure.remedy)
+                #expect(found?.text == failure.text)
             }
         }
         #expect(ClaudeFailure.behind("Hera liest deine Daten noch.") == nil)

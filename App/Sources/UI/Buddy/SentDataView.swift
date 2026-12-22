@@ -76,7 +76,7 @@ struct SentDataView: View {
     private var sent: some View {
         Section {
             if let text = app.buddy.sentText, !text.isEmpty {
-                DisclosureGroup(tr("This chat, word for word", "Dieser Chat, Wort für Wort")) {
+                DisclosureGroup(tr("Everything, word for word", "Alles, Wort für Wort")) {
                     Text(verbatim: text)
                         .font(.footnote.monospaced())
                         .foregroundStyle(Palette.body)

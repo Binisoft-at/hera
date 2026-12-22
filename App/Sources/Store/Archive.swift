@@ -45,9 +45,10 @@ actor Archive: DayStore {
         let from = first.text, to = last.text
         let known = try modelContext.fetch(FetchDescriptor<HealthDayRow>(predicate: #Predicate { $0.day >= from && $0.day <= to }))
         var rows = Dictionary(known.map { ($0.day, $0) }, uniquingKeysWith: { first, _ in first })
+        // The moment of saving. Reading takes a while, and a transfer to the Mac that ends in between would skip an earlier date.
+        let readAt = Date()
         for day in days {
             guard let payload = Packed.pack(day) else { continue }
-            let readAt = day.readAt ?? Date()
             if let row = rows[day.day.text] {
                 row.payload = payload
                 row.readAt = readAt
@@ -234,13 +235,13 @@ actor Archive: DayStore {
 
     // MARK: Everything
 
-    /// Settings → "Delete everything Hera calculated". Apple Health itself isn't touched.
+    /// Settings → "Delete health data". Apple Health itself isn't touched, and the chat isn't health data.
     func eraseHealthData() throws {
         try modelContext.delete(model: HealthDayRow.self)
         try modelContext.delete(model: DayRow.self)
         try modelContext.delete(model: SeriesRow.self)
         try modelContext.delete(model: BioAgeRow.self)
-        try modelContext.delete(model: CacheRow.self)
+        try modelContext.delete(model: CacheRow.self, where: #Predicate { !$0.key.starts(with: "local.") })
         try modelContext.save()
     }
 }

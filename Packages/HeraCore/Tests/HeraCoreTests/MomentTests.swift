@@ -113,6 +113,15 @@ struct MomentTests {
         #expect(HeraSnapshot(message: snapshot.message) == snapshot)
     }
 
+    @Test("The clock goes on while the numbers stay")
+    func oldNumbers() {
+        var moment = Self.moment()
+        #expect(moment.context(.home, persona: .hera()).today == moment.day)
+        moment.now = Self.now + 15 * 3_600
+        let context = moment.context(.home, persona: .hera())
+        #expect(context.day == moment.day && context.today == moment.day + 1 && context.clock.text == "06:00")
+    }
+
     @Test("The journal fills in what was measured")
     func journal() throws {
         let yesterday = try #require(Self.records.dropLast().last)

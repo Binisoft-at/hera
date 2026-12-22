@@ -130,6 +130,9 @@ struct AccountVoiceSection: View {
         @Bindable var voices = voices
         Section {
             Toggle(tr("Use ElevenLabs", "ElevenLabs verwenden"), isOn: $voices.settings.usesElevenLabs)
+                .onChange(of: voices.settings.usesElevenLabs) { _, isOn in
+                    if isOn, voices.account == nil { Task { await voices.loadAccount() } }
+                }
             if voices.settings.usesElevenLabs {
                 if let account = voices.account {
                     if let allowance = account.allowance { AllowanceRow(allowance: allowance) }

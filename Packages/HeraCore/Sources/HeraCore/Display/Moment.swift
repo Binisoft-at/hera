@@ -72,8 +72,9 @@ public struct HeraMoment: Sendable {
 
     public func context(_ screen: BuddyScreen, persona: BuddyPersona) -> BuddyContext {
         let night = record.night
-        return BuddyContext(screen: screen, day: day, time: isToday ? ClockTime(now, timeZone: timeZone) : ClockTime(minutes: 20 * 60), facts: facts,
-                            persona: persona, wake: night.map { ClockTime($0.wokeUp, timeZone: timeZone) },
+        let clock = ClockTime(now, timeZone: timeZone)
+        return BuddyContext(screen: screen, day: day, time: isToday ? clock : ClockTime(minutes: 20 * 60), today: DayKey(now, timeZone: timeZone), clock: clock,
+                            facts: facts, persona: persona, wake: night.map { ClockTime($0.wokeUp, timeZone: timeZone) },
                             bedtime: bedtime.map { ClockTime($0.lightsOut, timeZone: timeZone) })
     }
 

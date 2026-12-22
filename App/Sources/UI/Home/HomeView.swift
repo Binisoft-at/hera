@@ -214,10 +214,12 @@ struct HomeEmpty: View {
 
     private var isMac: Bool { app.health.isMirror }
     private var needsAccess: Bool { !isMac && !app.health.hasBeenAsked }
+    private var needsLink: Bool { isMac && isWholeApp && app.macLink?.isOn == false }
     private var symbol: String { isMac && isWholeApp ? "iphone" : isWholeApp ? "heart.text.square" : "calendar.badge.clock" }
 
     private var title: String {
         guard isWholeApp else { return tr("Nothing for this day", "Nichts für diesen Tag") }
+        if needsLink { return tr("Connect your iPhone", "Verbinde dein iPhone") }
         return isMac ? tr("Waiting for your iPhone", "Warte auf dein iPhone") : tr("Your numbers will be here", "Hier kommen deine Werte hin")
     }
 
@@ -225,6 +227,10 @@ struct HomeEmpty: View {
         if !isWholeApp {
             return tr("Apple Health has no values for this day. You can still fill in the journal.",
                       "In Apple Health gibt es für diesen Tag keine Werte. Dein Journal kannst du trotzdem ausfüllen.")
+        }
+        if needsLink {
+            return tr("Apple Health lives on your iPhone. Switch the link on here and in Hera on the iPhone, and your results appear here.",
+                      "Apple Health gibt es auf dem iPhone. Schalte die Verbindung hier und in Hera am iPhone ein, dann erscheinen deine Ergebnisse hier.")
         }
         if isMac {
             return tr("Open Hera on your iPhone while both are in the same Wi-Fi. Your results then appear here.",
@@ -238,11 +244,13 @@ struct HomeEmpty: View {
 
     private var actionTitle: String? {
         if !isWholeApp { return tr("Open the journal", "Journal öffnen") }
+        if needsLink { return tr("Switch the link on", "Verbindung einschalten") }
         return needsAccess ? tr("Allow Apple Health", "Apple Health erlauben") : nil
     }
 
     private var action: (() -> Void)? {
         if !isWholeApp { return { app.show(.journal) } }
+        if needsLink { return { app.macLink?.setOn(true) } }
         guard needsAccess else { return nil }
         return {
             #if os(iOS)

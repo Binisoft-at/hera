@@ -100,11 +100,13 @@ struct EraseSettingsView: View {
 
     // MARK: Everything
 
+    private var hasKeys: Bool { app.buddy.maskedKey != nil || VoiceCenter.shared.hasKey }
+
     private var everything: some View {
         Section {
             Toggle(tr("Yes, delete everything of mine", "Ja, alles von mir löschen"), isOn: $isSure).tint(Palette.danger)
             if isSure {
-                if app.buddy.maskedKey != nil {
+                if hasKeys {
                     Toggle(tr("My keys for Claude and ElevenLabs as well", "Auch meine Schlüssel für Claude und ElevenLabs"), isOn: $takesKeys)
                 }
                 Button(tr("Delete everything", "Alles löschen"), role: .destructive) { asksForEverything = true }.foregroundStyle(Palette.danger)
@@ -117,7 +119,7 @@ struct EraseSettingsView: View {
                                   "Auf diesem Gerät: Gesundheitsdaten, Scores, Laborbefunde, Messwerte, deine Angaben, der Chat und die Erinnerungen. Auch auf deinen anderen Geräten und in iCloud: Journal, Programme und Ziele. Nichts davon landet im Papierkorb."))
                 SettingsFooter(tr("Apple Health and the data of your other Binisoft apps stay as they are. The keys are shared with those apps, so deleting them here removes them there too.",
                                   "Apple Health und die Daten deiner anderen Binisoft-Apps bleiben, wie sie sind. Die Schlüssel teilt Hera mit diesen Apps: Löschst du sie hier, fehlen sie auch dort."))
-                if isSure, app.buddy.maskedKey != nil {
+                if isSure, hasKeys {
                     SettingsFooter(tr("Your other Binisoft apps use the same key. If you delete it, they lose it too.", "Deine anderen Binisoft-Apps nutzen denselben Schlüssel. Löschst du ihn, fehlt er auch dort."))
                 }
             }

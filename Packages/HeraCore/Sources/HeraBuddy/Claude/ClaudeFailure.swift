@@ -11,6 +11,10 @@ public enum ClaudeFailure: Error, Equatable, Sendable {
     case badRequest
     case offline, connectionLost, timedOut
     case refused, schemaFailed, emptyAnswer, unreadable, tooManySteps
+    /// The answer reached its longest length and stops in the middle.
+    case cutOff
+    /// Hera's own check took the answer back, for example because of a number nobody gave Claude.
+    case unchecked
 
     /// From the status code and `error.type`. The message is never used: it is written for people and can change.
     public static func make(status: Int?, errorType: String?, retryAfter: Double?) -> ClaudeFailure {
@@ -50,6 +54,8 @@ public enum ClaudeFailure: Error, Equatable, Sendable {
         case .refused: tr("Claude can't help with this one.", "Dabei kann Claude nicht helfen.")
         case .schemaFailed, .emptyAnswer, .unreadable: tr("Claude's answer was unusable.", "Claudes Antwort war nicht brauchbar.")
         case .tooManySteps: tr("Claude looked things up too often without an answer.", "Claude hat zu oft nachgesehen und keine Antwort gefunden.")
+        case .cutOff: tr("Claude's answer got too long and breaks off. Ask for less at once.", "Claudes Antwort wurde zu lang und bricht ab. Frag nach weniger auf einmal.")
+        case .unchecked: tr("Claude's answer didn't pass my check, so I'll answer myself.", "Claudes Antwort hat meine Prüfung nicht bestanden, darum antworte ich selbst.")
         }
     }
 
@@ -66,18 +72,20 @@ public enum ClaudeFailure: Error, Equatable, Sendable {
         case .modelNotFound: .chooseModel
         case .tooLarge: .newChat
         case .rateLimited, .serverBusy, .connectionLost, .timedOut: .tryLater
-        case .badRequest, .offline, .refused, .schemaFailed, .emptyAnswer, .unreadable, .tooManySteps: .none
+        case .badRequest, .offline, .refused, .schemaFailed, .emptyAnswer, .unreadable, .tooManySteps, .cutOff, .unchecked: .none
         }
     }
 
     /// Seconds until the next try, or nil: don't try again. `attempt` starts at 0.
     /// Their side gets three more tries after 1, 2 and 4 seconds; an unusable answer costs money, so only one.
-    public func retryDelay(attempt: Int) -> Double? {
+    /// - Parameter hasStarted: part of the answer had arrived. It is paid for, and the next try would take just as long.
+    public func retryDelay(attempt: Int, hasStarted: Bool = false) -> Double? {
         switch self {
         case .rateLimited(let after?): return attempt < 3 && after <= 60 ? after : nil
-        case .rateLimited(nil), .serverBusy, .timedOut: return attempt >= 0 && attempt < 3 ? pow(2, Double(attempt)) : nil
+        case .rateLimited(nil), .serverBusy: return attempt >= 0 && attempt < 3 ? pow(2, Double(attempt)) : nil
+        case .timedOut: return attempt == 0 && !hasStarted ? 1 : nil
         case .connectionLost, .schemaFailed, .emptyAnswer: return attempt == 0 ? 1 : nil
-        case .keyRejected, .noCredit, .notAllowed, .modelNotFound, .tooLarge, .badRequest, .offline, .refused, .unreadable, .tooManySteps: return nil
+        case .keyRejected, .noCredit, .notAllowed, .modelNotFound, .tooLarge, .badRequest, .offline, .refused, .unreadable, .tooManySteps, .cutOff, .unchecked: return nil
         }
     }
 }

@@ -59,8 +59,14 @@ public enum LinkMessage: Equatable, Sendable {
 
     public struct Done: Codable, Equatable, Sendable {
         public var name: String
+        /// Lab reports and values the iPhone still has. A row that was deleted for good can't be sent, so the Mac removes its copy
+        /// of everything that isn't in here. nil from an older version of Hera: then nothing is removed.
+        public var kept: [String]?
 
-        public init(name: String) { self.name = name }
+        public init(name: String, kept: [String]? = nil) {
+            self.name = name
+            self.kept = kept
+        }
     }
 
     /// Raised when the other side would read a message wrongly. Then both devices need the same version of Hera.

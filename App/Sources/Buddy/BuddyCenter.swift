@@ -44,16 +44,28 @@ final class BuddyCenter {
     private(set) var isOnline = true
     var isInputOpen = false
 
-    var settings: BrainSettings { didSet { keep(settings, "buddy.settings") } }
+    var settings: BrainSettings {
+        didSet {
+            guard settings != oldValue else { return }
+            keep(settings, "buddy.settings")
+            // An answer that is on its way was asked for under the old rules: Claude may have been switched off, or health values held back.
+            stop()
+            // What was said before is full of health values.
+            if settings.hidesHealthDataFromCloud, !oldValue.hidesHealthDataFromCloud { conversation = nil }
+        }
+    }
     var tone: BuddyTone { didSet { keep(tone, "buddy.tone"); conversation = nil; onDevice.forget() } }
     var policy: OverlayPolicy { didSet { keep(policy, "buddy.policy") } }
 
     @ObservationIgnored private let onDevice = OnDeviceBrain()
     @ObservationIgnored private var conversation: ClaudeConversation?
+    private var sent = SentLog()
     @ObservationIgnored private var history: [OverlayRecord]
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var answerToProposal: CheckedContinuation<Bool, Never>?
     @ObservationIgnored private var bubbleTask: Task<Void, Never>?
+    /// The saved chat, read once. Nothing is written before it is here, otherwise an empty chat would replace it.
+    @ObservationIgnored private var chatLoad: Task<Void, Never>?
     @ObservationIgnored private var hasLoadedChat = false
     @ObservationIgnored private let monitor = NWPathMonitor()
 
@@ -77,7 +89,12 @@ final class BuddyCenter {
 
     // MARK: Texts for the pages
 
-    func context(_ screen: BuddyScreen) -> BuddyContext? { app?.moment?.context(screen, persona: persona) }
+    /// The numbers are as old as the last calculation, on a Mac as old as the last transfer. The time of day isn't.
+    func context(_ screen: BuddyScreen) -> BuddyContext? {
+        guard var moment = app?.moment else { return nil }
+        if !isDemo { moment.now = Date() }
+        return moment.context(screen, persona: persona)
+    }
 
     /// The card on Home for this part of the day.
     var briefing: BuddyMessage? { context(.home).map(HeraInsights.briefing) }
@@ -184,7 +201,8 @@ final class BuddyCenter {
                 app.open(.session(.planned(id: item.id, day: DayKey(Date()))))
             } else { app.open(.programs) }
         case .setBedtimeReminder(let time):
-            Task { await remind(.init(text: tr("Time to wind down for the night.", "Zeit, den Abend ausklingen zu lassen."), time: time, day: DayKey(Date()), weekdays: [])) }
+            let day = HeraChange.Reminder.nextDay(for: time, after: ClockTime(Date()), on: DayKey(Date()))
+            Task { await remind(.init(text: tr("Time to wind down for the night.", "Zeit, den Abend ausklingen zu lassen."), time: time, day: day, weekdays: [])) }
         case .ask(let question): app.open(.buddy(question: question))
         }
     }
@@ -211,14 +229,24 @@ final class BuddyCenter {
     // MARK: Chat
 
     func loadChat() async {
-        guard !hasLoadedChat, let app else { return }
+        guard let app else { return }
+        if chatLoad == nil { chatLoad = Task { await readChat(app.health.archive) } }
+        await chatLoad?.value
+    }
+
+    private func readChat(_ archive: any DayStore) async {
+        let data = try? await archive.cached(Self.chatKey)
+        // Cleared, or already asked something, while it was read.
+        if !hasLoadedChat, let data, let stored = try? JSONDecoder().decode(BuddyChat.self, from: data) {
+            chat = BuddyChat(messages: stored.messages + chat.messages)
+        }
         hasLoadedChat = true
-        if let data = try? await app.health.archive.cached(Self.chatKey), let stored = try? JSONDecoder().decode(BuddyChat.self, from: data) { chat = stored }
         if let context = context(screen), settings.usesOnDeviceModel { onDevice.prepare(context) }
     }
 
     func clearChat() {
         stop()
+        hasLoadedChat = true
         chat = BuddyChat()
         conversation = nil
         onDevice.forget()
@@ -226,7 +254,7 @@ final class BuddyCenter {
     }
 
     private func saveChat() {
-        guard let app else { return }
+        guard hasLoadedChat, let app else { return }
         let data = chat.messages.isEmpty ? nil : try? JSONEncoder().encode(BuddyChat(messages: chat.messages.suffix(200)))
         Task { try? await app.health.archive.cache(data, for: Self.chatKey) }
     }
@@ -272,16 +300,19 @@ final class BuddyCenter {
             switch brain {
             case .templates: return add(reply.message.body, .templates, context)
             case .onDevice:
-                if let text = await onDevice.answer(question, context: context, onText: { self.draft = $0 }) { return add(text, .onDevice, context) }
+                if let text = await onDevice.answer(question, context: context, onText: { self.draft = $0 }), !Task.isCancelled { return add(text, .onDevice, context) }
             case .cloud:
                 do {
-                    if let text = try await askClaude(question, context) { return add(text, .cloud, context) }
+                    guard let answer = try await askClaude(question, context) else { break }
+                    add(answer.text, .cloud, context)
+                    if answer.isCutOff { addNotice(.cutOff) }
+                    return
                 } catch {
                     guard !Task.isCancelled else { return }
                     let failure = ClaudeClient.failure(error)
                     AppLog.notice("Claude didn't answer: \(failure.remedy)", category: "buddy")
                     if failure.remedy == .changeKey { keyState = .failed(failure) }
-                    chat.add(ChatMessage(role: .notice, text: failure.text, date: Date()))
+                    addNotice(failure)
                 }
             }
             draft = ""
@@ -293,7 +324,14 @@ final class BuddyCenter {
         chat.add(ChatMessage(role: .buddy, text: text, date: Date(), brain: brain, facts: FactSheet.mentioned(in: text, facts: context.facts)))
     }
 
+    private func addNotice(_ failure: ClaudeFailure) { chat.add(ChatMessage(role: .notice, text: failure.text, date: Date())) }
+
     // MARK: Claude
+
+    /// The last test or question failed because of the key, and not for example because the device was offline.
+    var isKeyRejected: Bool {
+        if case .failed(let failure) = keyState { failure.remedy == .changeKey } else { false }
+    }
 
     /// The questions of the journal as Claude may answer them.
     private var journalFactors: [HeraJournalFactor] {
@@ -318,13 +356,14 @@ final class BuddyCenter {
 
     /// What a question would send, for the page "What Claude gets".
     func report(_ question: String) -> SentReport? {
-        context(screen).map { HeraCloud.report(question: question, context: $0, settings: settings, names: hiddenNames) }
+        let continuesChat = conversation?.messages.isEmpty == false
+        return context(screen).map { HeraCloud.report(question: question, context: $0, settings: settings, names: hiddenNames, continuesChat: continuesChat) }
     }
 
-    /// Everything Claude has been told in this chat, in plain text.
-    var sentText: String? { conversation?.request().readableText }
+    /// Everything that went to Claude since Hera was opened, word for word.
+    var sentText: String? { sent.text }
 
-    private func askClaude(_ question: String, _ context: BuddyContext) async throws -> String? {
+    private func askClaude(_ question: String, _ context: BuddyContext) async throws -> (text: String, isCutOff: Bool)? {
         guard let key = SecretStore.text(.claude), let model = ClaudeModel.known(settings.cloudModelID) else { return nil }
         let client = ClaudeClient(key: key), factors = journalFactors
         let guide = HeraPrompt.full.text(german: context.isGerman)
@@ -337,7 +376,9 @@ final class BuddyCenter {
                 try Task.checkCancellation()
                 let check = HeraCloud.check(question: question, conversation: talk, context: context, settings: settings)
                 var gate = SentenceGate(check: check), shown = ""
-                let turn = try await client.turn(talk.request(effort: writesProgram ? .medium : .low), onRetry: {
+                let request = talk.request(effort: writesProgram ? .medium : .low)
+                sent.add(request)
+                let turn = try await client.turn(request, onRetry: {
                     // The answer starts again from its first word.
                     gate = SentenceGate(check: check)
                     shown = ""
@@ -358,12 +399,17 @@ final class BuddyCenter {
                 }
                 spending.add(turn.usage, model: ClaudeModel.answering(turn.modelID) ?? model, on: DayKey(Date()))
                 keep(spending, "buddy.spending")
+                try Task.checkCancellation()
                 switch turn.next {
                 case .giveUp(let failure): throw failure
                 case .runTools(let calls):
                     guard talk.add(turn) else { throw ClaudeFailure.connectionLost }
                     var results: [ToolResult] = []
-                    for call in calls { results.append(await run(call, specs: specs, factors: factors, context: context)) }
+                    for call in calls {
+                        // After "Stop" no further card may come up.
+                        try Task.checkCancellation()
+                        results.append(await run(call, specs: specs, factors: factors, context: context))
+                    }
                     try Task.checkCancellation()
                     talk.add(results: results)
                     draft = ""
@@ -373,18 +419,18 @@ final class BuddyCenter {
                     case .show:
                         conversation = talk
                         keyState = .works
-                        return text
+                        return (text, turn.stop == .cutOff)
                     case .retry(let instruction):
                         attempt += 1
                         draft = ""
                         talk.askAgain(instruction)
-                    case .useTemplate:
-                        conversation = nil
-                        return nil
+                    case .useTemplate: throw ClaudeFailure.unchecked
                     }
                 }
             }
         } catch {
+            // Whoever stopped it has already decided what happens with the conversation.
+            guard !Task.isCancelled else { throw error }
             talk.takeBack()
             conversation = talk
             throw error
@@ -439,7 +485,7 @@ final class BuddyCenter {
         case .program:
             if let file { app.store.apply(file) }
         case .reminder(let reminder):
-            guard await remind(reminder) else { return confirmed.failed("Notifications are switched off for Hera.") }
+            guard await remind(reminder) else { return confirmed.failed("The system didn't take the reminder. Notifications may be switched off for Hera, or the time is over.") }
         }
         return confirmed.done
     }
@@ -451,6 +497,11 @@ final class BuddyCenter {
 
     @discardableResult
     func remind(_ reminder: HeraChange.Reminder) async -> Bool {
+        // The sample day and the tour's practice page must not ring tomorrow.
+        guard !isDemo else {
+            app?.toasts.show(tr("Reminder set for \(reminder.time.text)", "Erinnerung um \(reminder.time.text) gestellt"), symbol: "bell.fill")
+            return true
+        }
         let center = UNUserNotificationCenter.current()
         guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else {
             app?.toasts.show(tr("Allow notifications for Hera in the system settings first.", "Erlaube Hera zuerst Mitteilungen in den Systemeinstellungen."), symbol: "bell.slash.fill")
@@ -463,6 +514,7 @@ final class BuddyCenter {
         var parts = DateComponents()
         (parts.hour, parts.minute) = (reminder.time.minutes / 60 % 24, reminder.time.minutes % 60)
         var ids: [String] = []
+        let name = [reminder.text, reminder.time.text, reminder.day?.text ?? ""].joined(separator: "|")
         // Apple counts weekdays from Sunday = 1, Hera from Monday = 1.
         let weekdays: [Int?] = reminder.day != nil || reminder.weekdays.isEmpty || reminder.weekdays.count == 7 ? [nil] : reminder.weekdays.map { $0 % 7 + 1 }
         for weekday in weekdays {
@@ -472,8 +524,14 @@ final class BuddyCenter {
                 let date = Calendar.current.dateComponents([.year, .month, .day], from: day.start(in: .current))
                 (when.year, when.month, when.day) = (date.year, date.month, date.day)
             }
-            let id = "buddy." + UUID().uuidString
-            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: reminder.day == nil)))
+            // The same reminder again takes the place of the first, so a second tap doesn't make it ring twice.
+            let id = "buddy.\(name)|\(weekday ?? 0)", trigger = UNCalendarNotificationTrigger(dateMatching: when, repeats: reminder.day == nil)
+            // The system takes a time that is over without a word and never rings.
+            guard trigger.nextTriggerDate() != nil, (try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))) != nil else {
+                center.removePendingNotificationRequests(withIdentifiers: ids)
+                app?.toasts.show(tr("The reminder couldn't be set.", "Die Erinnerung ließ sich nicht stellen."), symbol: "bell.slash.fill")
+                return false
+            }
             ids.append(id)
         }
         app?.toasts.show(tr("Reminder set for \(reminder.time.text)", "Erinnerung um \(reminder.time.text) gestellt"), symbol: "bell.fill") {
@@ -527,9 +585,12 @@ final class BuddyCenter {
         conversation = nil
         guard deletesKey else { return }
         SecretStore.delete(.claude)
-        chat.removeCloudAnswers()
-        saveChat()
         readKey()
+        Task {
+            await loadChat()
+            chat.removeCloudAnswers()
+            saveChat()
+        }
     }
 
     // MARK: Small storage

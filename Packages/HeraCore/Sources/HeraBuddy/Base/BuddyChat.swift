@@ -48,10 +48,13 @@ public struct BuddyChat: Codable, Equatable, Sendable {
     public struct Exchange: Equatable, Sendable {
         public var question: String
         public var answer: String
+        /// Who answered.
+        public var brain: BrainKind?
 
-        public init(question: String, answer: String) {
+        public init(question: String, answer: String, brain: BrainKind? = nil) {
             self.question = question
             self.answer = answer
+            self.brain = brain
         }
 
         var tokens: Int { estimatedTokens(question) + estimatedTokens(answer) }
@@ -65,7 +68,7 @@ public struct BuddyChat: Codable, Equatable, Sendable {
             switch message.role {
             case .person: question = message.text
             case .buddy:
-                if let asked = question { result.append(Exchange(question: asked, answer: message.text)) }
+                if let asked = question { result.append(Exchange(question: asked, answer: message.text, brain: message.brain)) }
                 question = nil
             case .notice: break
             }
@@ -73,11 +76,12 @@ public struct BuddyChat: Codable, Equatable, Sendable {
         return result
     }
 
-    /// The newest exchanges that fit, whole ones only, oldest first.
+    /// The newest exchanges with the cloud model that fit, whole ones only, oldest first. What was asked and answered on this
+    /// device stays here.
     public func recentExchanges(maxTokens: Int, maxCount: Int = 4) -> [Exchange] {
         var result: [Exchange] = []
         var used = 0
-        for exchange in exchanges.reversed() {
+        for exchange in exchanges.reversed() where exchange.brain == .cloud {
             guard result.count < maxCount, used + exchange.tokens <= maxTokens else { break }
             used += exchange.tokens
             result.append(exchange)

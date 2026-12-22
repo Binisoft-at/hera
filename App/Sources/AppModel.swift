@@ -99,9 +99,11 @@ final class AppModel {
         guard !isSandbox else { return }
         followToday()
         await health.refresh()
-        #if os(iOS)
-        macLink?.start()
+        #if os(macOS)
+        // Nothing is calculated here, so nobody else notices that time has gone on.
+        refreshMoment()
         #endif
+        macLink?.start()
     }
 
     /// Midnight or another time zone while Hera is open: "today" is another day then.
@@ -266,7 +268,9 @@ final class AppModel {
         day = next
     }
 
+    /// Goes to the first page of a tab. An open sheet closes, otherwise the page would come up behind it.
     func show(_ tab: HeraTab) {
+        if sheet != nil { sheet = nil }
         self.tab = tab
         paths[tab] = []
     }

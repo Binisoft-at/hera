@@ -17,6 +17,7 @@ struct HeraApp: App {
         SystemLanguage.follow()
         HeraLanguage.load()
         BinisoftTips.configure()
+        NotificationDelegate.install()
         let opened = Persistence.open()
         let app = AppModel(container: opened.container, mode: opened.mode)
         _app = State(initialValue: app)

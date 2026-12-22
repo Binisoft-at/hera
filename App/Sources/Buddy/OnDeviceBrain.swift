@@ -43,7 +43,7 @@ final class OnDeviceBrain {
             if let retry { prompt += "\n\n" + retry }
             if !isFirst, budget.mustRestart(usedTokens: usedTokens + estimatedTokens(prompt)) { forget() }
             let session = session(for: context)
-            let check = AnswerCheck(facts: context.facts, question: question, today: context.day, isGerman: context.isGerman)
+            let check = AnswerCheck(facts: context.facts, question: question, today: context.today, isGerman: context.isGerman)
             var gate = SentenceGate(check: check), seen = "", shown = ""
             do {
                 let options = GenerationOptions(temperature: 0.4, maximumResponseTokens: 500)

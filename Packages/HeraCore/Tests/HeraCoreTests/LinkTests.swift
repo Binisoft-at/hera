@@ -10,7 +10,7 @@ struct LinkTests {
                           fields: ["engines": "day.v2"])
         let messages: [LinkMessage] = [
             .hello(.init(name: "Mac", epoch: nil, through: nil)), .rows(.init(epoch: "a", startsOver: true, rows: [row, row], through: row.changedAt)), .got(2),
-            .done(.init(name: "iPhone")),
+            .done(.init(name: "iPhone")), .done(.init(name: "iPhone", kept: ["a", "b"])),
         ]
         let stream = try messages.reduce(into: Data()) { $0.append(try $1.frame()) }
         var reader = LinkReader(), read: [LinkMessage] = [], position = 0
@@ -20,6 +20,16 @@ struct LinkTests {
             position = end
         }
         #expect(read == messages)
+    }
+
+    @Test("The end of a transfer from an older version removes nothing")
+    func olderDone() throws {
+        struct Old: Codable { var name: String }
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        let body = try encoder.encode(Old(name: "iPhone"))
+        var reader = LinkReader()
+        #expect(try reader.feed(Data([0, 0, 0, UInt8(body.count + 1), 4]) + body) == [.done(.init(name: "iPhone", kept: nil))])
     }
 
     @Test("Foreign data is refused instead of filling the memory")

@@ -9,8 +9,8 @@ public struct ClaudeRequest: Equatable, Sendable {
     public static let version = "2026-10-21"
     /// Pings can be 30 seconds apart while the model thinks, so three may be missed.
     public static let idleTimeout = 90.0
-    /// For the whole answer, however often something arrives.
-    public static let totalTimeout = 300.0
+    /// For the whole answer, however often something arrives. A long program takes more than five minutes to write.
+    public static let totalTimeout = 600.0
     /// Thinking counts too, and a program takes a few thousand tokens. Unused tokens cost nothing.
     public static let defaultMaxTokens = 16_000
 
@@ -69,9 +69,13 @@ public struct ClaudeRequest: Equatable, Sendable {
 
     public func bodyData() throws -> Data { try body.data() }
 
-    /// For "What was sent": the conversation in plain text, without the fixed instructions.
-    public var readableText: String {
-        (body["messages"]?.array ?? []).flatMap { message -> [String] in
+    var messages: [JSONValue] { body["messages"]?.array ?? [] }
+
+    /// The conversation in plain text, without the fixed instructions.
+    public var readableText: String { Self.readableText(messages) }
+
+    static func readableText(_ messages: [JSONValue]) -> String {
+        messages.flatMap { message -> [String] in
             let blocks = message["content"]?.array ?? []
             return blocks.compactMap { block in
                 switch block["type"]?.string {

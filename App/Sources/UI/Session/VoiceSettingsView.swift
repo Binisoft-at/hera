@@ -44,7 +44,7 @@ struct VoiceSettingsView: View {
         voices.readKey()
         await voices.loadInstalled()
         await voices.loadUsage()
-        if voices.hasKey, voices.account == nil { await voices.loadAccount() }
+        if voices.usesElevenLabs, voices.account == nil { await voices.loadAccount() }
     }
 
     private var demo: some View {

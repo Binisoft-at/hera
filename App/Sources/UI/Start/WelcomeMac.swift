@@ -26,7 +26,7 @@ struct WelcomeMac: View {
                         }
                     }
                 }
-                if let link = app.macLink { WelcomeLinkCode(link: link) }
+                if let link = app.macLink, link.isOn { WelcomeLinkCode(link: link) }
                 Text(tr("Encrypted and straight from device to device. Health data never goes through iCloud. Your journal and your programs come by iCloud.",
                         "Verschlüsselt und direkt von Gerät zu Gerät. Gesundheitsdaten gehen nie über iCloud. Journal und Programme kommen über iCloud."))
                     .font(.footnote).foregroundStyle(Palette.label).multilineTextAlignment(.center)

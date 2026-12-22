@@ -1,6 +1,7 @@
 import Foundation
 import WatchConnectivity
 import BinisoftKit
+import BinisoftKitCore
 import HeraCore
 
 /// Keeps the newest snapshot from the iPhone and sends answers back. An answer shows right away; the iPhone confirms it

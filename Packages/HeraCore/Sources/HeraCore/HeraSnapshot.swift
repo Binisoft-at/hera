@@ -172,7 +172,10 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
     /// Only what widgets and complications show. Their folder is shared with the other Binisoft apps, so the journal and the reasons in detail stay out of it.
     public var forWidgets: HeraSnapshot {
         var copy = self
-        for index in copy.scores.indices { copy.scores[index].reasons = Array(copy.scores[index].reasons.prefix(1)) }
+        for index in copy.scores.indices {
+            copy.scores[index].reasons = Array(copy.scores[index].reasons.prefix(1))
+            (copy.scores[index].result.low, copy.scores[index].result.high) = (nil, nil)
+        }
         copy.questions = []
         copy.questionsDay = nil
         copy.strainTarget = nil

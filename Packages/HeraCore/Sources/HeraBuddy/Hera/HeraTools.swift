@@ -48,6 +48,9 @@ public enum HeraChange: Equatable, Sendable {
             self.day = day
             self.weekdays = weekdays
         }
+
+        /// The day on which the clock shows `time` next: at 22:00 a reminder for 00:30 belongs to tomorrow.
+        public static func nextDay(for time: ClockTime, after clock: ClockTime, on today: DayKey) -> DayKey { time > clock ? today : today + 1 }
     }
 
     case journal(day: DayKey, answers: [Answer])
@@ -185,7 +188,7 @@ public enum HeraTools {
         }
         func pastDay() throws -> DayKey {
             guard let day = DayKey(input["day"]?.string ?? "") else { throw ToolInputError("day must be YYYY-MM-DD") }
-            guard day <= context.day else { throw ToolInputError("day is in the future; today is \(context.day.text)") }
+            guard day <= context.today else { throw ToolInputError("day is in the future; today is \(context.today.text)") }
             return day
         }
         switch name {
@@ -218,10 +221,10 @@ public enum HeraTools {
             if let given = input["day"]?.string {
                 guard weekdays.isEmpty else { throw ToolInputError("Give either day or weekdays") }
                 guard let parsed = DayKey(given) else { throw ToolInputError("day must be YYYY-MM-DD") }
-                guard (parsed, time) > (context.day, context.time) else { throw ToolInputError("This time is over; now it is \(context.day.text) \(context.time.text)") }
+                guard (parsed, time) > (context.today, context.clock) else { throw ToolInputError("This time is over; now it is \(context.today.text) \(context.clock.text)") }
                 day = parsed
             } else if weekdays.isEmpty {
-                day = time > context.time ? context.day : context.day + 1
+                day = HeraChange.Reminder.nextDay(for: time, after: context.clock, on: context.today)
             }
             let what = try text("text", max: 80)
             guard refused(in: what).isEmpty else {

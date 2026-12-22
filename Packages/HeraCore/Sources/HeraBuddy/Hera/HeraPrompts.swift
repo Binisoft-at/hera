@@ -64,10 +64,15 @@ public enum HeraPrompts {
 
     /// Every fact of the context plus the time, most important first when there isn't room for all.
     static func facts(for context: BuddyContext) -> [BuddyFact] {
-        let now = "\(context.day.text), \(context.time.text)"
-        let weekday = LocalText.both { HeraFormat.weekday(context.day.weekday) }
-        return [BuddyFact(id: "now", label: LocalText("Now", "Jetzt"), format: .words(LocalText("\(weekday.en), \(now)", "\(weekday.de), \(now)")),
-                          day: context.day, importance: .critical, isHealthData: false)] + context.facts
+        func day(_ id: String, _ label: LocalText, _ day: DayKey, _ rest: String = "") -> BuddyFact {
+            let weekday = LocalText.both { HeraFormat.weekday(day.weekday) }, text = day.text + rest
+            return BuddyFact(id: id, label: label, format: .words(LocalText("\(weekday.en), \(text)", "\(weekday.de), \(text)")),
+                             day: day, importance: .critical, isHealthData: false)
+        }
+        let now = day("now", LocalText("Now", "Jetzt"), context.today, ", \(context.clock.text)")
+        // Otherwise yesterday's numbers would be told as today's.
+        let from = context.day == context.today ? [] : [day("factsDay", LocalText("All values are from", "Alle Werte sind von"), context.day)]
+        return [now] + from + context.facts
     }
 
     // MARK: Cloud model

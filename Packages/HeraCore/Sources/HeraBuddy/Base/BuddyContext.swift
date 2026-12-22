@@ -83,6 +83,10 @@ public struct BuddyContext: Equatable, Sendable {
     public let screen: BuddyScreen
     public let day: DayKey
     public let time: ClockTime
+    /// The day and time on the clock. `day` is the day the numbers are from, and that can be an earlier one, for example on
+    /// a Mac that hasn't heard from the iPhone yet.
+    public let today: DayKey
+    public let clock: ClockTime
     public let part: DayPart
     public let facts: [BuddyFact]
     public let isGerman: Bool
@@ -90,13 +94,15 @@ public struct BuddyContext: Equatable, Sendable {
     private let index: [String: Int]
 
     /// `wake` and `bedtime` are the person's own times; they only decide which part of the day it is.
-    /// When an id appears twice, the first fact counts.
-    public init(screen: BuddyScreen, day: DayKey, time: ClockTime, facts: [BuddyFact],
+    /// When an id appears twice, the first fact counts. Without `today` and `clock` the numbers are from right now.
+    public init(screen: BuddyScreen, day: DayKey, time: ClockTime, today: DayKey? = nil, clock: ClockTime? = nil, facts: [BuddyFact],
                 isGerman: Bool = HeraLanguage.isGerman, persona: BuddyPersona,
                 wake: ClockTime? = nil, bedtime: ClockTime? = nil) {
         self.screen = screen
         self.day = day
         self.time = time
+        self.today = today ?? day
+        self.clock = clock ?? time
         self.facts = facts
         self.isGerman = isGerman
         self.persona = persona
@@ -122,6 +128,8 @@ public struct BuddyContext: Equatable, Sendable {
         self.isGerman = isGerman
         day = other.day
         time = other.time
+        today = other.today
+        clock = other.clock
         part = other.part
         facts = other.facts
         persona = other.persona

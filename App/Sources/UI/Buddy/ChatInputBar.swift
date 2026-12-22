@@ -75,9 +75,7 @@ struct ChatInputBar: View {
     // MARK: Who answers
 
     private var source: AnswerSource {
-        var isRejected = false
-        if case .failed = app.buddy.keyState { isRejected = true }
-        return AnswerSource(settings: app.buddy.settings, availability: app.buddy.availability, isKeyRejected: isRejected)
+        AnswerSource(settings: app.buddy.settings, availability: app.buddy.availability, isKeyRejected: app.buddy.isKeyRejected)
     }
 
     private var sourceLine: some View {

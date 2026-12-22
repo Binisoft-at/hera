@@ -52,7 +52,8 @@ public struct SentReport: Equatable, Sendable {
     /// - Parameters:
     ///   - facts: exactly the facts that are sent.
     ///   - heldBack: how many health facts were taken out before.
-    public init(question: String, facts: [BuddyFact], heldBack: Int = 0, names: [String] = [], mayAskForMore: Bool = false) {
+    ///   - continuesChat: earlier questions and answers of the same conversation go along.
+    public init(question: String, facts: [BuddyFact], heldBack: Int = 0, names: [String] = [], mayAskForMore: Bool = false, continuesChat: Bool = false) {
         let question = PrivacyFilter.scrub(question, names: names)
         let items = facts.map { fact in
             let value = fact.comparisonText.map { "\(fact.valueText) (\($0))" } ?? fact.valueText
@@ -71,6 +72,7 @@ public struct SentReport: Equatable, Sendable {
             lines.append(heldBack == 1 ? tr("1 health value stays on this device.", "1 Gesundheitswert bleibt auf diesem Gerät.")
                              : tr("\(heldBack) health values stay on this device.", "\(heldBack) Gesundheitswerte bleiben auf diesem Gerät."))
         }
+        if continuesChat { lines.append(tr("Your chat with Claude so far.", "Dein bisheriger Chat mit Claude.")) }
         if mayAskForMore {
             lines.append(tr("The model may ask for more, such as a month of one value. Hera then sends that too.",
                             "Das Modell kann nach mehr fragen, etwa nach einem Monat eines Werts. Hera sendet dann auch das."))

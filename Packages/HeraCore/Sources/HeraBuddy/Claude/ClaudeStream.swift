@@ -192,7 +192,7 @@ public struct ClaudeTurn: Equatable, Sendable {
     public enum NextStep: Equatable, Sendable {
         /// Check the text, then show it.
         case show(String)
-        /// Show it with "Answer was cut off".
+        /// Show it together with `ClaudeFailure.cutOff`.
         case showCutOff(String)
         /// Run all calls and send all results together.
         case runTools([ToolCall])
@@ -205,7 +205,7 @@ public struct ClaudeTurn: Equatable, Sendable {
         switch stop {
         case .finished: text.contains { !$0.isWhitespace } ? .show(text) : .giveUp(.emptyAnswer)
         case .tools: toolCalls.isEmpty ? .giveUp(.unreadable) : .runTools(toolCalls)
-        case .cutOff: text.contains { !$0.isWhitespace } ? .showCutOff(text) : .giveUp(.emptyAnswer)
+        case .cutOff: text.contains { !$0.isWhitespace } ? .showCutOff(text) : .giveUp(.cutOff)
         case .refused: .giveUp(.refused)
         case .schemaFailed: .giveUp(.schemaFailed)
         case .contextFull: .giveUp(.tooLarge)
