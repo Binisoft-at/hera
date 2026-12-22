@@ -104,7 +104,8 @@ public struct AppFacts: Codable, Hashable, Sendable {
     public init(day: DayKey) { self.day = day }
 
     /// One hour of focused work is 50 minutes in Theo.
-    public var focusedMinutes: Double? { powerHours.map { $0 * 50 } }
+    private static let powerHour = 50.0
+    public var focusedMinutes: Double? { powerHours.map { $0 * Self.powerHour } }
 
     /// Puts the day files of all apps together. Only facts an app recorded itself are used; a number that app got from
     /// Apple Health is skipped, because Hera reads Apple Health directly.
@@ -112,10 +113,13 @@ public struct AppFacts: Codable, Hashable, Sendable {
         var facts = AppFacts(day: day)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
+        var taken: Set<String> = []
         for file in files where file.day == day.text {
             guard let app = SiblingApp(rawValue: file.source.lowercased()) else { continue }
             if !facts.apps.contains(app.rawValue) { facts.apps.append(app.rawValue) }
-            let own = file.facts.filter(\.isFromApp)
+            // In the order of the day, so "the latest counts" doesn't depend on how the file is sorted. An id counts once.
+            let own = file.facts.filter { $0.isFromApp && taken.insert("\(app.rawValue)|\($0.id)").inserted }.map { (fact: $0, at: $0.date ?? .distantPast) }
+                .enumerated().sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }.map(\.element.fact)
             if app == .theo {
                 facts.tasksDone = own.filter { $0.knownKind == .taskDone }.count
                 facts.lateTasks = own.filter { fact in
@@ -124,7 +128,9 @@ public struct AppFacts: Codable, Hashable, Sendable {
                     return hour >= 21 || hour < 4
                 }.count
                 facts.taskTimes = own.filter { $0.knownKind == .taskDone }.compactMap(\.date)
-                facts.powerHours = own.filter { $0.knownKind == .powerHours }.compactMap(\.value).reduce(0, +)
+                facts.powerHours = own.filter { $0.knownKind == .powerHours }.compactMap { fact in
+                    fact.value.map { fact.unit?.lowercased() == "min" ? $0 / Self.powerHour : $0 }
+                }.reduce(0, +)
             }
             for fact in own { facts.take(fact, from: app) }
         }
@@ -153,18 +159,19 @@ public struct AppFacts: Codable, Hashable, Sendable {
         }
     }
 
+    /// Amounts add up, for everything else the latest value of the day counts.
     private mutating func take(_ metric: String, _ value: Double, from app: SiblingApp) {
         switch (app, metric) {
-        case (.nina, "kcal"): kcal = value
-        case (.nina, "protein_g"): protein = value
-        case (.nina, "carbs_g"): carbs = value
-        case (.nina, "fat_g"): fat = value
-        case (.nina, "water_ml"): water = value
+        case (.nina, "kcal"): kcal = (kcal ?? 0) + value
+        case (.nina, "protein_g"): protein = (protein ?? 0) + value
+        case (.nina, "carbs_g"): carbs = (carbs ?? 0) + value
+        case (.nina, "fat_g"): fat = (fat ?? 0) + value
+        case (.nina, "water_ml"): water = (water ?? 0) + value
         case (.nina, "body_weight_kg"): weight = value
-        case (.george, "training_min"): trainingMinutes = value
-        case (.george, "cardio_min"): cardioMinutes = value
-        case (.maria, "mindful_min"): mindfulMinutes = value
-        case (.serena, "sleep_h"): sleep = sleep ?? .init(); sleep?.hours = value
+        case (.george, "training_min"): trainingMinutes = (trainingMinutes ?? 0) + value
+        case (.george, "cardio_min"): cardioMinutes = (cardioMinutes ?? 0) + value
+        case (.maria, "mindful_min"): mindfulMinutes = (mindfulMinutes ?? 0) + value
+        case (.serena, "sleep_h"): let hours = (sleep?.hours ?? 0) + value; sleep = sleep ?? .init(); sleep?.hours = hours
         case (.serena, "sleep_quality"): sleep = sleep ?? .init(); sleep?.quality = value
         case (.serena, "bedtime"): sleep = sleep ?? .init(); sleep?.bedtime = value
         case (.serena, "wake_time"): sleep = sleep ?? .init(); sleep?.wakeTime = value

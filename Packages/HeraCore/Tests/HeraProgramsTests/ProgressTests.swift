@@ -90,6 +90,60 @@ struct ProgressTests {
         #expect(judged.targets[1].state == .unknown && judged.targets[1].value == nil)
     }
 
+    @Test("A limit is only kept when the day is over, a goal can be reached at noon")
+    func limits() throws {
+        let program = HeraFileImporter.read("""
+        type,key,title,metric,compare,value,per,length
+        program,p,P,,,,,4 weeks
+        target,c,,caffeine,<=,200,day,
+        target,s,,steps,>=,8000,day,
+        target,b,,protein,,100-130,day,
+        target,h,,sleepScore,<=,90,day,
+        """).file.programs[0]
+        func targets(_ today: Int) throws -> [TargetProgress] {
+            var values: [MetricID: [DayKey: Double]] = [:]
+            for offset in 0..<7 { for (metric, value) in [(MetricID.caffeine, 0.0), (.steps, 9_000), (.protein, 110), (.sleepScore, 80)] { values[metric, default: [:]][monday + offset] = value } }
+            let schedule = ProgramSchedule(program: program, run: ProgramRun(program: "p", start: monday), clock: usual, today: monday + today)
+            return try #require(ProgramProgress(schedule, values: values).weeks.first).targets
+        }
+        let sunday = try targets(6), over = try targets(7)
+        // A night is over in the morning.
+        #expect(sunday.map(\.state) == [.open, .reached, .open, .reached] && sunday.map(\.daysMet) == [6, 7, 6, 7])
+        #expect(over.map(\.state) == [.reached, .reached, .reached, .reached])
+    }
+
+    @Test("A changed file changes the days from then on, not the weeks that are over")
+    func changedFile() throws {
+        let old = HeraFileImporter.read("type,key,title,days,length,metric,compare,value\nprogram,p,P,,4 weeks\nhabit,walk,Walk,daily\nsession,run,Run,mon;thu\ntest,x,Look,day 5\ntarget,t,T,,,steps,>=,8000").file.programs[0]
+        let new = HeraFileImporter.read("type,key,title,days,length\nprogram,p,P,,4 weeks\nhabit,walk,Walk,daily\nhabit,water,Water,daily").file.programs[0]
+        var run = ProgramRun(program: "p", start: monday)
+        for offset in 0..<9 { run.set(DoneMark(item: "walk", day: monday + offset)) }
+        for offset in [0, 3, 7] { run.set(DoneMark(item: "run", day: monday + offset)) }
+        run.set(DoneMark(item: "x", day: monday + 4))
+        func progress(_ program: Program) -> ProgramProgress { ProgramProgress(ProgramSchedule(program: program, run: run, clock: usual, today: monday + 9), values: [:]) }
+        #expect(progress(old).weeks.map(\.text) == ["10 of 10 done", "3 of 3 done"])
+        // Wednesday of the second week a new file comes in.
+        run.keep(old, before: monday + 9)
+        let after = progress(new)
+        #expect(after.weeks.map(\.text) == ["10 of 10 done", "3 of 3 done"])
+        #expect(after.weeks.map(\.targets.count) == [1, 0] && after.milestones.map(\.state) == [.reached(monday + 4, value: nil)])
+        let plan = ProgramSchedule(program: new, run: run, clock: usual, today: monday + 9)
+        #expect(plan.day(monday + 8).items.map(\.item.key) == ["walk"] && plan.day(monday + 9).items.map(\.item.key) == ["walk", "water"])
+        // Another change on the same day, or taking it back, doesn't touch the past either.
+        run.keep(new, before: monday + 9)
+        #expect(run.earlier.map(\.until) == [monday + 8] && progress(old).weeks.map(\.text) == ["10 of 10 done", "3 of 3 done"])
+        // Changed before it began: there is no past to keep.
+        var fresh = ProgramRun(program: "p", start: monday)
+        fresh.keep(old, before: monday)
+        #expect(fresh.earlier.isEmpty)
+        // A program that was over and gets longer: the days in between were free, not missed.
+        var short = old, longer = ProgramRun(program: "p", start: monday)
+        short.days = 7
+        longer.keep(short, before: monday + 14)
+        let gap = ProgramSchedule(program: old, run: longer, clock: usual, today: monday + 14)
+        #expect(gap.day(monday + 6).items.count == 1 && gap.day(monday + 10).items.isEmpty && gap.day(monday + 14).items.count == 2)
+    }
+
     @Test("Tests: planned, reached before the day, measured, missed")
     func milestones() {
         #expect(progress(run(done: []), today: monday).milestones.map(\.state) == [.planned, .planned])
@@ -132,5 +186,15 @@ struct ProgressTests {
         // Steps are averaged over the week.
         let steps = GoalPlan(key: "s", metric: .steps, from: 4_000, goal: ValueGoal(.atLeast, 8_000))
         #expect(GoalProgress(steps, values: [monday: 5_000, monday + 1: 7_000], began: monday, today: monday + 1)?.current == 6_000)
+        // 300 steps at breakfast don't take back a goal that was reached yesterday, and a day without coffee so far doesn't reach one.
+        var week = Dictionary(uniqueKeysWithValues: (1...7).map { (monday - $0, 8_000.0) })
+        #expect(GoalProgress(steps, values: week, began: monday - 30, today: monday)?.current == 8_000)
+        week[monday] = 300
+        #expect(GoalProgress(steps, values: week, began: monday - 30, today: monday)?.isReached == true)
+        week[monday] = 15_000
+        #expect(GoalProgress(steps, values: week, began: monday - 30, today: monday)?.current == 9_000)
+        let coffee = GoalPlan(key: "c", metric: .caffeine, from: 300, goal: ValueGoal(.atMost, 200))
+        let cups = Dictionary(uniqueKeysWithValues: (0...7).map { (monday - $0, $0 == 0 ? 0.0 : 210) })
+        #expect(GoalProgress(coffee, values: cups, began: monday - 30, today: monday)?.isReached == false)
     }
 }

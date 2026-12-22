@@ -215,6 +215,27 @@ import Testing
         #expect(reply("How did I sleep?").task == .question(hasLocalAnswer: true))
     }
 
+    /// Hera's facts are all from today. For any other day she says so instead of telling today's value.
+    @Test(arguments: [
+        "What was my recovery yesterday?", "How many steps did I do yesterday?", "Wie viele Schritte hatte ich gestern?", "How did I sleep last week?", "Wie habe ich vorgestern geschlafen?", "What was my average HRV last month?",
+        "What will my recovery be tomorrow?", "Soll ich morgen trainieren?", "Was ist morgen geplant?", "How did I sleep on Monday?", "Wie waren meine Schritte am Sonntag?", "Wie war mein Ruhepuls vor drei Tagen?",
+        "How was my HRV on 14 November?", "Why was my recovery low yesterday?", "Wie habe ich in den letzten sieben Tagen geschlafen?",
+    ])
+    func anotherDayIsNotToday(_ question: String) {
+        let answer = reply(question)
+        #expect(answer.kind == .incomplete && answer.isAboutOtherDays, "\(answer.message.body)")
+        #expect(NumberScan.tokens(in: answer.message.body).isEmpty && WordingGuard.problems(in: answer.message.body).isEmpty)
+        // The small model has only today's facts, so it isn't asked.
+        let ready = BrainAvailability(onDevice: .available)
+        #expect(answer.task.map { BrainLadder.steps(for: $0, settings: HeraCloud.standardSettings, availability: ready) } == [.templates])
+    }
+
+    @Test(arguments: ["How did I sleep last night?", "Wie habe ich letzte Nacht geschlafen?", "Guten Morgen, wie ist meine Erholung?", "Wie habe ich heute Morgen geschlafen?", "Why is my recovery lower than yesterday?", "Is my HRV above average?",
+                      "How was my recovery on Tuesday?", "Soll ich heute oder morgen trainieren?", "What is my HRV on 22 December?"])
+    func theseAreAboutToday(_ question: String) {
+        #expect(reply(question).kind == .complete && !reply(question).isAboutOtherDays, "\(reply(question).message.body)")
+    }
+
     @Test func suggestedQuestionsAreAnswerable() {
         for screen in BuddyScreen.hera {
             for question in HeraQuestions.all(for: screen) {

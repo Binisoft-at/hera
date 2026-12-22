@@ -115,6 +115,18 @@ public struct ProgramPause: Codable, Hashable, Sendable {
     }
 }
 
+/// A program as it was until a changed file took its place.
+public struct EarlierProgram: Codable, Hashable, Sendable {
+    public var program: Program
+    /// Last day it counts for.
+    public var until: DayKey
+
+    public init(program: Program, until: DayKey) {
+        self.program = program
+        self.until = until
+    }
+}
+
 /// A program the person has started: when it began, what was done, what was changed.
 public struct ProgramRun: Codable, Hashable, Identifiable, Sendable {
     /// Key of the program.
@@ -125,17 +137,21 @@ public struct ProgramRun: Codable, Hashable, Identifiable, Sendable {
     public var choices: [DayChoice]
     /// Stopped before its end, on this day.
     public var ended: DayKey?
+    /// What was planned on days before the program was changed. Without it, a new file would rewrite the weeks that are over.
+    public var earlier: [EarlierProgram]
 
     /// The same program can be done again later.
     public var id: String { program + "@" + start.text }
 
-    public init(program: String, start: DayKey, pauses: [ProgramPause] = [], marks: [DoneMark] = [], choices: [DayChoice] = [], ended: DayKey? = nil) {
+    public init(program: String, start: DayKey, pauses: [ProgramPause] = [], marks: [DoneMark] = [], choices: [DayChoice] = [], ended: DayKey? = nil,
+                earlier: [EarlierProgram] = []) {
         self.program = program
         self.start = start
         self.pauses = pauses
         self.marks = marks
         self.choices = choices
         self.ended = ended
+        self.earlier = earlier
     }
 
     public init(from decoder: Decoder) throws {
@@ -146,6 +162,7 @@ public struct ProgramRun: Codable, Hashable, Identifiable, Sendable {
         marks = c.list(.marks)
         choices = c.list(.choices)
         ended = c.optional(.ended)
+        earlier = c.list(.earlier)
     }
 
     // MARK: Days
@@ -228,6 +245,12 @@ public struct ProgramRun: Codable, Hashable, Identifiable, Sendable {
     }
 
     // MARK: Changes
+
+    /// Before a changed program takes the place of `old` on `day`: the days that are over keep what was planned.
+    public mutating func keep(_ old: Program, before day: DayKey) {
+        guard day > start, earlier.allSatisfy({ $0.until < day - 1 }) else { return }
+        earlier.append(EarlierProgram(program: old, until: day - 1))
+    }
 
     /// Pauses from `day` on. Days that were already done stay done.
     public mutating func pause(from day: DayKey, reason: DayMode) {

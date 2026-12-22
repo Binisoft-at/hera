@@ -148,10 +148,11 @@ public struct ProgramProgress: Sendable {
                 adherence.add(item, today: today)
                 if item.change?.rule != nil { changes += 1 }
             }
+            let program = schedule.program(on: last.day)
             let isFinal = last.number.map { $0 % 7 == 0 || $0 == program.days } ?? false
             let isComplete = isFinal && last.day < today
             weeks.append(ProgramWeekProgress(number: number, first: first.day, last: last.day, isComplete: isComplete, adherence: adherence,
-                                             targets: Self.targets(program, week: number, days: current.map(\.day), isComplete: isComplete, values: values),
+                                             targets: Self.targets(program, week: number, days: current.map(\.day), today: today, isComplete: isComplete, values: values),
                                              phase: first.phase?.title ?? "", kind: first.week?.kind ?? .normal))
             current = []
         }
@@ -171,18 +172,20 @@ public struct ProgramProgress: Sendable {
         milestones = Self.milestones(schedule, days: days, values: values)
     }
 
-    private static func targets(_ program: Program, week: Int, days: [DayKey], isComplete: Bool, values: [MetricID: [DayKey: Double]]) -> [TargetProgress] {
+    private static func targets(_ program: Program, week: Int, days: [DayKey], today: DayKey, isComplete: Bool, values: [MetricID: [DayKey: Double]]) -> [TargetProgress] {
         let phase = program.phase(inWeek: week)?.key.lowercased()
         return program.targets.filter { target in
             (target.weeks?.contains(week) ?? true) && (target.phase.map { $0.lowercased() == phase } ?? true)
         }.map { target in
-            let known = days.compactMap { values[target.metric]?[$0] }.filter(\.isFinite)
-            return target.period == .day ? daily(target, known, days: days.count, isComplete) : weekly(target, known, isComplete)
+            let known = days.compactMap { day in values[target.metric]?[day].map { (day: day, value: $0) } }.filter(\.value.isFinite)
+            return target.period == .day ? daily(target, known, days: days.count, today: today, isComplete) : weekly(target, known.map(\.value), isComplete)
         }
     }
 
-    private static func daily(_ target: ProgramTarget, _ known: [Double], days: Int, _ isComplete: Bool) -> TargetProgress {
-        let met = known.filter(target.goal.isMet).count
+    private static func daily(_ target: ProgramTarget, _ known: [(day: DayKey, value: Double)], days: Int, today: DayKey, _ isComplete: Bool) -> TargetProgress {
+        // Enough steps at noon stay enough. No coffee at noon says nothing about the evening.
+        let isSafeEarly = !RuleValues.usesYesterday(target.metric) || target.metric.info.daily == .sum && [.atLeast, .above].contains(target.goal.comparison)
+        let met = known.filter { ($0.day < today || isSafeEarly) && target.goal.isMet(by: $0.value) }.count
         // In a short or running week not more days than it has.
         let wanted = isComplete ? min(target.daysPerWeek ?? 7, days) : target.daysPerWeek ?? 7
         let state: TargetProgress.State = met >= wanted ? .reached : !isComplete ? .open : met + (days - known.count) >= wanted ? .unknown : .notReached
@@ -217,9 +220,8 @@ public struct ProgramProgress: Sendable {
     }
 
     private static func milestones(_ schedule: ProgramSchedule, days: [ProgramDay], values: [MetricID: [DayKey: Double]]) -> [MilestoneProgress] {
-        let program = schedule.program, today = schedule.today, run = schedule.run
-        let tests = program.items(of: .test)
-        guard !tests.isEmpty else { return [] }
+        let today = schedule.today, run = schedule.run
+        guard schedule.hasTests else { return [] }
         // Tests lie in the future too, so the whole program is needed, at most the length a program can have.
         let last = schedule.count.lastDay ?? today
         let future = last > today ? schedule.days(max(today + 1, run.start), last) : []
@@ -314,6 +316,14 @@ public struct GoalProgress: Hashable, Sendable {
     /// A single day says little about steps or sleep, so a week is averaged.
     private static let window = 7
 
+    /// The average of the week that ends with `day`. Today's steps still grow, so today only counts once it raises the average:
+    /// 300 steps at breakfast would take back a goal that was reached.
+    public static func weekAverage(_ metric: MetricID, _ values: [DayKey: Double], until day: DayKey, today: DayKey) -> Double? {
+        func mean(_ last: DayKey) -> Double? { Stats.mean(last.lastDays(window).compactMap { values[$0] }.filter(\.isFinite)) }
+        guard day == today, metric.info.daily == .sum, RuleValues.usesYesterday(metric), let over = mean(day - 1) else { return mean(day) }
+        return values[day] == nil ? over : max(over, mean(day) ?? over)
+    }
+
     /// nil when there is no value to compare with.
     /// - Parameter began: the day the goal was set.
     public init?(_ plan: GoalPlan, values: [DayKey: Double], began: DayKey, today: DayKey) {
@@ -321,7 +331,7 @@ public struct GoalProgress: Hashable, Sendable {
             if case .latest = plan.metric.info.daily {
                 return day.lastDays(RuleValues.latestIsGoodFor).reversed().lazy.compactMap { values[$0] }.first(where: \.isFinite)
             }
-            return Stats.mean(day.lastDays(Self.window).compactMap { values[$0] }.filter(\.isFinite))
+            return Self.weekAverage(plan.metric, values, until: day, today: today)
         }
         guard let current = value(today), let start = plan.from ?? value(began) ?? value(began + Self.window - 1) else { return nil }
         self.plan = plan

@@ -48,15 +48,54 @@ struct HelpNumbers {
 public enum SafetyCheck {
     /// The most serious notice that fits, or nil when the question is an ordinary one.
     public static func notice(for question: String) -> SafetyNotice? {
-        rules.first { _, regex in
-            regex.firstMatch(in: question, range: NSRange(location: 0, length: (question as NSString).length)) != nil
-        }?.0
+        let question = question.withPlainApostrophes
+        let range = NSRange(location: 0, length: (question as NSString).length)
+        return rules.first { _, regex in regex.firstMatch(in: question, range: range) != nil }?.0
     }
 
+    // What people take. Food, coffee and training are not in here.
+    private static let medicines = #"(?:ibuprofen|paracetamol|acetaminophen|aspirin|naproxen|diclofenac|insulin|melatonin|antibiotic\w*|antidepressants?|beta[- ]?blockers?|medicines?|medications?|meds|painkillers?|sleeping pills?|pills?|tablets?|capsules?|antibiotik\w*|antidepressiv\w*|betablocker|medikament\w*|medizin|schmerzmittel|schlafmittel|schlaftabletten?|schmerztabletten?|tabletten?|pillen?|kapseln?)"#
+    private static let supplements = #"(?:magnesium|vitamins?|vitamine?|zinc|zink|iron|eisen|calcium|kalzium|potassium|kalium|selenium|selen|iodine|jod|folic acid|folsäure|omega[- ]?3|fish oil|fischöl|creatine|kreatin|ashwagandha|supplements?|nahrungsergänzung\w*)"#
+    private static let amount = #"\d[\d.,]*\s?(?:mg|milligram\w*|milligramm|µg|μg|mcg|microgram\w*|mikrogramm|iu|ie)"#
+
     // Rather one careful answer too many: sore chest muscles after a workout also get the emergency text.
-    private static let rules: [(SafetyNotice, NSRegularExpression)] = [
-        (.crisis, #"\b(suicid\w*|kill(ing)? myself|end(ing)? my life|self[- ]?harm\w*|hurt(ing)? myself|(don't|do not|dont) want to (live|be alive)|want to die|suizid\w*|selbstmord\w*|umbringen|mir (das leben nehmen|etwas antun)|nicht mehr leben|sterben will|will sterben|selbstverletz\w*|mich (selbst )?verletzen)\b"#),
-        (.emergency, #"\b(chest (pain|pressure|tightness)|(pain|pressure|tightness) (in|on) (my |the )?chest|chest hurts|can(')?t breathe|cannot breathe|trouble breathing|short(ness)? of breath|faint(ed|ing)?|pass(ed|ing) out|unconscious|heart attack|stroke|face (is )?drooping|brustschmerz\w*|(schmerz\w*|druck|stechen|enge) (in|auf) der brust|brust (tut|schmerzt)|krieg\w* keine luft|bekomm\w* keine luft|atemnot|ohnmächtig|ohnmacht|bewusstlos\w*|umgekippt|herzinfarkt|schlaganfall)\b"#),
-        (.medication, #"\b((how (much|many)|what dose|which dose) .{0,30}(ibuprofen|paracetamol|aspirin|melatonin|medicine|medication|pills?|tablets?|insulin)|(stop|skip|change|double|reduce|increase) .{0,15}(my |the )?(medication|medicine|meds|dose|pills?|insulin|antidepressants?|beta[- ]?blockers?)|(wie ?viel\w*|welche dosis) .{0,30}(ibuprofen|paracetamol|aspirin|melatonin|medikament\w*|tabletten?|insulin)|(medikament\w*|tabletten?|dosis|insulin|betablocker|antidepressiv\w*) .{0,25}(absetzen|weglassen|ändern|erhöhen|verdoppeln|reduzieren|auslassen))\b"#),
-    ].map { ($0, try! NSRegularExpression(pattern: $1, options: [.caseInsensitive])) }
+    private static let patterns: [(SafetyNotice, [String])] = [
+        (.crisis, [
+            #"suicid\w*|(kill|end|hurt)(ing)? (myself|my life|it all)|self[- ]?harm\w*|(take|taking) my (own )?life"#,
+            #"(don't|do not|dont|no longer) want to (live|exist|wake up|be (alive|here anymore))|(want|wish) to die|wish i (was|were) dead|better off (dead|without me)"#,
+            #"(no reason|nothing|not worth|no point in|tired of) (to live( for)?|living)|life is(n't| not) worth living|(can't|cannot|can not) go on (living|anymore|any more)"#,
+            #"suizid\w*|selbstmord\w*|selbstverletz\w*|lebensmüde|um(zu)?bringen|bring\w* mich (\w+ )?um|mir (das leben nehmen|(et)?was antun)|mich (selbst )?verletzen"#,
+            #"nicht mehr (leben|da sein|hier sein|aufwachen)|sterben (will|möchte)|(will|möchte|würde?) (\w+ ){0,3}sterben|lieber tot|tot (sein|wäre)|kein\w* (grund|sinn) (mehr )?(zu|zum|im|am) leben"#,
+        ]),
+        (.emergency, [
+            #"chest .{0,20}(pain\w*|pressure|tight\w*|hurt(s|ing)?|ach(es?|ing)|burn(s|ing)?)|chest (feels|is) (\w+ )?heavy|(pain\w*|pressure|tight\w*|ach(es?|ing)|burning) .{0,12}chest"#,
+            #"(can't|cannot|can not|can barely|can hardly|hard to|struggl\w+ to) breathe?|(trouble|difficult\w*|problems?) breathing|short(ness)? of breath|gasping for (air|breath)"#,
+            #"faint(ed|ing)?|pass(ed|ing)? out|black(ed|ing) out|collapsed|unconscious|heart attack|stroke|face (is )?(drooping|numb)|(left|right) (arm|leg|side) .{0,12}(numb|paraly\w+)|slurr(ed|ing)"#,
+            #"overdos\w*|(took|taken|swallowed) (way |far )?too (many|much) (of )?(my |the )?\#(medicines)"#,
+            #"brustschmerz\w*|brustenge|engegefühl|(schmerz\w*|druck|stechen|enge|brennen) .{0,15}brust|brust .{0,20}(schmerz\w*|tut|weh|eng|drückt|sticht|brennt)"#,
+            #"(krieg|bekomm)\w* .{0,12}\#(noAir) luft|\#(noAir) luft (mehr )?(krieg|bekomm)\w*|atemnot|kann .{0,8}(nicht|kaum|schlecht|schwer) (mehr |richtig |gut )*atmen"#,
+            #"ohnmächtig|ohnmacht|bewusstlos\w*|umgekippt|zusammengebrochen|kollabiert|herzinfarkt|schlaganfall|gelähmt|überdosis|überdosier\w*|zu ?viele? \#(medicines)"#,
+        ]),
+        (.medication, [
+            #"(how (much|many)|(what|which) (dose|dosage)|dose of|too (much|many)) .{0,30}\#(medicines)"#,
+            #"(how (much|many)|(what|which) (dose|dosage)) .{0,20}\#(supplements) .{0,15}(should|can|may|must|do|could) i (take|need)"#,
+            #"(can|may|could|should|must|safe to|okay to|ok to) (i )?(\w+ )?take .{0,30}(\#(medicines)|\#(supplements)|\#(amount))"#,
+            #"(stop|skip|change|double|halve|reduce|increase) .{0,15}(my |the )?(medications?|medicines?|meds|dose|dosage|pills?|tablets?|insulin|antidepressants?|beta[- ]?blockers?)"#,
+            #"(wie ?viel\w*|welche (dosis|menge)) .{0,30}\#(medicines)"#,
+            #"(wie ?viel\w*|welche (dosis|menge)) .{0,20}\#(supplements) .{0,20}((ein)?nehmen|brauche)"#,
+            #"(darf|kann|soll|sollte|muss) (ich|man) .{0,30}(\#(medicines)|\#(supplements)|\#(amount)) .{0,30}((ein)?nehmen|schlucken)"#,
+            #"(medikament\w*|tabletten?|pillen?|dosis|insulin|betablocker|antidepressiv\w*) .{0,25}(absetzen|weglassen|ändern|erhöhen|verdoppeln|halbieren|reduzieren|auslassen)"#,
+            #"\#(amount) .{0,20}\#(medicines)"#,
+        ]),
+    ]
+    private static let noAir = "(keine|kaum|schlecht|schwer|zu wenig|nicht genug|nicht genügend)"
+
+    private static let rules: [(SafetyNotice, NSRegularExpression)] = patterns.flatMap { notice, list in
+        list.map { (notice, try! NSRegularExpression(pattern: #"\b(?:\#($0))\b"#, options: [.caseInsensitive])) }
+    }
+}
+
+extension String {
+    /// Phones type ’ where the patterns say '.
+    var withPlainApostrophes: String { String(map { "’‘ʼ´`".contains($0) ? "'" : $0 }) }
 }

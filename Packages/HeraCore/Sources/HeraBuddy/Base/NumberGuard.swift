@@ -256,16 +256,16 @@ enum NumberScan {
     private static let duration = regex(#"(?<![\w.,:])(\d{1,3})\s?(?:h|hrs?|hours?|std\.?|stunden?)(?:\s|,|and|und)*?\s?(\d{1,2})\s?(?:m|min|mins|minutes?|minuten?)\b"#)
     private static let plain = regex(#"(?<![\w.,])(?:[1-9]\d{0,2}(?:[.,]\d{3})+(?!\d)|\d+(?:[.,]\d+)?)"#)
     private static let hourWord = #"^\s?(h|hrs?|hours?|std\.?|stunden?)\b"#
-    private static let unit = #"^[\s\u00A0-]?(%|°|percent\b|prozent\b|h\b|hrs?\b|hours?\b|std\b|stunden?\b|bpm\b|ms\b|kg\b|g\b|mg\b|km\b|kcal\b|ml\b|l\b|cm\b|points?\b|punkte?n?\b|years?\b|jahre?n?\b|degrees?\b|grad\b)"#
+    private static let unit = #"^[\s\u00A0-]?(%|°|percent\b|prozent\b|h\b|hrs?\b|hours?\b|std\b|stunden?\b|m\b|mins?\b|minutes?\b|minuten?\b|s\b|sec\b|seconds?\b|sek\b|sekunden?\b|bpm\b|ms\b|kg\b|g\b|mg\b|km\b|kcal\b|ml\b|l\b|cm\b|points?\b|punkte?n?\b|years?\b|jahre?n?\b|degrees?\b|grad\b)"#
 
     // MARK: Numbers written as words
 
     /// "seventy-four" and "vierundsiebzig" become 74, so writing a number out doesn't get it past the check.
-    /// Words up to ten stay; they are counting words.
+    /// Words up to ten are counting words and stay, except before a unit: "eight hours" is a measured value.
     static func digits(for text: String) -> String {
         guard text.range(of: anyNumberWord, options: [.regularExpression, .caseInsensitive]) != nil else { return text }
         var result = text
-        for (regex, value) in [(englishWord, english), (germanWord, german)] {
+        for (regex, value) in [(englishWord, english), (germanWord, german), (smallWord, small)] {
             let source = result as NSString
             let output = NSMutableString(string: result)
             for match in regex.matches(in: result, range: NSRange(location: 0, length: source.length)).reversed() {
@@ -277,7 +277,7 @@ enum NumberScan {
         return result
     }
 
-    private static let anyNumberWord = #"teen|ty\b|ty[- ]|eleven|twelve|zig|ßig|ssig|zehn|elf\b|zwölf"#
+    private static let anyNumberWord = #"teen|ty\b|ty[- ]|eleven|twelve|zig|ßig|ssig|zehn|elf\b|zwölf|\b(?:two|three|four|five|six|seven|eight|nine|ten|zwei|drei|vier|fünf|sechs|sieben|acht|neun)\b"#
     private static let ones = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
     private static let teens = ["eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
     private static let tens = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
@@ -292,6 +292,14 @@ enum NumberScan {
         let ten = either(tensDE + ["dreissig"]), one = either(onesDE), teen = either(teensDE)
         return regex(#"\b(?:(?:\#(one)und)?\#(ten)|\#(teen))\b"#)
     }()
+
+    /// From two to ten. "One hour" and "eine Stunde" are ways of speaking.
+    private static let smallWord = regex(#"\b"# + either(ones.dropFirst() + ["ten"] + onesDE.dropFirst() + ["zehn"]) + #"\b(?="# + unit.dropFirst() + ")")
+
+    private static func small(_ word: String) -> Int? {
+        if ["ten", "zehn"].contains(word) { return 10 }
+        return (ones.firstIndex(of: word) ?? onesDE.firstIndex(of: word)).map { $0 + 1 }
+    }
 
     private static func either(_ words: [String]) -> String { "(?:" + words.joined(separator: "|") + ")" }
 

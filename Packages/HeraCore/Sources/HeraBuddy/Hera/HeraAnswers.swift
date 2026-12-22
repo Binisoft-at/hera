@@ -16,9 +16,11 @@ public struct HeraReply: Equatable, Sendable {
 
     public var kind: Kind
     public var message: BuddyMessage
+    /// The question is about yesterday, last week or tomorrow. Hera's facts are all from today.
+    public var isAboutOtherDays = false
 
     /// For `BrainLadder.steps(for:)`. nil after a safety text: then nobody else answers.
-    public var task: BuddyTask? { kind == .safety ? nil : .question(hasLocalAnswer: kind == .complete) }
+    public var task: BuddyTask? { kind == .safety ? nil : .question(hasLocalAnswer: kind == .complete, needsHistory: isAboutOtherDays) }
 }
 
 /// Answers to the questions people ask most, from facts alone.
@@ -40,11 +42,15 @@ public enum HeraAnswers {
                 let line = BuddyLine(symbol: "phone.fill", text: notice.text(region: region), why: [])
                 return HeraReply(kind: .safety, message: message([line], title: notice == .medication ? "" : tr("Please get help", "Bitte hol dir Hilfe"), urgency: .important))
             }
-            guard let intent = intent(of: question, facts: context.facts) else {
+            let intent = intent(of: question, facts: context.facts), otherDay = otherDay(in: question, intent: intent, today: context.day)
+            guard let intent else {
                 return HeraReply(kind: .unknown, message: message([BuddyLine(
                     symbol: "sparkles", text: tr("I don't have a ready answer for that. Ask me about your scores, tonight, training or coffee.",
                                                 "Darauf habe ich keine fertige Antwort. Frag mich nach deinen Werten, der Nacht, dem Training oder Kaffee."),
-                    why: [], feeling: .missing)]))
+                    why: [], feeling: .missing)]), isAboutOtherDays: otherDay != nil)
+            }
+            if let otherDay {
+                return HeraReply(kind: .incomplete, message: message([onlyToday(intent, isFuture: otherDay == .future)]), isAboutOtherDays: true)
             }
             let lines = lines(for: intent, question: normal(question), voice: HeraVoice(context: context))
             return HeraReply(kind: lines.contains { $0.feeling == .missing } ? .incomplete : .complete, message: message(lines))
@@ -84,6 +90,48 @@ public enum HeraAnswers {
         if let kind = kind(in: text) { return .score(kind) }
         if text.count < 30, has("hello", "hi ", "hey", "good morning", "good evening", "hallo", "servus", "guten morgen", "guten abend", "griaß") { return .hello }
         return nil
+    }
+
+    enum OtherDay { case past, future }
+
+    /// Whether the question asks for another day than today, or for more than one. Then today's value is no answer.
+    static func otherDay(in question: String, intent: Intent?, today: DayKey) -> OtherDay? {
+        switch intent {
+        case .privacy, .sick, .abilities, .hello: return nil
+        default: break
+        }
+        var text = normal(question)
+        // "Is it above average?" and "Why is it lower than yesterday?" ask about today.
+        text = text.replacingOccurrences(of: #" (above|below|than|über|unter) ((the|my|dem|meinem) )?(average|durchschnitt|schnitt) "#, with: " ", options: .regularExpression)
+        if case .why = intent { text = text.replacingOccurrences(of: #" (than|since|als|seit) (yesterday|gestern|last week|letzte woche) "#, with: " ", options: .regularExpression) }
+        func has(_ pattern: String) -> Bool { text.range(of: " (?:" + pattern + ") ", options: .regularExpression) != nil }
+        let weekdays = zip(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"], ["montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag|sonnabend", "sonntag"])
+            .enumerated().filter { $0.offset + 1 != today.weekday }.map { "\($0.element.0)|\($0.element.1)" }.joined(separator: "|")
+        // "Guten Morgen" is the morning, and with "heute" next to it the question is about today. A night that is over can't be tomorrow's.
+        let isMorning = has("heute|(?:guten|schönen|am|jeden|diesen) morgen") || intent == .lastNight
+        if has("tomorrow|next (?:week|month)|übermorgen|nächste\\w* (?:woche|monat|tage?n?)") || has("morgen") && !isMorning { return .future }
+        if has("yesterday|gestern|vorgestern|\\w+ (?:days|nights|weeks|months) ago|vor \\w+ (?:tagen|nächten|wochen|monaten)|the night before|night before last|vorletzte\\w*") { return .past }
+        if has("(?:last|past|this|previous) (?:\\w+ )?(?:days|nights|weeks?|months?|years?|weekend)|(?:letzte|vorige|vergangene|diese)\\w* (?:\\w+ )?(?:tagen?|nächten?|wochen?|monate?n?|jahre?n?|wochenende)") { return .past }
+        if has("average|durchschnitt\\w*|im (?:schnitt|mittel)|\(weekdays)") { return .past }
+        let isOtherDate = NumberScan.tokens(in: question).contains { token in
+            if case .date(let month, let day, _) = token.kind { month != today.month || day != today.dayOfMonth } else { false }
+        }
+        return isOtherDate ? .past : nil
+    }
+
+    private static func onlyToday(_ intent: Intent, isFuture: Bool) -> BuddyLine {
+        let action: BuddyAction = switch intent {
+        case .metric(let id): MetricID(rawValue: id).map(BuddyAction.openMetric) ?? .openScreen(.home)
+        case .score(let kind), .why(let kind): .openScreen(.of(kind))
+        case .plan: .openScreen(.programs)
+        case .lastNight, .bedtime: .openScreen(.sleep)
+        case .train: .openScreen(.strain)
+        default: .openScreen(.home)
+        }
+        let text = intent == .plan ? tr("Here I only know today's plan. The other days are in your programs.", "Hier kenne ich nur den Plan von heute. Die anderen Tage stehen bei deinen Programmen.")
+            : isFuture ? tr("I only have numbers up to today, so I can't say that yet.", "Ich habe nur Zahlen bis heute. Darum kann ich das noch nicht sagen.")
+            : tr("Here I only have today's numbers. You can see other days in the app.", "Hier habe ich nur die Zahlen von heute. Andere Tage siehst du in der App.")
+        return BuddyLine(symbol: "calendar", text: text, why: [], feeling: .missing, action: action)
     }
 
     /// How people call a value when they don't use its title.

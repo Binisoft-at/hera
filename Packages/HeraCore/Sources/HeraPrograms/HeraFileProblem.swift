@@ -19,7 +19,7 @@ public struct FileProblem: Hashable, Identifiable, Sendable {
         case empty, noHeader, tooLong, tooManyRows, newerVersion, textAround
         case openQuote, tooManyCells, joinedCells
         case unknownColumn, unusedColumn, unknownType
-        case missing, badValue, tooBig, textTooLong
+        case missing, badValue, tooSmall, tooBig, textTooLong
         case unknownMetric, wrongUnit, implausible, readAsHours, guessedComparison
         case durationWithoutUnit, spreadWeekdays
         case needsProgram, unknownProgram, needsSession, unknownSession, parentNotRead
@@ -74,6 +74,7 @@ public struct FileProblem: Hashable, Identifiable, Sendable {
         case .unknownType: tr("Hera doesn't know the type “\(value)”. The row is kept but does nothing.", "Den Typ „\(value)“ kennt Hera nicht. Die Zeile bleibt gespeichert, tut aber nichts.")
         case .missing: tr("\(column) is empty.", "\(column) ist leer.")
         case .badValue: tr("“\(value)” in \(column) could not be read.", "„\(value)“ in \(column) war nicht lesbar.")
+        case .tooSmall: tr("“\(value)” in \(column) is too little.", "„\(value)“ in \(column) ist zu wenig.")
         case .tooBig: tr("“\(value)” in \(column) is too much.", "„\(value)“ in \(column) ist zu viel.")
         case .textTooLong: tr("The text in \(column) is too long and was cut.", "Der Text in \(column) ist zu lang und wurde gekürzt.")
         case .unknownMetric: tr("Hera doesn't know the metric “\(value)”.", "Den Messwert „\(value)“ kennt Hera nicht.")
@@ -116,7 +117,7 @@ public struct FileProblem: Hashable, Identifiable, Sendable {
         case .unusedColumn: tr("Leave it empty, or use a column of that type: \(hint).", "Leer lassen oder eine Spalte dieses Typs nehmen: \(hint).")
         case .unknownType: tr("Allowed types: \(hint).", "Erlaubte Typen: \(hint).")
         case .missing: tr("Fill \(column).", "Füll \(column) aus.") + (hint.isEmpty ? "" : " " + hint)
-        case .badValue, .tooBig: hint.isEmpty ? "" : tr("Write: \(hint)", "Schreib: \(hint)")
+        case .badValue, .tooSmall, .tooBig: hint.isEmpty ? "" : tr("Write: \(hint)", "Schreib: \(hint)")
         case .textTooLong: tr("At most \(hint) characters in one cell. Split it into several steps or cards.", "Höchstens \(hint) Zeichen pro Zelle. Teile es auf mehrere Schritte oder Karten auf.")
         case .unknownMetric: hint.isEmpty ? tr("Use an id from the metric list of the prompt.", "Nimm eine Kennung aus der Liste im Prompt.") : tr("Did you mean \(hint)?", "Ist \(hint) gemeint?")
         case .wrongUnit: tr("Write the value in \(hint) and leave unit empty.", "Schreib den Wert in \(hint) und lass unit leer.")

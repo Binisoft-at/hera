@@ -176,6 +176,7 @@ import Testing
         let ask = BuddyTask.question(hasLocalAnswer: false)
         #expect(BrainLadder.steps(for: ask, settings: settings(cloud: true), availability: ready) == [.cloud, .onDevice, .templates])
         #expect(BrainLadder.steps(for: .question(hasLocalAnswer: true), settings: settings(), availability: ready) == [.templates])
+        #expect(BrainLadder.steps(for: .question(hasLocalAnswer: false, needsHistory: true), settings: settings(), availability: ready) == [.templates])
         #expect(BrainLadder.steps(for: .reword, settings: settings(cloud: true), availability: ready) == [.onDevice, .templates])
         #expect(BrainLadder.steps(for: ask, settings: settings(cloud: true, consent: false), availability: ready) == [.onDevice, .templates])
     }

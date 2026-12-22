@@ -1,5 +1,6 @@
 import Foundation
 import HeraBase
+import TestClock
 import Testing
 @testable import HeraPrograms
 
@@ -65,6 +66,23 @@ struct ImporterTests {
         #expect(open.file.programs.first?.items.count == 2)
         let problem = try #require(open.problems.first { $0.code == .openQuote })
         #expect(problem.lines == [2])
+        // Every open quotation mark is reported at its own row, and the rows stay apart.
+        let many = read("type,key,title,text", "program,p,P,\"one", "habit,h,\"Walk,x", "habit,i,\"\"\"Run\"\" now\",x", "habit,j,\"Swim,x")
+        #expect(many.file.programs.first?.items.map(\.title).contains("\"Run\" now") == true)
+        #expect(many.problems.filter { $0.code == .openQuote }.flatMap(\.lines) == [2, 3, 5])
+    }
+
+    /// Every row once searched the rest of the file for its closing quotation mark or bracket.
+    @Test("Time grows with the size of a broken file, not with its square")
+    func openQuotesAreFast() {
+        func seconds(_ work: () -> Void) -> Double { WorkClock().measure(work) / .seconds(1) }
+        func quotes(_ rows: Int) -> Double {
+            let text = "type,title\n" + (0..<rows).map { "x\($0),\"open \($0) \(String(repeating: "a", count: 130))" }.joined(separator: "\n")
+            return seconds { _ = HeraFileImporter.read(text) }
+        }
+        func brackets(_ count: Int) -> Double { seconds { _ = SpeechScript.unknownMarks(String(repeating: "[ word ", count: count)) } }
+        #expect(quotes(4_000) < max(0.2, quotes(500)) * 20)
+        #expect(brackets(16_000) < max(0.05, brackets(2_000)) * 20)
     }
 
     @Test("A comma without quotes is repaired when only one way makes sense")
@@ -106,6 +124,10 @@ struct ImporterTests {
         #expect(reading.file.unknown == [RawRow(type: "hologram", cells: ["key": "x", "title": "Future", "text": "Wow"])])
         #expect(codes(reading.problems) == [.nothingToDo, .unknownType])
         #expect(reading.problems.last?.severity == .warning)
+        // Nobody knows yet what makes two of them the same.
+        let twice = read("type,key,title,date,text", "ring,,,2026-12-01,first", "ring,,,2026-12-01,second", "ring,a,,2026-12-01,first", "ring,a,,2026-12-01,second").file
+        #expect(twice.unknown.map { $0.cells["text"] } == ["first", "second", "first", "second"])
+        #expect(HeraFilePlan(twice, existing: HeraFile()).merged().unknown.count == 3)
     }
 
     @Test("A newer version and an unknown column are reported")
@@ -139,6 +161,18 @@ struct ImporterTests {
         #expect(problems.first { $0.code == .unknownMetric }?.fix == "Did you mean recovery?")
     }
 
+    @Test("Sleep debt counts the other way round than the sleep bank")
+    func sleepDebt() throws {
+        for name in ["sleep debt", "Schlafschuld"] {
+            let (rule, inRule) = try program("title,if,then", "session,a,A,,", "rule,r,,\(name) > 5h,skip a")
+            #expect(rule.rules.isEmpty && inRule.first?.fix == "Did you mean sleepBank (5 hours of debt are -5)?")
+            let (target, inTarget) = try program("title,metric,compare,value", "target,,,\(name),<=,5h")
+            #expect(target.targets.isEmpty && codes(inTarget).contains(.unknownMetric))
+        }
+        let (program, problems) = try program("title,if,then", "session,a,A,,", "rule,r,,sleepBank < -5h,skip a")
+        #expect(program.rules.count == 1 && problems.isEmpty)
+    }
+
     @Test("Durations without a unit: minutes for sessions, seconds for steps")
     func bareDurations() throws {
         let (program, problems) = try program("title,kind,duration", "session,a,A,walking,30", "step,,One,timer,45", "step,,Two,timer,45")
@@ -147,6 +181,47 @@ struct ImporterTests {
         // The same remark for two rows is one entry.
         #expect(problems.map(\.lines) == [[3], [4, 5]])
         #expect(problems.allSatisfy { $0.code == .durationWithoutUnit })
+    }
+
+    @Test("1:30 is an hour and a half for a session, and a minute and a half for a step")
+    func colonDurations() throws {
+        let (program, problems) = try program("title,kind,duration", "session,a,A,running,1:30", "step,,One,timer,1:30", "session,b,B,running,45:00", "session,c,C,running,1:15:00", "session,d,D,running,0:45", "habit,e,E,,0:10")
+        #expect(program.items.map(\.seconds) == [5_400, 2_700, 4_500, 2_700, 600])
+        #expect(program.items.first?.steps.first?.seconds == 90)
+        // Hera says how it read what has two meanings.
+        #expect(problems.map(\.code) == Array(repeating: .durationWithoutUnit, count: 4) && problems.flatMap(\.lines) == [3, 5, 7, 8])
+        #expect(problems.first?.text == "“1:30” has no unit. Hera read 1 h 30 min.")
+    }
+
+    @Test("Zero rounds are too little, not too much")
+    func zero() throws {
+        let (_, problems) = try program("title,kind,duration,group,rounds", "session,a,A,strength,,,", "step,,One,timer,40s,a,0", "step,,Two,timer,40s,b,900")
+        #expect(codes(problems) == [.tooSmall, .tooBig])
+        #expect(problems.first?.text == "“0” in rounds is too little." && problems.first?.fix.hasPrefix("Write: 1–") == true)
+    }
+
+    @Test("Rows above a limit are reported", arguments: ["rule", "target", "phase", "week"])
+    func limits(_ type: String) throws {
+        let rows = (0..<900).map { index in
+            switch type {
+            case "rule": "rule,r\(index),,,recovery < 30,skip a,,,"
+            case "target": "target,t\(index),T,,,,steps,>=,\(5_000 + index)"
+            case "phase": "phase,f\(index),F,1,,,,,"
+            default: "week,,W,\(index % 400 + 1)-\(index % 400 + 1 + index / 400),,,,,"
+            }
+        }
+        let reading = HeraFileImporter.read((["type,key,title,week,if,then,metric,compare,value", "program,p,P,,,,,,", "session,a,A,,,,,,"] + rows).joined(separator: "\n"))
+        #expect(codes(reading.errors).contains(.tooMany), "\(codes(reading.problems))")
+    }
+
+    @Test("Text that Hera could only misread is reported", arguments: [
+        ("days", "every 2 weeks on monday"), ("time", "before workout"), ("time", "2-3 hours before bed"), ("time", "bei Bedarf"), ("week", "3+"), ("then", "move a to friday"), ("if", "mode != sick"),
+    ])
+    func misread(_ entry: (column: String, text: String)) throws {
+        let (_, problems) = try program("title,days,time,week,if,then", "session,a,A,,,,,",
+                                        ["if", "then"].contains(entry.column) ? "rule,r,,,,,\(entry.column == "if" ? entry.text : "recovery < 34"),\(entry.column == "then" ? entry.text : "skip a")"
+                                            : "habit,h,H,\(entry.column == "days" ? entry.text : ""),\(entry.column == "time" ? entry.text : ""),\(entry.column == "week" ? entry.text : ""),,")
+        #expect(problems.contains { $0.column == entry.column && $0.value == entry.text }, "\(problems)")
     }
 
     @Test("3x a week is spread over the week and said")
@@ -196,6 +271,15 @@ struct ImporterTests {
                                               "session,d,D,,5,")
         #expect(program.items.map(\.schedule.phase) == ["base", "base", nil])
         #expect(codes(problems) == [.unknownPhase, .afterTheEnd])
+        // A test, a card and a rule after the end are reported as well, instead of landing on the last day.
+        let (late, more) = try self.late()
+        #expect(late.items.map(\.schedule.days) == [.programDays([42...42]), .programDays([36...36]), .programDays([10...10])])
+        // One entry for the three rows.
+        #expect(codes(more) == [.afterTheEnd] && more.first?.lines == [4, 5, 7])
+    }
+
+    private func late() throws -> (Program, [FileProblem]) {
+        try program("title,text,week,length,if,then", "program,p,P,,,10 days,,", "test,t,Walk,,6,,,", "card,c,Read,Text,6,,,", "test,u,Last,,2,,,", "rule,r,,,6,,recovery < 34,skip t")
     }
 
     @Test("Sessions on their own, and rows that need a program")

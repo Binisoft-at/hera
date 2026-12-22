@@ -52,8 +52,24 @@ public struct ClaudeModel: Equatable, Identifiable, Sendable {
     /// The model Anthropic recommends to start with.
     public static let standard = opus56
 
+    /// Models that can answer in place of a chosen one (`hasFallback`), for what the answer costs. Nobody can choose them.
+    /// Prices from Anthropic's list, December 2026.
+    static let fallbacks = [
+        fallback("claude-opus-5", "Claude Opus 5", Prices(input: 5, output: 25, cacheWrite: 6.25, cacheRead: 0.5)),
+        fallback("claude-opus-4-8", "Claude Opus 4.8", Prices(input: 5, output: 25, cacheWrite: 6.25, cacheRead: 0.5)),
+        fallback("claude-sonnet-5-5", "Claude Sonnet 5.5", Prices(input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1)),
+        fallback("claude-sonnet-5", "Claude Sonnet 5", Prices(input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.2)),
+    ]
+
+    private static func fallback(_ id: String, _ name: String, _ prices: Prices) -> ClaudeModel {
+        ClaudeModel(id: id, name: name, prices: prices, retentionDays: nil, hasFallback: false, summary: LocalText("", ""))
+    }
+
     /// nil for an id this version doesn't know; the app then falls back to `standard` and asks again.
     public static func known(_ id: String) -> ClaudeModel? { all.first { $0.id == id } }
+
+    /// The model that answered (`turn.modelID`), also one that stepped in.
+    public static func answering(_ id: String) -> ClaudeModel? { known(id) ?? fallbacks.first { $0.id == id } }
 
     public var retentionText: String {
         guard let retentionDays else {
@@ -106,8 +122,8 @@ public struct ClaudeSpending: Codable, Equatable, Sendable {
         self.answers = answers
     }
 
-    /// Starts again at 0 in a new month. Pass the model that answered (`turn.modelID`), or the chosen one when
-    /// this version doesn't know it. nil counts an answer without a price.
+    /// Starts again at 0 in a new month. Pass the model that answered (`ClaudeModel.answering(turn.modelID)`), or the chosen one
+    /// when this version doesn't know it. nil counts an answer without a price.
     public mutating func add(_ usage: ClaudeUsage, model: ClaudeModel?, on day: DayKey) {
         if day.monthStart != month { self = ClaudeSpending(month: day) }
         dollars += model.map(usage.cost) ?? 0

@@ -4,59 +4,54 @@ import HeraCore
 
 /// Rows as they travel to the Mac. The Mac never calculates; it shows an exact copy of what the iPhone has.
 extension Archive {
-    struct Batch: Sendable {
-        var rows: [LinkRow]
-        /// Everything changed up to here is in `rows` or was sent before.
-        var through: Date?
-        var hasMore: Bool
-    }
-
     /// Minute-by-minute days are large and only needed for the charts of recent days.
     private static let rawDays = 60
 
     /// Rows changed after `since`, oldest change first.
-    func copies(since: Date?, limit: Int) throws -> Batch {
+    func copies(since: Date?, limit: Int) throws -> LinkBatch {
         let after = since ?? .distantPast, oldestRaw = (DayKey(Date()) - Self.rawDays).text
-        var rows: [LinkRow] = []
-        func sorted<Model: PersistentModel>(_ predicate: Predicate<Model>, _ key: KeyPath<Model, Date> & Sendable) throws -> [Model] {
+        var tables: [LinkBatch.Table] = []
+        func add<Model: PersistentModel>(_ predicate: Predicate<Model>, _ key: KeyPath<Model, Date> & Sendable, _ copy: (Model) -> LinkRow) throws {
             var descriptor = FetchDescriptor<Model>(predicate: predicate, sortBy: [SortDescriptor(key)])
             descriptor.fetchLimit = limit + 1
-            return try modelContext.fetch(descriptor)
+            var found = try modelContext.fetch(descriptor)
+            var isCut = found.count > limit
+            // Saved in one go: they carry the same moment and can't be told apart by it, so all of them are needed.
+            if isCut, let first = found.first, found.last?[keyPath: key] == first[keyPath: key] {
+                descriptor.fetchLimit = nil
+                found = try modelContext.fetch(descriptor)
+                isCut = false
+            }
+            tables.append(LinkBatch.Table(found.map(copy), isCut: isCut))
         }
-        for row in try sorted(#Predicate<DayRow> { $0.updatedAt > after }, \.updatedAt) {
-            rows.append(LinkRow(table: "day", key: row.day, changedAt: row.updatedAt, payload: row.payload, fields: ["engines": row.engines]))
+        try add(#Predicate<DayRow> { $0.updatedAt > after }, \.updatedAt) { row in
+            LinkRow(table: "day", key: row.day, changedAt: row.updatedAt, payload: row.payload, fields: ["engines": row.engines])
         }
-        for row in try sorted(#Predicate<HealthDayRow> { $0.readAt > after && $0.day >= oldestRaw }, \.readAt) {
-            rows.append(LinkRow(table: "health", key: row.day, changedAt: row.readAt, payload: row.payload))
+        try add(#Predicate<HealthDayRow> { $0.readAt > after && $0.day >= oldestRaw }, \.readAt) { row in
+            LinkRow(table: "health", key: row.day, changedAt: row.readAt, payload: row.payload)
         }
-        for row in try sorted(#Predicate<SeriesRow> { $0.updatedAt > after }, \.updatedAt) {
-            rows.append(LinkRow(table: "series", key: row.metric, changedAt: row.updatedAt, payload: row.payload))
+        try add(#Predicate<SeriesRow> { $0.updatedAt > after }, \.updatedAt) { row in
+            LinkRow(table: "series", key: row.metric, changedAt: row.updatedAt, payload: row.payload)
         }
-        for row in try sorted(#Predicate<BioAgeRow> { $0.updatedAt > after }, \.updatedAt) {
-            rows.append(LinkRow(table: "bioage", key: row.week, changedAt: row.updatedAt, payload: row.payload))
+        try add(#Predicate<BioAgeRow> { $0.updatedAt > after }, \.updatedAt) { row in
+            LinkRow(table: "bioage", key: row.week, changedAt: row.updatedAt, payload: row.payload)
         }
-        for row in try sorted(#Predicate<LabReportRow> { $0.modifiedAt > after }, \.modifiedAt) {
-            rows.append(LinkRow(table: "lab", key: row.uuid.uuidString, changedAt: row.modifiedAt, payload: row.payload,
-                                fields: ["day": row.collectedOn, "lab": row.lab, "deleted": row.deletedAt == nil ? "" : "1"]))
+        try add(#Predicate<LabReportRow> { $0.modifiedAt > after }, \.modifiedAt) { row in
+            LinkRow(table: "lab", key: row.uuid.uuidString, changedAt: row.modifiedAt, payload: row.payload,
+                    fields: ["day": row.collectedOn, "lab": row.lab, "deleted": row.deletedAt == nil ? "" : "1"])
         }
-        for row in try sorted(#Predicate<MeasurementRow> { $0.modifiedAt > after }, \.modifiedAt) {
-            rows.append(LinkRow(table: "measurement", key: row.uuid.uuidString, changedAt: row.modifiedAt, payload: nil,
-                                fields: ["day": row.day, "metric": row.metric, "value": String(row.value), "deleted": row.deletedAt == nil ? "" : "1"]))
+        try add(#Predicate<MeasurementRow> { $0.modifiedAt > after }, \.modifiedAt) { row in
+            LinkRow(table: "measurement", key: row.uuid.uuidString, changedAt: row.modifiedAt, payload: nil,
+                    fields: ["day": row.day, "metric": row.metric, "value": String(row.value), "deleted": row.deletedAt == nil ? "" : "1"])
         }
-        for row in try sorted(#Predicate<ProfileRow> { $0.updatedAt > after }, \.updatedAt) {
-            rows.append(LinkRow(table: "person", key: "person", changedAt: row.updatedAt, payload: row.payload))
+        try add(#Predicate<ProfileRow> { $0.updatedAt > after }, \.updatedAt) { row in
+            LinkRow(table: "person", key: "person", changedAt: row.updatedAt, payload: row.payload)
         }
         // The chat stays on the device it was written on.
-        for row in try sorted(#Predicate<CacheRow> { $0.updatedAt > after && !$0.key.starts(with: "local.") }, \.updatedAt) {
-            rows.append(LinkRow(table: "cache", key: row.key, changedAt: row.updatedAt, payload: row.payload))
+        try add(#Predicate<CacheRow> { $0.updatedAt > after && !$0.key.starts(with: "local.") }, \.updatedAt) { row in
+            LinkRow(table: "cache", key: row.key, changedAt: row.updatedAt, payload: row.payload)
         }
-        rows.sort { $0.changedAt < $1.changedAt }
-        guard rows.count > limit, let edge = rows.dropFirst(limit - 1).first?.changedAt else {
-            return Batch(rows: rows, through: rows.last?.changedAt ?? since, hasMore: false)
-        }
-        // Rows saved in the same moment belong together, otherwise the next batch would skip some of them.
-        let end = rows.lastIndex { $0.changedAt == edge }.map { $0 + 1 } ?? limit
-        return Batch(rows: Array(rows[..<end]), through: edge, hasMore: end < rows.count || rows.count > limit)
+        return LinkBatch(tables, since: since, limit: limit)
     }
 
     func save(copies: [LinkRow]) throws {

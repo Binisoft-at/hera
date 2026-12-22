@@ -81,3 +81,27 @@ struct PlanTests {
         #expect(plan.experiment(startingOn: day, factors: FactorBook()) == experiment)
     }
 }
+
+@Suite("A program from Claude, with the checks of the buddy")
+struct ProgramFromClaudeTests {
+    private func lines(_ rows: String) throws -> [String] {
+        try ProgramProposal.read("type,key,title,text,days,amount\nprogram,p,Evening,,,\n" + rows, known: [], refused: HeraTools.refused).get().lines
+    }
+
+    @Test("No illness and no dose in its texts; an amount only where the card shows it")
+    func texts() throws {
+        for text in ["Take 5,000 IU of vitamin D", "Nimm zwei Tabletten", "You have high blood pressure"] {
+            #expect(throws: ProgramProposal.Refusal.self) { try lines("habit,h,Morning,\"\(text)\",daily,") }
+        }
+        #expect(try lines("supplement,m,Magnesium,With water,daily,200 mg").contains("Supplement: Magnesium, 200 mg, Every day"))
+        #expect(try lines("session,s,Walk,\"If you have a heart condition, ask your doctor first. Drink 300 ml of water.\",daily,").count == 2)
+    }
+
+    /// If good programs were refused, Claude couldn't write one either.
+    @Test("Hera's own programs pass", arguments: BuiltInProgram.allCases, [false, true])
+    func ownPrograms(_ builtIn: BuiltInProgram, _ german: Bool) throws {
+        let found = try #require(builtIn.program(german: german)).texts.flatMap(HeraTools.refused)
+        // The general upper limit for caffeine, with its source.
+        #expect(found.allSatisfy { $0.contains("400 mg") }, "\(found)")
+    }
+}

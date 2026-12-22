@@ -26,13 +26,15 @@ struct ClaudeClient: Sendable {
     }
 
     /// One request, read as it is written. Tries again when Claude is busy.
-    func turn(_ request: ClaudeRequest, onEvent: @MainActor (ClaudeStreamEvent) -> Void) async throws -> ClaudeTurn {
+    /// - Parameter onRetry: what `onEvent` got so far doesn't count any more; everything comes again.
+    func turn(_ request: ClaudeRequest, onRetry: @MainActor () -> Void, onEvent: @MainActor (ClaudeStreamEvent) -> Void) async throws -> ClaudeTurn {
         var attempt = 0
         while true {
             do { return try await once(request, onEvent: onEvent) } catch {
                 let failure = Self.failure(error)
                 guard !Task.isCancelled, let delay = failure.retryDelay(attempt: attempt) else { throw failure }
                 attempt += 1
+                await onRetry()
                 try await Task.sleep(for: .seconds(delay))
             }
         }

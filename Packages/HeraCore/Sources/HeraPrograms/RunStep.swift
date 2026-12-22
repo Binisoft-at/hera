@@ -85,25 +85,31 @@ public struct RunStep: Codable, Hashable, Identifiable, Sendable {
 }
 
 extension ProgramItem {
-    /// The same session with `share` of the time left out: fewer rounds where steps repeat, shorter timers elsewhere.
-    /// Four minutes of an interval stay four minutes, otherwise it would be a different training.
-    func shortened(by share: Double) -> ProgramItem {
+    /// The same session with about `share` of the time left out: fewer rounds where steps repeat, shorter timers elsewhere.
+    /// Four minutes of an interval stay four minutes, otherwise it would be a different training. That is why the share that is
+    /// really left out comes along. nil when nothing can get shorter.
+    func shortened(by share: Double) -> (item: ProgramItem, share: Double)? {
         let keep = 1 - Stats.clamp(share, 0, 0.95)
         func time(_ seconds: Double) -> Double {
             // Steps of five seconds, so timers stay readable; never below ten.
             seconds <= 10 ? seconds : max(10, (seconds * keep / 5).rounded() * 5)
         }
         var result = self
-        result.seconds = seconds.map(time)
         for index in steps.indices {
             let step = steps[index]
             if !step.group.isEmpty, let rounds = steps.first(where: { $0.group == step.group && $0.rounds != nil })?.rounds, rounds > 1 {
-                if step.rounds != nil { result.steps[index].rounds = max(1, Int((Double(rounds) * keep).rounded(.up))) }
+                if step.rounds != nil { result.steps[index].rounds = max(1, Int((Double(rounds) * keep).rounded())) }
                 continue
             }
             result.steps[index].seconds = step.seconds.map(time)
             if step.kind == .count || step.kind == .breathe { result.steps[index].count = step.count.map { max(1, Int((Double($0) * keep).rounded(.up))) } }
         }
-        return result
+        if steps.isEmpty { result.seconds = seconds.map(time) }
+        func length(_ item: ProgramItem) -> Double { RunStep.steps(of: item).reduce(0) { $0 + $1.estimatedSeconds } }
+        let before = length(self), real = before > 0 ? 1 - length(result) / before : 0
+        guard real >= 0.005 else { return nil }
+        // A length written for the whole session shrinks as much as its steps do.
+        if !steps.isEmpty { result.seconds = seconds.map { max(10, ($0 * (1 - real) / 5).rounded() * 5) } }
+        return (result, real)
     }
 }

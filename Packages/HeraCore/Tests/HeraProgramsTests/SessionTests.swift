@@ -136,12 +136,12 @@ struct SessionTests {
     }
 
     @Test("Shorter: fewer rounds, but an interval stays an interval")
-    func shorter() {
-        let short = intervals.shortened(by: 0.5)
+    func shorter() throws {
+        let short = try #require(intervals.shortened(by: 0.5)).item
         #expect(short.steps.map(\.seconds) == [30, 240, 180, 60])
         #expect(short.steps[1].rounds == 2)
-        #expect(ProgramItem(key: "a", kind: .session, title: "A", seconds: 12).shortened(by: 0.9).seconds == 10)
-        #expect(intervals.shortened(by: 5).steps[1].rounds == 1)
+        #expect(ProgramItem(key: "a", kind: .session, title: "A", seconds: 12).shortened(by: 0.9)?.item.seconds == 10)
+        #expect(intervals.shortened(by: 5)?.item.steps[1].rounds == 1)
     }
 
     @Test("Random taps never break the run")

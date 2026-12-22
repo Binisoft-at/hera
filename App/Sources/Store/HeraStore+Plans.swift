@@ -95,9 +95,14 @@ extension HeraStore {
         return record
     }
 
-    /// Adds a program to the library or replaces the version with the same key. Progress stays.
+    /// Adds a program to the library or replaces the version with the same key. Progress stays, and so does the plan of the days that are over.
     func saveProgram(_ program: Program) {
         let record = recordOrNew(program)
+        if let known = self.program(program.key), var run = known.run, known.program != program {
+            run.keep(known.program, before: DayKey(Date()))
+            run.marks = []
+            record.pauses = try? JSONEncoder().encode(run)
+        }
         record.title = program.title
         record.content = try? PlanArchive.encode(program)
         record.touch()

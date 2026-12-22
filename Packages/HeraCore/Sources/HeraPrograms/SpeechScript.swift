@@ -71,8 +71,9 @@ public enum SpeechScript {
             buffer = ""
         }
         var index = text.startIndex
+        let lastClose = text.lastIndex(of: "]") ?? text.startIndex
         while index < text.endIndex {
-            if text[index] == "[", let close = text[index...].firstIndex(of: "]") {
+            if text[index] == "[", index < lastClose, let close = text[index...].firstIndex(of: "]") {
                 let inner = String(text[text.index(after: index)..<close])
                 if let mark = mark(inner, language) {
                     flush()

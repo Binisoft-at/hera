@@ -251,10 +251,13 @@ private struct Builder {
             bad(.warning, row, .duration, "45s, 10m, 1h 15m")
             return nil
         }
-        if !parsed.hadUnit, row.bareDuration == nil {
-            report(.warning, .durationWithoutUnit, row, column: "duration", value: row[.duration], hint: PlanDuration.text(parsed.seconds))
+        // "1:30" of a step is a minute and a half. A session of that length is an hour and a half, up to five hours; Hera says what it read.
+        let hasOneColon = bare == .minutes && row[.duration].filter { $0 == ":" }.count == 1
+        let hours = hasOneColon ? ClockTime(row[.duration]).flatMap { (1..<300).contains($0.minutes) ? Double($0.minutes) * 60 : nil } : nil
+        if hasOneColon || !parsed.hadUnit && row.bareDuration == nil {
+            report(.warning, .durationWithoutUnit, row, column: "duration", value: row[.duration], hint: PlanDuration.text(hours ?? parsed.seconds))
         }
-        return parsed.seconds
+        return hours ?? parsed.seconds
     }
 
     private mutating func number(_ row: FileRow, _ column: HeraColumn, _ range: ClosedRange<Int>) -> Int? {
@@ -266,7 +269,7 @@ private struct Builder {
             return nil
         }
         guard range.contains(number) else {
-            report(.warning, .tooBig, row, column: column.rawValue, value: row[column], hint: "\(range.lowerBound)–\(range.upperBound)")
+            report(.warning, number < range.lowerBound ? .tooSmall : .tooBig, row, column: column.rawValue, value: row[column], hint: "\(range.lowerBound)–\(range.upperBound)")
             return min(max(number, range.lowerBound), range.upperBound)
         }
         return number
@@ -281,7 +284,7 @@ private struct Builder {
     private mutating func metric(_ row: FileRow) -> MetricID? {
         guard row.has(.metric) else { return nil }
         if let metric = PlanMetric.find(row[.metric]) { return metric }
-        report(.error, .unknownMetric, row, column: "metric", value: row[.metric], hint: PlanMetric.suggestion(row[.metric])?.rawValue ?? "")
+        report(.error, .unknownMetric, row, column: "metric", value: row[.metric], hint: PlanMetric.suggestion(row[.metric]))
         return nil
     }
 
@@ -473,6 +476,8 @@ private struct Builder {
             file.programs[index].phases[old] = phase
         } else if file.programs[index].phases.count < WeekSet.longest {
             file.programs[index].phases.append(phase)
+        } else {
+            report(.error, .tooMany, row, value: tr("phases", "Phasen"), hint: "\(WeekSet.longest)")
         }
     }
 
@@ -487,6 +492,8 @@ private struct Builder {
             file.programs[index].weeks[old] = week
         } else if file.programs[index].weeks.count < WeekSet.longest {
             file.programs[index].weeks.append(week)
+        } else {
+            report(.error, .tooMany, row, value: tr("weeks", "Wochen"), hint: "\(WeekSet.longest)")
         }
     }
 
@@ -647,6 +654,8 @@ private struct Builder {
             file.programs[index].targets[old] = target
         } else if file.programs[index].targets.count < HeraFileFormat.Limit.itemsPerProgram {
             file.programs[index].targets.append(target)
+        } else {
+            report(.error, .tooMany, row, value: tr("targets", "Ziele"), hint: "\(HeraFileFormat.Limit.itemsPerProgram)")
         }
     }
 
@@ -659,7 +668,7 @@ private struct Builder {
             switch RuleCondition.read(part) {
             case .success(let condition): conditions.append(condition)
             case .failure(.unknownMetric(let name)):
-                report(.error, .unknownMetric, row, column: "if", value: name, hint: PlanMetric.suggestion(name)?.rawValue ?? "")
+                report(.error, .unknownMetric, row, column: "if", value: name, hint: PlanMetric.suggestion(name))
                 return
             case .failure(.implausible(let metric, let text)):
                 report(.error, .implausible, row, column: metric.rawValue, value: text, hint: unitName(metric))
@@ -693,6 +702,8 @@ private struct Builder {
         } else if file.programs[index].rules.count < HeraFileFormat.Limit.itemsPerProgram {
             ruleLines[[index, file.programs[index].rules.count]] = row.line
             file.programs[index].rules.append(rule)
+        } else {
+            report(.error, .tooMany, row, value: tr("rules", "Regeln"), hint: "\(HeraFileFormat.Limit.itemsPerProgram)")
         }
     }
 
@@ -877,6 +888,9 @@ private struct Builder {
                 report(.error, .unknownItem, line, column: "then", value: missing, hint: PlanWords.closest(missing, in: items.map(\.key)) ?? "")
                 return false
             }
+            if let days = program.days, !Self.occurs(rule.schedule, days: days, phase: rule.schedule.phase.flatMap(phase)) {
+                report(.warning, .afterTheEnd, line, column: "week", hint: "\(days)")
+            }
             rule.actions = rule.actions.map { $0.renamed { key($0) ?? $0 } }
             if !rule.actions.isEmpty { rules.append(rule) }
         }
@@ -892,7 +906,9 @@ private struct Builder {
         let isCard = item.kind == .card
         let day: Int
         if let weeks {
-            day = isCard ? (weeks.ranges.first?.lowerBound ?? 1) * 7 - 6 : min(weeks.last * 7, days ?? Int.max)
+            let first = (weeks.ranges.first?.lowerBound ?? 1) * 7 - 6
+            // The last week may be a short one. A week after the end stays there, so it is reported.
+            day = isCard ? first : first <= days ?? Int.max ? min(weeks.last * 7, days ?? Int.max) : weeks.last * 7
         } else {
             day = isCard ? 1 : days ?? 1
         }

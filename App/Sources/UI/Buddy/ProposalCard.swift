@@ -18,11 +18,6 @@ struct ProposalCard: View {
             }
             .accessibilityElement(children: .combine)
             lines
-            if let problem = proposal.problem {
-                Label(problem, systemImage: "exclamationmark.triangle")
-                    .font(.footnote)
-                    .foregroundStyle(Palette.worse)
-            }
             buttons
         }
         .padding(Space.large)
@@ -48,12 +43,10 @@ struct ProposalCard: View {
                 Text(tr("No", "Nein")).frame(maxWidth: .infinity, minHeight: 32)
             }
             .buttonStyle(.bordered)
-            if proposal.problem == nil {
-                Button { app.buddy.answerProposal(true) } label: {
-                    Text(tr("Add", "Hinzufügen")).fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 32)
-                }
-                .buttonStyle(.borderedProminent)
+            Button { app.buddy.answerProposal(true) } label: {
+                Text(tr("Add", "Hinzufügen")).fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 32)
             }
+            .buttonStyle(.borderedProminent)
         }
         .buttonBorderShape(.capsule)
         .controlSize(.large)

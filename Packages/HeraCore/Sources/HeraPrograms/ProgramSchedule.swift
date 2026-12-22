@@ -212,8 +212,24 @@ public struct ProgramSchedule: Sendable {
     private let choices: [DayKey: [String: DayChoice.Action]]
     /// Items the person moved, by the day they go to.
     private let arrivals: [DayKey: [(key: String, from: DayKey)]]
-    private let phases: [String: ProgramPhase]
-    private let hasSickRule: Bool
+    /// The program as it was on earlier days, oldest first, and at the end as it is now.
+    private let editions: [Edition]
+
+    private struct Edition {
+        let program: Program
+        /// Last day it counts for; nil = until today and on.
+        let until: DayKey?
+        let phases: [String: ProgramPhase]
+
+        init(_ program: Program, until: DayKey?) {
+            self.program = program
+            self.until = until
+            phases = Dictionary(program.phases.map { ($0.key.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
+        }
+    }
+
+    /// The items that count in one week, by edition and week.
+    private typealias Pools = [[Int]: [ProgramItem]]
 
     /// A session is moved by rules three times at most. After that it is left out: a fourth day with the same reason is no plan any more.
     static let longestTrip = 3
@@ -244,9 +260,16 @@ public struct ProgramSchedule: Sendable {
         }
         self.choices = choices
         self.arrivals = arrivals
-        phases = Dictionary(program.phases.map { ($0.key.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
-        hasSickRule = program.rules.contains { $0.conditions.contains(.mode(.sick)) }
+        editions = run.earlier.sorted { $0.until < $1.until }.map { Edition($0.program, until: $0.until) } + [Edition(program, until: nil)]
     }
+
+    private func edition(on day: DayKey) -> Int { editions.firstIndex { $0.until.map { day <= $0 } ?? true } ?? editions.count - 1 }
+
+    /// What the program said on this day. A changed file only changes the days from then on.
+    public func program(on day: DayKey) -> Program { editions[edition(on: day)].program }
+
+    /// Tests of all editions.
+    var hasTests: Bool { editions.contains { !$0.program.items(of: .test).isEmpty } }
 
     /// An item on its way through a day.
     private struct Entry {
@@ -270,7 +293,7 @@ public struct ProgramSchedule: Sendable {
             if count.programDay(from) != nil { active += 1 }
         }
         var carried: [DayKey: [Entry]] = [:]
-        var pools: [Int: [ProgramItem]] = [:]
+        var pools: Pools = [:]
         var result: [ProgramDay] = []
         for day in DayKey.range(from, last) {
             let planned = plan(day, &carried, &pools)
@@ -284,25 +307,25 @@ public struct ProgramSchedule: Sendable {
     }
 
     /// The versions of all items that count in a week. A version for this week or phase takes the place of the general one, on all days.
-    private func pool(week: Int) -> [ProgramItem] {
+    private func pool(_ edition: Edition, week: Int) -> [ProgramItem] {
         func rank(_ item: ProgramItem) -> Int { (item.schedule.weeks == nil ? 0 : 2) + (item.schedule.phase == nil ? 0 : 1) }
-        let fitting = program.items.filter { isIn(week, $0.schedule) }
+        let fitting = edition.program.items.filter { isIn(week, $0.schedule, edition) }
         var best: [String: Int] = [:]
         for item in fitting { best[item.key.lowercased()] = max(best[item.key.lowercased()] ?? 0, rank(item)) }
         return fitting.filter { rank($0) == best[$0.key.lowercased()] }
     }
 
-    private func isIn(_ week: Int, _ schedule: ItemSchedule) -> Bool {
+    private func isIn(_ week: Int, _ schedule: ItemSchedule, _ edition: Edition) -> Bool {
         if let weeks = schedule.weeks, !weeks.contains(week) { return false }
-        if let key = schedule.phase { return phases[key.lowercased()]?.weeks.contains(week) ?? false }
+        if let key = schedule.phase { return edition.phases[key.lowercased()]?.weeks.contains(week) ?? false }
         return true
     }
 
     /// What is written for a day, each key once; of two fitting rows the later one counts.
-    private func written(_ day: DayKey, number: Int, _ pools: inout [Int: [ProgramItem]]) -> [ProgramItem] {
-        let week = (number + 6) / 7
-        let pool = pools[week] ?? self.pool(week: week)
-        pools[week] = pool
+    private func written(_ day: DayKey, number: Int, _ pools: inout Pools) -> [ProgramItem] {
+        let week = (number + 6) / 7, edition = edition(on: day)
+        let pool = pools[[edition, week]] ?? self.pool(editions[edition], week: week)
+        pools[[edition, week]] = pool
         var result: [ProgramItem] = [], slots: [String: Int] = [:]
         for item in pool where item.schedule.days.matches(day: day, programDay: number) {
             if let slot = slots[item.key.lowercased()] { result[slot] = item } else {
@@ -313,33 +336,53 @@ public struct ProgramSchedule: Sendable {
         return result
     }
 
-    private func version(_ key: String, _ pool: [ProgramItem]) -> ProgramItem? {
+    private func version(_ key: String, _ pool: [ProgramItem], _ program: Program) -> ProgramItem? {
         pool.last { $0.key.lowercased() == key.lowercased() } ?? program.items.last { $0.key.lowercased() == key.lowercased() }
     }
 
-    private func plan(_ day: DayKey, _ carried: inout [DayKey: [Entry]], _ pools: inout [Int: [ProgramItem]]) -> ProgramDay {
-        guard let number = count.programDay(day) else { return empty(day) }
+    /// A move only brings along what really is on the day it comes from: written there, moved there, or brought there by a rule.
+    private func isThere(_ key: String, _ day: DayKey, _ pools: inout Pools, _ seen: Set<DayKey> = []) -> Bool {
+        guard let number = count.programDay(day), !seen.contains(day) else { return false }
+        if written(day, number: number, &pools).contains(where: { $0.key.lowercased() == key }) { return true }
+        for rule in program(on: day).rules {
+            for action in rule.actions {
+                switch action {
+                case .move(let target, _): if version(key, [], program(on: day)).map(target.matches) == true { return true }
+                case .add(let added), .replace(_, let added): if added.lowercased() == key { return true }
+                default: break
+                }
+            }
+        }
+        return (arrivals[day] ?? []).contains { $0.key == key && isThere(key, $0.from, &pools, seen.union([day])) }
+    }
+
+    private func plan(_ day: DayKey, _ carried: inout [DayKey: [Entry]], _ pools: inout Pools) -> ProgramDay {
+        let edition = edition(on: day), program = editions[edition].program
+        // Before a longer edition came in, a program could have been over already.
+        guard let number = count.programDay(day), number <= program.days ?? .max else { return empty(day) }
         let week = (number + 6) / 7
         let written = written(day, number: number, &pools)
-        let pool = pools[week] ?? []
+        let pool = pools[[edition, week]] ?? []
         let marks = marks[day] ?? [:], choices = choices[day] ?? [:]
         var entries = written.map { Entry(item: $0) }
         func isPlanned(_ key: String) -> Bool { entries.contains { $0.item.key.lowercased() == key.lowercased() && !$0.state.isAway } }
 
         for arrival in arrivals[day] ?? [] where !isPlanned(arrival.key) {
-            guard let item = version(arrival.key, pool) else { continue }
+            guard let item = version(arrival.key, pool, program), isThere(arrival.key, arrival.from, &pools) else { continue }
             entries.append(Entry(item: item, change: PlanChange(.movedFrom(arrival.from)), hops: Self.longestTrip))
         }
         for entry in carried.removeValue(forKey: day) ?? [] where !isPlanned(entry.item.key) { entries.append(entry) }
         for (key, action) in choices.sorted(by: { $0.key < $1.key }) where action == .add && !isPlanned(key) {
-            if let item = version(key, pool) { entries.append(Entry(item: item, change: PlanChange(.added), isFixed: true)) }
+            if let item = version(key, pool, program) { entries.append(Entry(item: item, change: PlanChange(.added), isFixed: true)) }
         }
         // Done, but not planned (any more): the numbers changed after the fact, or the person did more.
         let replaced = Set(marks.values.flatMap(\.values).compactMap { $0.insteadOf?.lowercased() })
         entries.removeAll { replaced.contains($0.item.key.lowercased()) && marks[$0.item.key.lowercased()] == nil }
         for (key, slots) in marks.sorted(by: { $0.key < $1.key }) where !isPlanned(key) {
-            guard let item = version(key, pool) else { continue }
-            let original = slots.values.compactMap(\.insteadOf).first.flatMap { version($0, pool) }
+            // Ticked off this morning, gone from the file that came at noon: it stays done.
+            func known(_ key: String) -> ProgramItem? { version(key, pool, program) ?? editions.reversed().lazy.compactMap { version(key, [], $0.program) }.first }
+            guard let item = known(key) else { continue }
+            let original = slots.values.compactMap(\.insteadOf).first.flatMap(known)
             entries.append(Entry(item: item, change: PlanChange(original.map { .insteadOf(key: $0.key, title: $0.title) } ?? .added), isFixed: true))
         }
         for index in entries.indices {
@@ -355,7 +398,7 @@ public struct ProgramSchedule: Sendable {
             }
         }
 
-        let checked = applyRules(day, number: number, week: week, pool, &entries, &carried, &pools)
+        let checked = applyRules(day, number: number, week: week, editions[edition], pool, &entries, &carried, &pools)
         let workoutEnd = plannedWorkoutEnd(day, entries)
         var items: [PlannedItem] = []
         for entry in entries { items += lines(entry, day, marks[entry.item.key.lowercased()] ?? [:], workoutEnd) }
@@ -363,18 +406,24 @@ public struct ProgramSchedule: Sendable {
                           items: ProgramDay.sorted(items), notes: checked.notes, missing: checked.missing)
     }
 
-    private func applyRules(_ day: DayKey, number: Int, week: Int, _ pool: [ProgramItem], _ entries: inout [Entry], _ carried: inout [DayKey: [Entry]],
-                            _ pools: inout [Int: [ProgramItem]]) -> (notes: [ProgramDay.Note], missing: [MetricID]) {
+    private func applyRules(_ day: DayKey, number: Int, week: Int, _ edition: Edition, _ pool: [ProgramItem], _ entries: inout [Entry],
+                            _ carried: inout [DayKey: [Entry]], _ pools: inout Pools) -> (notes: [ProgramDay.Note], missing: [MetricID]) {
         var notes: [ProgramDay.Note] = [], missing: [MetricID] = []
-        if values.modes[day] == .sick, !hasSickRule {
-            // Exercise can wait until the person is well again. Everything else stays.
+        let program = edition.program, rules = program.rules.filter { isIn(week, $0.schedule, edition) && $0.schedule.days.matches(day: day, programDay: number) }
+        let isSick = values.modes[day] == .sick
+        func leaveOutWorkouts() {
             for index in entries.indices where !entries[index].isFixed && entries[index].item.isStrenuous {
                 entries[index].state = .leftOut
                 entries[index].change = PlanChange(.leftOut, evidence: [.mode(.sick)])
                 entries[index].isFixed = true
             }
         }
-        for rule in program.rules where isIn(week, rule.schedule) && rule.schedule.days.matches(day: day, programDay: number) {
+        // On a sick day the program's own rules for being sick come first. What they leave of the workouts is off:
+        // exercise can wait until the person is well again. Everything else stays.
+        let forSick = isSick ? rules.filter { $0.conditions.contains(.mode(.sick)) } : []
+        for (position, rule) in (forSick + rules.filter { !forSick.contains($0) }).enumerated() {
+            if isSick, position == forSick.count { leaveOutWorkouts() }
+            let mayTrain = !isSick || position < forSick.count
             // Tomorrow's numbers don't exist yet, and today's say nothing about tomorrow.
             if day > today, rule.conditions.contains(where: { if case .metric = $0 { true } else { false } }) { continue }
             let evidence: [RuleEvidence]
@@ -391,21 +440,26 @@ public struct ProgramSchedule: Sendable {
                 case .note:
                     notes.append(ProgramDay.Note(rule: rule.key, text: rule.text, evidence: evidence))
                 case .add(let key):
-                    guard !entries.contains(where: { $0.item.key.lowercased() == key.lowercased() && !$0.state.isAway }), let item = version(key, pool) else { continue }
-                    entries.append(Entry(item: item, change: change(.added), isFixed: true))
+                    // Not even when it has just moved to another day: then it would be there twice.
+                    guard !entries.contains(where: { $0.item.key.lowercased() == key.lowercased() }), let item = version(key, pool, program), mayTrain || !item.isStrenuous else { continue }
+                    var entry = Entry(item: item, change: change(.added), isFixed: true)
+                    if case .move(let to)? = choices[day]?[key.lowercased()] { (entry.state, entry.change) = (.moved(to: to), PlanChange(.movedTo(to))) }
+                    entries.append(entry)
                 case .replace(let target, _), .skip(let target), .shorten(let target, _), .move(let target, _), .shift(let target, _):
+                    if case .replace(_, let key) = action, !mayTrain, version(key, pool, program)?.isStrenuous == true { continue }
                     for index in entries.indices where !entries[index].isFixed && entries[index].state == .open && target.matches(entries[index].item) {
-                        apply(action, to: index, day, change, pool, &entries, &carried, &pools)
+                        apply(action, to: index, day, change, pool, program, &entries, &carried, &pools)
                         entries[index].isFixed = true
                     }
                 }
             }
         }
+        if isSick, forSick.count == rules.count { leaveOutWorkouts() }
         return (notes, missing)
     }
 
-    private func apply(_ action: RuleAction, to index: Int, _ day: DayKey, _ change: (PlanChange.Kind) -> PlanChange, _ pool: [ProgramItem],
-                       _ entries: inout [Entry], _ carried: inout [DayKey: [Entry]], _ pools: inout [Int: [ProgramItem]]) {
+    private func apply(_ action: RuleAction, to index: Int, _ day: DayKey, _ change: (PlanChange.Kind) -> PlanChange, _ pool: [ProgramItem], _ program: Program,
+                       _ entries: inout [Entry], _ carried: inout [DayKey: [Entry]], _ pools: inout Pools) {
         let item = entries[index].item
         func leaveOut() {
             entries[index].state = .leftOut
@@ -413,7 +467,7 @@ public struct ProgramSchedule: Sendable {
         }
         switch action {
         case .replace(_, let key):
-            guard var other = version(key, pool), other.key.lowercased() != item.key.lowercased() else { return }
+            guard var other = version(key, pool, program), other.key.lowercased() != item.key.lowercased() else { return }
             // The easy ride is on the plan already: then only the tempo ride falls away.
             if entries.contains(where: { $0.item.key.lowercased() == other.key.lowercased() && !$0.state.isAway }) { leaveOut(); return }
             if other.schedule.times.isEmpty { other.schedule.times = item.schedule.times }
@@ -421,8 +475,10 @@ public struct ProgramSchedule: Sendable {
             entries[index].change = change(.insteadOf(key: item.key, title: item.title))
         case .skip: leaveOut()
         case .shorten(_, let share):
-            entries[index].item = item.shortened(by: share)
-            entries[index].change = change(.shortened(by: share))
+            // One round or a timer of ten seconds can't get shorter. Then nothing is said about it either.
+            guard let (shorter, real) = item.shortened(by: share) else { return }
+            entries[index].item = shorter
+            entries[index].change = change(.shortened(by: real))
         case .shift(_, let minutes):
             entries[index].shift = minutes
             entries[index].change = change(.shifted(minutes: minutes))

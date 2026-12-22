@@ -17,6 +17,8 @@ public struct ClaudeConversation: Equatable, Sendable {
     public private(set) var openCalls: [ToolCall] = []
     /// Lines of facts the model already has, by id.
     private var sentFacts: [String: String] = [:]
+    /// Places of our own requests for a correction. They repeat what was wrong, so nothing in them counts as known.
+    private var corrections: Set<Int> = []
     private var checkpoint: Checkpoint?
 
     /// State before the last question, to take it back.
@@ -60,6 +62,7 @@ public struct ClaudeConversation: Equatable, Sendable {
 
     /// Asks for the answer again after a check failed.
     public mutating func askAgain(_ instruction: String) {
+        corrections.insert(messages.count)
         messages.append(["role": "user", "content": [Self.text(instruction)]])
     }
 
@@ -93,6 +96,7 @@ public struct ClaudeConversation: Equatable, Sendable {
     public mutating func takeBack() {
         guard let checkpoint else { return }
         messages.removeSubrange(checkpoint.messageCount...)
+        corrections = corrections.filter { $0 < checkpoint.messageCount }
         sentFacts = checkpoint.sentFacts
         openCalls = []
         toolRounds = 0
@@ -107,16 +111,18 @@ public struct ClaudeConversation: Equatable, Sendable {
 
     /// All text the model has seen or written into a tool so far. Its answer may use these numbers, and no others.
     public var knownText: String {
-        messages.flatMap { message -> [String] in
-            let isPerson = message["role"]?.string == "user"
-            return (message["content"]?.array ?? []).compactMap { block in
-                switch block["type"]?.string {
-                case "text": isPerson ? block["text"]?.string : nil
-                case "tool_result": block["content"]?.string
-                // A plan it wrote for the person may be described afterwards.
-                case "tool_use": block["input"]?.object?.values.compactMap(\.string).joined(separator: "\n")
-                default: nil
-                }
+        let blocks = messages.enumerated().filter { !corrections.contains($0.offset) }.flatMap { _, message in
+            (message["content"]?.array ?? []).map { (block: $0, isPerson: message["role"]?.string == "user") }
+        }
+        let failed = Set(blocks.filter { $0.block["is_error"] == true }.compactMap { $0.block["tool_use_id"]?.string })
+        return blocks.compactMap { block, isPerson in
+            switch block["type"]?.string {
+            case "text": isPerson ? block["text"]?.string : nil
+            // An error only repeats what the model wrote itself.
+            case "tool_result": block["is_error"] == true ? nil : block["content"]?.string
+            // A plan it wrote for the person may be described afterwards, but not one that Hera refused.
+            case "tool_use": failed.contains(block["id"]?.string ?? "") ? nil : block["input"]?.object?.values.compactMap(\.string).joined(separator: "\n")
+            default: nil
             }
         }.joined(separator: "\n")
     }

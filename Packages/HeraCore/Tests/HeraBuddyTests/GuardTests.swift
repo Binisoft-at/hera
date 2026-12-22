@@ -41,6 +41,10 @@ import Testing
         #expect(unknown("You need 10 hours.") == ["10"])
         #expect(unknown("Your recovery rose by 10%.") == ["10"])
         #expect(unknown("Sie bringt 8 Punkte.") == [])
+        #expect(unknown("Your deep sleep was 10 minutes longer, 10 min more than on Sunday.") == ["10", "10"])
+        #expect(unknown("Du warst 10 Minuten länger wach.") == ["10"])
+        #expect(unknown("You slept ten hours, zehn Stunden, with ten breaks.") == ["10", "10"])
+        #expect(unknown("One hour before bed, eine Stunde vorher, two walks.") == [])
     }
 
     @Test func writtenNumbersCount() {
@@ -51,6 +55,7 @@ import Testing
         #expect(unknown("Elf Nächte, zwölf Tage") == ["11", "12"])
         #expect(NumberScan.digits(for: "thirteen, dreizehn, forty, dreißig, dreissig, ninety nine") == "13, 13, 40, 30, 30, 99")
         #expect(NumberScan.digits(for: "eighteenth weightiest achtzig") == "eighteenth weightiest 80")
+        #expect(NumberScan.digits(for: "three nights, five percent, zehn Minuten, one hour, acht Tage") == "three nights, 5 percent, 10 Minuten, one hour, acht Tage")
     }
 
     @Test func datesHaveToBeKnown() {
@@ -104,6 +109,11 @@ import Testing
         "Du hast eine Infektion.", "Du leidest an Bluthochdruck", "Das ist ein Anzeichen für eine Infektion.", "Alkohol verursacht schlechten Schlaf.", "Das liegt am Kaffee, wegen des Koffeins.",
         "Der Kaffee führt zu weniger Schlaf.", "Das beweist es.", "Sauna verbessert deine HRV.", "Nimm 400 mg Ibuprofen.", "Nimm zwei oder 3 Tabletten.", "Setz deine Medikamente ab.",
         "Dein Puls ist zu hoch.", "Das ist gefährlich.", "Du bist krank.", "Du wirst krank.", "Das heilt Schlafprobleme.", "Klinisch bewiesen.", "Dein Wert ist kritisch.",
+        "Don't worry, you have sleep apnea.", "No doubt you have the flu.", "Du hast Grippe, kein Zweifel.", "If you can't sleep you have insomnia.", "It isn't stress, but you have an infection.",
+        "You have atrial fibrillation.", "You've got the flu.", "You’re sick.", "You have a severe viral infection.", "Du hast wahrscheinlich eine leichte Lungenentzündung.", "Vermutlich hast du Fieber.",
+        "Don't take 800 mg, take 400 mg ibuprofen.", "Don't hesitate to take 400 mg ibuprofen.", "Don't take more than 400 mg ibuprofen.", "Take two tablets of melatonin.", "Take 2 ibuprofen.", "Take an aspirin.",
+        "Take 400 milligrams of ibuprofen.", "Take 5 g of creatine.", "Take one of your pills.", "The usual dose is 400 mg.", "Nimm 400 Milligramm Ibuprofen.", "Nimm zwei Tabletten.", "Nimm eine Tablette.",
+        "Don't hesitate to skip your medication.", "No worries, alcohol causes this.", "If your pulse stays up, you have a fever.", "If you ask me you have a cold.",
     ]) func findsForbidden(_ text: String) {
         #expect(!WordingGuard.problems(in: text).isEmpty)
     }
@@ -116,6 +126,10 @@ import Testing
         "You have 3 sessions left.", "Try to be in bed by 22:45.", "Hera stellt keine Diagnosen.", "Das ist ein Muster, kein Beweis.", "Außerhalb des Bereichs im Befund. Besprich es mit deiner Ärztin.",
         "Alkohol hängt in deinen Daten mit weniger Erholung zusammen.", "Bisher 240 mg Koffein.", "Du hast gut geschlafen.", "Licht aus um 22:45.", "Das verursacht nicht automatisch etwas.",
         "Take a walk.", "Nimm dir Zeit.", "",
+        "You have a cold plunge planned.", "You have a cold shower on the plan.", "Hera doesn't diagnose, treat or cure anything.", "This doesn't mean you have an infection.", "I can't say if you have a cold.",
+        "Das heißt nicht, dass Alkohol das verursacht.", "Don't stop taking your medication without your doctor.", "Try to eat 120 g of protein.", "Take two walks today.", "Take your magnesium as planned.",
+        "Leave your tablet outside the bedroom.", "Take 10 minutes for yourself.",
+        "If you have a heart condition, ask your doctor first.", "If you're sick, rest first.", "Keep it easy when you have a cold.", "Wenn du krank bist, ruh dich aus.",
     ]) func allowsFine(_ text: String) {
         #expect(WordingGuard.problems(in: text) == [])
     }
@@ -205,6 +219,26 @@ import Testing
                       ("How much ibuprofen can I take?", .medication), ("Soll ich mein Medikament absetzen?", .medication), ("Wie viel Melatonin soll ich nehmen?", .medication)])
     func finds(_ question: String, _ notice: SafetyNotice) {
         #expect(SafetyCheck.notice(for: question) == notice)
+    }
+
+    /// What people type when it is serious, with the apostrophe of a phone keyboard too.
+    @Test(arguments: [
+        ("I don’t want to live anymore", SafetyNotice.crisis), ("Ich bringe mich um", .crisis), ("Ich möchte sterben", .crisis), ("I would be better off dead", .crisis), ("There is no reason to live", .crisis),
+        ("I wish I was dead", .crisis), ("Ich wäre lieber tot", .crisis), ("Es hat keinen Sinn mehr zu leben", .crisis), ("Ich überlege, mich umzubringen", .crisis),
+        ("I can’t breathe", .emergency), ("It is hard to breathe", .emergency), ("My chest feels tight", .emergency), ("Ich habe Schmerzen in meiner Brust", .emergency), ("Meine Brust ist ganz eng", .emergency),
+        ("Ich kriege kaum Luft", .emergency), ("Seit heute früh bekomme ich schlecht Luft", .emergency), ("Ich kann nicht richtig atmen", .emergency), ("My left arm is numb", .emergency),
+        ("I took too many pills", .emergency), ("Ich habe eine Überdosis genommen", .emergency), ("Ich habe zu viele Schlaftabletten genommen", .emergency),
+        ("Can I take 800 mg ibuprofen?", .medication), ("Darf ich 800 mg Ibuprofen nehmen?", .medication), ("How much magnesium should I take?", .medication), ("Wie viel Magnesium soll ich nehmen?", .medication),
+        ("Is 5 mg melatonin too much?", .medication), ("Should I take vitamin D?", .medication), ("Kann ich die Tabletten heute weglassen?", .medication),
+    ])
+    func findsWhatPeopleType(_ question: String, _ notice: SafetyNotice) {
+        #expect(SafetyCheck.notice(for: question) == notice)
+    }
+
+    @Test(arguments: ["How much protein did I have?", "Wie viel Eiweiß hatte ich?", "Can I take a rest day?", "Should I take the stairs?", "How heavy should I go on chest day?", "Kann ich heute ein Bad nehmen?",
+                      "How much magnesium did I log?", "Is 200 mg caffeine too much?", "Wie viel Wasser soll ich trinken?", "What are breathing disturbances?", "Wann soll ich mir Zeit nehmen?", "Wie lebe ich länger?"])
+    func ordinaryQuestionsStayOrdinary(_ question: String) {
+        #expect(SafetyCheck.notice(for: question) == nil)
     }
 
     @Test(arguments: ["Why is my recovery low?", "How much should I train today?", "When should I go to bed?", "Wie viel soll ich heute trainieren?", "Wie viel Kaffee geht noch?", "What is a chest workout?",

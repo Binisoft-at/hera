@@ -63,6 +63,7 @@ public enum LinkMessage: Equatable, Sendable {
         public init(name: String) { self.name = name }
     }
 
+    /// Raised when the other side would read a message wrongly. Then both devices need the same version of Hera.
     public static let version = 1
     /// A frame larger than this can't be ours.
     public static let largestFrame = 64 * 1_024 * 1_024
@@ -110,6 +111,59 @@ public enum LinkMessage: Equatable, Sendable {
 
 public enum LinkError: Error, Equatable {
     case unknownMessage, tooLarge
+    case otherVersion(Int)
+}
+
+extension LinkError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .unknownMessage, .tooLarge: tr("The other device sent something Hera can't read.", "Das andere Gerät hat etwas geschickt, das Hera nicht lesen kann.")
+        case .otherVersion: tr("Your iPhone and your Mac have different versions of Hera. Update both.",
+                               "iPhone und Mac haben verschiedene Hera-Versionen. Aktualisiere beide.")
+        }
+    }
+}
+
+extension LinkMessage.Hello {
+    /// Refuses a device that speaks another version, before any health data is sent.
+    public func check() throws {
+        guard version == LinkMessage.version else { throw LinkError.otherVersion(version) }
+    }
+}
+
+/// The next piece of a transfer, cut so that no row is left behind.
+public struct LinkBatch: Equatable, Sendable {
+    /// Changed rows of one table, oldest change first.
+    public struct Table: Sendable {
+        public var rows: [LinkRow]
+        /// Only the first rows were read; there are more.
+        public var isCut: Bool
+
+        public init(_ rows: [LinkRow], isCut: Bool) {
+            self.rows = rows
+            self.isCut = isCut
+        }
+    }
+
+    public var rows: [LinkRow]
+    /// Everything changed up to here is in `rows` or was sent before.
+    public var through: Date?
+    public var hasMore: Bool
+
+    /// Many rows can carry the same moment, for example all days of one read. They travel together: the next batch only asks for
+    /// what changed later. Of a table that was cut, the last moment may be incomplete, so it waits for the next batch.
+    public init(_ tables: [Table], since: Date?, limit: Int) {
+        let border = tables.filter(\.isCut).compactMap(\.rows.last?.changedAt).min()
+        let all = tables.flatMap(\.rows).sorted { $0.changedAt < $1.changedAt }
+        var ready = all.filter { row in border.map { row.changedAt < $0 } ?? true }
+        if ready.count > limit, limit > 0 {
+            let edge = ready[limit - 1].changedAt
+            ready = ready.filter { $0.changedAt <= edge }
+        }
+        rows = ready
+        through = ready.last?.changedAt ?? since
+        hasMore = ready.count < all.count
+    }
 }
 
 /// Puts frames together from whatever pieces the network delivers.
@@ -170,7 +224,10 @@ public struct LinkKey: Equatable, Sendable {
 
     public init?(code: String) {
         var bytes = Data(), value = 0, bits = 0
-        for letter in code.uppercased() where !letter.isWhitespace && letter != "-" {
+        let typed = code.uppercased().filter { !$0.isWhitespace && $0 != "-" }
+        // One letter too many is a typing mistake. Without this check it would be cut off silently.
+        guard typed.count == Self.length * 8 / 5 else { return nil }
+        for letter in typed {
             let clear: Character = letter == "O" ? "0" : letter == "I" || letter == "L" ? "1" : letter
             guard let index = Self.letters.firstIndex(of: clear) else { return nil }
             value = value << 5 | index

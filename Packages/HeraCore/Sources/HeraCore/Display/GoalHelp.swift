@@ -61,7 +61,7 @@ public enum GoalHelp {
     /// The value today's distance is measured from: a week's average, or the latest reading for things measured now and then.
     public static func current(_ metric: MetricID, _ series: MetricSeries, today: DayKey) -> Double? {
         if case .latest = metric.info.daily { return series.latest(on: today, within: 90)?.value }
-        return series.average(from: today - 6, to: today)
+        return GoalProgress.weekAverage(metric, series.dictionary(from: today - 7, to: today), until: today, today: today)
     }
 
     /// Where a goal stands. A value that is measured only now and then (VO₂max, weight) stays valid for three months.

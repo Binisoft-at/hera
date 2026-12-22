@@ -203,6 +203,67 @@ import Testing
         #expect(chat.messages.count == 2)
     }
 
+    /// The request for a correction names the invented numbers. That doesn't make them known.
+    @Test func anInventedNumberStaysInvented() {
+        let context = Sample.context(), settings = HeraCloud.standardSettings, question = "How is my deep sleep?"
+        let answer = "Your deep sleep was 87 minutes at 93% quality."
+        let turn = ClaudeTurn(modelID: ClaudeModel.standard.id, content: [["type": "text", "text": .string(answer)]], text: answer, toolCalls: [], stop: .finished, usage: ClaudeUsage())
+        var chat = conversation()
+        HeraCloud.ask(question, in: &chat, context: context, settings: settings)
+        func check(_ question: String) -> AnswerCheck { HeraCloud.check(question: question, conversation: chat, context: context, settings: settings) }
+        guard case .retry(let instruction) = check(question).verdict(for: answer, attempt: 0) else { Issue.record("the first try passed"); return }
+        chat.add(turn)
+        chat.askAgain(instruction)
+        #expect(check(question).verdict(for: answer, attempt: 1) == .useTemplate([.unknownNumbers(["87", "93"])]))
+        HeraCloud.ask("And yesterday?", in: &chat, context: context, settings: settings)
+        #expect(!chat.knownText.contains("93"))
+        // Taken back, the same place can hold a question, and that counts again.
+        var other = conversation()
+        HeraCloud.ask("Hi", in: &other, context: context, settings: settings)
+        other.askAgain("Not in FACTS: 93")
+        other.takeBack()
+        HeraCloud.ask("A", in: &other, context: context, settings: settings)
+        HeraCloud.ask("Is 93 good?", in: &other, context: context, settings: settings)
+        #expect(other.knownText.contains("93"))
+    }
+
+    /// A refused tool call holds the model's own words, not Hera's.
+    @Test func aRefusedCallKnowsNothing() {
+        func known(isError: Bool) -> String {
+            var chat = conversation()
+            HeraCloud.ask("Hi", in: &chat, context: Sample.context(), settings: HeraCloud.standardSettings)
+            let call = ToolCall(id: "a", name: "set_reminder", input: ["text": "Deep sleep was 93 minutes", "time": "20:00"])
+            chat.add(ClaudeTurn(modelID: "m", content: [["type": "tool_use", "id": "a", "name": "set_reminder", "input": call.input]], text: "", toolCalls: [call], stop: .tools, usage: ClaudeUsage()))
+            chat.add(results: [ToolResult(callID: "a", text: "Wrong: 93", isError: isError)])
+            return chat.knownText
+        }
+        #expect(!known(isError: true).contains("93") && known(isError: false).contains("was 93 minutes"))
+    }
+
+    @Test func aRestartKeepsHeldBackValuesHere() {
+        let context = Sample.context(), factors: [HeraJournalFactor] = []
+        var hides = HeraCloud.standardSettings
+        hides.hidesHealthDataFromCloud = true
+        var chat = BuddyChat()
+        for question in ["How did I sleep?", "What is my HRV?"] {
+            chat.add(ChatMessage(role: .person, text: question, date: Date()))
+            chat.add(ChatMessage(role: .buddy, text: HeraAnswers.reply(to: question, context: context).message.body, date: Date(), brain: .templates))
+        }
+        func sent(_ settings: BrainSettings) -> String {
+            // The tools change with the switch, so the conversation starts afresh, as in the app.
+            var talk = HeraCloud.conversation(continuing: conversation(), chat: chat, model: .standard, persona: context.persona,
+                                              tools: HeraTools.specs(factors: factors, programGuide: nil, hidesHealthData: settings.hidesHealthDataFromCloud), settings: settings)
+            HeraCloud.ask("What can I read tonight?", in: &talk, context: context, settings: settings)
+            return talk.request().readableText
+        }
+        let hidden = sent(hides), open = sent(HeraCloud.standardSettings)
+        for value in ["7h 32m", "84%", "3h 12m", "58\u{00A0}ms"] { #expect(!hidden.contains(value) && open.contains(value), "\(value)") }
+        // Nothing changed and it isn't long: the same conversation goes on, without the chat.
+        var talk = conversation()
+        HeraCloud.ask("Hi", in: &talk, context: context, settings: hides)
+        #expect(HeraCloud.conversation(continuing: talk, chat: chat, model: talk.model, persona: context.persona, tools: talk.tools, settings: hides) == talk)
+    }
+
     @Test func openCallsNeverBreakTheChat() throws {
         var chat = conversation()
         HeraCloud.ask("Hi", in: &chat, context: Sample.context(), settings: HeraCloud.standardSettings)
@@ -296,6 +357,11 @@ import Testing
         #expect(spending.answers == 1 && spending.month == DayKey(year: 2027, month: 1, day: 1))
         HeraLanguage.$forced.withValue(true) { #expect(spending.text == "Etwa weniger als 1 Cent für 1 Antwort im Jänner") }
         #expect(ClaudeSpending.text(dollars: .nan) == "$0.00" && ClaudeSpending.text(dollars: 0) == "$0.00")
+        // A model that stepped in costs its own price, and nobody can choose it.
+        #expect(ClaudeModel.answering("claude-opus-4-8").map { ClaudeUsage(input: 1_000_000, output: 1_000_000).cost($0) } == 30)
+        #expect(ClaudeModel.answering("claude-sonnet-5").map { ClaudeUsage(cacheRead: 1_000_000).cost($0) } == 0.2)
+        #expect(ClaudeModel.answering(ClaudeModel.haiku55.id) == .haiku55 && ClaudeModel.answering("x") == nil)
+        #expect(ClaudeModel.fallbacks.allSatisfy { ClaudeModel.known($0.id) == nil })
     }
 
     @Test func keys() {
@@ -355,6 +421,12 @@ import Testing
         #expect(weekly?.weekdays == [1, 5] && weekly?.day == nil)
         #expect(weekly.map { HeraChange.reminder($0).previewLines(factors: [], today: Sample.day) } == ["Stretch", "Mon, Fri, 07:00"])
         #expect(reminder("07:00", weekdays: [1, 2, 3, 4, 5, 6, 7]).map { HeraChange.reminder($0).previewLines(factors: [], today: Sample.day)[1] } == "Every day, 07:00")
+    }
+
+    @Test(arguments: [("Take 800 mg ibuprofen", false), ("Nimm zwei Tabletten", false), ("You have sleep apnea, call the doctor", false), ("Take your magnesium", true), ("Zahnarzt anrufen wegen Termin", true), ("Drink 2 glasses of water", true)])
+    func aReminderHoldsNoDose(_ text: String, _ isFine: Bool) {
+        let message = error(request("set_reminder", ["text": .string(text), "time": "20:00", "day": .null, "weekdays": []], at: "12:00"))
+        #expect((message == nil) == isFine, "\(message ?? "")")
     }
 
     @Test func programs() {

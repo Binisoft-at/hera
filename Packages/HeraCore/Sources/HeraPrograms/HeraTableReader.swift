@@ -134,15 +134,18 @@ struct HeraTable {
 
     private mutating func tokenize(_ bytes: [UInt8], from: Int, to: Int, line firstLine: Int, separator: UInt8) {
         var index = from, line = firstLine
+        // Up to here no quotation mark closes a cell. Remembered, or a file full of open ones is read again for every row.
+        var openUntil = from
         while index < to {
             guard rows.count < HeraFileFormat.Limit.rows else {
                 problems.append(FileProblem(.error, .tooManyRows, lines: [line], hint: "\(HeraFileFormat.Limit.rows)"))
                 return
             }
-            var record = Self.record(bytes, index, to, separator, plainQuotes: false) { startsWithType(bytes, $0, separator) }
+            var record = Self.record(bytes, index, to, separator, plainQuotes: false, openUntil: openUntil) { startsWithType(bytes, $0, separator) }
             if record.isOpen {
+                openUntil = max(openUntil, record.end)
                 problems.append(FileProblem(.warning, .openQuote, lines: [line]))
-                record = Self.record(bytes, index, to, separator, plainQuotes: true) { _ in false }
+                record = Self.record(bytes, index, to, separator, plainQuotes: true, openUntil: from) { _ in false }
             }
             add(record.cells, line: line)
             index = record.end
@@ -152,7 +155,7 @@ struct HeraTable {
 
     /// Reads one record. A quote only closes a cell when a separator or the end of the line follows; so "He said "go" now" survives.
     /// `isOpen` = a quote ran into the next row or the end of the text.
-    private static func record(_ bytes: [UInt8], _ start: Int, _ to: Int, _ separator: UInt8, plainQuotes: Bool,
+    private static func record(_ bytes: [UInt8], _ start: Int, _ to: Int, _ separator: UInt8, plainQuotes: Bool, openUntil: Int,
                                isNewRow: (Int) -> Bool) -> (cells: [Cell], end: Int, lines: Int, isOpen: Bool) {
         var cells: [Cell] = []
         var index = start, lines = 0
@@ -184,6 +187,8 @@ struct HeraTable {
                         index += 1
                         continue
                     }
+                    // From here on an earlier search has already looked in vain.
+                    if index < openUntil { return ([], index, lines, true) }
                     if byte == newline || byte == carriage {
                         var next = index + 1
                         if byte == carriage, next < to, bytes[next] == newline { next += 1 }

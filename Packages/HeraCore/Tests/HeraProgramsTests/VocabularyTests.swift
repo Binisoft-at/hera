@@ -30,16 +30,21 @@ struct VocabularyTests {
 
     @Test("Times of day", arguments: [("07:30", "07:30"), ("7.30", "07:30"), ("7 am", "07:00"), ("9pm", "21:00"), ("12am", "00:00"), ("18 Uhr", "18:00"), ("wake+30", "wake+30"), ("wake + 1h", "wake+60"),
                                       ("30 minutes after waking", "wake+30"), ("bed-60", "bed-60"), ("1h before bed", "bed-60"), ("60 min vor dem Schlafengehen", "bed-60"), ("bedtime", "bed"), ("after workout", "after workout"),
-                                      ("nach dem Training", "after workout"), ("15 min after workout", "after workout+15"), ("morgens", "morning"), ("with lunch", "noon"), ("anytime", "anytime"), ("wake+1:30", "wake+90")])
+                                      ("nach dem Training", "after workout"), ("15 min after workout", "after workout+15"), ("morgens", "morning"), ("with lunch", "noon"), ("anytime", "anytime"), ("wake+1:30", "wake+90"), ("an hour before bed", "bed-60"),
+                                      ("half an hour after waking up", "wake+30"), ("eine halbe Stunde vor dem Schlafen", "bed-30"), ("after getting up", "wake"), ("30 min post workout", "after workout+30")])
     func times(_ entry: (String, String)) { #expect(TimeRule(code: entry.0)?.code == entry.1) }
 
-    @Test("No times", arguments: ["", "later", "25:00", "before workout -10", "bed-9999", "7:75"])
+    @Test("No times", arguments: ["", "later", "25:00", "before workout -10", "bed-9999", "7:75", "before workout", "30 min before workout", "vor dem Training", "during workout", "während des Trainings", "workout",
+                                  "bei Bedarf", "2-3 hours before bed", "1-2h before bed", "1 to 2 hours before bed", "1h oder 2h vor dem Schlafen", "two hours before bed"])
     func noTimes(_ text: String) { #expect(TimeRule(code: text) == nil) }
 
     @Test("Days", arguments: [("daily", "daily"), ("Mo;Mi;Fr", "mon;wed;fri"), ("Mon-Fri", "mon;tue;wed;thu;fri"), ("weekend", "sat;sun"), ("every 3 days", "every 3 days"), ("every 3 days from day 2", "every 3 days from day 2"),
                               ("day 1-7", "day 1-7"), ("Tag 3", "day 3"), ("day 1, 8 and 15", "day 1/8/15"), ("2x per week", "mon;thu"), ("bei Bedarf", "on demand"), ("mon,tue,wed,thu,fri,sat,sun", "daily"), ("every other day", "every 2 days"),
                               ("jeden Montag", "mon"), ("01.03.2027", "2027-03-01")])
     func days(_ entry: (String, String)) { #expect(DayRule(code: entry.0)?.code == entry.1) }
+
+    @Test("Days that Hera can't plan", arguments: ["every 2 weeks on monday", "alle 2 Wochen am Montag", "every 2nd tuesday", "jeden 2. Dienstag", "every 3 months", "3 times every two weeks", "2x per month in the first week"])
+    func noDays(_ text: String) { #expect(DayRule(code: text) == nil, "\(DayRule(code: text)?.code ?? "")") }
 
     @Test("Every code is read back as itself")
     func codes() {
@@ -74,6 +79,10 @@ struct VocabularyTests {
                                    ("mood between 2 and 3", "mood between 2 and 3"), ("weight = 80", "weight = 80")])
     func conditions(_ entry: (String, String)) { #expect(RuleCondition(code: entry.0)?.code == entry.1) }
 
+    /// "mode != sick" was once read as "mode = sick".
+    @Test("No conditions", arguments: ["mode != sick", "mode ≠ sick", "Modus <> krank", "mode < sick", "recovery != 34", "sleep debt > 5h", "recovery"])
+    func noConditions(_ text: String) { #expect(RuleCondition(code: text) == nil) }
+
     @Test("Lists of conditions keep the and of between")
     func conditionLists() {
         #expect(RuleCondition.list("recovery < 34 and sleepBank < -5") == ["recovery < 34", "sleepBank < -5"])
@@ -90,7 +99,12 @@ struct VocabularyTests {
         #expect(RuleAction(code: entry.1)?.code == entry.1)
     }
 
-    @Test("No actions", arguments: ["", "skip", "replace tempo", "shorten tempo", "shorten tempo by 5%", "move tempo by 40 days", "explode tempo", "shift tempo by lots"])
+    @Test("Days a session can move", arguments: [("move tempo to the next day", 1), ("move tempo by 1 day", 1), ("move tempo by one day", 1), ("move tempo by 3 days", 3), ("verschiebe Tempo um 2 Tage", 2), ("verschiebe Tempo auf übermorgen", 2)])
+    func moves(_ entry: (String, Int)) { #expect(RuleAction(code: entry.0)?.code.hasSuffix(entry.1 == 1 ? "to tomorrow" : "by \(entry.1) days") == true, "\(RuleAction(code: entry.0)?.code ?? "")") }
+
+    /// "move tempo to friday" once became "to tomorrow".
+    @Test("No actions", arguments: ["", "skip", "replace tempo", "shorten tempo", "shorten tempo by 5%", "move tempo by 40 days", "explode tempo", "shift tempo by lots", "move tempo to friday", "verschiebe tempo auf Freitag",
+                                    "move tempo to the next rest day", "move tempo to day 5", "move tempo to 18:00", "move tempo by -2 days"])
     func noActions(_ text: String) { #expect(RuleAction(code: text) == nil) }
 
     @Test("Weeks")
@@ -98,6 +112,9 @@ struct VocabularyTests {
         #expect(WeekSet(code: "1-4, 6")?.code == "1-4/6")
         #expect(WeekSet(code: "3/1/2")?.code == "1-3")
         #expect(WeekSet(code: "week 2")?.contains(2) == true)
+        #expect(WeekSet(code: "1+3")?.code == "1/3")
+        // "3+" says no end, and week 3 alone is something else.
+        #expect(WeekSet(code: "3+") == nil && WeekSet(code: "1-4+") == nil && WeekSet(code: "1-2/6+") == nil)
         #expect(WeekSet(code: "0") == nil && WeekSet(code: "4-1") == nil && WeekSet(code: "900") == nil && WeekSet(code: "") == nil && WeekSet([]) == nil)
     }
 

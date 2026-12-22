@@ -6,8 +6,12 @@ enum PlanMetric {
     static func find(_ text: String) -> MetricID? { table[PlanWords.squeeze(text)] }
 
     /// The id that is probably meant, for the hint in a problem.
-    static func suggestion(_ text: String) -> MetricID? {
-        PlanWords.closest(text, in: Array(table.keys).sorted()).flatMap { table[$0] }
+    static func suggestion(_ text: String) -> String {
+        // The sleep bank counts the other way round: read as the same, "sleep debt > 5h" would mean five hours too many.
+        if ["sleepdebt", "sleepdeficit", "schlafschuld", "schlafschulden", "schlafdefizit"].contains(PlanWords.squeeze(text)) {
+            return tr("sleepBank (5 hours of debt are -5)", "sleepBank (5 Stunden Schulden sind -5)")
+        }
+        return PlanWords.closest(text, in: Array(table.keys).sorted()).flatMap { table[$0]?.rawValue } ?? ""
     }
 
     private static let table: [String: MetricID] = {
@@ -31,7 +35,7 @@ enum PlanMetric {
         ("rhr", .restingHeartRate), ("restinghr", .restingHeartRate), ("sleepinghr", .sleepingHeartRate),
         ("sleepduration", .timeAsleep), ("totalsleep", .timeAsleep), ("sleephours", .timeAsleep), ("hoursofsleep", .timeAsleep), ("asleep", .timeAsleep),
         ("sleeponset", .bedtime), ("bedtimes", .bedtime), ("waketimes", .wakeTime), ("wakeuptime", .wakeTime), ("wakeup", .wakeTime),
-        ("sleepdebt", .sleepBank), ("latency", .sleepLatency), ("rem", .remMinutes), ("deep", .deepMinutes), ("deepsleepminutes", .deepMinutes),
+        ("latency", .sleepLatency), ("rem", .remMinutes), ("deep", .deepMinutes), ("deepsleepminutes", .deepMinutes),
         ("efficiency", .sleepEfficiency), ("sleepconsistency", .sleepRegularity), ("nap", .napMinutes),
         ("zone2", .zones23Minutes), ("zone2minutes", .zones23Minutes), ("zones2and3", .zones23Minutes), ("zone23", .zones23Minutes),
         ("zone4", .zones45Minutes), ("zone5", .zones45Minutes), ("zones4and5", .zones45Minutes), ("zone45", .zones45Minutes),

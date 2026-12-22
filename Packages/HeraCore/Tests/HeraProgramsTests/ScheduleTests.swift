@@ -147,6 +147,83 @@ struct ScheduleTests {
         #expect(schedule(own, modes: [tuesday: .sick], today: tuesday).day(tuesday).items.contains { $0.item.key == "nap" })
     }
 
+    @Test("Sick: only a rule that handles the workout today keeps one on the plan", arguments: [
+        // A rule for something else, an addition, a rule that only says something, one for another week, one whose second condition isn't met.
+        "recovery < 34,add easy", "recovery < 34,replace light with easy", "mode = sick,note", "mode = sick and recovery < 10,shorten tempo by 50%", "mode = travel,note", "mode = sick,skip easy",
+    ])
+    func sickRules(_ rule: String) {
+        let tuesday = monday + 1, parts = rule.split(separator: ",").map(String.init)
+        for week in ["", "3"] {
+            let day = schedule(rides("rule,s,,,,\(week),,,,\(parts[0]),\(parts[1]),Get well,"), values: [.recovery: [tuesday: 20]], modes: [tuesday: .sick], today: tuesday).day(tuesday)
+            #expect(day.items.filter { $0.item.isStrenuous }.allSatisfy { $0.state == .leftOut }, "\(day.items.map { ($0.item.key, $0.state) })")
+            #expect(day.items.contains { $0.item.key == "light" && $0.state == .open })
+        }
+        // The author wants a shorter ride on a sick day, or the person does: then it stays.
+        let own = schedule(rides("rule,s,,,,,,,,mode = sick,shorten tempo by 50%,,"), modes: [tuesday: .sick], today: tuesday).day(tuesday)
+        #expect(own.items.last?.state == .open && own.items.last?.item.plannedSeconds == 1_800)
+        var run = ProgramRun(program: "base", start: monday)
+        run.choose(.keep, item: "tempo", day: tuesday)
+        #expect(schedule(rides(), run, modes: [tuesday: .sick], today: tuesday).day(tuesday).items.last?.state == .open)
+    }
+
+    @Test("A session that moved is there once, whatever is taken back or added")
+    func movedOnce() {
+        func days(_ run: ProgramRun, _ program: Program, _ values: [MetricID: [DayKey: Double]] = [:], of key: String) -> [Int] {
+            schedule(program, run, values: values, today: monday + 1).days(monday, monday + 6).filter { $0.items.contains { $0.item.key == key && $0.state == .open } }.map { $0.day - monday }
+        }
+        // Saturday to Thursday, on to Friday, then the first move is taken back.
+        var run = ProgramRun(program: "base", start: monday)
+        run.choose(.move(monday + 3), item: "easy", day: monday + 5)
+        run.choose(.move(monday + 4), item: "easy", day: monday + 3)
+        #expect(days(run, rides(), of: "easy") == [4])
+        run.choose(nil, item: "easy", day: monday + 5)
+        #expect(days(run, rides(), of: "easy") == [5])
+        // One rule moves it to tomorrow, another one adds it today.
+        let both = rides("rule,a,,,,,,,,recovery < 34,move tempo to tomorrow,,", "rule,b,,,,,,,,recovery < 40,add tempo,,")
+        #expect(days(ProgramRun(program: "base", start: monday), both, [.recovery: [monday + 1: 20]], of: "tempo") == [2, 3])
+        // A rule adds it today, the person moves it.
+        var own = ProgramRun(program: "base", start: monday)
+        own.choose(.move(monday + 4), item: "nap", day: monday + 1)
+        #expect(days(own, rides("rule,b,,,,,,,,recovery < 40,add nap,,"), [.recovery: [monday + 1: 20]], of: "nap") == [4])
+        // A rule moved it to Wednesday, the person moves it on.
+        var on = ProgramRun(program: "base", start: monday)
+        on.choose(.move(monday + 4), item: "tempo", day: monday + 2)
+        #expect(days(on, rides("rule,a,,,,,,,,recovery < 34,move tempo to tomorrow,,"), [.recovery: [monday + 1: 20]], of: "tempo") == [3, 4])
+    }
+
+    @Test("What a shorter session says is what it does")
+    func shorter() throws {
+        func item(_ rounds: Int, _ percent: Int) throws -> PlannedItem {
+            let program = HeraFileImporter.read("""
+            type,key,title,kind,days,duration,rounds,group,if,then
+            program,p,P
+            session,s,S,strength,daily,60m
+            step,,Squat,work,,40s,\(rounds),a
+            step,,Rest,rest,,20s,,a
+            step,,Cool down,rest,,60s,,
+            rule,r,,,,,,,recovery < 50,shorten s by \(percent)%
+            """).file.programs[0]
+            let plan = ProgramSchedule(program: program, run: ProgramRun(program: "p", start: monday), values: RuleValues(metrics: [.recovery: [monday: 20]]), clock: usual, today: monday)
+            return try #require(plan.day(monday).items.first)
+        }
+        // Four rounds become three: 220 s instead of 280 s with the last pause left out, and the cool-down is 50 s.
+        let four = try item(4, 20)
+        #expect(four.item.steps.map(\.rounds) == [3, nil, nil] && four.item.steps.last?.seconds == 50)
+        #expect(four.reason == "Recovery is 20%, so today “S” is 25% shorter." && four.item.plannedSeconds == 2_700)
+        // Nothing gets shorter: nothing is said.
+        let habit = schedule(rides("rule,r,,,,,,,,recovery < 50,shorten light by 50%,,"), values: [.recovery: [monday: 20]], today: monday).day(monday).items.first
+        #expect(habit?.item.key == "light" && habit?.reason == nil)
+    }
+
+    @Test("Ticked off in the morning, gone from the file that came at noon: it stays done")
+    func doneBeforeTheChange() {
+        var run = ProgramRun(program: "base", start: monday)
+        run.set(DoneMark(item: "tempo", day: monday + 1))
+        run.keep(rides(), before: monday + 1)
+        let other = HeraFileImporter.read("type,key,title\nprogram,base,Base\nhabit,light,Morning light").file.programs[0]
+        #expect(schedule(other, run, today: monday + 1).day(monday + 1).items.map(\.state) == [.done, .open])
+    }
+
     @Test("The person's own choice beats the rule")
     func choices() {
         let program = rides("rule,r,,,,,,,,recovery < 34,skip tempo,,")

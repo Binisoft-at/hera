@@ -31,6 +31,18 @@ public enum HeraCloud {
         ClaudeConversation(model: model, system: HeraPrompts.cloudSystem(persona, hasTools: !tools.isEmpty), tools: tools, hiddenNames: names)
     }
 
+    /// The conversation the next question goes into. A long one, or one with another model or other tools, starts afresh
+    /// with the last exchanges as plain text. While health values are held back those stay here too, because
+    /// earlier answers are full of them.
+    public static func conversation(continuing old: ClaudeConversation?, chat: BuddyChat, model: ClaudeModel, persona: BuddyPersona, tools: [ToolSpec],
+                                    settings: BrainSettings, names: [String] = []) -> ClaudeConversation {
+        guard let old else { return conversation(model: model, persona: persona, tools: tools, names: names) }
+        let isSame = old.model.id == model.id && old.tools == tools
+        guard !isSame || old.shouldRestart else { return old }
+        return (isSame ? old : conversation(model: model, persona: persona, tools: tools, names: names))
+            .restarted(with: settings.hidesHealthDataFromCloud ? [] : chat.recentExchanges(maxTokens: 2_000))
+    }
+
     /// Adds a question with everything new since the last one.
     public static func ask(_ question: String, in conversation: inout ClaudeConversation, context: BuddyContext, settings: BrainSettings) {
         let sent = facts(context, hidesHealthData: settings.hidesHealthDataFromCloud)

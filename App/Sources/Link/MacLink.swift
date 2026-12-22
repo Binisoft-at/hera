@@ -32,6 +32,8 @@ final class MacLink {
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var browser: NWBrowser?
     @ObservationIgnored private var wire: Wire?
+    /// Mac: connections that haven't shown yet that they know the key.
+    @ObservationIgnored private var callers: [Wire] = []
     @ObservationIgnored private var stopper: Task<Void, Never>?
 
     private static let service = "_hera._tcp", onKey = "hera.link.on", lastKey = "hera.link.last", partnerKey = "hera.link.partner"
@@ -83,6 +85,8 @@ final class MacLink {
         listener?.cancel()
         browser?.cancel()
         wire?.close()
+        callers.forEach { $0.close() }
+        callers = []
         listener = nil
         browser = nil
         wire = nil
@@ -117,6 +121,7 @@ final class MacLink {
         AppLog.notice("Hera Link: \(error.localizedDescription)", category: "link")
         wire?.close()
         wire = nil
+        if case LinkError.otherVersion = error { state = .failed(error.localizedDescription); return }
         state = .failed(tr("The connection broke off. Hera tries again by itself.", "Die Verbindung ist abgebrochen. Hera versucht es von selbst wieder."))
     }
 
@@ -147,19 +152,26 @@ final class MacLink {
     }
 
     private func accept(_ connection: NWConnection) {
-        wire?.close()
         let wire = Wire(connection, queue: queue)
-        self.wire = wire
+        // Anyone in the network can call. The oldest one without the key gives way, a running transfer doesn't.
+        if callers.count >= 8 { callers.removeFirst().close() }
+        callers.append(wire)
         Task {
             do {
                 try await wire.open()
+                guard callers.contains(where: { $0 === wire }) else { wire.close(); return }
+                callers.removeAll { $0 === wire }
+                // It knows the key: this is the iPhone, and an older connection is a leftover.
+                self.wire?.close()
+                self.wire = wire
                 state = .working
                 let defaults = UserDefaults.standard
                 try await wire.send(.hello(.init(name: Host.current().localizedName ?? "Mac", epoch: defaults.string(forKey: Self.epochKey),
                                                  through: defaults.object(forKey: Self.throughKey) as? Date)))
                 var startedOver = false
-                while true {
+                while self.wire === wire {
                     switch try await wire.receive() {
+                    case .hello(let hello): try hello.check()
                     case .rows(let rows):
                         if rows.startsOver {
                             try await archive.eraseCopies()
@@ -178,9 +190,13 @@ final class MacLink {
                     }
                 }
             } catch {
+                callers.removeAll { $0 === wire }
+                wire.close()
+                // Another connection has taken over, or the link was switched off.
+                guard self.wire === wire else { return }
                 // The iPhone hangs up when it is finished.
                 if state == .working { failed(error) }
-                if self.wire === wire { self.wire = nil }
+                self.wire = nil
             }
         }
     }
@@ -232,6 +248,11 @@ final class MacLink {
                 try await wire.open()
                 state = .working
                 guard case .hello(let hello) = try await wire.receive() else { throw LinkError.unknownMessage }
+                do { try hello.check() } catch {
+                    // So the Mac can say it too.
+                    try? await wire.send(.hello(.init(name: UIDeviceName.current)))
+                    throw error
+                }
                 let epoch = Self.epoch, isKnown = hello.epoch == epoch
                 var since = isKnown ? hello.through : nil, isFirst = !isKnown
                 while true {
@@ -248,7 +269,12 @@ final class MacLink {
                 try? await Task.sleep(for: .seconds(1))
                 wire.close()
                 if self.wire === wire { self.wire = nil }
-            } catch { failed(error) }
+            } catch {
+                wire.close()
+                // Switched off in the meantime: nothing has failed.
+                guard self.wire === wire else { return }
+                failed(error)
+            }
         }
     }
 

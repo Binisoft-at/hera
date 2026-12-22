@@ -73,6 +73,41 @@ struct ExchangeTests {
         #expect(facts.extra.isEmpty)
     }
 
+    @Test("Amounts of a day add up, for the rest the latest value counts, however the file is sorted")
+    func sumOrLast() throws {
+        func facts(_ source: String, _ values: [(metric: String, value: Double, at: String?)], times: Int = 1) throws -> AppFacts {
+            let text = values.enumerated().map { index, item in
+                #"{"id":"\#(item.metric)-\#(index)","kind":"value","metric":"\#(item.metric)","value":\#(item.value),"origin":"app"\#(item.at.map { #","at":"2026-03-10T\#($0):00+01:00""# } ?? "")}"#
+            }.joined(separator: ",")
+            let read = try ExchangeReader.dayFile(file(source, text)).get().file
+            return AppFacts.combine(day: day, files: Array(repeating: read, count: times), timeZone: vienna)
+        }
+        let night = try facts("serena", [("sleep_h", 5, nil), ("sleep_h", 2.5, nil), ("sleep_quality", 4, "09:00"), ("sleep_quality", 2, "06:00")])
+        #expect(night.sleep?.hours == 7.5 && night.sleep?.quality == 4)
+        let training = try facts("george", [("training_min", 40, nil), ("training_min", 25, nil), ("cardio_min", 10, nil), ("cardio_min", 5, nil), ("session_effort", 8, "18:00"), ("session_effort", 3, "07:00")])
+        #expect(training.trainingMinutes == 65 && training.cardioMinutes == 15 && training.extra["george.session_effort"] == 8)
+        let food = try facts("nina", [("kcal", 900, nil), ("kcal", 1_200, nil), ("water_ml", 500, nil), ("water_ml", 750, nil), ("body_weight_kg", 80, "20:00"), ("body_weight_kg", 81, "07:00"), ("body_weight_kg", 79, nil)])
+        #expect(food.kcal == 2_100 && food.water == 1_250 && food.weight == 80)
+        #expect(try facts("maria", [("mindful_min", 10, nil), ("mindful_min", 5, nil)]).mindfulMinutes == 15)
+        // The same file twice, for example from two versions of an app: nothing counts double.
+        #expect(try facts("nina", [("kcal", 900, nil), ("kcal", 1_200, nil)], times: 2).kcal == 2_100)
+    }
+
+    @Test("Power-hours in minutes are divided by 50")
+    func powerHours() throws {
+        let theo = file("theo", #"{"id":"a","kind":"ph","value":75,"unit":"min","origin":"app"},{"id":"b","kind":"ph","value":0.5,"unit":"PH","origin":"app"}"#)
+        let facts = AppFacts.combine(day: day, files: [try ExchangeReader.dayFile(theo).get().file], timeZone: vienna)
+        #expect(facts.powerHours == 2 && facts.focusedMinutes == 100)
+    }
+
+    @Test("A newer format is read as far as Hera knows it; what never was one is refused in plain words")
+    func versions() throws {
+        func data(_ version: Int) -> Data { Data(#"{"v":\#(version),"source":"nina","day":"2026-03-10","generatedAt":"2026-03-10T22:00:00+01:00","facts":[]}"#.utf8) }
+        #expect(throws: Never.self) { try ExchangeReader.dayFile(data(2)).get() }
+        guard case .failure(let error) = ExchangeReader.dayFile(data(0)) else { Issue.record("read"); return }
+        #expect(error.explanation == "“0” is no format Hera knows")
+    }
+
     @Test("A missing fact is only zero when the app was in use before and opened since")
     func zeroOrUnknown() {
         let seen = Date(timeIntervalSince1970: 1_773_169_200)   // 10 March 2026, 20:00 in Vienna

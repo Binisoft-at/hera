@@ -152,6 +152,7 @@ struct FileTests {
         run.pause(from: DayKey(number: 20_710), reason: .travel)
         run.set(DoneMark(item: "item-1", day: DayKey(number: 20_701), state: .partly, count: 2, value: 1.5, seconds: 60, answers: ["a": "b"], at: Date(timeIntervalSince1970: 1_788_000_000.25), insteadOf: "item-2"))
         run.choose(.move(DayKey(number: 20_705)), item: "item-3", day: DayKey(number: 20_703))
+        run.keep(random.program(0), before: DayKey(number: 20_712))
         let store = PlanStore(content: random.file(), runs: [run])
         let reading = try PlanArchive.decode(PlanStore.self, from: PlanArchive.encode(store))
         #expect(reading.content == store)

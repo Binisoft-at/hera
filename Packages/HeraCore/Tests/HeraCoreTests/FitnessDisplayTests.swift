@@ -195,6 +195,10 @@ struct FitnessDisplayTests {
         #expect(GoalHelp.paceText(ValueGoal(.atMost, 78), metric: .weight, current: 80, today: today, by: nil) == nil)
         #expect(GoalHelp.current(.vo2Max, MetricSeries([today - 30: 44]), today: today) == 44)
         #expect(GoalHelp.current(.steps, MetricSeries([today - 30: 44]), today: today) == nil)
+        // The number next to a new goal is the one the goal shows afterwards, also in the morning.
+        let steps = MetricSeries([today - 2: 8_000, today - 1: 9_000, today: 200])
+        let goal = GoalPlan(key: "s", metric: .steps, goal: ValueGoal(.atLeast, 10_000))
+        #expect(GoalHelp.current(.steps, steps, today: today) == 8_500 && GoalHelp.progress(goal, steps, began: today, today: today)?.current == 8_500)
         let plan = GoalPlan(key: "g", metric: .vo2Max, from: 44, goal: ValueGoal(.atLeast, 48))
         let progress = GoalHelp.progress(plan, MetricSeries([today - 30: 46]), began: today - 60, today: today)
         #expect(progress?.current == 46 && progress?.share == 0.5)

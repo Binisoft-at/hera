@@ -15,8 +15,6 @@ final class BuddyCenter {
         let id: String
         let title: String
         let lines: [String]
-        /// Why it can't be added, when a program file has mistakes.
-        var problem: String?
         fileprivate let change: ProposedChange<HeraChange>
     }
 
@@ -331,12 +329,7 @@ final class BuddyCenter {
         let client = ClaudeClient(key: key), factors = journalFactors
         let guide = HeraPrompt.full.text(german: context.isGerman)
         let specs = HeraTools.specs(factors: factors, programGuide: guide, hidesHealthData: settings.hidesHealthDataFromCloud)
-        var talk = conversation ?? HeraCloud.conversation(model: model, persona: persona, tools: specs, names: hiddenNames)
-        if talk.model.id != model.id || talk.tools != specs {
-            talk = HeraCloud.conversation(model: model, persona: persona, tools: specs, names: hiddenNames).restarted(with: chat.recentExchanges(maxTokens: 2_000))
-        } else if talk.shouldRestart {
-            talk = talk.restarted(with: chat.recentExchanges(maxTokens: 2_000))
-        }
+        var talk = HeraCloud.conversation(continuing: conversation, chat: chat, model: model, persona: persona, tools: specs, settings: settings, names: hiddenNames)
         HeraCloud.ask(question, in: &talk, context: context, settings: settings)
         var attempt = 0, writesProgram = false
         do {
@@ -344,7 +337,12 @@ final class BuddyCenter {
                 try Task.checkCancellation()
                 let check = HeraCloud.check(question: question, conversation: talk, context: context, settings: settings)
                 var gate = SentenceGate(check: check), shown = ""
-                let turn = try await client.turn(talk.request(effort: writesProgram ? .medium : .low)) { event in
+                let turn = try await client.turn(talk.request(effort: writesProgram ? .medium : .low), onRetry: {
+                    // The answer starts again from its first word.
+                    gate = SentenceGate(check: check)
+                    shown = ""
+                    self.draft = ""
+                }) { event in
                     switch event {
                     case .text(let text):
                         let passed = gate.feed(text)
@@ -358,7 +356,7 @@ final class BuddyCenter {
                     default: break
                     }
                 }
-                spending.add(turn.usage, model: ClaudeModel.known(turn.modelID) ?? model, on: DayKey(Date()))
+                spending.add(turn.usage, model: ClaudeModel.answering(turn.modelID) ?? model, on: DayKey(Date()))
                 keep(spending, "buddy.spending")
                 switch turn.next {
                 case .giveUp(let failure): throw failure
@@ -419,13 +417,13 @@ final class BuddyCenter {
         guard let app else { return change.declined }
         var lines = change.change.previewLines(factors: factors, today: DayKey(Date())), file: HeraFile?
         if case .program(_, let csv) = change.change {
-            let reading = HeraFileImporter.read(csv)
-            if reading.file.programs.isEmpty {
-                // Claude gets the same repair text as any other AI and may try again.
-                return ToolResult(callID: change.callID, text: reading.repairMessage ?? "The file holds no program.")
+            switch ProgramProposal.read(csv, known: app.store.programs.map(\.program), refused: HeraTools.refused) {
+            // Claude gets the same repair text as any other AI and may try again.
+            case .failure(.needsRepair(let text)): return ToolResult(callID: change.callID, text: text)
+            case .success(let program):
+                file = program.file
+                lines = program.lines
             }
-            file = reading.file
-            lines += reading.file.programs.map { tr("\($0.items.count) parts", "\($0.items.count) Teile") }
         }
         proposal = Proposal(id: change.callID, title: change.change.title, lines: lines, change: change)
         let isWanted = await withCheckedContinuation { answerToProposal = $0 }

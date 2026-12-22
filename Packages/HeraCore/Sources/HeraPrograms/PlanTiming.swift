@@ -36,6 +36,8 @@ public struct WeekSet: TextCoded {
 enum PlanRanges {
     static func parse(_ text: String, words: [String]) -> [ClosedRange<Int>]? {
         var t = text.lowercased()
+        // "3+" means "from week 3 on", not week 3. The end has to be written.
+        guard t.range(of: #"\+\s*($|[/;,])"#, options: .regularExpression) == nil else { return nil }
         for word in words where t.contains(word) { t = t.replacingOccurrences(of: word, with: " ") }
         for (from, to) in [("–", "-"), ("—", "-"), (" to ", "-"), (" bis ", "-"), (" and ", "/"), (" und ", "/"), ("&", "/"), ("+", "/")] {
             t = t.replacingOccurrences(of: from, with: to)
@@ -91,15 +93,17 @@ public enum DayRule: TextCoded {
         case "weekly", "onceaweek", "woechentlich", "einmalprowoche": return (.weekdays([1]), 1)
         default: break
         }
-        let numbers = Self.numbers(text)
+        let numbers = Self.numbers(text), words = text.split { !$0.isLetter }.map(String.init)
+        // "every 2 weeks on monday" and "every 2nd tuesday" are nothing Hera can plan.
         if word.hasPrefix("every") || word.hasPrefix("alle") || word.hasPrefix("jede"), let step = numbers.first,
-           word.contains("day") || word.contains("tag") {
+           words.contains(where: ["day", "days", "tag", "tage", "tagen"].contains), !words.contains(where: { Self.weekday($0) != nil || $0.hasPrefix("week") || $0.hasPrefix("woche") }) {
             let from = numbers.count > 1 ? numbers[1] : 1
             guard (1...180).contains(step), (1...WeekSet.longest * 7).contains(from) else { return nil }
             return (step == 1 ? .daily : .every(days: step, from: from), nil)
         }
         // "3x/week", "3 times per week", "3 mal pro Woche"
         if word.contains("week") || word.contains("woche"), let times = numbers.first, numbers.count == 1,
+           !words.contains(where: ["two", "other", "second", "zwei", "zweite", "zweiten", "month", "monat"].contains),
            word.contains("x") || word.contains("time") || word.contains("mal") || word.contains("per") || word.contains("pro") {
             guard let days = Self.spread(times) else { return nil }
             return (days.count == 7 ? .daily : .weekdays(days), times)
@@ -240,20 +244,25 @@ public enum TimeRule: TextCoded {
         default: break
         }
         if let clock = Self.clockTime(text) { self = .clock(clock); return }
-        var anchors: [(words: [String], make: (Int) -> TimeRule)] = []
-        anchors.append((["wakeup", "waking", "wake", "getup", "aufstehen", "aufwachen"], TimeRule.wake))
-        anchors.append((["bedtime", "bed", "sleep", "schlafengehen", "schlafen", "bett"], TimeRule.bed))
-        anchors.append((["workout", "training", "exercise", "session"], TimeRule.afterWorkout))
-        for anchor in anchors where anchor.words.contains(where: word.contains) {
-            guard let offset = Self.offset(text) else { return nil }
+        // Whole words, or "bei Bedarf" would be a bedtime.
+        let words = Set(text.replacingOccurrences(of: "get up", with: "getup").replacingOccurrences(of: "getting up", with: "getup").split { !$0.isLetter }.map(String.init))
+        var anchors: [(words: Set<String>, make: (Int) -> TimeRule)] = []
+        anchors.append((["wake", "wakeup", "waking", "awake", "getup", "aufstehen", "aufwachen"], TimeRule.wake))
+        anchors.append((["bed", "bedtime", "sleep", "sleeping", "schlafen", "schlafengehen", "zubettgehen", "bett"], TimeRule.bed))
+        anchors.append((["workout", "workouts", "training", "exercise", "exercising", "session"], TimeRule.afterWorkout))
+        for anchor in anchors where !anchor.words.isDisjoint(with: words) {
+            // "2-3 hours before bed": which one is meant?
+            guard text.range(of: #"\d\s*[a-z]*\s*(-|to|or|bis|oder)\s*\d"#, options: .regularExpression) == nil, let offset = Self.offset(text) else { return nil }
             let rule = anchor.make(offset)
-            // Nobody can plan "before the workout": Hera only knows when one has ended.
-            if case .afterWorkout(let minutes) = rule, minutes < 0 { return nil }
+            // Nobody can plan "before" or "during the workout": Hera only knows when one has ended.
+            if case .afterWorkout(let minutes) = rule, minutes < 0 || words.isDisjoint(with: ["after", "post", "nach"]) || !words.isDisjoint(with: Self.before) { return nil }
             self = rule
             return
         }
         return nil
     }
+
+    private static let before: Set<String> = ["before", "pre", "prior", "during", "vor", "vorm", "bevor", "während", "waehrend"]
 
     private static func clockTime(_ text: String) -> ClockTime? {
         var t = text
@@ -271,9 +280,16 @@ public enum TimeRule: TextCoded {
         return time
     }
 
-    /// "wake+30", "bed - 1h", "60 min before bed", "30 minutes after waking"; 0 when no number is given.
+    /// "wake+30", "bed - 1h", "60 min before bed", "an hour before bed", "30 minutes after waking"; 0 when no length is given.
     private static func offset(_ text: String) -> Int? {
-        guard let first = text.firstIndex(where: { $0.isASCII && $0.isNumber }) else { return 0 }
+        let isBefore = text.split { !$0.isLetter }.contains { before.contains(String($0)) }
+        guard let first = text.firstIndex(where: { $0.isASCII && $0.isNumber }) else {
+            for (words, minutes) in [("half (an )?hour|halbe\\w* stunde", 30), ("(an|one|eine|einer) (hour|stunde)", 60)] where text.range(of: "\\b(" + words + ")\\b", options: .regularExpression) != nil {
+                return isBefore ? -minutes : minutes
+            }
+            // "Two hours before bed" is a length as well, but none that is read here.
+            return ["hour", "minute", "stunde"].contains(where: text.contains) ? nil : 0
+        }
         var end = first
         var amount = ""
         while end < text.endIndex, text[end].isNumber || text[end].isLetter || ":. ,".contains(text[end]) {
@@ -293,8 +309,7 @@ public enum TimeRule: TextCoded {
         }
         let minutes = Int((parsed.seconds / 60).rounded())
         guard minutes <= 720 else { return nil }
-        let before = text[..<first].contains("-") || text.contains("before") || text.contains("vor ") || text.contains("vor dem")
-        return before ? -minutes : minutes
+        return text[..<first].contains("-") || isBefore ? -minutes : minutes
     }
 
     public var code: String {

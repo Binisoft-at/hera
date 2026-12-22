@@ -223,12 +223,19 @@ public enum HeraTools {
             } else if weekdays.isEmpty {
                 day = time > context.time ? context.day : context.day + 1
             }
-            return .change(ProposedChange(callID: id, change: .reminder(.init(text: try text("text", max: 80), time: time, day: day, weekdays: weekdays))))
+            let what = try text("text", max: 80)
+            guard refused(in: what).isEmpty else {
+                throw ToolInputError("text must not name an illness or how much of a medicine or supplement to take. Leave the amount out, or tell the person to set this reminder themselves")
+            }
+            return .change(ProposedChange(callID: id, change: .reminder(.init(text: what, time: time, day: day, weekdays: weekdays))))
         case "open_screen":
             return .openScreen(callID: id, screen: BuddyScreen(rawValue: input["screen"]?.string ?? ""))
         default: throw ToolInputError("There is no tool \(name)")
         }
     }
+
+    /// Passages that may not be in a text Claude writes into Hera. It comes back later as Hera's own words, so it may not say more than an answer.
+    public static func refused(in text: String) -> [String] { WordingGuard.findings(in: text, kinds: [.dose, .diagnosis]).map(\.text) }
 
     private static func check(_ value: Double, for factor: HeraJournalFactor) throws {
         switch factor.kind {

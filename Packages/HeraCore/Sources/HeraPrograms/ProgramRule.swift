@@ -21,11 +21,12 @@ public enum RuleCondition: TextCoded {
                      " letzte nacht ", " score "] {
             if let range = text.range(of: word, options: .caseInsensitive) { text.replaceSubrange(range, with: " ") }
         }
-        guard let split = splitAtComparison(text) else { return .failure(.noComparison) }
+        // There is no "is not": read as "=", it would turn the rule around.
+        guard !["!=", "≠", "<>", "=/="].contains(where: text.contains), let split = splitAtComparison(text) else { return .failure(.noComparison) }
         let left = split.left.trimmingCharacters(in: .whitespaces), right = split.right.trimmingCharacters(in: .whitespaces)
         let word = PlanWords.squeeze(left)
         if ["mode", "day", "daymode", "status", "tag", "modus"].contains(word) {
-            guard let mode = Self.mode(right) else { return .failure(.value(right)) }
+            guard split.comparison == .equal, let mode = Self.mode(right) else { return .failure(.value(right)) }
             return .success(.mode(mode))
         }
         let (name, days) = averaged(left)
@@ -233,14 +234,7 @@ public enum RuleAction: TextCoded {
                 return
             }
             guard let target = RuleTarget(code: parts.0) else { return nil }
-            let when = PlanWords.squeeze(parts.1)
-            if ["tomorrow", "morgen", "nextday", "thenextday", "dennaechstentag"].contains(when) { self = .move(target, days: 1); return }
-            if when.contains("day") || when.contains("tag") {
-                let number = Int(when.filter(\.isNumber)) ?? 1
-                guard (1...6).contains(number) else { return nil }
-                self = .move(target, days: number)
-                return
-            }
+            if let days = Self.days(parts.1) { self = .move(target, days: days); return }
             guard let minutes = Self.minutes(parts.1) else { return nil }
             self = .shift(target, minutes: minutes)
         case "shift", "start", "beginne", "starte":
@@ -286,9 +280,23 @@ public enum RuleAction: TextCoded {
         return number / 100
     }
 
-    /// "-30m", "30 min earlier", "30 Minuten früher".
+    /// "tomorrow", "2 days", "one day later". A weekday or "the next rest day" is nothing Hera can move to.
+    private static func days(_ text: String) -> Int? {
+        guard !text.contains("-") else { return nil }
+        let word = PlanWords.squeeze(text)
+        if ["tomorrow", "morgen", "nextday", "thenextday", "dennaechstentag", "naechstentag"].contains(word) { return 1 }
+        if ["thedayaftertomorrow", "dayaftertomorrow", "uebermorgen"].contains(word) { return 2 }
+        for ending in ["dayslater", "daylater", "days", "day", "tagespaeter", "tagspaeter", "tagen", "tage", "tag"] where word.hasSuffix(ending) {
+            let number = word.dropLast(ending.count)
+            return ["a", "one", "ein", "einen"].contains(number) ? 1 : Int(number).flatMap { (1...6).contains($0) ? $0 : nil }
+        }
+        return nil
+    }
+
+    /// "-30m", "30 min earlier", "30 Minuten früher". Not "21:00", which would be a time of day.
     private static func minutes(_ text: String) -> Int? {
         let lower = text.lowercased()
+        guard !lower.contains(":") else { return nil }
         let earlier = lower.contains("earlier") || lower.contains("früher") || lower.hasPrefix("-")
         var amount = lower
         for word in ["earlier", "later", "früher", "später", "-", "+"] { amount = amount.replacingOccurrences(of: word, with: "") }

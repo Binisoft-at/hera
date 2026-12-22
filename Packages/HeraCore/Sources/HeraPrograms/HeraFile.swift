@@ -649,11 +649,13 @@ public struct RawRow: Codable, Hashable, Identifiable, Sendable {
         self.cells = cells
     }
 
-    /// The same lab value of the same day counts as the same row.
+    /// The same lab value of the same day counts as the same row. What makes a row of an unknown type the same is only
+    /// clear with a key; without one every row that differs in anything stays.
     public var id: String {
         let names = ["key", "date", "time", "marker", "unit", "lab"]
         let parts = names.map { cells[$0] ?? "" }
-        let known = parts.contains { !$0.isEmpty } ? parts : cells.sorted { $0.key < $1.key }.map { $0.key + "=" + $0.value }
+        let isKnown = type.lowercased() == "lab" ? parts.contains { !$0.isEmpty } : !parts[0].isEmpty
+        let known = isKnown ? parts : cells.sorted { $0.key < $1.key }.map { $0.key + "=" + $0.value }
         return ([type] + known).map { PlanWords.squeeze($0) }.joined(separator: "|")
     }
 }

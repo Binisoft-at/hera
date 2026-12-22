@@ -115,7 +115,8 @@ public enum BuddyTask: Equatable, Sendable {
     /// Say a finished message in other words.
     case reword
     /// A question from the person. `hasLocalAnswer`: the templates know a complete answer.
-    case question(hasLocalAnswer: Bool)
+    /// `needsHistory`: it is about another day than today, and only the cloud model can look that up.
+    case question(hasLocalAnswer: Bool, needsHistory: Bool = false)
 }
 
 /// Decides who answers. The list always ends with the templates, so there is always an answer.
@@ -127,7 +128,9 @@ public enum BrainLadder {
         case .reword:
             // Never the cloud: only a question the person asks may cost money or send data.
             return onDevice ? [.onDevice, .templates] : [.templates]
-        case .question(let hasLocalAnswer):
+        case .question(let hasLocalAnswer, let needsHistory):
+            // The small model only gets today's facts and would tell them as yesterday's.
+            let onDevice = onDevice && !needsHistory
             // Whoever turned the cloud on wants its answers, so it goes first.
             if cloud { return onDevice ? [.cloud, .onDevice, .templates] : [.cloud, .templates] }
             // A checked answer beats a small model's try.
