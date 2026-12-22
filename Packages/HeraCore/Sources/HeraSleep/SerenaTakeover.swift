@@ -82,7 +82,9 @@ public extension SleepNight {
     /// The chart is Hera's recording, the times are Serena's, and sometimes she knows better.
     var chartDiffers: Bool {
         guard let serena, !serena.isAlone, let first = asleepIntervals.first, let last = asleepIntervals.last else { return false }
-        return max(abs(first.start.timeIntervalSince(fellAsleep)), abs(last.end.timeIntervalSince(wokeUp))) > 5 * 60
+        // Another device can have the same times and less sleep in between.
+        let recorded = asleepIntervals.reduce(0) { $0 + $1.duration } / 60
+        return max(abs(first.start.timeIntervalSince(fellAsleep)), abs(last.end.timeIntervalSince(wokeUp))) > 5 * 60 || abs(recorded - asleepMinutes) > 5
     }
 
     /// Where the number comes from. `stand`: "today, 07:05"; `isDelivering`: Serena gives Hera her numbers for other nights.
@@ -129,7 +131,7 @@ public extension SleepNight {
         guard let serena, serena.unexplained.contains(part.rawValue) else { return nil }
         return serena.parts[part.rawValue] == nil
             ? tr("Serena didn't rate this part.", "Diesen Teil hat Serena nicht bewertet.")
-            : tr("Serena rated this part, with what she knows from your diary and your plan.",
-                 "Diesen Teil hat Serena bewertet, mit dem, was sie aus deinem Tagebuch und deinem Plan weiß.")
+            : tr("Serena rated this part with her own numbers for this night.",
+                 "Diesen Teil hat Serena bewertet, mit ihren eigenen Zahlen für diese Nacht.")
     }
 }

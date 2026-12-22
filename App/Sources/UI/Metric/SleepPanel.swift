@@ -73,7 +73,7 @@ private struct NightCard: View {
         MetricPanel(tr("The night", "Die Nacht"), detail: source) {
             HypnogramChart(parts: night.spans.map { HypnogramChart.Part(start: $0.start, end: $0.end, stage: $0.stage) }, timeZone: night.timeZone, amounts: amounts)
             if night.chartDiffers {
-                MetricNote(tr("The chart shows what your device recorded. The times come from Serena.", "Das Diagramm zeigt, was dein Gerät aufgezeichnet hat. Die Zeiten kommen von Serena."))
+                MetricNote(tr("The chart shows what your device recorded. The times and the amount of sleep come from Serena.", "Das Diagramm zeigt, was dein Gerät aufgezeichnet hat. Uhrzeiten und Schlafdauer kommen von Serena."))
             }
             Hairline()
             MetricFacts(facts: facts)

@@ -102,7 +102,7 @@ public extension DayRecord {
         case .strain: strainCard(workoutNames)
         case .recovery:
             ScoreCard(result: recovery.score, word: recovery.band?.title ?? "", summary: recovery.summary,
-                      rows: rows(recovery.score, recovery.explanations, recovery.pointRows))
+                      rows: recoveryRows)
         case .sleep: sleepCard
         case .stress:
             ScoreCard(result: stress.score, word: stress.band?.title ?? "", summary: stress.summary,
@@ -111,6 +111,16 @@ public extension DayRecord {
             ScoreCard(result: energy.score, word: energy.band?.title ?? "", summary: energy.summary,
                       rows: energyRows)
         case .nutrition: nutritionCard
+        }
+    }
+
+    /// Fixed from noon on. When the night got another score after that, the name says which one this is.
+    private var recoveryRows: [ScoreCard.Row] {
+        rows(recovery.score, recovery.explanations, recovery.pointRows).map { row in
+            guard row.id == RecoveryDriver.sleep.rawValue, sleepScoreNote != nil else { return row }
+            var row = row
+            row.title = tr("Sleep score that morning", "Schlafwert vom Morgen")
+            return row
         }
     }
 

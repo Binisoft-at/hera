@@ -149,6 +149,10 @@ public actor DayCalculator {
         if (outcome.isSettled && !state.isSettled) || (outcome.serenaSince != nil && state.serenaSince == nil), try await store.storedEngines().isEmpty {
             try await note(outcome)
         }
+        // Serena can hand in older nights later. Without her, everything from the first of them on has to be calculated again.
+        if !isFull, let since = state.serenaSince, let first = serena.nights.first?.day, first < since {
+            try await note(State(isSettled: state.isSettled, serenaSince: first))
+        }
 
         var series = isFull ? [:] : try await store.allSeries()
         for metric in series.keys {

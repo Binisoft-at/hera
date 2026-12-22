@@ -95,6 +95,21 @@ struct SerenaBookTests {
         #expect(try await calculator.fullRunReason(inputs) == nil)
     }
 
+    @Test("Older nights that come later are calculated again too when the file goes")
+    func olderNightsLater() async throws {
+        let (_, calculator, inputs, own) = try await world(), folder = try Folder()
+        for count in [5, 30] {
+            try folder.write((0..<count).reversed().map { .init(day: Self.today - $0) })
+            let look = try await calculator.readSerena(in: folder.url)
+            #expect(look.changedFrom == Self.today - (count - 1))
+            _ = try await calculator.run(from: try await calculator.fullRunReason(inputs) == nil ? look.changedFrom : nil, inputs: inputs)
+        }
+        try folder.remove()
+        _ = try await calculator.readSerena(in: folder.url)
+        let again = try await calculator.run(from: nil, inputs: inputs)
+        #expect(again.records == own.records && again.series == own.series)
+    }
+
     @Test("The page of the connected apps shows what arrives and what doesn't")
     func board() {
         let old = Self.now.addingTimeInterval(-20 * 86_400), problem = ExchangeScan.Problem(app: "serena", file: SerenaFile.name, reason: "Serena ist neuer")
