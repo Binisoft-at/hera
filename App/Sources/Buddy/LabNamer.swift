@@ -66,7 +66,7 @@ extension OnDeviceBrain {
             let answer = DynamicGenerationSchema(name: "Match", properties: [.init(name: "entry", description: "The same test as the printed one", schema: entries)])
             let session = LanguageModelSession(instructions: LabNaming.instructions)
             let prompt = "The printed test:\n\(question.text)\n\nThe list:\n" + candidates.map { "- " + LabNaming.choice($0) }.joined(separator: "\n") + "\n- none"
-            let response = try await session.respond(to: prompt, schema: GenerationSchema(root: answer, dependencies: []), options: GenerationOptions(sampling: .greedy))
+            let response = try await session.respond(to: prompt, schema: GenerationSchema(root: answer, dependencies: []), includeSchemaInPrompt: true, options: GenerationOptions(sampling: .greedy))
             let entry = try response.content.value(String.self, forProperty: "entry")
             return names[entry]
         } catch {
@@ -120,11 +120,11 @@ extension AppModel {
             }
             return isTaken
         }
-        asked.formUnion(open.map(mark))
+        asked.formUnion(open.map { mark($0) })
         UserDefaults.standard.set(asked.sorted(), forKey: Self.askedKey)
         // Only reports nobody changed in the meantime.
         let now = Dictionary(store.labReports.map { ($0.id, $0) }) { first, _ in first }
-        let changed = zip(before, new).filter { $0 != $1 && now[$0.id] == $0 }.map(\.1)
+        let changed = zip(before, new).filter { $0 != $1 && now[$0.id] == $0 }.map { $0.1 }
         saveNamed(changed, before: before, names: names)
     }
 

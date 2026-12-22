@@ -139,7 +139,7 @@ struct LabPreview: View {
             .accessibilityElement(children: .combine)
             ForEach(result.issues, id: \.self) { issue in
                 // Without a doubt it is only a note.
-                Label(issue.text, systemImage: issue.cost > 0 ? "exclamationmark.circle" : "info.circle").font(.footnote).foregroundStyle(issue.cost > 0 ? Palette.worse : Palette.label)
+                Label(issue.text, systemImage: issue.isDoubt ? "exclamationmark.circle" : "info.circle").font(.footnote).foregroundStyle(issue.isDoubt ? Palette.worse : Palette.label)
             }
         }
     }

@@ -196,7 +196,7 @@ struct LabDraftRowView: View {
                     Label(tr("matched by Hera", "von Hera zugeordnet"), systemImage: "sparkles").font(.caption).foregroundStyle(Palette.label)
                 }
                 if row.group == .check {
-                    ForEach(row.result.issues.filter { $0.cost > 0 }, id: \.self) { issue in Text(issue.text).font(.footnote).foregroundStyle(Palette.worse) }
+                    ForEach(row.result.issues.filter { $0.isDoubt }, id: \.self) { issue in Text(issue.text).font(.footnote).foregroundStyle(Palette.worse) }
                 }
             }
             .multilineTextAlignment(.leading)

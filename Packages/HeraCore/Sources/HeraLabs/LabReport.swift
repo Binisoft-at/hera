@@ -162,6 +162,9 @@ public enum LabIssue: String, Codable, CaseIterable, Sendable {
     case implausible, flagDisagrees, hemolysis, rangeNeedsSex, rangeUnclear, earlierValuesIgnored, notInSource
     case joinedLines, repeated, otherDay
 
+    /// Something the person should compare with the paper. Everything else is only a note.
+    public var isDoubt: Bool { cost > 0 }
+
     /// How much of the confidence it takes away. Confidence starts at 1. A design choice: the size
     /// decides whether a row is ticked, needs a tap or stays unticked (`LabDraftRow.Review`). `unitDoubtful`, `ureaOrBun` and `feuOrDdu` are
     /// just large enough to need a tap; `notInSource` is never ticked.
