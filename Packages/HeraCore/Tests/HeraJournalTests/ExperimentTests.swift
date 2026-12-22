@@ -203,8 +203,9 @@ struct ExperimentTests {
         #expect(found > 0, "never finding anything would not be honest either")
     }
 
-    /// Numbers that drift for weeks by themselves are the weak spot of every before-and-after comparison: about a third of them
-    /// passed the old limit. The text names the rate, and the result is never called a consistent pattern.
+    /// Numbers that drift for weeks by themselves are the weak spot of every before-and-after comparison. The two months before show
+    /// how much this one drifts; without them, about 16 of 100 would pass. The text names the rate, and the result is never called a
+    /// consistent pattern.
     @Test func numbersThatDriftForWeeks() {
         var found = 0
         let runs = 200, settings = InsightSettings(shuffles: 199)
@@ -218,7 +219,26 @@ struct ExperimentTests {
             if result.outcomes.first?.tier.isFinding == true { found += 1 }
             #expect(result.outcomes.first?.tier != .strong)
         }
-        #expect(Double(found) / Double(runs) < 0.25)
+        #expect(Double(found) / Double(runs) < 0.12)
+    }
+
+    /// When the days before the experiment show that a number doesn't drift, nothing has to be assumed and more real changes are found.
+    @Test func knowingTheNumberFindsMore() {
+        func share(knownDays: Int) -> Double {
+            let runs = 60, settings = InsightSettings(shuffles: 199)
+            let found = (0..<runs).count { run in
+                var noise = Noise(UInt64(9_000 + run)), values: [DayKey: Double] = [:]
+                for index in -90...28 {
+                    let value = 60 + (index > 14 ? 10 : 0) + 10 * noise.normal()
+                    if index >= -knownDays { values[start + index] = value }
+                }
+                let result = ExperimentEngine.result(plan(), factor: caffeine, answers: answers(), values: [.recovery: values], today: start + 28, settings: settings)
+                return result.outcomes.first?.tier.isFinding == true
+            }
+            return Double(found) / Double(runs)
+        }
+        let little = share(knownDays: 0), much = share(knownDays: 90)
+        #expect(much > little + 0.05 && much > 0.5, "\(little), \(much)")
     }
 
     @Test func onlyTheCoinCanShowAConsistentPattern() throws {
@@ -260,7 +280,7 @@ struct ExperimentTests {
             #expect(text.contains("higher than in the 14 days before, on average (likely range "))
             #expect(text.contains("Compared: 14 and 14 days, adjusted for weekend."))
             #expect(text.contains("You kept to it on 12 of 14 days."))
-            #expect(text.contains("up to one in five of these comparisons"))
+            #expect(text.contains("about one in ten of these comparisons"))
             #expect(text.hasSuffix("so this is a hint, not proof."))
             #expect(Wording.problem(text) == nil)
         }

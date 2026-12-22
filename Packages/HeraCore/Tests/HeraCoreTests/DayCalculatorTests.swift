@@ -214,5 +214,12 @@ struct DayCalculatorTests {
         #expect(run.results.contains { $0.factorID == "magnesium" && $0.daysWith >= 20 })
         #expect(run.results.contains { $0.factorID == "steps10k" })
         #expect(await calculator.lastInsights() == run)
+
+        // What an older method found isn't shown any more.
+        var old = run
+        old.engine = "journal.v1"
+        let store = MemoryDayStore()
+        try await store.cache(try JSONEncoder().encode(old), for: DayCalculator.insightKey)
+        #expect(await DayCalculator(store: store).lastInsights() == nil)
     }
 }

@@ -181,6 +181,9 @@ struct FactorFindings: View {
                     VStack(alignment: .leading, spacing: 6) {
                         InsightTierPill(tier: result.tier)
                         Text(InsightText.sentence(result, factor)).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+                        if let since = InsightText.since(result, today: DayKey(Date())) {
+                            Text(since).font(.caption).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     .padding(.vertical, 4)
                 }

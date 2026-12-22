@@ -57,8 +57,8 @@ public enum ExperimentText {
         case .beforeAfter(let usual, _):
             main = tr("\(title(experiment, factor)): \(metric) \(change) than in the \(usual) days before, on average (likely range \(range)).",
                       "\(title(experiment, factor)): \(metric) im Schnitt \(change) als in den \(usual) Tagen davor (wahrscheinlicher Bereich \(range)).")
-            limits = tr("When a number drifts for weeks by itself, up to one in five of these comparisons shows a difference that isn't real. Other things may have changed at the same time, so this is a hint, not proof.",
-                        "Wenn ein Wert wochenlang von selbst schwankt, zeigt bis zu ein Fünftel dieser Vergleiche einen Unterschied, der nicht echt ist. Auch anderes kann sich gleichzeitig geändert haben, also ist das ein Hinweis, kein Beweis.")
+            limits = tr("When a number drifts for weeks by itself, about one in ten of these comparisons shows a difference that isn't real, and more when Hera has known the number for less than a month. Other things may have changed at the same time, so this is a hint, not proof.",
+                        "Wenn ein Wert wochenlang von selbst schwankt, zeigt etwa jeder zehnte dieser Vergleiche einen Unterschied, der nicht echt ist, und mehr davon, wenn Hera den Wert vorher keinen Monat lang kannte. Auch anderes kann sich gleichzeitig geändert haben, also ist das ein Hinweis, kein Beweis.")
         case .coinFlip:
             let days = condition(experiment.goal, factor) ?? tr("with the change", "mit der Änderung")
             main = tr("In your \(experiment.totalDays)-day experiment, \(metric) was \(change) on days \(days), on average (likely range \(range)).",

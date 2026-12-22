@@ -401,7 +401,7 @@ final class HealthCenter {
             let settings = isDemo ? InsightSettings(shuffles: 299) : InsightSettings()
             if let run = try? await calculator.insights(store.inputs(sources: apps.sources), factors: store.patternFactors, series: series, settings: settings),
                !Task.isCancelled {
-                insights = run
+                insights = isDemo ? DemoWorld.known(run) : run
                 onResult?()
                 saveDemo()
             }

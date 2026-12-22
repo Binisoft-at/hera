@@ -31,6 +31,9 @@ public struct InsightSettings: Equatable, Sendable {
     static let strainCoverage = 0.8
     /// From this share of zero days on, an amount is split into some and none instead of more and less (design choice).
     static let zeroShare = 0.2
+    /// Days of a number that show how it moves by itself (`DayNoise`), when they are known. Half a year instead of the window alone
+    /// finds more of the real links of habits in streaks, because less has to be assumed.
+    public static let noiseDays = 180
 
     public init(windowDays: Int = 90, shuffles: Int = 4_999, seed: UInt64 = 0x4845_5241) {
         self.windowDays = min(max(windowDays, 14), 730)
@@ -47,7 +50,7 @@ public struct InsightRequest: Sendable {
     public var factors: [JournalFactor]
     public var answers: JournalBook
     /// Daily values, at least of `outcomes` and `.strain` (used to compare days with similar strain). A night's values belong
-    /// to the day of waking up.
+    /// to the day of waking up. Days before the window help too: they show how a number moves by itself (`InsightSettings.noiseDays`).
     public var values: [MetricID: [DayKey: Double]]
     public var outcomes: [MetricID]
     /// Days marked as sick outside the journal (`DayMode.sick`). Being ill moves everything more than any habit.
@@ -73,20 +76,22 @@ public enum InsightEngine {
     /// between two tests, and by default follows the surrounding task.
     public static func run(_ request: InsightRequest, settings: InsightSettings = InsightSettings(),
                            isCancelled: () -> Bool = { Task.isCancelled }) -> InsightRun? {
-        let first = request.today - settings.windowDays
-        let sick = request.sickDays.union(request.answers.sickDays(first, request.today))
+        let first = request.today - settings.windowDays, past = max(settings.windowDays, InsightSettings.noiseDays)
+        let sick = request.sickDays.union(request.answers.sickDays(request.today - past, request.today))
         let table = DayTable(first: first, count: settings.windowDays, today: request.today, values: request.values, sick: sick)
+        let pastTable = DayTable(first: request.today - past, count: past, today: request.today, values: request.values, sick: sick)
         var seen: Set<String> = []
         let columns = request.factors.filter { seen.insert($0.id).inserted }
             .map { FactorColumn($0, book: request.answers, table: table) }.filter(\.hasAnswers)
         var seenMetrics: Set<MetricID> = []
         let outcomes = request.outcomes.filter { seenMetrics.insert($0).inserted }.compactMap(JournalOutcome.of)
 
+        let noises = columns.isEmpty ? [] : outcomes.map { DayNoise.measured($0, pastTable) }
         var pairs: [Pair] = []
         for column in columns {
-            for outcome in outcomes where !column.factor.excludedOutcomes.contains(outcome.metric) {
+            for (outcome, noise) in zip(outcomes, noises) where !column.factor.excludedOutcomes.contains(outcome.metric) {
                 if isCancelled() { return nil }
-                pairs.append(Pair(column, outcome, table))
+                pairs.append(Pair(column, outcome, noise, table))
             }
         }
 
@@ -99,14 +104,19 @@ public enum InsightEngine {
             if shuffles.rows != pairs[index].rowCount {
                 shuffles = Shuffles(rows: pairs[index].rowCount, count: settings.shuffles, seed: settings.seed)
             }
-            pairs[index].pValue = InsightMath.pValue(hits: shuffles.hits(x: fit.cleanX, y: fit.cleanY), shuffles: shuffles.count)
+            pairs[index].pValue = shuffles.pValue(fit)
         }
         let rates = InsightMath.falseDiscoveryRates(tested.map { pairs[$0].pValue })
         for (index, rate) in zip(tested, rates) { pairs[index].rate = rate }
 
-        let shown = Dictionary((request.previous?.findings ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        // Findings of an older method get no advantage.
+        let previous = request.previous.flatMap { $0.engine == InsightRun.engine ? $0 : nil }
+        let shown = Dictionary((previous?.findings ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var results = pairs.map { $0.result(shown: shown) }
         markTogether(&results, pairs, table)
+        for index in results.indices where results[index].tier.isFinding {
+            results[index].foundSince = shown[results[index].id]?.foundSince ?? request.today
+        }
         return InsightRun(today: request.today, windowDays: settings.windowDays, testCount: tested.count, results: results)
     }
 
@@ -225,11 +235,22 @@ struct ComparedRows {
     }
 }
 
+extension DayNoise {
+    /// How a number moves by itself on the days of `table`, whatever the habits were. Sick days are left out as everywhere else.
+    /// `change`: a column with something that was changed on purpose, so that it isn't taken for a slow movement.
+    static func measured(_ outcome: JournalOutcome, _ table: DayTable, without: Set<InsightConfounder> = [], change: [Double?]? = nil) -> DayNoise {
+        let rows = ComparedRows(columns: change.map { [$0] } ?? [], outcome: outcome, table: table, includesSickDays: false)
+        let columns = rows.confounders(table, without: without).map(\.column) + (change.map { [rows.values($0)] } ?? [])
+        return measured(y: rows.after, others: columns, days: rows.days)
+    }
+}
+
 // MARK: - One comparison
 
 private struct Pair {
     let column: FactorColumn
     let outcome: JournalOutcome
+    let noise: DayNoise
     let rowCount: Int
     let split: InsightSplit
     let daysWith: Int
@@ -249,9 +270,10 @@ private struct Pair {
     var pValue = 1.0
     var rate = 1.0
 
-    init(_ column: FactorColumn, _ outcome: JournalOutcome, _ table: DayTable) {
+    init(_ column: FactorColumn, _ outcome: JournalOutcome, _ noise: DayNoise, _ table: DayTable) {
         self.column = column
         self.outcome = outcome
+        self.noise = noise
         let isYesNo = column.factor.answer.isYesNo
         let rows = ComparedRows(columns: [column.numbers], outcome: outcome, table: table,
                                 includesSickDays: column.factor.id == JournalCatalog.sickID)
@@ -290,7 +312,8 @@ private struct Pair {
 
         let confounders = rows.confounders(table, without: column.factor.isMovement ? [.strain] : [])
         adjustedFor = confounders.map(\.name)
-        fit = AdjustedFit(x: x, y: rows.after, others: confounders.map(\.column), weights: Self.weightsIfNeeded(weights))
+        fit = AdjustedFit(x: x, y: rows.after, others: confounders.map(\.column), weights: Self.weightsIfNeeded(weights),
+                          noise: noise, days: rows.days)
         sameDaysAs = fit != nil ? nil : confounders
             .compactMap { entry in InsightMath.correlation(x, entry.column).map { (entry.name, abs($0)) } }
             .max { $0.1 < $1.1 }?.0
@@ -327,8 +350,7 @@ private struct Pair {
                                    weightWith: weightWith, weightWithout: weightWithout, averageWith: averageWith, averageWithout: averageWithout, estimate: nil,
                                    adjustedFor: adjustedFor, sameDaysAs: sameDaysAs, togetherWith: [])
         guard let fit else { return result }
-        let estimate = InsightEstimate(fit, outcome: outcome, contrast: contrast, pValue: pValue, rate: rate,
-                                       groups: column.factor.answer.isYesNo ? (weightWith, weightWithout) : nil)
+        let estimate = InsightEstimate(fit, outcome: outcome, contrast: contrast, pValue: pValue, rate: rate)
         result.estimate = estimate
         result.tier = estimate.tier(outcome)
         if result.tier == .noClearLink, rate <= InsightSettings.keepRate, let before = shown[result.id]?.estimate,
@@ -350,8 +372,8 @@ private struct Pair {
         let base = rows.confounders(table, without: left).map(\.column)
         let weights = Self.weightsIfNeeded(rows.days.map { column.weights[$0] * partner.column.weights[$0] })
         func isLost(_ x: [Double], _ y: [Double]) -> Bool {
-            guard let alone = AdjustedFit(x: x, y: rows.after, others: base, weights: weights) else { return false }
-            guard let both = AdjustedFit(x: x, y: rows.after, others: base + [y], weights: weights) else { return true }
+            guard let alone = AdjustedFit(x: x, y: rows.after, others: base, weights: weights, noise: noise, days: rows.days) else { return false }
+            guard let both = AdjustedFit(x: x, y: rows.after, others: base + [y], weights: weights, noise: noise, days: rows.days) else { return true }
             return both.beta / alone.beta < InsightSettings.remainingShare
         }
         return (isLost(own, other), isLost(other, own))
@@ -359,15 +381,11 @@ private struct Pair {
 }
 
 extension InsightEstimate {
-    /// `groups`: days per group for a yes/no comparison; amounts use the standard error of the slope instead.
-    init(_ fit: AdjustedFit, outcome: JournalOutcome, contrast: Double, pValue: Double, rate: Double, isStable: Bool? = nil,
-         groups: (with: Double, without: Double)?) {
+    init(_ fit: AdjustedFit, outcome: JournalOutcome, contrast: Double, pValue: Double, rate: Double, isStable: Bool? = nil) {
         let group = fit.beta * contrast
-        let detectable = groups.flatMap { InsightMath.smallestDetectable(sigma: fit.sigma * fit.caution, with: $0.with, without: $0.without) }
-            ?? 2.8 * fit.standardError * abs(contrast)
         self.init(difference: outcome.shown(fit.beta), low: outcome.shown(fit.low), high: outcome.shown(fit.high),
                   groupDifference: outcome.shown(group), effectSize: fit.standardized(group), pValue: pValue,
-                  falseDiscoveryRate: rate, smallestDetectable: outcome.shown(detectable), isStable: isStable ?? fit.isStable,
+                  falseDiscoveryRate: rate, smallestDetectable: outcome.shown(fit.smallestDetectable * abs(contrast)), isStable: isStable ?? fit.isStable,
                   standardError: fit.standardError, residualSpread: fit.sigma, degreesOfFreedom: fit.degreesOfFreedom)
     }
 

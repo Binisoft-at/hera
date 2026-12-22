@@ -49,6 +49,9 @@ struct InsightFindingCard: View {
                 InsightTierPill(tier: result.tier)
                 Text(InsightText.days(result, factor)).font(.caption).foregroundStyle(Palette.label)
             }
+            if let since = InsightText.since(result, today: DayKey(Date())) {
+                Label(since, systemImage: "clock").font(.caption).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)

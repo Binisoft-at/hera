@@ -129,11 +129,14 @@ public struct InsightResult: Codable, Equatable, Identifiable, Sendable {
     public var sameDaysAs: InsightConfounder?
     /// Factors that usually happen on the same days, so the effects can't be told apart.
     public var togetherWith: [String]
+    /// With a finding: the day it appeared and has been there since. Chance findings are mostly gone after a few days, so how long it
+    /// has stayed says more than a single day.
+    public var foundSince: DayKey?
 
     public init(factorID: String, metric: MetricID, tier: InsightTier, split: InsightSplit, daysWith: Int, daysWithout: Int,
                 copiedDays: Int, weightWith: Double? = nil, weightWithout: Double? = nil, averageWith: Double? = nil, averageWithout: Double? = nil,
                 estimate: InsightEstimate? = nil, adjustedFor: [InsightConfounder] = [],
-                sameDaysAs: InsightConfounder? = nil, togetherWith: [String] = []) {
+                sameDaysAs: InsightConfounder? = nil, togetherWith: [String] = [], foundSince: DayKey? = nil) {
         self.factorID = factorID
         self.metric = metric
         self.tier = tier
@@ -149,6 +152,7 @@ public struct InsightResult: Codable, Equatable, Identifiable, Sendable {
         self.adjustedFor = adjustedFor
         self.sameDaysAs = sameDaysAs
         self.togetherWith = togetherWith
+        self.foundSince = foundSince
     }
 
     public var id: String { "\(factorID)|\(metric.rawValue)" }
@@ -164,6 +168,12 @@ public struct InsightResult: Codable, Equatable, Identifiable, Sendable {
     public var isGood: Bool? {
         guard tier.isFinding, let estimate, let higher = JournalOutcome.of(metric)?.higherIsBetter else { return nil }
         return (estimate.groupDifference > 0) == higher
+    }
+
+    /// Found less than a week ago.
+    public func isNew(on today: DayKey) -> Bool {
+        guard tier.isFinding, let foundSince else { return false }
+        return today - foundSince < 7
     }
 
     /// The smaller group, in days that count.
@@ -182,7 +192,7 @@ public struct InsightResult: Codable, Equatable, Identifiable, Sendable {
 
 /// The result of one calculation over all factors. Stored, and handed to the next run so findings don't flicker.
 public struct InsightRun: Codable, Equatable, Sendable {
-    public static let engine = "journal.v1"
+    public static let engine = "journal.v2"
 
     /// The day it was calculated. The window ends the day before.
     public var today: DayKey

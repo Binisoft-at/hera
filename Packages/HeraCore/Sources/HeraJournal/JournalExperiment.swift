@@ -205,7 +205,7 @@ public struct ExperimentOutcome: Codable, Equatable, Identifiable, Sendable {
 }
 
 public struct ExperimentResult: Codable, Equatable, Sendable {
-    public static let engine = "experiment.v1"
+    public static let engine = "experiment.v2"
 
     public var experimentID: String
     public var adherence: ExperimentAdherence
@@ -231,8 +231,14 @@ public enum ExperimentEngine {
     /// More than half of the usual days already fitted the goal (design choice).
     static let alikeShare = 0.5
     /// Before and after is stricter than patterns, because no coin chose the days, and fits the 95 % interval shown with the result.
-    /// In simulations of 14 + 14 days without any effect 3 to 4 of 100 passed, and 14 to 20 when the number drifted for weeks.
+    /// In 4,000 simulations each of 14 + 14 days without any effect, 4 to 5 of 100 passed, and 7 to 8 when the number drifted for weeks.
+    /// With only two known days before the experiment it was 3 to 4, and 11 to 16 with a drift.
     static let beforeAfterRate = 0.05
+    /// Days before the experiment that show how much a number drifts by itself. With them, a real change is found more often and a
+    /// drift is taken for one less often, so `values` should reach back this far.
+    public static let noiseDays = 90
+    /// With fewer known days than this before the experiment, the usual carry-over is assumed instead (design choice).
+    static let enoughNoiseDays = 30
 
     public static func result(_ experiment: JournalExperiment, factor: JournalFactor, answers: JournalBook,
                               values: [MetricID: [DayKey: Double]], sickDays: Set<DayKey> = [], today: DayKey,
@@ -251,14 +257,15 @@ public enum ExperimentEngine {
             result.problem = .phasesAlike
         }
 
-        let sick = sickDays.union(answers.sickDays(experiment.firstDay, experiment.firstDay + count))
+        let sick = sickDays.union(answers.sickDays(experiment.firstDay - noiseDays, experiment.firstDay + count))
         let table = DayTable(first: experiment.firstDay, count: count, today: today, values: values, sick: sick)
+        let pastTable = DayTable(first: experiment.firstDay - noiseDays, count: noiseDays + count, today: today, values: values, sick: sick)
         let changed: [Double?] = schedule.prefix(count).map { $0 ? 1 : 0 }
         var seen: Set<MetricID> = []
         let outcomes = experiment.outcomes.filter { seen.insert($0).inserted && !factor.excludedOutcomes.contains($0) }
             .compactMap(JournalOutcome.of)
         var comparisons = outcomes.map { outcome in
-            compare(experiment, factor, outcome, changed, table, mayTest: result.problem == nil, settings)
+            compare(experiment, factor, outcome, changed, table, pastTable, mayTest: result.problem == nil, settings)
         }
         // One correction over the numbers of this experiment.
         let tested = comparisons.indices.filter { comparisons[$0].estimate != nil }
@@ -302,7 +309,8 @@ public enum ExperimentEngine {
 
     /// All days of both sides count, also those on which the plan wasn't kept: leaving out bad days would flatter the result.
     private static func compare(_ experiment: JournalExperiment, _ factor: JournalFactor, _ outcome: JournalOutcome,
-                                _ changed: [Double?], _ table: DayTable, mayTest: Bool, _ settings: InsightSettings) -> ExperimentOutcome {
+                                _ changed: [Double?], _ table: DayTable, _ pastTable: DayTable, mayTest: Bool,
+                                _ settings: InsightSettings) -> ExperimentOutcome {
         let rows = ComparedRows(columns: [changed], outcome: outcome, table: table, includesSickDays: false)
         let x = rows.values(changed)
         let plain = outcome.isRelative ? rows.after.map { exp($0) } : rows.after
@@ -314,7 +322,7 @@ public enum ExperimentEngine {
         guard mayTest, smaller >= InsightSettings.daysForClaim else { return result }
 
         // Before and after, a steady trend and the change itself look almost the same, and a lasting change is also part of the
-        // day before. Taking either out would take most of the effect with it (see `allowingForCarryOver`).
+        // day before. Taking either out would take most of the effect with it. The interval gets wider instead.
         var left: Set<InsightConfounder> = factor.isMovement ? [.strain] : []
         var pairs: [Range<Int>]?
         if case .beforeAfter = experiment.design { left.formUnion([.trend, .dayBefore]) } else { pairs = blocks(rows.days) }
@@ -324,12 +332,19 @@ public enum ExperimentEngine {
             result.tier = .notSeparable
             return result
         }
-        if pairs == nil { fit = fit.allowingForCarryOver() }
+        if pairs == nil {
+            let series = pastTable.series(outcome)
+            if (0..<noiseDays).count(where: { series[$0] != nil }) >= enoughNoiseDays {
+                let change = Array(repeating: 0, count: noiseDays) + changed
+                fit = fit.allowing(for: DayNoise.measured(outcome, pastTable, without: left, change: change), days: rows.days)
+            } else {
+                fit = fit.allowingForCarryOver()
+            }
+        }
         let shuffles = Shuffles(rows: x.count, count: settings.shuffles, seed: settings.seed, blocks: pairs)
-        let p = InsightMath.pValue(hits: shuffles.hits(x: fit.cleanX, y: fit.cleanY, caution: fit.shuffleCaution), shuffles: shuffles.count)
+        let p = shuffles.pValue(fit)
         let stable: Bool? = pairs == nil ? isStable(x, rows.after) : nil
-        result.estimate = InsightEstimate(fit, outcome: outcome, contrast: 1, pValue: p, rate: p, isStable: stable,
-                                          groups: (Double(with.count), Double(without.count)))
+        result.estimate = InsightEstimate(fit, outcome: outcome, contrast: 1, pValue: p, rate: p, isStable: stable)
         return result
     }
 

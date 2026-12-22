@@ -123,6 +123,20 @@ public enum InsightText {
         factor.title.text + (factor.answer.effectStepText.map { ", " + $0 } ?? "")
     }
 
+    /// Since when a pattern is there. Chance findings are mostly gone after a few days. nil without a finding.
+    public static func since(_ result: InsightResult, today: DayKey) -> String? {
+        guard result.tier.isFinding, let first = result.foundSince, first <= today else { return nil }
+        let days = today - first
+        if result.isNew(on: today) {
+            return switch days {
+            case 0: tr("New today. If it stays for more than a week, it counts more.", "Heute neu. Bleibt es länger als eine Woche, zählt es mehr.")
+            case 1: tr("New since yesterday. If it stays for more than a week, it counts more.", "Seit gestern neu. Bleibt es länger als eine Woche, zählt es mehr.")
+            default: tr("New for \(days) days. If it stays for more than a week, it counts more.", "Seit \(days) Tagen neu. Bleibt es länger als eine Woche, zählt es mehr.")
+            }
+        }
+        return days < 21 ? tr("There for \(days) days", "Seit \(days) Tagen da") : tr("There for \(days / 7) weeks", "Seit \(days / 7) Wochen da")
+    }
+
     /// "20 days with, 40 without"
     public static func days(_ result: InsightResult, _ factor: JournalFactor) -> String {
         let with = result.daysWith, without = result.daysWithout

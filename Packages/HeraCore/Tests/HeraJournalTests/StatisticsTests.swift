@@ -13,7 +13,7 @@ struct StatisticsTests {
 
     private func pValue(_ fit: AdjustedFit, shuffles: Int = 4_999) -> Double {
         let set = Shuffles(rows: fit.cleanX.count, count: shuffles, seed: 0x4845_5241)
-        return InsightMath.pValue(hits: set.hits(x: fit.cleanX, y: fit.cleanY), shuffles: shuffles)
+        return InsightMath.pValue(hits: set.hits(x: fit.cleanX, y: fit.cleanY).hits, shuffles: shuffles)
     }
 
     @Test func generatorGivesTheReferenceNumbers() {
@@ -32,7 +32,7 @@ struct StatisticsTests {
         #expect(fit.degreesOfFreedom == 54)
         #expect(fit.isStable)
         #expect(near(pValue(fit), 0.0016))
-        #expect(near(InsightMath.smallestDetectable(sigma: fit.sigma, with: 20, without: 40), 5.75, 0.006))
+        #expect(near(fit.smallestDetectable, 5.9040))
     }
 
     /// 16 random journals calculated by the Python reference, amounts included.
@@ -93,6 +93,7 @@ struct StatisticsTests {
         #expect(AdjustedFit(x: [1, 0], y: [1, 2], others: []) == nil)
         #expect(AdjustedFit(x: [1, 0, 1], y: [1, 2], others: []) == nil)
         #expect(AdjustedFit(x: Demo.x, y: Demo.y.map { _ in .nan }, others: Self.others) == nil)
+        #expect(AdjustedFit(x: Demo.x, y: Demo.y, others: Self.others, noise: DayNoise(slowShare: 0.5, memory: 0.9), days: [1, 2]) == nil)
         // A constant outcome has no spread: no effect and p = 1.
         let flat = AdjustedFit(x: Demo.x, y: ones, others: [Self.weekend])
         #expect(near(flat?.beta, 0, 1e-9))
@@ -137,21 +138,45 @@ struct StatisticsTests {
         #expect(careful.beta == plain.beta)
         #expect(careful.low < plain.low && careful.high > plain.high)
         let set = Shuffles(rows: 60, count: 999, seed: 3)
-        let strict = set.hits(x: plain.cleanX, y: plain.cleanY, caution: careful.caution)
-        #expect(strict > set.hits(x: plain.cleanX, y: plain.cleanY))
+        #expect(careful.shuffleLimit < plain.shuffleLimit && set.pValue(careful) > set.pValue(plain))
         // Days that alternate need no extra width.
         let teeth: [Double] = (0..<60).map { $0 % 2 == 0 ? 1 : -1 }
         let zigzag = try #require(AdjustedFit(x: x, y: teeth, others: []))
         #expect(zigzag.allowingForCarryOver().caution == 1)
     }
 
+    /// Taking out the other columns uses up days: a shuffle has 58 left where the real order has 54, so it is asked for a little less.
+    /// Without other columns nothing changes.
+    @Test func shufflesAreComparedInUnitsOfTheStandardError() throws {
+        let fit = try #require(AdjustedFit(x: Demo.x, y: Demo.y, others: Self.others))
+        let length = (AdjustedFit.dot(fit.cleanX, fit.cleanX) * AdjustedFit.dot(fit.cleanY, fit.cleanY)).squareRoot()
+        let shuffled = fit.shuffleLimit / length
+        #expect(near(shuffled * (58 / (1 - shuffled * shuffled)).squareRoot(), abs(fit.beta) / fit.standardError, 1e-9))
+        let plain = try #require(AdjustedFit(x: Demo.x, y: Demo.y, others: []))
+        #expect(near(plain.shuffleLimit, abs(AdjustedFit.dot(plain.cleanX, plain.cleanY)), 1e-9))
+        #expect(plain.shuffleLimit > 0)
+    }
+
+    @Test func shufflesAreMadeWhenNeededAndCountingStopsEarly() throws {
+        let fit = try #require(AdjustedFit(x: (0..<60).map { $0 % 3 == 0 ? 1 : 0 }, y: Demo.y, others: Self.others))
+        let all = Shuffles(rows: 60, count: 4_999, seed: 5).hits(x: fit.cleanX, y: fit.cleanY)
+        let set = Shuffles(rows: 60, count: 4_999, seed: 5), some = set.hits(x: fit.cleanX, y: fit.cleanY, enough: 100)
+        #expect(all.shuffles == 4_999 && some.hits == 100 && some.shuffles < 400)
+        #expect(near(Double(some.hits) / Double(some.shuffles), Double(all.hits) / 4_999, 0.1))
+        // Asking in steps gives the same shuffles as asking at once.
+        #expect(set.hits(x: fit.cleanX, y: fit.cleanY) == all)
+        // A clear difference is counted to the end.
+        let clear = try #require(AdjustedFit(x: Demo.x, y: Demo.y, others: Self.others))
+        #expect(set.hits(x: clear.cleanX, y: clear.cleanY, enough: 100).shuffles == 4_999)
+    }
+
     @Test func shufflesInBlocksStayInTheirBlock() {
         let blocks = [0..<2, 2..<3, 3..<5]
         let set = Shuffles(rows: 5, count: 400, seed: 7, blocks: blocks)
         // x marks the first block, y too: every shuffle keeps the two together.
-        #expect(set.hits(x: [1, 1, 0, 0, 0], y: [1, 1, 0, 0, 0]) == 400)
+        #expect(set.hits(x: [1, 1, 0, 0, 0], y: [1, 1, 0, 0, 0]).hits == 400)
         // Within a pair the order changes about half of the time.
-        let hits = set.hits(x: [1, 0, 0, 0, 0], y: [1, 0, 0, 0, 0])
+        let hits = set.hits(x: [1, 0, 0, 0, 0], y: [1, 0, 0, 0, 0]).hits
         #expect((150...250).contains(hits))
     }
 
@@ -169,7 +194,7 @@ struct StatisticsTests {
                 let x = weekend.map { noise.uniform() < ($0 > 0 ? 0.5 : 0.2) ? 1.0 : 0.0 }
                 let y = (0..<days).map { noise.normal() - 0.5 * weekend[$0] - 0.3 * strain[$0] + effect * x[$0] }
                 guard let fit = AdjustedFit(x: x, y: y, others: [weekend, strain, [0] + y.dropLast()]) else { continue }
-                if InsightMath.pValue(hits: set.hits(x: fit.cleanX, y: fit.cleanY), shuffles: shuffles) < 0.05 { found += 1 }
+                if InsightMath.pValue(hits: set.hits(x: fit.cleanX, y: fit.cleanY).hits, shuffles: shuffles) < 0.05 { found += 1 }
             }
             return Double(found) / Double(runs)
         }

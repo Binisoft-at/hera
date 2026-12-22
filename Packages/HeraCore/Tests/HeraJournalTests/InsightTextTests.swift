@@ -176,12 +176,25 @@ struct InsightTextTests {
         }
     }
 
+    @Test func cardsSaySinceWhen() {
+        var result = Demo.result("a", .recovery, -7, rate: 0.01)
+        let today = Demo.monday
+        #expect(InsightText.since(result, today: today) == nil)
+        for (days, text) in [(0, "New today"), (1, "yesterday"), (6, "6 days. If"), (7, "There for 7 days"), (20, "20 days"), (21, "3 weeks"), (50, "7 weeks")] {
+            result.foundSince = today - days
+            #expect(InsightText.since(result, today: today)?.contains(text) == true, "\(days)")
+        }
+        result.tier = .noClearLink
+        #expect(InsightText.since(result, today: today) == nil)
+    }
+
     @Test func methodExplainsItselfInBothLanguages() {
         let english = inEnglish { InsightMethod.sections }, german = inGerman { InsightMethod.sections }
         #expect(english.map(\.id) == german.map(\.id) && Set(english.map(\.id)).count == english.count)
         #expect(zip(english, german).allSatisfy { $0.title != $1.title && $0.text != $1.text })
-        #expect(english.contains { $0.text.contains("15 of 100") && $0.text.contains("change from day to day") && $0.text.contains("30 to 60 of 100") })
-        #expect(german.contains { $0.text.contains("15 von 100") && $0.text.contains("30 bis 60 von 100") })
+        #expect(english.contains { $0.text.contains("10 of 100") && $0.text.contains("in streaks") && $0.text.contains("one in seven") })
+        #expect(german.contains { $0.text.contains("10 von 100") && $0.text.contains("am Stück") && $0.text.contains("jeder siebte") })
+        #expect(english.contains { $0.text.contains("4 to 6 of 10") } && german.contains { $0.text.contains("4 bis 6 von 10") })
         inEnglish { #expect(InsightMethod.windowNote().contains("90-day")) }
     }
 }

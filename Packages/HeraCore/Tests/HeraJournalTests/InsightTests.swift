@@ -13,6 +13,9 @@ struct InsightTests {
         return try #require(run.results.first)
     }
 
+    /// Spec 05, section 11.4, with the slow ups and downs taken into account. The numbers come from a second implementation (Python with
+    /// numpy: covariance matrices and Cholesky instead of the Kalman filter used here), not from this code. It finds that 30 % of the
+    /// variance of these 60 days is slow. Without that step the example of the spec holds: `StatisticsTests.goldenEffect`.
     @Test func goldenJournal() throws {
         let run = try #require(InsightEngine.run(Demo.golden()))
         let result = try #require(run.results.first), estimate = try #require(result.estimate)
@@ -20,16 +23,16 @@ struct InsightTests {
         #expect(result.daysWith == 20 && result.daysWithout == 40 && result.copiedDays == 0)
         let with = try #require(result.averageWith), without = try #require(result.averageWithout)
         #expect(near(with - without, -8.10, 0.001))
-        #expect(near(estimate.difference, -7.2664))
-        #expect(near(estimate.low, -11.4938) && near(estimate.high, -3.0390))
-        #expect(near(estimate.effectSize, -0.9685))
-        #expect(near(estimate.pValue, 0.0016) && near(estimate.falseDiscoveryRate, 0.0016))
-        #expect(near(estimate.smallestDetectable, 5.75, 0.006))
+        #expect(near(estimate.difference, -7.0100))
+        #expect(near(estimate.low, -11.1899) && near(estimate.high, -2.8301))
+        #expect(near(estimate.effectSize, -0.8073))
+        #expect(near(estimate.pValue, 0.0032) && near(estimate.falseDiscoveryRate, 0.0032))
+        #expect(near(estimate.smallestDetectable, 5.8377))
         #expect(estimate.degreesOfFreedom == 54 && estimate.isStable)
         #expect(estimate.groupDifference == estimate.difference)
         #expect(result.tier == .strong && result.isGood == false)
         #expect(result.adjustedFor == [.weekend, .strain, .trend, .dayBefore])
-        #expect(near(result.importance, 7.2664 / 3))
+        #expect(near(result.importance, 7.0100 / 3))
     }
 
     @Test func aSecondRunIsIdenticalAndSurvivesStorage() throws {
@@ -43,8 +46,8 @@ struct InsightTests {
         request.answers = JournalBook(Demo.answers("custom.test", (0..<60).map { $0 % 3 == 0 ? .yes : .no }))
         let result = try single(request)
         #expect(result.tier == .noClearLink && result.isGood == nil)
-        #expect(near(result.estimate?.pValue, 0.6490))
-        #expect(near(result.estimate?.difference, 1.0097))
+        #expect(near(result.estimate?.pValue, 0.6369))
+        #expect(near(result.estimate?.difference, 0.9682))
     }
 
     @Test func aWeekendHabitIsNotSeparable() throws {
@@ -305,9 +308,18 @@ struct InsightTests {
         weak.previous = InsightEngine.run(Demo.golden(), settings: fast)
         #expect(weak.previous?.findings.count == 1)
         #expect(try single(weak, fast).tier == .likely)
+        // What an older method found gets no advantage.
+        weak.previous?.engine = "journal.v1"
+        #expect(try single(weak, fast).tier == .noClearLink)
+        weak.previous?.engine = InsightRun.engine
+        // It keeps the day it was found first.
+        #expect(weak.previous?.results.first { $0.tier.isFinding }?.foundSince == weak.previous?.today)
+        for index in weak.previous?.results.indices ?? 0..<0 { weak.previous?.results[index].foundSince = weak.today - 9 }
+        let kept = try single(weak, fast)
+        #expect(kept.foundSince == weak.today - 9 && !kept.isNew(on: weak.today))
         // Not for a link in the other direction.
         weak.previous?.results[0].estimate?.groupDifference = 7
-        #expect(try single(weak, fast).tier == .noClearLink)
+        #expect(try single(weak, fast).tier == .noClearLink && single(weak, fast).foundSince == nil)
     }
 
     @Test func findingsAreRankedBySizeAndNotByCertainty() {
@@ -390,24 +402,24 @@ struct InsightTests {
         #expect(run.almostReady.map(\.daysMissing) == [2, 7])
     }
 
-    /// 34 factors x 6 numbers = about 200 tests, 90 days, all 4,999 shuffles. This is an unoptimised build; on a phone the
-    /// release build takes a fraction of it.
+    /// 40 factors x 12 numbers = 480 tests, 180 days, all 4,999 shuffles, and gaps on different days for every factor. This is an
+    /// unoptimised build; on a phone the release build takes a fraction of it.
     @Test func aFullRunIsFastEnoughForTheBackground() throws {
         var noise = Noise(99), answers: [JournalAnswer] = [], values: [MetricID: [DayKey: Double]] = [:]
-        let factors = (0..<34).map { Demo.toggle("custom.\($0)") }
+        let factors = (0..<40).map { Demo.toggle("custom.\($0)") }, outcomes = JournalOutcome.all.prefix(12).map(\.metric)
         for factor in factors {
-            answers += Demo.answers(factor.id, (0..<90).map { _ in noise.uniform() < 0.05 ? nil : noise.uniform() < 0.4 ? .yes : .no })
+            answers += Demo.answers(factor.id, (0..<180).map { _ in noise.uniform() < 0.05 ? nil : noise.uniform() < 0.4 ? .yes : .no })
         }
-        for metric in JournalOutcome.standard + [.strain] {
+        for metric in outcomes + [.strain] {
             let typical = metric == .timeAsleep ? 440.0 : 60
-            values[metric] = Demo.series((0...90).map { _ in typical + 8 * noise.normal() })
+            values[metric] = Demo.series((0...180).map { _ in typical + 8 * noise.normal() })
         }
-        let request = InsightRequest(today: Demo.monday + 90, factors: factors, answers: JournalBook(answers), values: values)
+        let request = InsightRequest(today: Demo.monday + 180, factors: factors, answers: JournalBook(answers), values: values, outcomes: outcomes)
         let clock = WorkClock()
         var run: InsightRun?
-        let time = clock.measure { run = InsightEngine.run(request) }
-        #expect(run?.testCount == 204)
-        #expect(time < .seconds(30))
+        let time = clock.measure { run = InsightEngine.run(request, settings: InsightSettings(windowDays: 180)) }
+        #expect(run?.testCount == 480)
+        #expect(time < .seconds(15))
     }
 }
 

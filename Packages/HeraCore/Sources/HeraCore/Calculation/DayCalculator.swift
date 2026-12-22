@@ -182,8 +182,9 @@ public actor DayCalculator {
     /// nil when it was interrupted.
     public func insights(_ inputs: CalculationInputs, factors: [JournalFactor], series: [MetricID: MetricSeries],
                          settings: InsightSettings = InsightSettings()) async throws -> InsightRun? {
-        let today = inputs.today, first = today - settings.windowDays - 1
-        var book = JournalBook(inputs.answers.filter { $0.day >= first })
+        // The habits of the window, but the numbers from further back: they show how a number moves by itself.
+        let today = inputs.today, first = today - settings.windowDays - 1, past = min(first, today - InsightSettings.noiseDays - 1)
+        var book = JournalBook(inputs.answers.filter { $0.day >= past })
         for memory in try await store.memories(from: first, to: today) {
             for reading in memory.journal {
                 guard let value = reading.value else { continue }
@@ -192,7 +193,7 @@ public actor DayCalculator {
         }
         var wanted = JournalOutcome.standard
         wanted.append(.strain)
-        let values = Dictionary(wanted.map { ($0, series[$0]?.dictionary(from: first, to: today) ?? [:]) }) { a, _ in a }
+        let values = Dictionary(wanted.map { ($0, series[$0]?.dictionary(from: past, to: today) ?? [:]) }) { a, _ in a }
         let previous = try await store.cached(Self.insightKey).flatMap { try? JSONDecoder().decode(InsightRun.self, from: $0) }
         let request = InsightRequest(today: today, factors: factors, answers: book, values: values,
                                      sickDays: Set(inputs.modes.filter { $0.value == .sick }.map(\.key)), previous: previous)
@@ -203,7 +204,8 @@ public actor DayCalculator {
 
     public func lastInsights() async -> InsightRun? {
         guard let data = try? await store.cached(Self.insightKey) else { return nil }
-        return try? JSONDecoder().decode(InsightRun.self, from: data)
+        // What an older method found is calculated again instead of shown.
+        return (try? JSONDecoder().decode(InsightRun.self, from: data)).flatMap { $0.engine == InsightRun.engine ? $0 : nil }
     }
 
     // MARK: Helpers

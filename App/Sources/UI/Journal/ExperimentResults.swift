@@ -15,8 +15,8 @@ extension AppModel {
         let book = await journalBook(from: experiment.firstDay, to: min(today, experiment.lastDay + 2))
         var values: [MetricID: [DayKey: Double]] = [:]
         for metric in experiment.outcomes + [.strain] {
-            // The value of the day before is part of the method.
-            values[metric] = health[metric].dictionary(from: experiment.firstDay - 2, to: min(today, experiment.lastDay + 2))
+            // The weeks before show how much the number drifts by itself.
+            values[metric] = health[metric].dictionary(from: experiment.firstDay - ExperimentEngine.noiseDays, to: min(today, experiment.lastDay + 2))
         }
         let sick = Set(store.dayModes.marked(through: today).filter { $0.value == .sick }.map(\.key)), known = values
         return await Task.detached(priority: .userInitiated) {
