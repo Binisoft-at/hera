@@ -20,6 +20,7 @@ public enum GoalHelp {
         case .clock: return 15
         case .duration: return info.minimumSpan <= 30 ? 5 : 15
         case .number(let decimals), .signed(let decimals):
+            if metric.shownFactor != 1 { return 0.1 / metric.shownFactor }
             let raw = info.minimumSpan / (decimals > 0 ? 8 : info.minimumSpan >= 100 && info.gauge.upperBound <= 100 ? 20 : 4)
             let smallest = decimals > 0 ? 0.1 : 1
             guard raw > smallest else { return smallest }
@@ -93,8 +94,8 @@ public enum GoalHelp {
     private static func amount(_ value: Double, _ metric: MetricID, decimals: Int?) -> String {
         switch metric.info.format {
         case .clock, .duration: return HeraFormat.duration(minutes: max(1, value))
-        case .number(let usual), .signed(let usual):
-            let unit = metric.info.unit.text, number = HeraFormat.number(value, decimals: max(usual, decimals ?? 0))
+        case .number, .signed:
+            let unit = metric.shownUnit, number = HeraFormat.number(value * metric.shownFactor, decimals: max(metric.shownDecimals, decimals ?? 0))
             guard !unit.isEmpty else { return number }
             return unit == "%" && !HeraLanguage.isGerman ? number + "%" : number + "\u{00A0}" + unit
         }

@@ -175,7 +175,7 @@ extension MetricGuide {
                             "Apple Health oder dein eigener Eintrag, von einem Messgerät am Oberarm. Hera nimmt den Schnitt des Tages."),
         goodToKnow: both("One high value says little: stairs, coffee, a full bladder or nervousness are enough. Never change medicines on your own. With 180 or more and symptoms such as chest pain or trouble speaking, call 144.",
                          "Ein hoher Wert sagt wenig: Stiegen, Kaffee, eine volle Blase oder Nervosität reichen schon. Ändere Medikamente nie selbst. Bei 180 oder mehr und Beschwerden wie Brustschmerzen oder Problemen beim Sprechen ruf 144."),
-        sources: [.bloodPressureTrials, .bloodPressureLevels])
+        sources: [.bloodPressureGuideline, .bloodPressureTrials, .bloodPressureLevels])
 
     static let diastolic = MetricGuide(
         .diastolic,
@@ -189,7 +189,7 @@ extension MetricGuide {
                             "Apple Health oder dein eigener Eintrag, von einem Messgerät am Oberarm. Hera nimmt den Schnitt des Tages."),
         goodToKnow: both("Biological Age only uses the upper value, because it carries most of the information. A cuff that is too small shows higher values than there are.",
                          "Das biologische Alter nimmt nur den oberen Wert, denn darin steckt der Großteil der Information. Eine zu kleine Manschette zeigt höhere Werte an, als es sind."),
-        sources: [.bloodPressureTrials, .bloodPressureLevels])
+        sources: [.bloodPressureGuideline, .bloodPressureTrials, .bloodPressureLevels])
 
     static let bodyTemperature = MetricGuide(
         .bodyTemperature,

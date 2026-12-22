@@ -4,17 +4,28 @@ import Foundation
 public struct MeasurementKind: Equatable, Identifiable, Sendable {
     public struct Field: Equatable, Identifiable, Sendable {
         public var metric: MetricID
-        public var scale: NumberScale
+        private var ownScale: NumberScale
+        /// In the unit people read and type.
+        public var scale: NumberScale { metric.shownFactor == 1 ? ownScale : ownScale.converted(metric.shownFactor) }
         /// Short name next to the number; only needed when there are two.
         public var name: LocalText?
 
         public var id: String { metric.rawValue }
 
+        init(metric: MetricID, scale: NumberScale, name: LocalText? = nil) {
+            self.metric = metric
+            ownScale = scale
+            self.name = name
+        }
+
+        /// What was typed, in the unit Hera keeps.
+        public func kept(_ typed: Double) -> Double { typed / metric.shownFactor }
+
         /// "86.5 cm". The metric's own format would round a waist to whole numbers.
         public func text(_ value: Double) -> String {
-            let unit = metric.info.unit.text
-            guard !unit.isEmpty else { return scale.text(value) }
-            return scale.text(value) + (unit == "%" && !HeraLanguage.isGerman ? "" : "\u{00A0}") + unit
+            let unit = metric.shownUnit, number = scale.text(value * metric.shownFactor)
+            guard !unit.isEmpty else { return number }
+            return number + (unit == "%" && !HeraLanguage.isGerman ? "" : "\u{00A0}") + unit
         }
     }
 
@@ -53,8 +64,8 @@ public struct MeasurementKind: Equatable, Identifiable, Sendable {
         MeasurementKind("bloodPressure", LocalText("Blood pressure", "Blutdruck"), "heart.text.clipboard", [
             Field(metric: .systolic, scale: NumberScale(60...280, step: 1, start: 120), name: LocalText("Upper value", "Oberer Wert")),
             Field(metric: .diastolic, scale: NumberScale(30...180, step: 1, start: 80), name: LocalText("Lower value", "Unterer Wert")),
-        ], tip: LocalText("Sit still for five minutes first. Three readings on two days say more than one.",
-                          "Sitz davor fünf Minuten ruhig. Drei Messungen an zwei Tagen sagen mehr als eine.")),
+        ], tip: LocalText("Sit still for five minutes first. From three days with readings on, Hera shows a level.",
+                          "Sitz davor fünf Minuten ruhig. Ab drei Tagen mit Messungen zeigt Hera eine Stufe.")),
         MeasurementKind(.gripStrength, 1...120, step: 0.5, start: 35,
                         "Sitting, elbow at a right angle. Three tries with the stronger hand, the best one counts.",
                         "Im Sitzen, Ellbogen im rechten Winkel. Drei Versuche mit der stärkeren Hand, der beste zählt."),
@@ -74,8 +85,11 @@ public struct MeasurementKind: Equatable, Identifiable, Sendable {
                         "From a test in a lab or at the gym. Your watch estimates it by itself outdoors.",
                         "Aus einem Test im Labor oder im Studio. Deine Uhr schätzt ihn draußen von selbst."),
         MeasurementKind(.glucoseAverage, 40...400, step: 1, start: 95,
-                        "One value stands for the whole day. A fasting value in the morning compares best.",
-                        "Ein Wert steht für den ganzen Tag. Ein Nüchternwert in der Früh lässt sich am besten vergleichen."),
+                        "The average of a whole day, as sensors and some meters show it.",
+                        "Der Schnitt eines ganzen Tages, wie ihn Sensoren und manche Messgeräte zeigen."),
+        MeasurementKind(.glucoseFasting, 40...400, step: 1, start: 90,
+                        "After getting up and before breakfast. Single values compare best this way.",
+                        "Nach dem Aufstehen und vor dem Frühstück. So lassen sich einzelne Werte am besten vergleichen."),
         MeasurementKind(.oxygen, 70...100, step: 1, start: 97,
                         "Warm fingers and a still hand give the best reading.",
                         "Warme Finger und eine ruhige Hand geben den besten Wert."),
@@ -101,7 +115,7 @@ public struct MeasurementKind: Equatable, Identifiable, Sendable {
     public func problem(_ values: [Double?]) -> String? {
         for (field, value) in zip(fields, values) {
             guard let value, !field.scale.accepts(value) else { continue }
-            return field.scale.limitsText(unit: field.metric.info.unit.text)
+            return field.scale.limitsText(unit: field.metric.shownUnit)
         }
         guard fields.count == 2, values.count == 2, let upper = values[0], let lower = values[1], upper <= lower else { return nil }
         return tr("The upper value must be higher than the lower one.", "Der obere Wert muss höher sein als der untere.")

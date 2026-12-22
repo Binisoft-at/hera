@@ -19,7 +19,7 @@ public struct StatusWord: Hashable, Sendable, Identifiable {
 /// Every list of status words in the app. The engines' modules decide which word applies; the words here are the same ones.
 public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
     case strain, recovery, sleep, stress, energy, nutrition
-    case usualRange, usualTime, trainingLoad, weeklySets, muscleFreshness, vo2Max, heartRateRecovery
+    case usualRange, usualTime, trainingLoad, weeklySets, muscleFreshness, vo2Max, heartRateRecovery, bloodPressure
     case sleepBank, sleepRegularity, confidence, biologicalAgeConfidence, scoreState
 
     public var id: String { rawValue }
@@ -39,6 +39,7 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
         case .muscleFreshness: tr("Muscle freshness", "Muskelfrische")
         case .vo2Max: MetricID.vo2Max.title
         case .heartRateRecovery: MetricID.heartRateRecovery.title
+        case .bloodPressure: tr("Blood pressure at home", "Blutdruck daheim")
         case .sleepBank: MetricID.sleepBank.title
         case .sleepRegularity: MetricID.sleepRegularity.title
         case .confidence: tr("How sure a number is", "Wie sicher eine Zahl ist")
@@ -61,6 +62,7 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
         case .hardSets: .weeklySets
         case .vo2Max: .vo2Max
         case .heartRateRecovery: .heartRateRecovery
+        case .systolic, .diastolic: .bloodPressure
         case .sleepBank: .sleepBank
         case .sleepRegularity: .sleepRegularity
         case .bedtime, .wakeTime: .usualTime
@@ -83,6 +85,7 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
         case .muscleFreshness: Self.freshnessWords
         case .vo2Max: Self.vo2MaxWords
         case .heartRateRecovery: Self.heartRateRecoveryWords
+        case .bloodPressure: Self.pressureWords
         case .sleepBank: Self.bankWords
         case .sleepRegularity: Self.regularityWords
         case .confidence: Self.confidenceWords
@@ -204,6 +207,16 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
         w("Fair", "Mittel", "13 to 17", "13 bis 17", "There is room. Endurance training helps.", "Da ist Luft. Ausdauertraining hilft."),
         w("Low", "Niedrig", "Up to 12", "Bis 12", "One low value means little. Mention it to your doctor if it stays there.",
           "Ein niedriger Wert sagt wenig. Bleibt er dort, erwähn es beim Arztbesuch."),
+    ]
+
+    /// From lowest to highest: the home limits of the European guideline of 2024. `BloodPressureLevel` takes its words from here.
+    private static let pressureWords = [
+        w("Not elevated", "Nicht erhöht", "Below 120 and below 70", "Unter 120 und unter 70", "Nothing to do. Measure again now and then.",
+          "Nichts zu tun. Miss ab und zu wieder."),
+        w("Elevated", "Erhöht", "120 to 134 or 70 to 84", "120 bis 134 oder 70 bis 84", "Very common. Movement, less salt and less alcohol help. Keep an eye on it.",
+          "Sehr verbreitet. Bewegung, weniger Salz und weniger Alkohol helfen. Behalt ihn im Blick."),
+        w("High", "Hoch", "From 135 or from 85", "Ab 135 oder ab 85", "Show your readings to a doctor, even if you feel well.",
+          "Zeig deine Messungen einer Ärztin oder einem Arzt, auch wenn du dich gut fühlst."),
     ]
 
     private static let bankWords = [

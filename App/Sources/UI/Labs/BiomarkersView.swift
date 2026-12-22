@@ -107,7 +107,7 @@ private struct BiomarkersPage: View {
         if !overview.history.unknownTests.isEmpty, current == .measured || current == .all {
             LabUnknownCard(points: overview.history.unknownTests)
         }
-        LabFooter(isMirror: app.health.isMirror)
+        LabFooter(isMirror: app.health.isMirror, showsGuide: true)
     }
 
     @ViewBuilder private func list(_ proxy: ScrollViewProxy) -> some View {

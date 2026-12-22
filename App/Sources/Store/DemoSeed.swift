@@ -29,13 +29,16 @@ enum DemoSeed {
         for (day, checkIn) in world.checkIns {
             let note = DayNote(day: day)
             (note.energy, note.bodyFeeling, note.mood) = (checkIn.energy, checkIn.body, checkIn.mood)
-            note.modeRaw = (world.modes[day] ?? .normal).rawValue
+            note.modeRaw = world.modes[day].map { DayModeChoice($0, onlyThisDay: true).code } ?? ""
             context.insert(note)
         }
         for report in world.reports {
             guard let payload = Packed.pack(report) else { continue }
             context.insert(LabReportRow(uuid: report.id, collectedOn: report.day, lab: report.lab ?? "", payload: payload))
         }
+        var layout = HomeLayout()
+        layout.labFavourites = ["ldl", "ferritin", "blood_pressure_systolic"]
+        context.insert(SettingRecord(key: HeraStore.layoutKey, content: json(layout)))
         for item in world.measurements { context.insert(MeasurementRow(metric: item.metric, day: item.day, value: item.value)) }
         for session in world.health.strength {
             guard let payload = Packed.pack(session) else { continue }

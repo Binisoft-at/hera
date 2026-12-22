@@ -90,9 +90,12 @@ public struct BuddyFact: Codable, Equatable, Identifiable, Sendable {
         }
     }
 
+    /// From the kept number to the one in the text; 1 except for glucose in mmol/l.
+    var shownFactor: Double { if case .metric(let metric) = format { metric.shownFactor } else { 1 } }
+
     public var unitText: String {
         switch format {
-        case .metric(let metric): metric.info.unit.text
+        case .metric(let metric): metric.shownUnit
         case .number(_, let unit), .signed(_, let unit): unit.text
         case .duration, .clock, .words, .missing, .waiting: ""
         }

@@ -79,7 +79,7 @@ public struct DemoWorld: Sendable {
             let waist: Double = 84 - Double(90 - age) / 30
             measured.append(MeasurementEntry(metric: .waist, day: today - age, value: waist))
         }
-        for age in [45, 10] {
+        for age in [45, 24, 10, 3] {
             let upper: Double = 122 - Double(45 - age) / 9
             measured.append(MeasurementEntry(metric: .systolic, day: today - age, value: upper.rounded()))
             measured.append(MeasurementEntry(metric: .diastolic, day: today - age, value: 77))

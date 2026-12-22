@@ -42,6 +42,13 @@ public struct JournalRow: Equatable, Identifiable, Sendable {
     }
 
     public var isMeasured: Bool { measuredText != nil }
+
+    /// Where an answer comes from that the person didn't give here. nil when there is nothing to say.
+    public var sourceText: String? {
+        // Hera can't measure whether somebody is sick; it was set on Home.
+        if factor.id == JournalCatalog.sickID { return origin == .measured ? tr("Set on Home", "Auf der Startseite gewählt") : nil }
+        return measuredText.map { tr("Measured: \($0)", "Gemessen: \($0)") }
+    }
 }
 
 /// A day of the journal, sorted into its three sections.

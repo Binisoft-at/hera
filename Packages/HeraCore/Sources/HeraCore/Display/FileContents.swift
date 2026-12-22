@@ -6,11 +6,8 @@ import HeraPrograms
 
 /// The journal in the words of a Hera file, to compare it with a new file and to take it along.
 public enum JournalFile {
-    /// The `factor` of a row that says which kind of day it was: rest, sick or travel.
-    public static let modeKey = "kind-of-day"
-
     /// Own answers, notes and kinds of day, oldest first. What Hera measured is left out: it is measured again.
-    public static func entries(_ answers: [JournalAnswer], notes: [DayKey: String] = [:], modes: [DayKey: DayMode] = [:]) -> [PlanJournalEntry] {
+    public static func entries(_ answers: [JournalAnswer], notes: [DayKey: String] = [:], modes: [DayKey: DayModeChoice] = [:]) -> [PlanJournalEntry] {
         // The same answer that counts in Hera.
         var valid: [String: JournalAnswer] = [:]
         for answer in answers where answer.source != .automatic {
@@ -19,14 +16,8 @@ public enum JournalFile {
         }
         let rows = valid.values.map { PlanJournalEntry(day: $0.day, factor: $0.factorID, answer: PlanAnswer($0.value)) }
         let texts = notes.filter { !$0.value.isEmpty }.map { PlanJournalEntry(day: $0.key, text: $0.value) }
-        let kinds = modes.filter { $0.value != .normal }.map { PlanJournalEntry(day: $0.key, factor: modeKey, answer: .word($0.value.rawValue)) }
+        let kinds = modes.map { PlanJournalEntry(day: $0.key, factor: DayModeChoice.fileKey, answer: .word($0.value.code)) }
         return (rows + texts + kinds).sorted { ($0.day, $0.factor) < ($1.day, $1.factor) }
-    }
-
-    /// The kind of day such a row says. nil for every other row.
-    public static func mode(_ entry: PlanJournalEntry) -> DayMode? {
-        guard entry.factor == modeKey, case .word(let word)? = entry.answer else { return nil }
-        return DayMode(rawValue: word.lowercased())
     }
 }
 
@@ -63,6 +54,14 @@ public extension HeraFile {
         case .lab: labs.count
         case .strength: 0
         }
+    }
+}
+
+public extension PlanJournalEntry {
+    /// The kind of day this row sets. nil for every other row and for words Hera doesn't know.
+    var dayMode: DayModeChoice? {
+        guard DayModeChoice.isKey(factor), case .word(let word)? = answer else { return nil }
+        return DayModeChoice(code: word)
     }
 }
 

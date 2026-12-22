@@ -78,6 +78,7 @@ final class AppModel {
         }
         guard !isSandbox else { return }
         followTheClock()
+        store.applyGlucoseUnit()
         applyLaunchOptions()
         if !launch.isDemo {
             store.purgeExpired()
@@ -125,6 +126,7 @@ final class AppModel {
     // MARK: Keeping everything in step
 
     private func changed(_ change: DataChange) {
+        if !isSandbox { store.applyGlucoseUnit() }
         agendas = [:]
         health.personChanged(change)
         refreshMoment()
@@ -146,7 +148,7 @@ final class AppModel {
         let clock = Agenda.clock(wake: health.series[.wakeTime], bed: health.series[.bedtime], tonight: health.tonight.bedtime,
                                  workouts: (health.records[day]?.workouts ?? []) + (health.records[today]?.workouts ?? []), today: today, timeZone: zone)
         let values = programs.isEmpty ? [:] : health.series.mapValues { $0.dictionary(from: today - 45, to: today) }
-        let agenda = Agenda(programs, on: day, today: today, values: values, modes: store.notes.compactMapValues { $0.mode == .normal ? nil : $0.mode }, clock: clock)
+        let agenda = Agenda(programs, on: day, today: today, values: values, modes: store.dayModes.marked(through: today), clock: clock)
         agendas[day] = agenda
         return agenda
     }
@@ -197,7 +199,9 @@ final class AppModel {
     /// The first questions of the day in a form a watch can ask: yes and no, or one tap more.
     private func watchQuestions(on day: DayKey) -> [HeraSnapshot.Question] {
         store.activeFactors.compactMap { factor -> HeraSnapshot.Question? in
-            let answer = store.journal.answer(factor.id, on: day)?.value
+            // Somebody who is marked as sick isn't asked again on the wrist.
+            let isSick = factor.id == JournalCatalog.sickID && store.dayModes.mode(on: day) == .sick
+            let answer = store.journal.answer(factor.id, on: day)?.value ?? (isSick ? JournalValue.yes : nil)
             switch factor.answer {
             case .yesNo:
                 return .init(id: factor.id, title: factor.title.text, symbol: factor.symbol, answer: answer.flatMap(factor.stored))

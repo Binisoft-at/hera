@@ -55,8 +55,7 @@ extension AppModel {
         // Averages in rules reach back up to three months before the first day.
         let first = min(active.run.start, today) - 90
         let values = health.series.mapValues { $0.dictionary(from: first, to: today) }
-        let modes = store.notes.compactMapValues { $0.mode == .normal ? nil : $0.mode }
-        let rules = RuleValues(metrics: values, modes: modes)
+        let rules = RuleValues(metrics: values, modes: store.dayModes.marked(through: today))
         return await Task.detached(priority: .userInitiated) { ProgramBoard.running(active, values: rules, clock: clock, today: today) }.value
     }
 }

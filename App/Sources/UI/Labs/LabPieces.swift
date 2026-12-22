@@ -118,12 +118,13 @@ struct LabRow: View {
             .buttonStyle(.plain)
             .contextMenu { menu }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(item.marker.name)
+            .accessibilityLabel(item.title)
             .accessibilityValue(spoken)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { app.open(.biomarker(item.id)) }
     }
 
+    private var pressure: BloodPressureSummary? { item.isBloodPressure ? app.health.bloodPressure(on: DayKey(Date())) : nil }
     /// Only while there is no value from a report.
     private var measured: LabHealthValue? { item.latest == nil ? app.health.labValue(item.marker) : nil }
 
@@ -132,7 +133,7 @@ struct LabRow: View {
         return HStack(spacing: Space.medium) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
-                    Text(item.marker.name).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
+                    Text(item.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                     if isFavourite { Image(systemName: "star.fill").font(.caption2).foregroundStyle(ScoreKind.energy.ink) }
                 }
                 detail(measured)
@@ -154,6 +155,13 @@ struct LabRow: View {
             }
             .font(.footnote)
             if let old = item.freshness.text { Text(old).font(.caption).foregroundStyle(Palette.label) }
+        } else if let pressure {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5) { facts(pressure) }
+                VStack(alignment: .leading, spacing: 2) { facts(pressure) }
+            }
+            .font(.footnote)
+            if let old = age(pressure) { Text(old).font(.caption).foregroundStyle(Palette.label) }
         } else if let measured {
             HStack(spacing: 6) {
                 if measured.isKnown { Text(measured.text).font(.footnote.weight(.semibold)).foregroundStyle(Palette.body).monospacedDigit() }
@@ -170,8 +178,17 @@ struct LabRow: View {
         LabStatusLabel(status: latest.status)
     }
 
+    @ViewBuilder private func facts(_ pressure: BloodPressureSummary) -> some View {
+        Text(pressure.latestText + "\u{00A0}mmHg").fontWeight(.semibold).foregroundStyle(Palette.body).monospacedDigit()
+        if let level = pressure.level, let text = pressure.levelText { PressureLevelLabel(level: level, text: text) }
+    }
+
+    private func age(_ pressure: BloodPressureSummary) -> String? { LabFreshness(pressure.latest.day, today: DayKey(Date())).text }
+
     @ViewBuilder private func graphic(_ measured: LabHealthValue?) -> some View {
-        if let measured {
+        if let pressure {
+            PressureLevelMark(level: pressure.level)
+        } else if let measured {
             Sparkline(values: measured.glance.line, colors: measured.glance.metric.gradient, size: CGSize(width: 60, height: 26))
         } else {
             HStack(spacing: Space.small) {
@@ -192,6 +209,7 @@ struct LabRow: View {
     }
 
     private var spoken: String {
+        if let pressure { return [pressure.latestText + " mmHg", pressure.levelText, age(pressure)].compactMap { $0 }.joined(separator: ", ") }
         guard let latest = item.latest else { return measured?.spoken ?? tr("No data", "Keine Daten") }
         let change = item.change?.symbol == nil ? nil : item.change?.word
         return [latest.result.shownValue(of: item.marker, in: unit), latest.status?.word ?? LabWording.noRange, change, item.freshness.text]
@@ -277,9 +295,12 @@ struct LabBannerCard: View {
 /// The sentence at the end of every lab page.
 struct LabFooter: View {
     var isMirror = false
+    /// Off in sheets, where a page can't open, and on a value's page, which has the link next to its ranges.
+    var showsGuide = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if showsGuide { BloodTestGuideLink() }
             if isMirror {
                 Text(tr("Lab values come from your iPhone. A report you read on this Mac stays on this Mac.",
                         "Laborwerte kommen von deinem iPhone. Ein Befund, den du hier einliest, bleibt auf diesem Mac."))

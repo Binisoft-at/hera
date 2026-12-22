@@ -22,7 +22,7 @@ public enum MetricID: String, Codable, CaseIterable, Sendable, Identifiable, Cod
     // Food
     case calories, protein, carbs, fat, saturatedFat, fiber, sugar, sodium, potassium, water, caffeine, alcohol
     case macroBalance, netEnergy
-    case glucoseAverage, glucoseVariability, glucoseInRange
+    case glucoseAverage, glucoseFasting, glucoseVariability, glucoseInRange
     // Body
     case weight, bodyFat, leanMass, bodyMassIndex, waist, gripStrength, systolic, diastolic, bodyTemperature
     // From the other Binisoft apps
@@ -115,12 +115,12 @@ public extension MetricID {
         guard let value, value.isFinite, abs(value) < 1e12 else { return "–" }
         let number: String
         switch info.format {
-        case .number(let decimals): number = HeraFormat.number(value, decimals: decimals)
-        case .signed(let decimals): number = HeraFormat.signed(value, decimals: decimals)
+        case .number: number = HeraFormat.number(value * shownFactor, decimals: shownDecimals)
+        case .signed: number = HeraFormat.signed(value * shownFactor, decimals: shownDecimals)
         case .duration: return HeraFormat.duration(minutes: value)
         case .clock: return ClockTime(minutes: Int(value.rounded().truncatingRemainder(dividingBy: 1_440))).text
         }
-        let unit = info.unit.text
+        let unit = shownUnit
         guard withUnit, !unit.isEmpty else { return number }
         return unit == "%" && !HeraLanguage.isGerman ? number + "%" : number + "\u{00A0}" + unit
     }
@@ -233,6 +233,7 @@ public enum MetricCatalog {
         m(.macroBalance, .food, "Macro balance", "Makro-Balance", "%", "chart.pie", .number(decimals: 0), .average, .higherIsBetter, span: 100, 0...100),
         m(.netEnergy, .food, "Net energy", "Energiebilanz", "kcal", "plusminus", .signed(decimals: 0), .average, .neutral, span: 500, -1_500...1_500),
         m(.glucoseAverage, .food, "Average glucose", "Glukose im Schnitt", "mg/dl", "drop.halffull", .number(decimals: 0), .average, .neutral, span: 20, 60...180),
+        m(.glucoseFasting, .food, "Fasting glucose", "Glukose nüchtern", "mg/dl", "sunrise.fill", .number(decimals: 0), .average, .neutral, span: 20, 60...140),
         m(.glucoseVariability, .food, "Glucose variability", "Glukose-Schwankung", "%", "waveform", .number(decimals: 0), .average, .lowerIsBetter, span: 10, 0...50),
         m(.glucoseInRange, .food, "Glucose in range", "Glukose im Bereich", "%", "checkmark.circle", .number(decimals: 0), .average, .higherIsBetter, span: 20, 0...100),
 

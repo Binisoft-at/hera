@@ -15,13 +15,20 @@ struct HomeHeader: View {
                 Spacer(minLength: 0)
             }
             .padding(.top, Space.large)
-            ModePill()
+            ModePill().fixedSize()
             #else
             title
-            HStack(spacing: Space.small) {
-                ModePill()
-                Spacer(minLength: 0)
-                DayArrows()
+            // With large text the pill and the arrows don't fit next to each other.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.small) {
+                    ModePill().fixedSize()
+                    Spacer(minLength: 0)
+                    DayArrows()
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    ModePill()
+                    DayArrows()
+                }
             }
             #endif
         }
@@ -89,47 +96,6 @@ private struct DayArrows: View {
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .help(title)
-    }
-}
-
-/// Normal, rest day, sick or travelling. It changes the strain target and marks the day in charts.
-private struct ModePill: View {
-    @Environment(AppModel.self) private var app
-
-    private var mode: DayMode { app.store.notes[app.day]?.mode ?? .normal }
-
-    var body: some View {
-        Menu {
-            Section(tr("How is this day?", "Was für ein Tag ist das?")) {
-                Picker(tr("Kind of day", "Art des Tages"), selection: choice) {
-                    ForEach(DayMode.allCases) { mode in Label(mode.title, systemImage: mode.symbol).tag(mode) }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: mode.symbol).imageScale(.small)
-                Text(mode.title)
-                Image(systemName: "chevron.up.chevron.down").imageScale(.small).foregroundStyle(Palette.label)
-            }
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(mode == .normal ? Palette.body : Palette.info)
-            .padding(.horizontal, Space.medium)
-            .frame(minHeight: 34)
-            .background(mode == .normal ? Palette.raised : Palette.info.opacity(0.14), in: .capsule)
-            .frame(minHeight: 44)
-            .contentShape(.rect)
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .fixedSize()
-        .accessibilityLabel(tr("Kind of day: \(mode.title)", "Art des Tages: \(mode.title)"))
-        .accessibilityHint(tr("Adjusts today's strain target", "Passt das Ziel für die Belastung an"))
-    }
-
-    private var choice: Binding<DayMode> {
-        Binding { mode } set: { new in withAnimation(.snappy) { app.store.setMode(new, on: app.day) } }
     }
 }
 
@@ -267,9 +233,10 @@ struct HomeAlerts: View {
 
     @ViewBuilder private func buttons(_ alert: HeraAlert) -> some View {
         let other: DayMode = alert.id == "fatigue" ? .rest : .sick
-        if record.mode == .normal {
+        if app.store.dayModes.mode(on: record.day) == .normal {
             Button(other == .rest ? tr("Make it a rest day", "Ruhetag machen") : tr("I feel sick", "Ich bin krank"), systemImage: other.symbol) {
-                app.store.setMode(other, on: record.day)
+                // On an earlier day the button speaks about that day alone.
+                app.store.setMode(DayModeChoice(other, onlyThisDay: record.day != DayKey(Date())), on: record.day)
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)

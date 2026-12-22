@@ -15,6 +15,12 @@ public struct NumberScale: Equatable, Sendable {
 
     public var decimals: Int { step < 1 ? 1 : 0 }
 
+    /// The same scale in another unit, with one decimal.
+    func converted(_ factor: Double) -> NumberScale {
+        func rounded(_ value: Double) -> Double { (value * factor * 10).rounded() / 10 }
+        return NumberScale(rounded(limits.lowerBound)...rounded(limits.upperBound), step: 0.1, start: rounded(start))
+    }
+
     public func accepts(_ value: Double) -> Bool { value.isFinite && limits.contains(value) }
 
     /// One step up or down. Typed values between two steps land on the next step.

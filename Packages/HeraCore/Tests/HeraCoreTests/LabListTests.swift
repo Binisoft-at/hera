@@ -45,6 +45,27 @@ struct LabListTests {
         #expect(overview.search("qqqqqq").isEmpty)
     }
 
+    @Test("Both blood pressure numbers are one row, found by either name")
+    func bloodPressure() {
+        let overview = LabOverview(history(reports), today: Self.today)
+        #expect(overview["blood_pressure_diastolic"] == nil)
+        #expect(overview["blood_pressure_systolic"]?.title == "Blood pressure" && overview["ldl"]?.title == overview["ldl"]?.marker.name)
+        #expect(overview.search("diastol").first?.id == "blood_pressure_systolic")
+        // A report that prints them makes them lab values like any other.
+        let printed = LabReport(day: Self.today - 5, results: [result("blood_pressure_systolic", 120, "mmHg"), result("blood_pressure_diastolic", 80, "mmHg")])
+        let both = LabOverview(history([printed]), today: Self.today)
+        #expect(both["blood_pressure_diastolic"] != nil && both["blood_pressure_systolic"]?.isBloodPressure == false)
+    }
+
+    @Test("Starred values keep their order, and only rows with a star are there")
+    func starred() {
+        let overview = LabOverview(history(reports), today: Self.today)
+        // The lower blood pressure has no row of its own here, so a star from before has nothing to show.
+        let ids = ["hba1c", "unknown", "blood_pressure_diastolic", "ldl", "blood_pressure_systolic"]
+        #expect(overview.starred(ids).map(\.id) == ["hba1c", "ldl", "blood_pressure_systolic"] && overview.starred([]).isEmpty)
+        #expect(overview.filters(favourites: ["ldl"]).contains(.favourites) && !overview.filters(favourites: ["blood_pressure_diastolic"]).contains(.favourites))
+    }
+
     @Test("Groups keep every row")
     func grouping() {
         let overview = LabOverview(history(reports), today: Self.today)

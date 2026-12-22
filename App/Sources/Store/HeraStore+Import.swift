@@ -30,8 +30,8 @@ extension HeraStore {
         let now = Date()
         for entry in file.journal {
             var day: DayNoteValue { get { days[entry.day] ?? notes[entry.day] ?? DayNoteValue() } set { days[entry.day] = newValue } }
-            if let mode = JournalFile.mode(entry) {
-                day.mode = mode
+            if let choice = entry.dayMode {
+                day.choice = choice
             } else if entry.factor.isEmpty {
                 if !entry.text.isEmpty, !day.text.contains(entry.text) { day.text += (day.text.isEmpty ? "" : "\n") + entry.text }
             } else if let factor = factors.factor(named: entry.factor), let value = entry.answer?.value(for: factor) {

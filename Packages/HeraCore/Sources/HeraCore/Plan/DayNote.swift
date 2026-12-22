@@ -6,13 +6,14 @@ import HeraReadiness
 /// Morning check-in, kind of day and the words about it.
 public struct DayNoteValue: Equatable, Sendable {
     public var checkIn: CheckIn
-    public var mode: DayMode
+    /// What was chosen on this day. nil on most days; `DayModes` knows what counts then.
+    public var choice: DayModeChoice?
     public var text: String
     public var changedAt: Date
 
-    public init(checkIn: CheckIn = CheckIn(), mode: DayMode = .normal, text: String = "", changedAt: Date = .distantPast) {
+    public init(checkIn: CheckIn = CheckIn(), choice: DayModeChoice? = nil, text: String = "", changedAt: Date = .distantPast) {
         self.checkIn = checkIn
-        self.mode = mode
+        self.choice = choice
         self.text = text
         self.changedAt = changedAt
     }
@@ -22,7 +23,7 @@ public struct DayNoteValue: Equatable, Sendable {
         let (new, old) = changedAt >= other.changedAt ? (self, other) : (other, self)
         var result = new
         for item in CheckIn.Item.allCases { result.checkIn[item] = new.checkIn[item] ?? old.checkIn[item] }
-        if new.mode == .normal { result.mode = old.mode }
+        result.choice = new.choice ?? old.choice
         if new.text.isEmpty { result.text = old.text } else if !old.text.isEmpty, !new.text.contains(old.text) {
             result.text = old.text.contains(new.text) ? old.text : old.text + "\n" + new.text
         }

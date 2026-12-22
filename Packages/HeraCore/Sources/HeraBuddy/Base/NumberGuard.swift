@@ -36,7 +36,7 @@ public struct AllowedNumbers: Equatable, Sendable {
             // The difference to usual or to a goal is said so often that it counts as given.
             for other in [fact.typical, fact.low, fact.high].compactMap({ $0 }) {
                 guard let number = fact.number else { continue }
-                if fact.isClock || fact.isDuration { add(minutes: number - other) } else { values.append(number - other) }
+                if fact.isClock || fact.isDuration { add(minutes: number - other) } else { values.append((number - other) * fact.shownFactor) }
             }
             // Titles the person wrote themselves may hold numbers ("5 km run").
             add(text: fact.label.en)
@@ -52,7 +52,7 @@ public struct AllowedNumbers: Equatable, Sendable {
                 } else if fact.isDuration {
                     add(minutes: value)
                 } else {
-                    values.append(value)
+                    values.append(value * fact.shownFactor)
                     // The sleep bank is kept in hours but told as "3h 10m".
                     if fact.unitText == "h" { add(minutes: value * 60) }
                     // "m" and "cm", "l" and "ml", "km" and "m" are how people say it.

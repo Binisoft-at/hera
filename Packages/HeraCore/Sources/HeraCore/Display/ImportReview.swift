@@ -12,14 +12,14 @@ public struct ImportContext: Sendable {
     public var factors: FactorBook
     public var answers: [JournalAnswer]
     public var notes: [DayKey: String]
-    public var modes: [DayKey: DayMode]
+    public var modes: [DayKey: DayModeChoice]
     public var parser: LabReportParser
     public var reports: [LabReport]
     public var strength: [StrengthSession]
     public var timeZone: TimeZone
 
-    public init(known: HeraFile, factors: FactorBook, answers: [JournalAnswer], notes: [DayKey: String], modes: [DayKey: DayMode] = [:],
-                parser: LabReportParser, reports: [LabReport], strength: [StrengthSession], timeZone: TimeZone = .current) {
+    public init(known: HeraFile, factors: FactorBook, answers: [JournalAnswer], notes: [DayKey: String], modes: [DayKey: DayModeChoice] = [:], parser: LabReportParser,
+                reports: [LabReport], strength: [StrengthSession], timeZone: TimeZone = .current) {
         self.known = known
         self.factors = factors
         self.answers = answers
@@ -204,10 +204,8 @@ public extension ImportReview {
                 case .journal(let note) where note.factor.isEmpty:
                     title = tr("Note", "Notiz")
                     if (context.notes[note.day] ?? "").contains(note.text) { change = .same }
-                case .journal(let answer) where answer.factor == JournalFile.modeKey:
-                    title = tr("Kind of day", "Art des Tages")
                 case .journal(let answer):
-                    title = book[answer.factor]?.title.text ?? answer.factor
+                    title = answer.dayMode == nil ? book[answer.factor]?.title.text ?? answer.factor : tr("Kind of day", "Art des Tages")
                 case .measurement(let measurement):
                     title = measurement.metric.title
                 default: break
@@ -225,9 +223,9 @@ public extension ImportReview {
         var unknown: [String] = [], unfit = 0
         file.journal = file.journal.compactMap { entry in
             guard !entry.factor.isEmpty else { return entry.text.isEmpty ? nil : entry }
-            if entry.factor == JournalFile.modeKey {
-                guard let mode = JournalFile.mode(entry) else { unfit += 1; return nil }
-                return PlanJournalEntry(day: entry.day, factor: entry.factor, answer: .word(mode.rawValue))
+            if DayModeChoice.isKey(entry.factor) {
+                guard let choice = entry.dayMode else { unfit += 1; return nil }
+                return PlanJournalEntry(day: entry.day, factor: DayModeChoice.fileKey, answer: .word(choice.code))
             }
             guard let factor = book.factor(named: entry.factor) else {
                 if !unknown.contains(entry.factor) { unknown.append(entry.factor) }
@@ -354,7 +352,7 @@ public extension ImportReview {
         case .journal(let entry):
             let day = HeraFormat.day(entry.day, withYear: true)
             if entry.factor.isEmpty { return day + " · " + entry.text }
-            if let mode = JournalFile.mode(entry) { return mode.title + " · " + day }
+            if let choice = entry.dayMode { return choice.text + " · " + day }
             guard let factor = book[entry.factor] else { return day }
             return factor.text(entry.answer?.value(for: factor)) + " · " + day
         case .lab, .unknown: return ""

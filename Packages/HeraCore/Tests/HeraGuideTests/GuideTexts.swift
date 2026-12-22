@@ -20,6 +20,7 @@ enum GuideTexts {
         for guide in ScoreGuide.all { add("score \(guide.id)", guide.steps + guide.notIncluded) }
         add("reads", HealthReading.writes + HealthReading.notRead)
         add("places", DataPlaces.facts + DataPlaces.control)
+        add("blood test", BloodTestGuide.before)
         add("comparison", ComparisonNote.reasons)
         add("smoking", SmokingGuide.tips)
         for group in HealthReading.groups { list.append((group.id, group.symbol)) }
@@ -33,7 +34,7 @@ enum GuideTexts {
     static let usedSources: [GuideSource] = {
         var list = MetricID.allCases.flatMap { MetricGuide.guide(for: $0).sources }
         list += ComparisonNote.all.flatMap(\.sources)
-        list += ZoneGuide.sources + HealthReading.sources + DataPlaces.sources
+        list += ZoneGuide.sources + HealthReading.sources + DataPlaces.sources + BloodTestGuide.sources
         return list
     }()
 
@@ -88,14 +89,18 @@ enum GuideTexts {
             list += group.items.map { PlacedText(place: "reads \(group.id) item", role: .body, text: $0) }
         }
         list += tips("writes", HealthReading.writes) + tips("not read", HealthReading.notRead)
-        list += tips("places", DataPlaces.facts) + tips("control", DataPlaces.control)
+        list += tips("places", DataPlaces.facts) + tips("control", DataPlaces.control) + tips("blood test", BloodTestGuide.before)
+        for part in BloodTestGuide.parts {
+            list += [PlacedText(place: "blood test", role: .title, text: part.title), PlacedText(place: "blood test \(part.title.en)", role: .body, text: part.text)]
+        }
         for section in SetupGuide.sections {
             list += [PlacedText(place: "setup \(section.id)", role: .title, text: section.title),
                      PlacedText(place: "setup \(section.id) gain", role: .tip, text: section.gain)] + tips("setup \(section.id)", section.steps)
         }
         list += [spoken { HealthReading.title }, spoken { HealthReading.intro }, spoken { HealthReading.beforeAsking }, spoken { HealthReading.changeLater },
                  spoken { HealthReading.deniedLooksEmpty }, spoken { HealthReading.writesNothingElse }, spoken { DataPlaces.title },
-                 spoken { DataPlaces.intro }, spoken { SetupGuide.title }, spoken { SetupGuide.intro }, spoken { SetupGuide.appsNote }]
+                 spoken { DataPlaces.intro }, spoken { SetupGuide.title }, spoken { SetupGuide.intro }, spoken { SetupGuide.appsNote },
+                 spoken { BloodTestGuide.title }, spoken { BloodTestGuide.intro }]
             .map { PlacedText(place: "page", role: .body, text: $0) }
         list += GuideHeading.allCases.map { heading in PlacedText(place: "heading \(heading)", role: .title, text: spoken { heading.title }) }
         return list

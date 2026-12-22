@@ -156,8 +156,9 @@ struct SettingsLogicTests {
             JournalAnswer(day: next, factorID: "lateMeal", value: .yes, changedAt: now),
             JournalAnswer(day: next, factorID: "alcohol", value: .amount(3), source: .automatic, changedAt: now),
         ]
-        let entries = JournalFile.entries(answers, notes: [next: "Ein Tag mit \"Komma\", und Umlauten: äöü", Self.day: ""], modes: [Self.day: .sick, next: .normal])
-        #expect(entries.count == 5 && entries.compactMap(JournalFile.mode) == [.sick])
+        let modes: [DayKey: DayModeChoice] = [Self.day: DayModeChoice(.sick), next: DayModeChoice(.normal)]
+        let entries = JournalFile.entries(answers, notes: [next: "Ein Tag mit \"Komma\", und Umlauten: äöü", Self.day: ""], modes: modes)
+        #expect(entries.count == 6 && Set(entries.compactMap(\.dayMode)) == Set(modes.values))
         let reading = HeraFileImporter.read(HeraFile(journal: entries).csv())
         #expect(Set(reading.file.journal) == Set(entries))
     }

@@ -155,8 +155,10 @@ public struct DayRun {
         let training = near.flatMap { other in
             StrainEngine.workouts(other, previous: days[other.day - 1], strength: log).map { (workout: $0, parts: strains[other.day]?.day.parts ?? []) }
         }
-        let journal = JournalAutomatic.readings(journalFacts(day, health: health, training: training, near: near, strain: strain, target: target, nutrition: nutrition,
+        var journal = JournalAutomatic.readings(journalFacts(day, health: health, training: training, near: near, strain: strain, target: target, nutrition: nutrition,
                                                              facts: facts, values: values, travelled: travelled))
+        // Set to sick once is said for all the days it lasts; the journal doesn't ask again.
+        if mode == .sick { journal.append(JournalReading(factorID: JournalCatalog.sickID, value: .yes)) }
         let record = DayRecord(day: day, timeZoneID: health.timeZoneID, mode: mode, strain: strain, target: target, night: night,
                                naps: naps, signals: signals, recovery: recovery, stress: stress, energy: energy, nutrition: nutrition,
                                cardioLoad: cardioLoad, muscularLoad: muscularLoad,

@@ -4,7 +4,7 @@ import BinisoftKit
 import HeraCore
 
 extension HeraStore {
-    private static let layoutKey = "home.layout"
+    static let layoutKey = "home.layout"
 
     func loadLayout() {
         guard !isCollecting else { return }

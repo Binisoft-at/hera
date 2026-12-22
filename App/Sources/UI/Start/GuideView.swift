@@ -67,7 +67,7 @@ extension GuideTopic {
         case .score(let metric), .metric(let metric): metric.tint
         case .group(let group): group.tint
         case .zones: ScoreKind.strain.ink
-        case .healthReading: ScoreKind.recovery.ink
+        case .healthReading, .bloodTest: ScoreKind.recovery.ink
         case .setup, .setupPart: Palette.accent
         case .word, .statusWords, .glossary, .otherApps, .sources, .dataPlaces: Palette.info
         }

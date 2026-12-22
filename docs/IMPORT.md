@@ -79,7 +79,7 @@ habit,no-screen,Handy weglegen,,,,daily,bed-30,,,,,
 | `amount` | supplement: the amount exactly as I or my doctor gave it. Never invent one. |
 | `if` | rule: the condition, for example recovery < 34 and sleepBank < -5. hrv avg7 < 40 = average of 7 days. mode = sick, travel or rest. |
 | `then` | rule: what happens, see below. |
-| `factor` | Key of the journal factor (experiment, journal). |
+| `factor` | Key of the journal factor (experiment, journal). dayMode is the kind of day: value sick, travel or rest for one day, sick onwards or travel onwards until normal. |
 | `baseline_days` | experiment: number of days as usual. |
 | `test_days` | experiment: number of days with the change. |
 | `length` | program: 8 weeks or 14 days. Empty = open end. |

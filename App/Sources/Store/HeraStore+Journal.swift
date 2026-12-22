@@ -12,14 +12,14 @@ struct FactorChoice: Equatable {
 
 private extension DayNote {
     var value: DayNoteValue {
-        DayNoteValue(checkIn: CheckIn(energy: energy, body: bodyFeeling, mood: mood), mode: DayMode(rawValue: modeRaw) ?? .normal, text: text, changedAt: modifiedAt)
+        DayNoteValue(checkIn: CheckIn(energy: energy, body: bodyFeeling, mood: mood), choice: DayModeChoice(code: modeRaw), text: text, changedAt: modifiedAt)
     }
 
     func take(_ value: DayNoteValue) {
         energy = value.checkIn.energy
         bodyFeeling = value.checkIn.body
         mood = value.checkIn.mood
-        modeRaw = value.mode.rawValue
+        modeRaw = value.choice?.code ?? ""
         text = value.text
         touch()
     }
@@ -60,6 +60,7 @@ extension HeraStore {
         }
         self.answers = answers
         journal = JournalBook(answers)
+        dayModes = DayModes(choices: notes.compactMapValues(\.choice), answers: answers)
     }
 
     static func factorID(_ item: CheckIn.Item) -> String {
@@ -275,6 +276,8 @@ extension HeraStore {
     private func note(for day: DayKey, of known: [DayNote]) -> DayNote {
         guard let note = known.first else {
             let note = DayNote(day: day)
+            // A note for a check-in or a text says nothing about the kind of day, so an earlier choice goes on.
+            note.modeRaw = ""
             context.insert(note)
             return note
         }
@@ -297,15 +300,33 @@ extension HeraStore {
         save(.scores(from: day))
     }
 
-    func setMode(_ mode: DayMode, on day: DayKey) {
-        let before = notes[day]?.mode ?? .normal
-        guard before != mode else { return }
-        let note = note(for: day)
-        note.modeRaw = mode.rawValue
-        note.touch()
+    /// Sick and travelling go on to the days after it, until the next choice.
+    func setMode(_ choice: DayModeChoice, on day: DayKey) {
+        let before = notes[day]?.choice, said = journal.ownAnswer(JournalCatalog.sickID, on: day)
+        // An answer in the journal that says the opposite would win over the menu, so the newest word replaces it.
+        let isOpposite = said.map { choice.mode == .sick ? $0.value == .no : choice.mode == .normal && $0.value == .yes } ?? false
+        guard before != choice || isOpposite else { return }
+        write(choice, on: day)
+        if isOpposite, let factor = factors[JournalCatalog.sickID] { write(factor, nil, on: day, source: .manual, at: Date()) }
         loadJournal()
         save(.scores(from: day))
-        tell(tr("Day set to “\(mode.title)”", "Tag auf „\(mode.title)“ gestellt"), symbol: mode.symbol) { [weak self] in self?.setMode(before, on: day) }
+        let title = choice.mode.title
+        let message = choice.goesOn && choice.mode != .normal ? tr("“\(title)” until you change it", "„\(title)“, bis du es änderst")
+            : tr("Day set to “\(title)”", "Tag auf „\(title)“ gestellt")
+        tell(message, symbol: choice.mode.symbol) { [weak self] in
+            guard let self else { return }
+            write(before, on: day)
+            if isOpposite, let said, let factor = factors[said.factorID] { write(factor, said.value, on: day, source: said.source, at: Date()) }
+            loadJournal()
+            save(.scores(from: day))
+        }
+    }
+
+    /// nil = nothing was chosen on this day.
+    private func write(_ choice: DayModeChoice?, on day: DayKey) {
+        let note = note(for: day)
+        note.modeRaw = choice?.code ?? ""
+        note.touch()
     }
 
     func setText(_ text: String, on day: DayKey) {

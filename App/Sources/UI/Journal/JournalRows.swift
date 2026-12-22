@@ -49,8 +49,7 @@ struct JournalQuestionRow: View {
     }
 
     private var detail: String? {
-        if let measured = row.measuredText { return tr("Measured: \(measured)", "Gemessen: \(measured)") }
-        return row.factor.note?.text
+        row.sourceText ?? row.factor.note?.text
     }
 
     private var confirm: some View {

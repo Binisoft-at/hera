@@ -14,11 +14,13 @@ public enum Glucose {
     static let minimumCoverage = 0.7
     /// Sensors write every 1 to 15 minutes. Longer gaps mean single measurements from a finger.
     static let longestSensorGap = 20.0
+    /// Somebody who only logs dinner has eaten before it all the same. A value from the finger later than this isn't called fasting.
+    static let longestMorning: TimeInterval = 3 * 3_600
     /// The American Diabetes Association calls a fasting value below 100 normal.
     public static let usualFastingLimit = 100.0
 
     /// The same factor as for blood tests.
-    public static func millimolesPerLitre(_ milligramsPerDecilitre: Double) -> Double { milligramsPerDecilitre * 0.0555074 }
+    public static func millimolesPerLitre(_ milligramsPerDecilitre: Double) -> Double { milligramsPerDecilitre * GlucoseUnit.factor }
 
     /// Average, spread and time in range of some values. nil without usable ones.
     public static func summary(_ values: [Double]) -> GlucoseSummary? {
@@ -59,13 +61,41 @@ public enum Glucose {
                                            isSensor: isSensor, wokeUp: wokeUp, firstFood: firstFood))
     }
 
+    /// One day, with everything the fasting value needs.
+    /// - Parameters:
+    ///   - sleep: all recorded sleep around the day.
+    ///   - meals: times of food entries; other days are ignored.
+    public static func day(_ day: DayKey, samples: [TimedSample], sleep: [SleepSegmentRecord], meals: [Date], now: Date, timeZone: TimeZone) -> GlucoseDay {
+        let woke = wokeUp(sleep, on: day, timeZone: timeZone), end = day.end(in: timeZone)
+        let food = woke.flatMap { woke in meals.filter { $0 > woke && $0 < end }.min() }
+        return self.day(day, samples: samples, wokeUp: woke, firstFood: food, now: now, timeZone: timeZone)
+    }
+
+    /// The end of the main night: of all stretches of sleep that end on the day, the longest. Being awake for less than an hour belongs to
+    /// the night. nil without a stretch of at least two hours.
+    public static func wokeUp(_ sleep: [SleepSegmentRecord], on day: DayKey, timeZone: TimeZone) -> Date? {
+        let start = day.start(in: timeZone), end = day.end(in: timeZone)
+        let asleep = sleep.filter { part in
+            part.stage != .inBed && part.stage != .awake && part.end > part.start && part.start < end && part.end > start.addingTimeInterval(-43_200)
+        }.sorted { $0.start < $1.start }
+        var stretches: [DateInterval] = []
+        for part in asleep {
+            if let last = stretches.last, part.start <= last.end.addingTimeInterval(3_600) {
+                stretches[stretches.count - 1] = DateInterval(start: last.start, end: max(last.end, part.end))
+            } else {
+                stretches.append(DateInterval(start: part.start, end: part.end))
+            }
+        }
+        return stretches.filter { $0.end >= start && $0.end < end && $0.duration >= 7_200 }.max { $0.duration < $1.duration }?.end
+    }
+
     private static func fasting(_ values: [(minute: Int, value: Double)], start: Date, isSensor: Bool, wokeUp: Date?,
                                 firstFood: Date?) -> Double? {
         guard let wokeUp else { return nil }
         let from = wokeUp.addingTimeInterval(-45 * 60)
         // A finger measurement comes some time after getting up. Without a logged breakfast an hour is the most that is
         // still likely to be before food.
-        let latest = isSensor ? wokeUp.addingTimeInterval(15 * 60) : firstFood ?? wokeUp.addingTimeInterval(3_600)
+        let latest = wokeUp.addingTimeInterval(isSensor ? 15 * 60 : firstFood == nil ? 3_600 : longestMorning)
         let to = min(latest, firstFood ?? latest)
         let found = values.filter { item in
             let date = start.addingTimeInterval(Double(item.minute) * 60)
@@ -97,18 +127,26 @@ public enum Glucose {
 
     /// Three fasting values of 100 or more within 30 days. One value says nothing.
     public static func isWorthMentioning(_ days: [GlucoseDay], today: DayKey) -> Bool {
-        days.count { $0.day <= today && $0.day > today - 30 && ($0.fasting ?? 0) >= usualFastingLimit } >= 3
+        isWorthMentioning(Dictionary(days.compactMap { day in day.fasting.map { (day.day, $0) } }) { first, _ in first }, today: today)
     }
+
+    public static func isWorthMentioning(_ fasting: [DayKey: Double], today: DayKey) -> Bool {
+        fasting.count { $0.key <= today && $0.key > today - 30 && $0.value >= usualFastingLimit } >= 3
+    }
+
+    /// "100 mg/dl" or "5.6 mmol/l", as the person knows it.
+    private static func text(_ value: Double) -> String { MetricID.glucoseFasting.text(value) }
+    private static func number(_ value: Double) -> String { MetricID.glucoseFasting.text(value, withUnit: false) }
 
     /// Calm, and no diagnosis.
     public static var worthMentioningText: String {
-        tr("Your morning value was at 100 mg/dl or above several times this month. Worth mentioning to your doctor.",
-           "Dein Morgenwert lag diesen Monat mehrmals bei 100 mg/dl oder darüber. Sprich das beim nächsten Arztbesuch an.")
+        tr("Your fasting value was at \(text(usualFastingLimit)) or above several times this month. Worth mentioning to your doctor.",
+           "Dein Nüchternwert lag diesen Monat mehrmals bei \(text(usualFastingLimit)) oder darüber. Sprich das beim nächsten Arztbesuch an.")
     }
 
     public static var about: String {
-        tr("Healthy adults average about 99 mg/dl, stay between 70 and 140 for about 96% of the day and vary by about 17%. A rise after eating is normal. Glucose never changes a score.",
-           "Gesunde Erwachsene liegen im Schnitt bei etwa 99 mg/dl, sind etwa 96\u{00A0}% des Tages zwischen 70 und 140 und schwanken um etwa 17\u{00A0}%. Ein Anstieg nach dem Essen ist normal. Glukose ändert nie einen Wert.")
+        tr("Healthy adults average about \(text(99)), stay between \(number(range.lowerBound)) and \(number(range.upperBound)) for about 96% of the day and vary by about 17%. A rise after eating is normal. Glucose never changes a score.",
+           "Gesunde Erwachsene liegen im Schnitt bei etwa \(text(99)), sind etwa 96\u{00A0}% des Tages zwischen \(number(range.lowerBound)) und \(number(range.upperBound)) und schwanken um etwa 17\u{00A0}%. Ein Anstieg nach dem Essen ist normal. Glukose ändert nie einen Wert.")
     }
 }
 
@@ -161,6 +199,7 @@ public struct GlucoseDay: Codable, Equatable, Sendable, Identifiable {
     public var metrics: [MetricID: Double] {
         var result: [MetricID: Double] = [:]
         result[.glucoseAverage] = summary?.mean
+        result[.glucoseFasting] = fasting
         result[.glucoseVariability] = summary?.variability
         result[.glucoseInRange] = summary?.inRange
         return result

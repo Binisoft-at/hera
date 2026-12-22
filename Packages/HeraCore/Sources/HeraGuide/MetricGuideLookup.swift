@@ -82,6 +82,7 @@ public extension MetricGuide {
         case .macroBalance: macroBalance
         case .netEnergy: netEnergy
         case .glucoseAverage: glucoseAverage
+        case .glucoseFasting: glucoseFasting
         case .glucoseVariability: glucoseVariability
         case .glucoseInRange: glucoseInRange
         case .weight: weight

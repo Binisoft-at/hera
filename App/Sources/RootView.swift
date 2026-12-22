@@ -71,6 +71,7 @@ struct PlacePage: View {
         case .insights: InsightsView()
         case .apps: AppsView()
         case .guide: GuideView()
+        case .guideTopic(let topic): GuideTopicPage(topic: topic)
         case .create: CreateView()
         case .buddy(let question): BuddyChatView(question: question)
         case .importData(let start): ImportView(start: start)

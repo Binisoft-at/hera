@@ -13,6 +13,22 @@ struct LabSummary: View {
         VStack(alignment: .leading, spacing: Space.medium) {
             title
             if labs.reports.isEmpty { empty } else { card }
+            starred
+        }
+    }
+
+    /// The values with a star, a few at most. The rest is one tap away in the list.
+    @ViewBuilder private var starred: some View {
+        let ids = app.store.layout.labFavourites
+        if !ids.isEmpty {
+            let items = app.labOverview().starred(ids)
+            if !items.isEmpty { LabRows(items: Array(items.prefix(LabOverview.starredLimit)), favourites: Set(ids)) }
+            if items.count > LabOverview.starredLimit {
+                Button(tr("Show all \(items.count) favourites", "Alle \(items.count) Favoriten zeigen")) { app.open(.biomarkers) }
+                    .font(.footnote.weight(.medium))
+                    .frame(minHeight: 44)
+                    .padding(.horizontal, 4)
+            }
         }
     }
 

@@ -187,10 +187,44 @@ struct GlucoseTests {
         // From a finger: the first value before food.
         let finger = [TimedSample(start: CaffeineTests.at("07:20"), value: 97), TimedSample(start: CaffeineTests.at("09:30"), value: 130)]
         let measured = analyse(finger, wokeUp: woke, firstFood: CaffeineTests.at("08:00"))
-        #expect(measured.fasting == 97 && !measured.isSensor && measured.summary == nil && measured.metrics.isEmpty)
+        #expect(measured.fasting == 97 && !measured.isSensor && measured.summary == nil && measured.metrics == [.glucoseFasting: 97])
         #expect(analyse(finger, wokeUp: woke).fasting == 97)
         #expect(analyse(finger, wokeUp: woke, firstFood: breakfast).fasting == nil)
         #expect(analyse([finger[1]], wokeUp: woke).fasting == nil)
+        // A late breakfast still counts, but when only dinner is logged the value of the afternoon isn't a fasting one.
+        #expect(analyse([finger[1]], wokeUp: woke, firstFood: CaffeineTests.at("10:30")).fasting == 130)
+        let afternoon = [TimedSample(start: CaffeineTests.at("15:00"), value: 141)]
+        #expect(analyse(afternoon, wokeUp: woke, firstFood: CaffeineTests.at("19:00")).fasting == nil)
+    }
+
+    @Test func theEndOfTheMainNight() {
+        func sleep(_ from: Date, _ hours: Double, _ stage: SleepStageKind = .core) -> SleepSegmentRecord {
+            SleepSegmentRecord(start: from, end: from.addingTimeInterval(hours * 3_600), stage: stage, sourceID: "watch", sourceName: "Watch")
+        }
+        let midnight = CaffeineTests.at("00:00")
+        let night = [sleep(midnight.addingTimeInterval(-3_600), 4), sleep(midnight.addingTimeInterval(3 * 3_600), 0.5, .awake), sleep(midnight.addingTimeInterval(3.5 * 3_600), 3)]
+        let nap = sleep(CaffeineTests.at("14:00"), 2.5), bed = sleep(midnight, 10, .inBed)
+        func end(_ parts: [SleepSegmentRecord]) -> Date? { Glucose.wokeUp(parts, on: Self.day, timeZone: Self.zone) }
+        #expect(end(night + [nap, bed]) == CaffeineTests.at("06:30") && end([nap] + night.reversed()) == CaffeineTests.at("06:30"))
+        #expect(end([bed]) == nil && end([]) == nil && end([sleep(CaffeineTests.at("15:00"), 1)]) == nil)
+        // With a night and a meal after it the first finger value is the fasting one; a snack in the night is not breakfast.
+        let finger = [TimedSample(start: CaffeineTests.at("06:50"), value: 95), TimedSample(start: CaffeineTests.at("09:30"), value: 130)]
+        func fasting(_ meals: [String]) -> Double? {
+            Glucose.day(Self.day, samples: finger, sleep: night, meals: meals.map { CaffeineTests.at($0) }, now: self.night, timeZone: Self.zone).fasting
+        }
+        #expect(fasting(["01:00", "07:30", "12:00"]) == 95 && fasting([]) == 95 && fasting(["06:40"]) == nil)
+        // The night to tomorrow belongs to tomorrow.
+        #expect(end([sleep(CaffeineTests.at("22:00"), 8)]) == nil)
+    }
+
+    @Test func theUnitOfThePerson() {
+        #expect(MetricID.glucoseFasting.text(100) == "100\u{00A0}mg/dl" && MetricID.glucoseInRange.text(96) == "96%")
+        GlucoseUnit.$forced.withValue(.millimoles) {
+            #expect(MetricID.glucoseFasting.text(100) == "5.6\u{00A0}mmol/l" && MetricID.glucoseAverage.text(99, withUnit: false) == "5.5")
+            #expect(MetricID.glucoseInRange.text(96) == "96%" && MetricID.weight.shownFactor == 1)
+            #expect(Glucose.about.contains("5.5\u{00A0}mmol/l") && !Glucose.about.contains("mg/dl") && Glucose.worthMentioningText.contains("5.6"))
+        }
+        #expect(GlucoseUnit(labUnit: "mmol/L") == .millimoles && GlucoseUnit(labUnit: "mg/dL") == .milligrams && GlucoseUnit(labUnit: "g/L") == .milligrams)
     }
 
     @Test func twoWeeksFromStoredDays() throws {

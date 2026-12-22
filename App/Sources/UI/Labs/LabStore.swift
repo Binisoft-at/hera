@@ -60,12 +60,25 @@ extension HeraStore {
 
     /// The unit the person chose for this marker, or the one its laboratories usually print.
     func labUnit(_ marker: Biomarker) -> LabUnit {
-        guard let name = layout.labUnits[marker.id], let unit = marker.unit(name) else { return marker.shownUnit }
-        return unit
+        layout.labUnits[marker.id].flatMap { marker.unit($0) } ?? usualUnit(marker)
     }
 
+    /// Glucose follows Apple Health, and its two relatives follow glucose: one unit in the whole app.
+    private func usualUnit(_ marker: Biomarker) -> LabUnit {
+        switch marker.id {
+        case Self.glucose: marker.unit(GlucoseUnit.usual.labUnit) ?? marker.shownUnit
+        case "glucose_2h", "eag": marker.unit(GlucoseUnit.current.labUnit) ?? marker.shownUnit
+        default: marker.shownUnit
+        }
+    }
+
+    private static let glucose = "glucose"
+
+    /// Tells every page which unit to write next to glucose. Not for the tour's practice page, whose choices are not the person's.
+    func applyGlucoseUnit() { GlucoseUnit.choose(layout.labUnits[Self.glucose].map(GlucoseUnit.init(labUnit:))) }
+
     func setLabUnit(_ unit: LabUnit, for marker: Biomarker) {
-        updateLayout { $0.labUnits[marker.id] = unit == marker.shownUnit ? nil : unit.unit }
+        updateLayout { $0.labUnits[marker.id] = unit == usualUnit(marker) ? nil : unit.unit }
     }
 }
 

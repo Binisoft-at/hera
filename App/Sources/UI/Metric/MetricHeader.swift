@@ -72,7 +72,7 @@ struct MetricHeader: View {
     /// Times and durations carry their unit themselves.
     private var unit: String {
         switch metric.info.format {
-        case .number, .signed: metric.info.unit.text
+        case .number, .signed: metric.shownUnit
         case .duration, .clock: ""
         }
     }

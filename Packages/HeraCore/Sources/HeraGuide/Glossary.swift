@@ -120,7 +120,7 @@ public struct GlossaryEntry: Hashable, Sendable, Identifiable {
         g("halfLife", "Half-life", "Halbwertszeit", "The time after which half of a substance is gone. For caffeine about 5 hours, with a range of roughly 2 to 9 from person to person.",
           "Die Zeit, nach der die Hälfte eines Stoffs abgebaut ist. Bei Koffein ungefähr 5 Stunden, je nach Mensch etwa 2 bis 9.", [.caffeine]),
         g("cgm", "Glucose sensor", "Glukosesensor", "A small sensor on the arm that measures sugar in the tissue every few minutes.", "Ein kleiner Sensor am Arm, der alle paar Minuten den Zucker im Gewebe misst.",
-          aliases: ["CGM", "continuous glucose monitor"], [.glucoseAverage, .glucoseInRange, .glucoseVariability]),
+          aliases: ["CGM", "continuous glucose monitor"], [.glucoseAverage, .glucoseFasting, .glucoseInRange, .glucoseVariability]),
         g("netEnergy", "Net energy", "Energiebilanz", "Eaten minus burned.", "Gegessen minus verbraucht.", aliases: ["calorie deficit", "Kaloriendefizit"], [.netEnergy]),
     ]
 

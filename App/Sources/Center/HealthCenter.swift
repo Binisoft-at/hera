@@ -231,6 +231,7 @@ final class HealthCenter {
             guard let self else { return }
             let health = await reader.profile(merging: Profile())
             store.updatePerson { $0.take(fromHealth: health) }
+            await reader.followGlucoseUnit()
         }
         sync.startListening()
     }

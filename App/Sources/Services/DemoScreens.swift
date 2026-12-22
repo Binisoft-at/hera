@@ -40,7 +40,7 @@ extension AppModel {
         case "factor": show(.journal); sheet = .journalFactor(id: nil)
         case "journalsetup": show(.journal); sheet = .journalSetup
         case "apps": open(.apps)
-        case "guide": open(.guide)
+        case "guide": open(detail == "bloodtest" ? .guideTopic(.bloodTest) : .guide)
         case "buddy": sheet = .buddy(question: detail == nil ? nil : tr("Why is my recovery like this?", "Warum ist meine Erholung so?"))
         case "import": sheet = .importData(detail.map { ImportStart.prompt($0) } ?? .choose)
         case "settings": sheet = .settings

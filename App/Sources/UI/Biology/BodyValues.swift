@@ -8,11 +8,11 @@ enum BodyChoice {
 
     /// Blood pressure stands for both of its numbers.
     static let all: [MetricID] = [.weight, .bodyFat, .waist, .systolic, .gripStrength, .leanMass, .bodyMassIndex, .vo2Max, .restingHeartRate, .hrv,
-                                  .bodyTemperature, .oxygen, .respiratoryRate, .glucoseAverage, .heartRateRecovery, .sixMinuteWalk]
+                                  .bodyTemperature, .oxygen, .respiratoryRate, .glucoseAverage, .glucoseFasting, .heartRateRecovery, .sixMinuteWalk]
     /// Shown even without a value, because people can measure them at home today.
     private static let always: Set<MetricID> = [.weight, .waist, .systolic]
     /// Only on the page when chosen, so it stays short.
-    private static let onDemand: Set<MetricID> = [.oxygen, .respiratoryRate, .glucoseAverage, .heartRateRecovery, .sixMinuteWalk]
+    private static let onDemand: Set<MetricID> = [.oxygen, .respiratoryRate, .glucoseAverage, .glucoseFasting, .heartRateRecovery, .sixMinuteWalk]
 
     static func shown(_ stored: String, hasValue: (MetricID) -> Bool) -> [MetricID] {
         let chosen = Set(stored.split(separator: ",").compactMap { MetricID(rawValue: String($0)) })
@@ -22,7 +22,7 @@ enum BodyChoice {
 
     static func text(_ metrics: [MetricID]) -> String { metrics.map(\.rawValue).joined(separator: ",") }
 
-    static func title(_ metric: MetricID) -> String { metric == .systolic ? tr("Blood pressure", "Blutdruck") : metric.title }
+    static func title(_ metric: MetricID) -> String { metric == .systolic ? BloodPressureSummary.title : metric.title }
 }
 
 /// Weight, waist, blood pressure and what belongs to them.
@@ -119,49 +119,5 @@ private struct BodyChooser: View {
         let next = BodyChoice.all.filter { $0 == metric ? !shown.contains($0) : shown.contains($0) }
         guard !next.isEmpty else { return }
         withAnimation(.snappy) { stored = BodyChoice.text(next) }
-    }
-}
-
-/// Both numbers in one tile, as people say them: "122 to 78".
-private struct BloodPressureTile: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        let upper = app.health[.systolic].latest(on: app.day, within: 365)
-        let lower = upper.flatMap { app.health[.diastolic][$0.day] }
-        Button { app.open(upper == nil && !app.health.isMirror ? .newMeasurement(.systolic) : .metric(.systolic)) } label: {
-            VStack(alignment: .leading, spacing: 5) {
-                Label(tr("Blood pressure", "Blutdruck"), systemImage: MetricID.systolic.symbol)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(MetricID.systolic.tint)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(value(upper?.value, lower)).font(.title2.weight(.semibold)).foregroundStyle(upper == nil ? Palette.label : Palette.text).monospacedDigit()
-                    if upper != nil { Text(verbatim: "mmHg").font(.caption).foregroundStyle(Palette.label) }
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                Text(note(upper?.day)).font(.caption).foregroundStyle(Palette.label).lineLimit(1).minimumScaleFactor(0.8)
-                if let trend = app.health.glance(.systolic, on: app.day).trend { TrendNote(trend: trend, subject: tr("Upper value", "Oberer Wert")) }
-            }
-            .padding(Space.medium)
-            .frame(maxWidth: .infinity, minHeight: MetricTile.heightWithTrend, maxHeight: .infinity, alignment: .topLeading)
-            .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
-        }
-        .pressable()
-        .metricMenu(.systolic)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func value(_ upper: Double?, _ lower: Double?) -> String {
-        guard let upper else { return "–" }
-        guard let lower else { return HeraFormat.number(upper) }
-        return HeraFormat.number(upper) + "/" + HeraFormat.number(lower)
-    }
-
-    private func note(_ day: DayKey?) -> String {
-        guard let day else { return app.health.isMirror ? tr("No data", "Keine Daten") : tr("Tap to add", "Tippen zum Eintragen") }
-        return HeraFormat.relativeDay(day, today: DayKey(Date()))
     }
 }

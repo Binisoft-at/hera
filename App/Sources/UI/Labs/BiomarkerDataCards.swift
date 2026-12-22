@@ -36,28 +36,26 @@ struct BiomarkerRangeCard: View {
                     }
                     if let general {
                         Hairline()
-                        part(tr("Orientation: typical, not verified", "Orientierung: typisch, nicht geprüft"), general, color: Palette.axis, note: marker.evidence.text, link: marker.sourceURL)
+                        part(tr("Orientation: typical, not verified", "Orientierung: typisch, nicht geprüft"), general, color: Palette.axis, note: marker.evidence.text)
                     }
                     if let best {
                         Hairline()
-                        part(tr("Best zone", "Beste Zone"), best, color: Palette.info, note: marker.optimal?.note.text, link: marker.optimal?.sourceURL)
+                        part(tr("Best zone", "Beste Zone"), best, color: Palette.info, note: marker.optimal?.note.text)
                     }
+                    Hairline()
+                    BloodTestGuideLink()
                 }
             }
         }
     }
 
-    private func part(_ title: String, _ value: String, color: Color, note: String?, link: URL? = nil) -> some View {
+    private func part(_ title: String, _ value: String, color: Color, note: String?) -> some View {
         HStack(alignment: .top, spacing: Space.medium) {
             Capsule().fill(color).frame(width: 4).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.footnote).foregroundStyle(Palette.label)
                 Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
                 if let note { Text(note).font(.footnote).foregroundStyle(Palette.body) }
-                if let link {
-                    Link(destination: link) { Label(tr("Source", "Quelle"), systemImage: "arrow.up.right.square").font(.footnote.weight(.medium)).frame(minHeight: 32).contentShape(.rect) }
-                        .tint(Palette.accent)
-                }
             }
             Spacer(minLength: 0)
         }

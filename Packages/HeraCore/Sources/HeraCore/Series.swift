@@ -228,7 +228,9 @@ public struct ChartData: Equatable, Sendable {
     static func axis(low: Double, high: Double, metric: MetricID) -> [Double] {
         // Percent scores always use the full scale, so two of them can be compared at a glance.
         if metric.info.minimumSpan == 100, metric.info.gauge == 0...100 { return [0, 25, 50, 75, 100] }
-        return axis(low: low, high: high, minimumSpan: metric.info.minimumSpan)
+        // Round in the unit people read.
+        let factor = metric.shownFactor
+        return axis(low: low * factor, high: high * factor, minimumSpan: metric.info.minimumSpan * factor).map { $0 / factor }
     }
 
     /// Four lines at a round step. `minimumSpan` stops tiny changes from looking dramatic.

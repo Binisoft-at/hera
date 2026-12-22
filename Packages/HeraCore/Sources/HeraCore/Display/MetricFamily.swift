@@ -15,7 +15,7 @@ public extension MetricID {
         [.stress, .energy, .daytimeStress, .sleepStress, .mindfulMinutes, .mood, .daylight],
         [.nutrition, .calories, .netEnergy, .macroBalance, .protein, .carbs, .fat, .fiber, .water],
         [.caffeine, .alcohol, .sugar, .saturatedFat, .sodium, .potassium],
-        [.glucoseAverage, .glucoseVariability, .glucoseInRange],
+        [.glucoseAverage, .glucoseFasting, .glucoseInRange, .glucoseVariability],
         [.weight, .bodyFat, .leanMass, .bodyMassIndex, .waist, .gripStrength],
         [.systolic, .diastolic, .bodyTemperature],
         [.tasksDone, .focusUnits, .spending],

@@ -41,6 +41,7 @@ struct HomeView: View {
     /// Rings, or what to do when there is nothing to put into them.
     @ViewBuilder private var top: some View {
         if let record {
+            ModeQuestionCard()
             HomeAlerts(record: record)
             RingsCard(record: record)
             CheckInCard()

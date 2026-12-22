@@ -18,9 +18,10 @@ public struct MetricDelta: Equatable, Sendable {
         difference = gap
         let isSmall: Bool
         switch metric.info.format {
-        case .number(let decimals), .signed(let decimals):
-            isSmall = abs(gap) < 0.5 * pow(10, -Double(decimals))
-            let unit = metric.info.unit.text, number = HeraFormat.signed(gap, decimals: decimals)
+        case .number, .signed:
+            let decimals = metric.shownDecimals, shown = gap * metric.shownFactor
+            isSmall = abs(shown) < 0.5 * pow(10, -Double(decimals))
+            let unit = metric.shownUnit, number = HeraFormat.signed(shown, decimals: decimals)
             text = unit.isEmpty ? number : unit == "%" && !HeraLanguage.isGerman ? number + "%" : number + "\u{00A0}" + unit
         case .duration:
             isSmall = abs(gap) < 0.5

@@ -29,6 +29,12 @@ another check-in changes it later.
 A day keeps the time zone it was first read in, and days around a flight are longer or shorter than 24 hours (`DaySpans`). Nights
 are judged by the clock of the place where they were slept (`WallClock`), so the past looks the same from anywhere.
 
+`DayModes` knows the kind of every day: sick and travelling can go on until the next choice (`sick onwards` in the store), a bare
+`sick` and a rest day are for one day. Everything that asks for the kind of a day reads it there. An empty `modeRaw` means that
+nothing was chosen on that day.
+
+Values are kept in one unit. Only glucose is shown in two: `MetricID.shownFactor` and `shownUnit` follow the unit of the person.
+
 When an update calculates differently, or the first six weeks are over, the whole history is calculated again, and Home says so.
 
 ## Where data lives

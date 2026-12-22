@@ -7,6 +7,8 @@ struct BiomarkerChart: View {
     let chart: LabChart
     let marker: Biomarker
     let unit: LabUnit
+    /// The newest test of all. Its level gets a line, so that it can be compared with the earlier ones and the range.
+    let newest: UUID?
     @State private var touched: Date?
     @Environment(\.colorScheme) private var scheme
 
@@ -63,6 +65,7 @@ struct BiomarkerChart: View {
             ForEach(chart.bands) { band in range(band) }
             ForEach(limits) { limit in limitLine(limit) }
             ForEach(zoneLimits, id: \.self) { value in zoneLine(value) }
+            if let dot = chart.dots.last, dot.id == newest { level(dot) }
             ForEach(chart.links) { link in line(link) }
             ForEach(chart.dots) { dot in point(dot) }
             ForEach(barParts) { part in bar(part) }
@@ -117,6 +120,13 @@ struct BiomarkerChart: View {
         RuleMark(xStart: .value("From", chart.from.start()), xEnd: .value("To", barStart), y: .value("Zone", value))
             .foregroundStyle(Palette.info.opacity(0.7))
             .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 2]))
+            .accessibilityHidden(true)
+    }
+
+    private func level(_ dot: LabChart.Dot) -> some ChartContent {
+        RuleMark(xStart: .value("From", chart.from.start()), xEnd: .value("To", barStart), y: .value("Newest", dot.value))
+            .foregroundStyle(dot.tone.tint.opacity(0.55))
+            .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.5, 4]))
             .accessibilityHidden(true)
     }
 

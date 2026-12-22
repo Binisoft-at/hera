@@ -219,6 +219,12 @@ struct MetricExtras: View {
             }
         case .caffeine:
             MetricDayReader { record in CaffeineCard(record: record) }
+        case .systolic, .diastolic:
+            BloodPressureCard()
+        case .macroBalance:
+            FoodSplitCard()
+        case .netEnergy:
+            EatenBurnedCard()
         default:
             EmptyView()
         }

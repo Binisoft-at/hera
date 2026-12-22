@@ -42,6 +42,8 @@ final class HeraStore {
     var factors = FactorBook()
     var factorChoices: [String: FactorChoice] = [:]
     var notes: [DayKey: DayNoteValue] = [:]
+    /// The kind of every day, from the choices in the notes and the journal's answers about being sick.
+    var dayModes = DayModes()
     // Plans
     var programs: [StoredProgram] = []
     var goals: [StoredPlan<GoalPlan>] = []
@@ -198,14 +200,7 @@ final class HeraStore {
 
     /// What the calculation needs, copied so that it can run in the background.
     func inputs(sources: [String: Date], now: Date = Date()) -> CalculationInputs {
-        var modes: [DayKey: DayMode] = [:], checkIns: [DayKey: CheckIn] = [:]
-        for (day, note) in notes {
-            if note.mode != .normal { modes[day] = note.mode }
-            if note.checkIn.mean != nil { checkIns[day] = note.checkIn }
-        }
-        for answer in answers where answer.factorID == JournalCatalog.sickID && answer.value == .yes && modes[answer.day] == nil {
-            modes[answer.day] = .sick
-        }
+        let modes = dayModes.marked(through: DayKey(now)), checkIns = notes.compactMapValues { $0.checkIn.mean == nil ? nil : $0.checkIn }
         var values: [DayKey: [MetricID: Double]] = [:]
         for item in measurements.sorted(by: { $0.changedAt < $1.changedAt }) { values[item.day, default: [:]][item.metric] = item.value }
         let blood = labHistory.bioAgeValues.map {

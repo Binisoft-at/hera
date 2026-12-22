@@ -76,7 +76,7 @@ private struct LabReportPage: View {
             }
             ForEach(topics) { topic in section(topic) }
             origin
-            LabFooter(isMirror: app.health.isMirror)
+            LabFooter(isMirror: app.health.isMirror, showsGuide: true)
         }
         .toolbar { toolbar }
         .sheet(isPresented: $isEditingHead) { LabHeadSheet(report: report).environment(app).tint(Palette.accent) }

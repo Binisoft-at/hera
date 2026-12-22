@@ -70,6 +70,9 @@ public struct LabListItem: Identifiable, Sendable {
     public let isFromHealth: Bool
 
     public var id: String { marker.id }
+    /// Upper and lower blood pressure are one row, as people say them.
+    public let isBloodPressure: Bool
+    public var title: String { isBloodPressure ? BloodPressureSummary.title : marker.name }
     public var isMeasured: Bool { latest != nil || isFromHealth }
     public var isOutside: Bool { latest?.status?.tone == .outside }
 }
@@ -91,17 +94,21 @@ public struct LabOverview: Sendable {
 
     /// Values with a condition: their card only appears when it is met.
     private static let hiddenWithoutValue: Set<String> = ["de_ritis", "tg_hdl_ratio", "corrected_calcium"]
+    static let upperPressure = "blood_pressure_systolic", lowerPressure = "blood_pressure_diastolic"
 
     /// `measuredInHealth`: markers from Apple Health that have a value, by id.
     public init(_ history: LabHistory, today: DayKey, measuredInHealth: Set<String> = []) {
         self.history = history
         self.today = today
+        // The lower number has its own row only when a report printed one of the two: then both are lab values like any other.
+        let isPair = history.latest(Self.upperPressure) == nil && history.latest(Self.lowerPressure) == nil
         items = history.engine.library.alphabetical().compactMap { marker in
-            guard marker.mergeInto == nil else { return nil }
+            guard marker.mergeInto == nil, !(isPair && marker.id == Self.lowerPressure) else { return nil }
             let latest = history.latest(marker.id)
             if latest == nil, LabOverview.hiddenWithoutValue.contains(marker.id) { return nil }
             return LabListItem(marker: marker, latest: latest, change: latest == nil ? nil : history.change(marker.id),
-                               freshness: LabFreshness(latest?.day, today: today), isFromHealth: measuredInHealth.contains(marker.id))
+                               freshness: LabFreshness(latest?.day, today: today), isFromHealth: measuredInHealth.contains(marker.id),
+                               isBloodPressure: isPair && marker.id == Self.upperPressure)
         }
         byID = Dictionary(items.map { ($0.id, $0) }) { first, _ in first }
     }
@@ -116,7 +123,7 @@ public struct LabOverview: Sendable {
     public func filters(favourites: Set<String>) -> [LabFilter] {
         var filters: [LabFilter] = hasResults ? [.measured] : []
         if items.contains(where: \.isOutside) { filters.append(.outside) }
-        if !favourites.isEmpty { filters.append(.favourites) }
+        if items.contains(where: { favourites.contains($0.id) }) { filters.append(.favourites) }
         if items.contains(where: \.freshness.needsRefresh) { filters.append(.refresh) }
         filters += [.bioAge, .all]
         let measured = Set(items.filter(\.isMeasured).map(\.marker.category)), known = Set(items.map(\.marker.category))
@@ -135,11 +142,21 @@ public struct LabOverview: Sendable {
         }
     }
 
+    /// For Biology: more would turn the page into the list of values.
+    public static let starredLimit = 5
+
+    /// The starred values in the order the person starred them. Only rows that show the star, so it can be taken away again.
+    public func starred(_ ids: [String]) -> [LabListItem] { ids.compactMap { byID[$0] } }
+
+    private func item(for id: String) -> LabListItem? {
+        byID[id] ?? (id == Self.lowerPressure ? byID[Self.upperPressure] : nil)
+    }
+
     /// Finds any part of a name in both languages, the best match first. BUN leads to the card of urea.
     public func search(_ text: String) -> [LabListItem] {
         var seen: Set<String> = []
         return history.engine.library.search(text).compactMap { marker in
-            guard let item = byID[marker.cardId], seen.insert(item.id).inserted else { return nil }
+            guard let item = item(for: marker.cardId), seen.insert(item.id).inserted else { return nil }
             return item
         }
     }

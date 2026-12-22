@@ -239,10 +239,11 @@ private struct GlucoseCard: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        let shown: [MetricID] = [.glucoseAverage, .glucoseInRange, .glucoseVariability].filter { app.health[$0][day] != nil }
+        let shown: [MetricID] = [.glucoseFasting, .glucoseAverage, .glucoseInRange, .glucoseVariability].filter { app.health[$0][day] != nil }
         if !shown.isEmpty {
             MetricPanel(tr("Glucose", "Blutzucker"), info: Glucose.about) {
                 ForEach(shown, id: \.self) { metric in MetricLink(metric: metric, value: metric.text(app.health[metric][day])) }
+                if Glucose.isWorthMentioning(app.health[.glucoseFasting].dictionary(from: day - 30, to: day), today: day) { MetricNote(Glucose.worthMentioningText) }
             }
         }
     }

@@ -48,7 +48,7 @@ extension MeasurementKind {
     func text(_ values: [Double?]) -> String {
         let known = zip(fields, values).compactMap { field, value in value.map { (field: field, value: $0) } }
         guard known.count > 1 else { return known.first.map { $0.field.text($0.value) } ?? "–" }
-        return known.map { $0.field.scale.text($0.value) }.joined(separator: "/") + "\u{00A0}" + metric.info.unit.text
+        return known.map { $0.field.scale.text($0.value * $0.field.metric.shownFactor) }.joined(separator: "/") + "\u{00A0}" + metric.shownUnit
     }
 }
 

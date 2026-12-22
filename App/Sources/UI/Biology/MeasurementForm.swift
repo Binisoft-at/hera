@@ -59,7 +59,7 @@ struct MeasurementForm: View {
                     if index > 0 { Hairline() }
                     VStack(spacing: Space.small) {
                         if let name = field.name { Text(name.text).font(.subheadline.weight(.medium)).foregroundStyle(Palette.label) }
-                        NumberDial(title: field.name?.text ?? kind.title, unit: field.metric.info.unit.text, scale: scale(field), value: value(index),
+                        NumberDial(title: field.name?.text ?? kind.title, unit: field.metric.shownUnit, scale: scale(field), value: value(index),
                                    placeholder: placeholder(field), key: field.id, focus: $focus)
                     }
                 }
@@ -76,7 +76,7 @@ struct MeasurementForm: View {
     }
 
     private func latestValue(_ field: MeasurementKind.Field) -> Double? {
-        app.health[field.metric].latest(on: day).map { field.scale.clean($0.value) }.flatMap { field.scale.accepts($0) ? $0 : nil }
+        app.health[field.metric].latest(on: day).map { field.scale.clean($0.value * field.metric.shownFactor) }.flatMap { field.scale.accepts($0) ? $0 : nil }
     }
 
     /// The buttons begin at the last value, so a new weight is one or two taps away.
@@ -187,7 +187,7 @@ struct MeasurementForm: View {
         guard kind.canSave(values) else { return }
         focus = nil
         let store = app.store, day = day
-        let entries = zip(kind.fields, values).compactMap { field, value in value.map { MeasurementEntry(metric: field.metric, day: day, value: $0) } }
+        let entries = zip(kind.fields, values).compactMap { field, value in value.map { MeasurementEntry(metric: field.metric, day: day, value: field.kept($0)) } }
         let undo = store.write(entries)
         store.save(.scores(from: day))
         app.store.tell(tr("\(kind.title) saved", "\(kind.title) gespeichert"), symbol: kind.symbol) {

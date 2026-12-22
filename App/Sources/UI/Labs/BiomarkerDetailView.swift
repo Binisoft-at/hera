@@ -41,6 +41,7 @@ private struct BiomarkerPage: View {
     let choose: (String) -> Void
 
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var window = LabWindow.all
     @State private var end = DayKey(Date())
     @State private var isAdding = false
@@ -51,6 +52,19 @@ private struct BiomarkerPage: View {
     private var today: DayKey { DayKey(Date()) }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page.toolbar { actions(proxy) }
+        }
+        .navigationTitle(marker.name)
+        .sheet(isPresented: $isAdding) { LabEntrySheet(markerID: marker.id).environment(app).tint(Palette.accent) }
+        .sheet(item: $edited) { target in LabEditSheet(target: target).environment(app).tint(Palette.accent) }
+        .onChange(of: marker.id) {
+            window = .all
+            end = today
+        }
+    }
+
+    private var page: some View {
         HeraPage {
             if let chips { chips } else { siblings }
             if let banner = history.banner(for: marker.id, today: today, trainedHard: { day in app.trainedHard(before: day) }) {
@@ -68,17 +82,11 @@ private struct BiomarkerPage: View {
             BiomarkerTipsCard(marker: marker)
             BiomarkerInfluenceCard(marker: marker, library: history.engine.library)
             BiomarkerRangeCard(marker: marker, latest: points.last, engine: history.engine, unit: unit)
+            MetricSources(sources: marker.sources)
             BiomarkerRelatedCard(marker: marker, history: history)
             BiomarkerTestsCard(marker: marker, points: points, unit: unit, add: { isAdding = true }, edit: { edited = $0 })
+                .id(Self.tests)
             LabFooter(isMirror: app.health.isMirror)
-        }
-        .navigationTitle(marker.name)
-        .toolbar { toolbar }
-        .sheet(isPresented: $isAdding) { LabEntrySheet(markerID: marker.id).environment(app).tint(Palette.accent) }
-        .sheet(item: $edited) { target in LabEditSheet(target: target).environment(app).tint(Palette.accent) }
-        .onChange(of: marker.id) {
-            window = .all
-            end = today
         }
     }
 
@@ -104,7 +112,7 @@ private struct BiomarkerPage: View {
             VStack(alignment: .leading, spacing: Space.medium) {
                 BiomarkerHead(marker: marker, latest: latest, unit: unit, today: today)
                 if latest.result.canonical != nil {
-                    BiomarkerChart(chart: chart, marker: marker, unit: unit)
+                    BiomarkerChart(chart: chart, marker: marker, unit: unit, newest: points.last?.id)
                     if hasLongHistory { windowControl(chart) }
                     LabBandBar(latest: latest, marker: marker, unit: unit)
                 }
@@ -158,9 +166,18 @@ private struct BiomarkerPage: View {
 
     // MARK: Toolbar
 
+    private static let tests = "tests"
     private var isFavourite: Bool { app.store.labFavourites.contains(marker.id) }
 
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+    @ToolbarContentBuilder private func actions(_ proxy: ScrollViewProxy) -> some ToolbarContent {
+        // With one or two tests the chart already shows them all.
+        if points.count > 2 {
+            ToolbarItem(placement: .primaryAction) {
+                Button { withAnimation(reduceMotion ? nil : .snappy) { proxy.scrollTo(Self.tests, anchor: .top) } } label: {
+                    Label(tr("All measurements", "Alle Messungen"), systemImage: "list.bullet")
+                }
+            }
+        }
         ToolbarItem(placement: .primaryAction) {
             Button { app.store.toggleLabFavourite(marker.id) } label: {
                 Label(isFavourite ? tr("Remove from favourites", "Aus Favoriten entfernen") : tr("Add to favourites", "Zu Favoriten"),

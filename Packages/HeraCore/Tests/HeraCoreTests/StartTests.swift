@@ -82,7 +82,7 @@ struct StrengthFileTests {
 struct ImportReviewTests {
     static let today = DayKey(year: 2026, month: 6, day: 15)
 
-    static func context(known: HeraFile = HeraFile(), answers: [JournalAnswer] = [], notes: [DayKey: String] = [:], modes: [DayKey: DayMode] = [:], reports: [LabReport] = [], strength: [StrengthSession] = []) -> ImportContext {
+    static func context(known: HeraFile = HeraFile(), answers: [JournalAnswer] = [], notes: [DayKey: String] = [:], modes: [DayKey: DayModeChoice] = [:], reports: [LabReport] = [], strength: [StrengthSession] = []) -> ImportContext {
         ImportContext(known: known, factors: FactorBook(), answers: answers, notes: notes, modes: modes,
                       parser: LabReportParser(person: LabPerson(DemoHealth.profile), today: today), reports: reports, strength: strength,
                       timeZone: StrengthFileTests.zone)
@@ -201,15 +201,15 @@ struct ImportReviewTests {
         known.goals = [GoalPlan(key: "w", metric: .weight, goal: ValueGoal(.atMost, 78), by: day + 90)]
         var file = known
         file.goals[0].from = 82.4
-        file.journal = JournalFile.entries(answers, modes: [day: .travel, day - 1: .sick])
+        file.journal = JournalFile.entries(answers, modes: [day: DayModeChoice(.travel), day - 1: DayModeChoice(.sick)])
         #expect(file.journal.count == 3)
-        var context = Self.context(known: known, answers: answers, modes: [day: .travel])
+        var context = Self.context(known: known, answers: answers, modes: [day: DayModeChoice(.travel)])
         context.factors = FactorBook(custom: factors)
         let review = ImportReview.read(file.csv(), context: context)
         #expect(review.problems.isEmpty, "\(review.problems.map(\.text))")
         #expect(review.count(.same) == 6 && review.count(.new) == 1, "\(review.items.map { "\($0.title) \($0.change)" })")
         let chosen = review.chosenFile
-        #expect(chosen.journal.compactMap(JournalFile.mode) == [.sick] && chosen.journal.count == 1)
+        #expect(chosen.journal.compactMap(\.dayMode) == [DayModeChoice(.sick)] && chosen.journal.count == 1)
         #expect(ImportReview.read(file.csv(), context: Self.context()).chosenFile.goals.first?.from == nil)
     }
 
@@ -246,7 +246,7 @@ struct FileContentsTests {
 @Suite("The guide's table of contents and search")
 struct GuideIndexTests {
     @Test("Finds scores, metrics, words and pages", arguments: [
-        ("Erholung", GuideFinds.Kind.scores), ("recovery", .scores), ("ruhepuls", .metrics), ("HRV", .metrics), ("zone 2", .basics), ("Oura", .basics), ("George", .basics),
+        ("Erholung", GuideFinds.Kind.scores), ("recovery", .scores), ("ruhepuls", .metrics), ("HRV", .metrics), ("zone 2", .basics), ("Oura", .basics), ("George", .basics), ("nüchtern", .basics), ("blood test", .basics),
     ])
     func finds(_ query: String, _ kind: GuideFinds.Kind) {
         #expect(GuideIndex.finds(for: query).contains { $0.kind == kind }, "\(query)")

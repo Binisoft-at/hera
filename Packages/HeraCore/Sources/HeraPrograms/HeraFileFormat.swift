@@ -164,7 +164,8 @@ public enum HeraColumn: String, CaseIterable, Sendable {
         case .condition: LocalText("rule: the condition, for example recovery < 34 and sleepBank < -5. hrv avg7 < 40 = average of 7 days. mode = sick, travel or rest.",
                                    "rule: die Bedingung, zum Beispiel recovery < 34 and sleepBank < -5. hrv avg7 < 40 = Schnitt über 7 Tage. mode = sick, travel oder rest.")
         case .action: LocalText("rule: what happens, see below.", "rule: was passiert, siehe unten.")
-        case .factor: LocalText("Key of the journal factor (experiment, journal).", "key des Tagebuch-Faktors (experiment, journal).")
+        case .factor: LocalText("Key of the journal factor (experiment, journal). dayMode is the kind of day: value sick, travel or rest for one day, sick onwards or travel onwards until normal.",
+                                  "key des Tagebuch-Faktors (experiment, journal). dayMode ist die Art des Tages: value sick, travel oder rest für einen Tag, sick onwards oder travel onwards bis normal.")
         case .baselineDays: LocalText("experiment: number of days as usual.", "experiment: Anzahl der Tage wie gewohnt.")
         case .testDays: LocalText("experiment: number of days with the change.", "experiment: Anzahl der Tage mit der Änderung.")
         case .length: LocalText("program: 8 weeks or 14 days. Empty = open end.", "program: 8 weeks oder 14 days. Leer = ohne Ende.")

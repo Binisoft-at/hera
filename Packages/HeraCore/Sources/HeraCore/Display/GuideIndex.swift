@@ -14,6 +14,7 @@ public enum GuideTopic: Hashable, Sendable {
     /// How to get the most out of Hera, and one app or device of it (`SetupSection.id`).
     case setup, setupPart(String)
     case healthReading, dataPlaces
+    case bloodTest
 }
 
 /// A line in the guide: where it leads and what it says.
@@ -69,6 +70,7 @@ public enum GuideIndex {
     public static var basics: [GuideRow] {
         [GuideRow(.zones, symbol: "heart.circle", title: tr("Heart rate zones", "Pulszonen"), preview: tr("Five zones, what each feels like and what it is good for.", "Fünf Zonen, wie sie sich anfühlen und wofür sie gut sind.")),
          GuideRow(.statusWords, symbol: "text.badge.checkmark", title: tr("The words next to a number", "Die Wörter neben einer Zahl"), preview: tr("“Normal”, “higher”, “early”: what they mean and where they begin.", "„Normal“, „höher“, „früh“: was sie bedeuten und wo sie beginnen.")),
+         GuideRow(.bloodTest, symbol: "testtube.2", title: BloodTestGuide.title, preview: tr("Ranges, fasting, and why values move.", "Bereiche, nüchtern sein, und warum Werte schwanken.")),
          GuideRow(.glossary, symbol: "character.book.closed", title: tr("Glossary", "Glossar"), preview: tr("\(GlossaryEntry.all.count) words, explained in a few lines.", "\(GlossaryEntry.all.count) Begriffe, in wenigen Zeilen erklärt.")),
          GuideRow(.otherApps, symbol: "arrow.left.arrow.right", title: tr("Why other apps show something else", "Warum andere Apps etwas anderes zeigen"), preview: ComparisonNote.Maker.allCases.map(\.name).joined(separator: ", "))]
     }
@@ -114,6 +116,7 @@ public enum GuideIndex {
         case .score(let metric), .metric(let metric): metric.info.title.en + " " + metric.info.title.de
         case .zones: "zones zonen heart rate puls zone 1 2 3 4 5"
         case .otherApps: "compare vergleich different anders"
+        case .bloodTest: "lab blood test report range labor blut befund referenzbereich nüchtern"
         default: ""
         }
     }
@@ -124,6 +127,7 @@ public enum GuideIndex {
         case .zones: ZoneGuide.all.map { $0.title.text + " " + $0.feeling.text }.joined(separator: " ")
         case .statusWords: StatusTopic.allCases.flatMap { [$0.title] + $0.words.map(\.word.text) }.joined(separator: " ")
         case .healthReading: HealthReading.groups.flatMap { [$0.title.text] + $0.items.map(\.text) }.joined(separator: " ")
+        case .bloodTest: (BloodTestGuide.parts.map { $0.title.text + " " + $0.text.text } + BloodTestGuide.before.map { $0.title.text + " " + $0.text.text }).joined(separator: " ")
         case .setupPart(let id): SetupGuide.sections.first { $0.id == id }?.steps.map { $0.title.text + " " + $0.text.text }.joined(separator: " ") ?? ""
         default: ""
         }
@@ -133,7 +137,7 @@ public enum GuideIndex {
     public static var sources: [GuideSource] {
         var seen: Set<String> = [], result: [GuideSource] = []
         let all = ZoneGuide.sources + MetricID.allCases.flatMap { MetricGuide.guide(for: $0).sources } + ComparisonNote.all.flatMap(\.sources)
-            + HealthReading.sources + DataPlaces.sources
+            + HealthReading.sources + DataPlaces.sources + BloodTestGuide.sources
         for source in all where seen.insert(source.address).inserted { result.append(source) }
         return result.sorted { $0.title.text.localizedCaseInsensitiveCompare($1.title.text) == .orderedAscending }
     }

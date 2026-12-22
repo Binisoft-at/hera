@@ -10,9 +10,9 @@ struct TwoDevicesTests {
 
     @Test("A day's note keeps what only one device knows")
     func notes() {
-        let phone = DayNoteValue(checkIn: CheckIn(energy: 4, mood: 2), mode: .sick, text: "Slept badly.", changedAt: earlier)
+        let phone = DayNoteValue(checkIn: CheckIn(energy: 4, mood: 2), choice: DayModeChoice(.sick), text: "Slept badly.", changedAt: earlier)
         let tablet = DayNoteValue(checkIn: CheckIn(body: 3, mood: 5), text: "Rain.", changedAt: later)
-        let both = DayNoteValue(checkIn: CheckIn(energy: 4, body: 3, mood: 5), mode: .sick, text: "Slept badly.\nRain.", changedAt: later)
+        let both = DayNoteValue(checkIn: CheckIn(energy: 4, body: 3, mood: 5), choice: DayModeChoice(.sick), text: "Slept badly.\nRain.", changedAt: later)
         #expect(phone.merged(with: tablet) == both && tablet.merged(with: phone) == both)
         // Doing it again adds nothing.
         #expect(both.merged(with: phone) == both)

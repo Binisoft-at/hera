@@ -18,7 +18,7 @@ extension AppModel {
             // The value of the day before is part of the method.
             values[metric] = health[metric].dictionary(from: experiment.firstDay - 2, to: min(today, experiment.lastDay + 2))
         }
-        let sick = Set(store.notes.filter { $0.value.mode == .sick }.map(\.key)), known = values
+        let sick = Set(store.dayModes.marked(through: today).filter { $0.value == .sick }.map(\.key)), known = values
         return await Task.detached(priority: .userInitiated) {
             ExperimentOutlook(days: experiment.days(factor: factor, answers: book, today: today),
                               result: ExperimentEngine.result(experiment, factor: factor, answers: book, values: known, sickDays: sick, today: today))

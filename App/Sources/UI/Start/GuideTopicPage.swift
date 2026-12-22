@@ -19,6 +19,7 @@ struct GuideTopicPage: View {
         case .setupPart(let id): GuideSetupPartPage(id: id)
         case .healthReading: GuideReadingPage()
         case .dataPlaces: DataPlacesView()
+        case .bloodTest: GuideBloodTestPage()
         }
     }
 }

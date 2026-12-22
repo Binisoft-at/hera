@@ -102,11 +102,13 @@ struct HomeNutritionCard: View {
         } else if let total = nutrition.intake[.caffeine], total > 0 {
             result.append(Fact(metric: .caffeine, title: MetricID.caffeine.title, value: MetricID.caffeine.text(total), note: nil))
         }
-        // Only for people with a glucose sensor.
+        // Only for people with a glucose sensor or meter.
         if let glucose = app.health[.glucoseAverage][app.day] {
             let inRange = app.health[.glucoseInRange][app.day].map { MetricID.glucoseInRange.text($0) }
             result.append(Fact(metric: .glucoseAverage, title: MetricID.glucoseAverage.title, value: MetricID.glucoseAverage.text(glucose),
                                note: inRange.map { tr("\($0) in range", "\($0) im Bereich") }))
+        } else if let fasting = app.health[.glucoseFasting][app.day] {
+            result.append(Fact(metric: .glucoseFasting, title: MetricID.glucoseFasting.title, value: MetricID.glucoseFasting.text(fasting), note: nil))
         }
         return result
     }

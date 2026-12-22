@@ -109,7 +109,7 @@ public enum SessionDisplay {
         }
         guard let number = Double(plain.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: "−", with: "-")), number.isFinite else { return nil }
         if case .signed = metric.info.format { return number }
-        return number >= 0 && number < 1_000_000 ? number : nil
+        return number >= 0 && number < 1_000_000 ? number / metric.shownFactor : nil
     }
 
     /// The same number in the form a person types it, to begin with last time's value.
@@ -117,8 +117,8 @@ public enum SessionDisplay {
         switch metric.info.format {
         case .clock: return metric.text(value)
         case .duration: return "\(Int(value.rounded()))"
-        case .number(let decimals), .signed(let decimals):
-            let text = String(format: "%.\(decimals)f", value)
+        case .number, .signed:
+            let text = String(format: "%.\(metric.shownDecimals)f", value * metric.shownFactor)
             return HeraLanguage.isGerman ? text.replacingOccurrences(of: ".", with: ",") : text
         }
     }
@@ -126,7 +126,7 @@ public enum SessionDisplay {
     /// The step of the plus and minus buttons.
     public static func change(for metric: MetricID) -> Double {
         switch metric.info.format {
-        case .number(let decimals), .signed(let decimals): decimals > 0 ? 0.1 : metric.info.minimumSpan >= 500 ? 50 : 1
+        case .number, .signed: metric.shownDecimals > 0 ? 0.1 / metric.shownFactor : metric.info.minimumSpan >= 500 ? 50 : 1
         case .duration: 1
         case .clock: 5
         }
@@ -135,7 +135,7 @@ public enum SessionDisplay {
     /// The unit next to the field. Lengths are typed in minutes.
     public static func unit(for metric: MetricID) -> String {
         if case .duration = metric.info.format { return "min" }
-        return metric.info.unit.text
+        return metric.shownUnit
     }
 }
 

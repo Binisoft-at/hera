@@ -161,6 +161,8 @@ public extension GuideSource {
                               "https://pubmed.ncbi.nlm.nih.gov/39631226/")
     static let glucoseHealthy = s("Glucose sensors in healthy people", "Glukosesensoren bei gesunden Menschen",
                                   "https://scholarlycommons.henryford.com/endocrinology_articles/66")
+    static let glucoseFastingLimit = s("American Diabetes Association 2026: glucose limits", "American Diabetes Association 2026: Grenzen für Glukose",
+                                       "https://pmc.ncbi.nlm.nih.gov/articles/PMC12690183")
     static let glucoseTargets = s("Time in range: international targets for people with diabetes",
                                   "Zeit im Zielbereich: internationale Ziele für Menschen mit Diabetes",
                                   "https://pmc.ncbi.nlm.nih.gov/articles/PMC6973648")
@@ -170,6 +172,17 @@ public extension GuideSource {
     static let bloodPressureLevels = s("Brunström 2018: which blood pressure level matters",
                                        "Brunström 2018: Auf welche Blutdruckwerte es ankommt",
                                        "https://pubmed.ncbi.nlm.nih.gov/29131895/")
+    static let labRanges = s("Normal values and reference ranges for laboratory tests, 2025", "Normalwerte und Referenzbereiche von Laborwerten, 2025",
+                             "https://pmc.ncbi.nlm.nih.gov/articles/PMC12096374/")
+    static let labReportHelp = s("MedlinePlus: understanding lab results", "MedlinePlus: Laborwerte verstehen",
+                                 "https://medlineplus.gov/lab-tests/how-to-understand-your-lab-results/")
+    static let bloodSampling = s("European recommendation for taking blood, 2018", "Europäische Empfehlung zur Blutabnahme, 2018",
+                                 "https://doi.org/10.1515/cclm-2018-0602")
+    static let bloodFatsWithoutFasting = s("Nordestgaard 2016: blood fats without fasting", "Nordestgaard 2016: Blutfette ohne Nüchternheit",
+                                           "https://pmc.ncbi.nlm.nih.gov/articles/PMC4929379/")
+    static let bloodPressureGuideline = s("European Society of Cardiology 2024: blood pressure guideline",
+                                          "Europäische Gesellschaft für Kardiologie 2024: Leitlinie zum Blutdruck",
+                                          "https://doi.org/10.1093/eurheartj/ehae178")
     static let bloodAge = s("Levine 2018: PhenoAge, an age from nine blood values",
                             "Levine 2018: PhenoAge, ein Alter aus neun Blutwerten",
                             "https://pmc.ncbi.nlm.nih.gov/articles/PMC5940111/")

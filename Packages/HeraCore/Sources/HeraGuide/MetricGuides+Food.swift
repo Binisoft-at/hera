@@ -343,8 +343,8 @@ extension MetricGuide {
 
     static let glucoseAverage = MetricGuide(
         .glucoseAverage,
-        whatItIs: both("The average sugar in your tissue over the day, measured by a glucose sensor. In healthy people it is about 99 mg/dl.",
-                       "Der durchschnittliche Zucker in deinem Gewebe über den Tag, gemessen mit einem Glukosesensor. Bei Gesunden sind es ungefähr 99 mg/dl."),
+        whatItIs: both("The average sugar in your tissue over the day, measured by a glucose sensor. In healthy people it is about 99 mg/dl (5.5 mmol/l).",
+                       "Der durchschnittliche Zucker in deinem Gewebe über den Tag, gemessen mit einem Glukosesensor. Bei Gesunden sind es ungefähr 99 mg/dl (5,5 mmol/l)."),
         whyItMatters: both("It shows how your body handles food, movement, sleep and stress. A rise after eating is normal.",
                            "Er zeigt, wie dein Körper mit Essen, Bewegung, Schlaf und Stress umgeht. Ein Anstieg nach dem Essen ist normal."),
         tipKind: .watch,
@@ -362,9 +362,34 @@ extension MetricGuide {
         howFast: both("Within hours after a meal, over weeks with training and weight.", "In Stunden nach dem Essen, über Wochen mit Training und Gewicht."),
         howHeraGetsIt: both("Apple Health: values from your glucose sensor. Hera shows a daily average when enough of the day was measured.",
                             "Apple Health: Werte von deinem Glukosesensor. Einen Tagesschnitt gibt es, wenn genug vom Tag gemessen wurde."),
-        goodToKnow: both("Glucose never changes a score. Sensors lag behind the blood by some minutes. If your morning value is often 100 or higher, mention it to your doctor. With diabetes, only your treatment plan counts.",
-                         "Glukose ändert nie einen Wert. Sensoren hinken dem Blut einige Minuten nach. Ist dein Morgenwert oft 100 oder höher, erwähn es beim Arztbesuch. Bei Diabetes gilt nur dein Behandlungsplan."),
+        goodToKnow: both("Glucose never changes a score. Sensors lag behind the blood by some minutes. With diabetes, only your treatment plan counts.",
+                         "Glukose ändert nie einen Wert. Sensoren hinken dem Blut einige Minuten nach. Bei Diabetes gilt nur dein Behandlungsplan."),
         sources: [.glucoseHealthy])
+
+    static let glucoseFasting = MetricGuide(
+        .glucoseFasting,
+        whatItIs: both("The sugar in your body after the night, before you eat. Below 100 mg/dl (5.6 mmol/l) counts as usual.",
+                       "Der Zucker in deinem Körper nach der Nacht, bevor du etwas isst. Unter 100 mg/dl (5,6 mmol/l) gilt als üblich."),
+        whyItMatters: both("Without food in between, this value compares best from day to day.",
+                           "Ohne Essen dazwischen lässt sich dieser Wert am besten von Tag zu Tag vergleichen."),
+        tipKind: .watch,
+        howToImprove: [
+            tip("moon.fill", "Protect your sleep", "Schütz deinen Schlaf",
+                "After a short night the morning value is often a little higher.",
+                "Nach einer kurzen Nacht liegt der Wert in der Früh oft etwas höher."),
+            tip("fork.knife", "Eat dinner earlier", "Iss früher zu Abend",
+                "A large, late meal can still show the next morning.",
+                "Ein großes, spätes Essen zeigt sich manchmal noch am nächsten Morgen."),
+            tip("dumbbell", "Use your muscles", "Nutz deine Muskeln",
+                "Muscles take up sugar, also hours after training.",
+                "Muskeln nehmen Zucker auf, auch noch Stunden nach dem Training."),
+        ],
+        howFast: both("Over weeks and months. Single mornings vary.", "Über Wochen und Monate. Einzelne Tage schwanken."),
+        howHeraGetsIt: both("Apple Health: with a sensor the values around waking up, measured on a finger the first one before food. Hera needs a recorded night for it.",
+                            "Apple Health: mit Sensor die Werte rund ums Aufwachen, am Finger gemessen der erste vor dem Essen. Dafür braucht Hera eine aufgezeichnete Nacht."),
+        goodToKnow: both("If it is often 100 mg/dl (5.6 mmol/l) or higher, mention it to your doctor. Only a blood test in a laboratory is exact. With diabetes, only your treatment plan counts.",
+                         "Liegt er oft bei 100 mg/dl (5,6 mmol/l) oder höher, erwähn es beim Arztbesuch. Genau ist nur ein Bluttest im Labor. Bei Diabetes gilt nur dein Behandlungsplan."),
+        sources: [.glucoseFastingLimit])
 
     static let glucoseVariability = MetricGuide(
         .glucoseVariability,
@@ -392,8 +417,8 @@ extension MetricGuide {
 
     static let glucoseInRange = MetricGuide(
         .glucoseInRange,
-        whatItIs: both("The share of the day in which your glucose was between 70 and 140 mg/dl.",
-                       "Der Anteil des Tages, in dem deine Glukose zwischen 70 und 140 mg/dl war."),
+        whatItIs: both("The share of the day in which your glucose was between 70 and 140 mg/dl (3.9 to 7.8 mmol/l).",
+                       "Der Anteil des Tages, in dem deine Glukose zwischen 70 und 140 mg/dl (3,9 bis 7,8 mmol/l) war."),
         whyItMatters: both("Healthy people spend about 96% of the day in this range. A few minutes outside are part of life.",
                            "Gesunde sind ungefähr 96 % des Tages in diesem Bereich. Ein paar Minuten außerhalb gehören dazu."),
         howToImprove: [
@@ -409,7 +434,7 @@ extension MetricGuide {
         ],
         howFast: both("From day to day. Look at two weeks together.", "Von Tag zu Tag. Schau auf zwei Wochen gemeinsam."),
         howHeraGetsIt: both("Calculated from the sensor values in Apple Health.", "Berechnet aus den Sensorwerten in Apple Health."),
-        goodToKnow: both("For people with diabetes another range applies, usually 70 to 180, and their goals come from their doctor. Glucose never changes a score.",
-                         "Für Menschen mit Diabetes gilt ein anderer Bereich, meist 70 bis 180, und ihre Ziele kommen von der Ärztin oder dem Arzt. Glukose ändert nie einen Wert."),
+        goodToKnow: both("For people with diabetes another range applies, usually 70 to 180 mg/dl (3.9 to 10 mmol/l), and their goals come from their doctor. Glucose never changes a score.",
+                         "Für Menschen mit Diabetes gilt ein anderer Bereich, meist 70 bis 180 mg/dl (3,9 bis 10 mmol/l), und ihre Ziele kommen von der Ärztin oder dem Arzt. Glukose ändert nie einen Wert."),
         sources: [.glucoseHealthy, .glucoseTargets])
 }

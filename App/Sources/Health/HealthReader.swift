@@ -137,13 +137,6 @@ struct HealthReader: Sendable {
                     days[key(sample.startDate)]?.totals[.standHours, default: 0] += 1
                 }
             },
-            Query(.total(.glucoseAverage), .total(.glucoseVariability), .total(.glucoseInRange), type: HKQuantityType(.bloodGlucose)) { days in
-                let samples = try await quantities(.bloodGlucose, HealthTypes.glucose, span)
-                for (day, samples) in Dictionary(grouping: samples, by: { key($0.start) }) {
-                    let summary = Glucose.day(day, samples: samples, wokeUp: nil, firstFood: nil, now: Date(), timeZone: days[day]?.timeZone ?? timeZone)
-                    for (metric, value) in summary.metrics { days[day]?.totals[metric] = value }
-                }
-            },
         ]
         return queries
     }
@@ -295,6 +288,18 @@ struct HealthReader: Sendable {
             samples(.caffeine, \.caffeine, .dietaryCaffeine, HealthTypes.milligrams, span),
             // Minutes outside in bright light, for the hours after waking up.
             samples(.daylight, \.daylight, .timeInDaylight, .minute(), span),
+            // After the sleep: the fasting value needs the end of the night.
+            Query(.total(.glucoseAverage), .total(.glucoseVariability), .total(.glucoseInRange), .total(.glucoseFasting), type: HKQuantityType(.bloodGlucose)) { days in
+                let samples = try await quantities(.bloodGlucose, HealthTypes.glucose, span)
+                guard !samples.isEmpty else { return }
+                // Without the permission for food the fasting value only looks at the hour after waking up.
+                let meals = ((try? await quantities(.dietaryEnergyConsumed, .kilocalorie(), span)) ?? []).map(\.start)
+                let sleep = await days.values.flatMap(\.sleep) + eveningSleep(before: span.start)
+                for (day, samples) in Dictionary(grouping: samples, by: { key($0.start) }) {
+                    let summary = Glucose.day(day, samples: samples, sleep: sleep, meals: meals, now: Date(), timeZone: days[day]?.timeZone ?? timeZone)
+                    for (metric, value) in summary.metrics { days[day]?.totals[metric] = value }
+                }
+            },
         ]
     }
 

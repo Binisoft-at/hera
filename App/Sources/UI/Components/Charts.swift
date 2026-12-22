@@ -42,8 +42,9 @@ struct TrendChart: View {
     }
 
     private func change(_ difference: Double) -> some View {
-        let decimals: Int = if case .number(let count) = metric.info.format { count } else { 0 }
-        return Text(tr("\(HeraFormat.signed(difference, decimals: decimals)) vs before", "\(HeraFormat.signed(difference, decimals: decimals)) zu davor"))
+        let decimals: Int = if case .number = metric.info.format { metric.shownDecimals } else { 0 }
+        let text = HeraFormat.signed(difference * metric.shownFactor, decimals: decimals)
+        return Text(tr("\(text) vs before", "\(text) zu davor"))
             .font(.footnote)
             .foregroundStyle(Palette.label)
     }
