@@ -3,7 +3,7 @@ import PhotosUI
 import BinisoftKit
 import HeraCore
 
-/// Reads a lab report: photo, PDF, picture, text or a table. Everything stays on this device, and the person checks every row before saving.
+/// Reads a lab report: photo, PDF, picture, text or a table. The person checks the rows before saving. Only names Hera doesn't know can leave the device (`LabPrivacyLine`).
 struct LabScanView: View {
     /// Files or a text that another page already has.
     var files: [URL] = []
@@ -63,7 +63,7 @@ enum LabInput {
     }
 }
 
-/// While pages are read: how far it is, and that nothing leaves the device.
+/// While pages are read: how far it is, and where the report goes.
 private struct LabReadingPage: View {
     let progress: Double
     let cancel: () -> Void
@@ -89,12 +89,18 @@ private struct LabReadingPage: View {
     }
 }
 
-/// The promise, on every page of the reading.
+/// Where the report goes, on every page of the reading. Another sentence once Claude may help with names.
 struct LabPrivacyLine: View {
+    @Environment(AppModel.self) private var app
     /// Under a centred text the lock belongs to the first word. Beside a wrapped text it would stand alone at the edge.
     var isCentred = false
 
-    private var words: String { tr("Everything stays on this device. I don't keep the image.", "Alles bleibt auf diesem Gerät. Das Bild behalte ich nicht.") }
+    private var words: String {
+        app.buddy.asksClaudeForNames
+            ? tr("I read on this device. Claude only gets the names of tests I don't know, with unit, range and heading, but no results. I don't keep the image.",
+                 "Ich lese auf diesem Gerät. Claude bekommt nur die Namen von Tests, die ich nicht kenne, mit Einheit, Bereich und Überschrift, aber keine Ergebnisse. Das Bild behalte ich nicht.")
+            : tr("Everything stays on this device. I don't keep the image.", "Alles bleibt auf diesem Gerät. Das Bild behalte ich nicht.")
+    }
 
     var body: some View {
         Group {
@@ -160,7 +166,7 @@ private struct LabSourcePage: View {
             guard case .success(let urls) = result, !urls.isEmpty else { return }
             Task { await LabInput.take(urls, into: scan, app) }
         }
-        .sheet(isPresented: $isTyping) { LabTextSheet(text: $scan.pastedText) { scan.read(text: $0, context: app.labContext) }.tint(Palette.accent) }
+        .sheet(isPresented: $isTyping) { LabTextSheet(text: $scan.pastedText) { scan.read(text: $0, context: app.labContext) }.environment(app).tint(Palette.accent) }
         .sheet(isPresented: $isAskingAI) {
             LabPromptSheet(prompt: LabCSV.prompt(library: app.store.labLibrary), answer: $scan.pastedAnswer) { scan.read(text: $0, context: app.labContext) }
                 .tint(Palette.accent)
@@ -186,7 +192,7 @@ private struct LabSourcePage: View {
         VStack(spacing: Space.medium) {
             BuddyFigure(mood: .idle, size: 84)
             Text(tr("Show me your report", "Zeig mir deinen Befund")).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
-            Text(tr("I read the table, you check every row, then I explain the values.", "Ich lese die Tabelle, du prüfst jede Zeile, dann erkläre ich dir die Werte."))
+            Text(tr("I read the table and match the tests. You check the numbers, then I explain them.", "Ich lese die Tabelle und ordne die Tests zu. Du prüfst die Zahlen, dann erkläre ich sie dir."))
                 .font(.subheadline).foregroundStyle(Palette.body)
             LabPrivacyLine(isCentred: true)
         }

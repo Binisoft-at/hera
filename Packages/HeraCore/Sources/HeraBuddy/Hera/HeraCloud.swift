@@ -75,8 +75,8 @@ public enum HeraCloud {
             : tr("Hera will send your question and the facts it needs to Anthropic, a company in the USA. That can include scores, heart rate, sleep, workouts, journal entries and lab values.",
                  "Hera schickt deine Frage und die nötigen Fakten an Anthropic, eine Firma in den USA. Das können Werte, Puls, Schlaf, Trainings, Einträge im Journal und Laborwerte sein."),
          hidesHealthData ? nil
-            : tr("When you import a lab report, Claude also gets the names of tests Hera doesn't know, with unit and range. The results stay on this device.",
-                 "Wenn du einen Befund einliest, bekommt Claude auch die Namen von Tests, die Hera nicht kennt, mit Einheit und Bereich. Die Ergebnisse bleiben auf diesem Gerät."),
+            : tr("When you import a lab report, Claude also gets the names of tests Hera doesn't know, with unit, range and the heading above them, such as Urine. It doesn't get the results for this.",
+                 "Wenn du einen Befund einliest, bekommt Claude auch die Namen von Tests, die Hera nicht kennt, mit Einheit, Bereich und der Überschrift darüber, zum Beispiel Urin. Die Ergebnisse bekommt es dafür nicht."),
          tr("Hera never adds your name, birth date or location.", "Namen, Geburtsdatum und Standort fügt Hera nie hinzu."),
          [model.retentionText, fallback].compactMap { $0 }.joined(separator: " "),
          tr("You pay Anthropic directly for each answer. You can turn this off at any time. Without Claude, Hera answers on this device.",

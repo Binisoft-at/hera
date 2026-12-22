@@ -123,7 +123,8 @@ struct DataPlacesView: View {
                  text: tr("Journal answers, programs, goals and your arrangement sync through your own iCloud. Only your Apple Account can read them.",
                           "Journal-Antworten, Programme, Ziele und deine Anordnung synchronisieren über deine eigene iCloud. Nur dein Apple-Account kann sie lesen.")),
             Fact(id: "eurosign.circle", title: tr("Free", "Gratis"), text: tr("This uses a little of your iCloud storage and nothing else.", "Das braucht ein wenig von deinem iCloud-Speicher und sonst nichts.")),
-            Fact(id: "doc.text.magnifyingglass", title: tr("Imports", "Importe"), text: tr("Files and lab reports are read on this device and not uploaded.", "Dateien und Laborbefunde werden auf diesem Gerät gelesen und nicht hochgeladen.")),
+            Fact(id: "doc.text.magnifyingglass", title: tr("Imports", "Importe"), text: tr("Files and lab reports are read on this device and not uploaded. If you allowed Claude, it gets the names of tests Hera doesn't know, with unit, range and heading, but no results for this.",
+                                                                                          "Dateien und Laborbefunde werden auf diesem Gerät gelesen und nicht hochgeladen. Hast du Claude erlaubt, bekommt es die Namen von Tests, die Hera nicht kennt, mit Einheit, Bereich und Überschrift, aber dafür keine Ergebnisse.")),
         ]
     }
 

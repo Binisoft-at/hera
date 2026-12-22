@@ -42,8 +42,8 @@ public enum OnDeviceState: String, Codable, CaseIterable, Sendable {
 /// The owner's written yes to sending data to a cloud model. Changing what it covers asks again.
 public struct CloudConsent: Codable, Equatable, Sendable {
     /// Raise when the consent text changes in meaning.
-    /// 2: the names of unknown lab tests are sent too.
-    public static let currentVersion = 2
+    /// 2: the names of unknown lab tests are sent too. 3: the text also names the heading above such a test.
+    public static let currentVersion = 3
 
     public var version: Int
     public var day: DayKey

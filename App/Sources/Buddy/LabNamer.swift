@@ -9,6 +9,8 @@ import HeraCore
 extension BuddyCenter {
     private var namers: [BrainKind] { BrainLadder.steps(for: .nameTests, settings: settings, availability: availability) }
     var canNameTests: Bool { !namers.isEmpty }
+    /// Whether a name on a report can leave this device, for the sentence on the pages of the import.
+    var asksClaudeForNames: Bool { namers.contains(.cloud) }
     /// Changes when another model can help, so that names are asked again.
     var namerKey: String { namers.map { $0 == .cloud ? "cloud" : "device" }.joined(separator: "+") }
 
