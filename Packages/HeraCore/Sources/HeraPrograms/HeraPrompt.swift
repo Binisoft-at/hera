@@ -17,7 +17,7 @@ public enum HeraPrompt: String, CaseIterable, Identifiable, Sendable {
         case .sleep: tr("Sleep program", "Schlafprogramm")
         case .supplements: tr("Supplement plan", "Einnahmeplan")
         case .audio: tr("Audio guide", "Audio-Anleitung")
-        case .habits: tr("Habit challenge", "Gewohnheits-Challenge")
+        case .habits: tr("New habits", "Neue Gewohnheiten")
         }
     }
 
@@ -64,7 +64,7 @@ public enum HeraPrompt: String, CaseIterable, Identifiable, Sendable {
         case .sleep: tr("a sleep program for my health app Hera", "ein Schlafprogramm für meine Gesundheits-App Hera")
         case .supplements: tr("a plan of what I take, for my health app Hera", "einen Plan für das, was ich einnehme, für meine Gesundheits-App Hera")
         case .audio: tr("one guided audio session for my health app Hera", "eine geführte Audio-Einheit für meine Gesundheits-App Hera")
-        case .habits: tr("a habit challenge for my health app Hera", "eine Gewohnheits-Challenge für meine Gesundheits-App Hera")
+        case .habits: tr("a program for new habits for my health app Hera", "ein Programm für neue Gewohnheiten für meine Gesundheits-App Hera")
         }
     }
 

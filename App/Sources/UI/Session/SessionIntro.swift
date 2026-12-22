@@ -19,7 +19,8 @@ struct SessionIntro: View {
             if !item.note.isEmpty || page != nil || item.partner != nil { noteCard }
             if !model.earlier.isEmpty { earlierCard }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { startButtons }
+        // A bar, not an inset: the list fades out behind it instead of running through the button.
+        .safeAreaBar(edge: .bottom, spacing: 0) { startButtons }
         .task { await model.prepareVoice() }
     }
 
@@ -50,7 +51,7 @@ struct SessionIntro: View {
     }
 
     @ViewBuilder private var pills: some View {
-        if let seconds = item.plannedSeconds { Pill(text: PlanDuration.text(seconds >= 120 ? (seconds / 60).rounded() * 60 : seconds), symbol: "clock") }
+        if let seconds = item.plannedSeconds { Pill(text: PlanDuration.about(seconds), symbol: "clock") }
         if let intensity = item.intensity { Pill(text: intensity.title, symbol: intensity.isHard ? "flame.fill" : "heart.fill", tint: item.sessionScore.ink) }
         if let program = model.program { Pill(text: program.title, symbol: "list.bullet.clipboard") }
     }
@@ -138,7 +139,7 @@ struct SessionIntro: View {
             HeraCard {
                 VStack(spacing: Space.small) {
                     ForEach(marks, id: \.self) { mark in
-                        ValueRow(title: HeraFormat.relativeDay(mark.day, today: today), value: mark.seconds.map { PlanDuration.text($0 >= 60 ? ($0 / 60).rounded() * 60 : $0) } ?? "",
+                        ValueRow(title: HeraFormat.relativeDay(mark.day, today: today), value: mark.seconds.map { PlanDuration.about($0) } ?? "",
                                  symbol: mark.state == .done ? "checkmark" : "circle.lefthalf.filled", tint: mark.state == .done ? Palette.better : Palette.label,
                                  note: mark.state == .done ? nil : tr("Partly", "Teilweise"))
                     }
@@ -159,9 +160,12 @@ struct SessionIntro: View {
                     Text(startTitle)
                 }
                 .font(.headline)
+                .foregroundStyle(Palette.card)
                 .frame(maxWidth: 420, minHeight: 36)
             }
-            .buttonStyle(.glassProminent)
+            // Solid: glass over a list of steps lets their words through.
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
             if model.open != nil {

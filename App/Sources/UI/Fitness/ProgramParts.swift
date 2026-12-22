@@ -1,6 +1,11 @@
 import SwiftUI
 import HeraCore
 
+extension PlanDuration {
+    /// "5 min" instead of "5 min 21 s": from two minutes on nobody plans with seconds, and the parts of a guide never add up evenly.
+    static func about(_ seconds: Double) -> String { text(seconds >= 120 ? (seconds / 60).rounded() * 60 : seconds) }
+}
+
 /// Tests of the program with their day and, if there is one, the value.
 struct ProgramMilestonesSection: View {
     let program: Program

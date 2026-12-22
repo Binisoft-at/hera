@@ -193,6 +193,8 @@ struct WorkoutListRow: View {
                 }
                 .multilineTextAlignment(.trailing)
             }
+            // Room above and below when the second line needs two.
+            .padding(.vertical, 6)
             .frame(minHeight: 56)
             .contentShape(.rect)
         }

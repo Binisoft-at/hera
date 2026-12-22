@@ -111,7 +111,7 @@ public enum BuiltInProgram: String, CaseIterable, Identifiable, Sendable {
     private static let norwegianTable = """
     # Hera file v1
     type,key,title,text,goal,author,length,start,language,style,note
-    program,norwegian-4x4,"{{Norwegian 4x4, starter|Norwegisches 4x4, Einstieg}}","{{Four minutes hard, three minutes easy. You begin with two rounds and get to four. Everything else in the week stays easy.|Vier Minuten hart, drei Minuten locker. Du beginnst mit zwei Runden und kommst auf vier. Alles andere in der Woche bleibt locker.}}","{{A higher VO2max.|Ein höherer VO2max-Wert.}}",Hera,6 weeks,monday,{{en|de}},motivational,"Helgerud et al. 2007, Med Sci Sports Exerc 39(4)"
+    program,norwegian-4x4,"{{Norwegian 4x4, starter|Norwegisches 4x4, Einstieg}}","{{Four minutes hard, three minutes easy. You begin with two rounds and get to four. Everything else in the week stays easy.|Vier Minuten hart, drei Minuten locker. Du beginnst mit zwei Runden und kommst auf vier. Alles andere in der Woche bleibt locker.}}","{{A higher VO₂max.|Eine höhere VO₂max.}}",Hera,6 weeks,monday,{{en|de}},motivational,"Helgerud et al. 2007, Med Sci Sports Exerc 39(4)"
 
     type,key,title,text,kind,intensity,week,days,duration
     session,intervals,"{{4x4, two rounds|4x4, zwei Runden}}","{{Uphill walking, running, cycling or rowing. Hard means: you can say single words, no sentences.|Bergauf gehen, laufen, Rad fahren oder rudern. Hart heißt: einzelne Wörter gehen, Sätze nicht.}}",cardio,hard,1-2,wed,
@@ -144,7 +144,7 @@ public enum BuiltInProgram: String, CaseIterable, Identifiable, Sendable {
     type,key,title,text,days
     card,before,"{{Before you start|Bevor du beginnst}}","{{This program is for you if you can walk briskly for 40 minutes without trouble. If you have a heart condition, get chest pain or dizziness when you exercise, are pregnant or haven't moved for years, ask your doctor first. Stop when something hurts.|Dieses Programm passt, wenn du 40 Minuten zügig gehen kannst. Wenn du eine Herzkrankheit hast, beim Sport Brustschmerzen oder Schwindel bekommst, schwanger bist oder dich jahrelang nicht bewegt hast, frag zuerst deine Ärztin. Hör auf, wenn etwas weh tut.}}",day 1
     card,how-hard,"{{How hard is hard?|Wie hart ist hart?}}","{{Your heart rate reaches about nine tenths of its maximum only after two minutes. Don't chase it at the start. You should finish and think: one more round would have been possible.|Dein Puls erreicht etwa neun Zehntel seines Maximums erst nach zwei Minuten. Jag ihm am Anfang nicht nach. Am Ende solltest du denken: Eine Runde wäre noch gegangen.}}",day 3
-    card,after,"{{Six weeks|Sechs Wochen}}","{{Look at your VO2max in Hera. It changes slowly, one or two points are a good result. One 4x4 a week keeps it.|Schau dir deinen VO2max in Hera an. Er ändert sich langsam, ein bis zwei Punkte sind ein gutes Ergebnis. Ein 4x4 pro Woche hält ihn.}}",day 42
+    card,after,"{{Six weeks|Sechs Wochen}}","{{Look at your VO₂max in Hera. It changes slowly, one or two points are a good result. One 4x4 a week keeps it.|Schau dir deine VO₂max in Hera an. Sie ändert sich langsam, ein bis zwei Punkte sind ein gutes Ergebnis. Ein 4x4 pro Woche hält sie.}}",day 42
 
     type,key,title,metric,compare,value,per,week,if,then,text
     target,hard-minutes-2,"{{Hard minutes|Harte Minuten}}",zones45Minutes,>=,4m,week,1-2,,,

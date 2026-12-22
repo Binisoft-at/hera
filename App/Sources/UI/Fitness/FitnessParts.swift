@@ -150,10 +150,13 @@ struct FitnessTotalCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(note(total)).font(.caption).foregroundStyle(Palette.label).lineLimit(2, reservesSpace: true)
-                if let total { FitnessTotalLine(total: total, colors: metric.gradient) } else { Color.clear.frame(height: 44) }
+                Group {
+                    if let total { FitnessTotalLine(total: total, colors: metric.gradient) } else { Color.clear.frame(height: 44) }
+                }
+                .frame(maxHeight: .infinity, alignment: .bottom)
             }
             .padding(Space.medium)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
         }
         .pressable()

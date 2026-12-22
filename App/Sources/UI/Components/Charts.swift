@@ -284,7 +284,7 @@ struct HypnogramChart: View {
         AxisGridLine().foregroundStyle(Palette.hairline)
         AxisValueLabel {
             if let date = value.as(Date.self) {
-                Text(ClockTime(date).text).font(.caption2).foregroundStyle(Palette.axis)
+                Text(ClockTime(date).text).font(.caption2).foregroundStyle(Palette.axis).fixedSize()
             }
         }
     }
@@ -301,6 +301,11 @@ struct HypnogramChart: View {
     }
 }
 
+extension HeartZone {
+    /// "2 · Moderate" in lists. Texts speak of "zone 2", so the number belongs to the name.
+    var rowTitle: String { "\(rawValue) · \(title)" }
+}
+
 /// Minutes in each heart rate zone as horizontal bars.
 struct ZoneBars: View {
     /// Zones 0…5 in minutes.
@@ -315,8 +320,11 @@ struct ZoneBars: View {
                     Text(index < names.count ? names[index] : "").font(.caption).foregroundStyle(Palette.label)
                         .frame(width: 112, alignment: .leading).lineLimit(1).minimumScaleFactor(0.8)
                     GeometryReader { proxy in
-                        Capsule().fill(Palette.zones[min(index, Palette.zones.count - 1)])
-                            .frame(width: max(4, proxy.size.width * value / most))
+                        // A zone without a single minute has no bar.
+                        if value >= 0.5 {
+                            Capsule().fill(Palette.zones[min(index, Palette.zones.count - 1)])
+                                .frame(width: max(4, proxy.size.width * value / most))
+                        }
                     }
                     .frame(height: 9)
                     Text(HeraFormat.duration(minutes: value)).font(.caption.weight(.semibold)).foregroundStyle(Palette.body)

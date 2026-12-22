@@ -95,7 +95,9 @@ struct MetricReasonRow: View {
     }
 
     private var detail: String {
-        let numbers = [row.value, row.typical].compactMap { $0 }.joined(separator: " · ")
+        // Strain adds up from points, and those already stand at the end of the row.
+        let value = kind == .strain && row.isAvailable && row.points != nil ? nil : row.value
+        let numbers = [value, row.typical].compactMap { $0 }.joined(separator: " · ")
         return [numbers, row.detail].filter { !$0.isEmpty }.joined(separator: "\n")
     }
 

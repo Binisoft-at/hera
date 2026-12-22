@@ -83,12 +83,6 @@ struct ProgramsView: View {
         if !shown.isEmpty {
             SectionTitle(tr("Your own", "Deine eigenen"), detail: tr("Imported or changed by you", "Importiert oder von dir geändert")).padding(.top, Space.medium)
             grid(shown)
-        } else if own.isEmpty, category == nil {
-            HeraCard {
-                EmptyHint(symbol: "square.and.pencil", title: tr("No own programs yet", "Noch keine eigenen Programme"),
-                          message: tr("Let another AI write one for you. Hera gives you the text to copy.", "Lass dir eines von einer anderen KI schreiben. Hera gibt dir den Text zum Kopieren."),
-                          actionTitle: tr("Make a program", "Programm erstellen")) { app.open(.importData(.prompt(HeraPrompt.training.rawValue))) }
-            }
         }
     }
 
@@ -152,11 +146,13 @@ struct ProgramLibraryCard: View {
                         .padding(.trailing, 36)
                     }
                     if !stored.program.summary.isEmpty {
-                        Text(stored.program.summary).font(.subheadline).foregroundStyle(Palette.body).lineLimit(3)
+                        // Hera's own texts fit; an imported one can be a whole page.
+                        Text(stored.program.summary).font(.subheadline).foregroundStyle(Palette.body).lineLimit(5)
                     }
                 }
                 .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // Two cards next to each other end at the same height.
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
         .pressable()

@@ -145,7 +145,7 @@ private struct ImportSessionPage: View {
                 VStack(alignment: .leading, spacing: Space.medium) {
                     if !session.text.isEmpty { StartText(session.text) }
                     if let activity = session.activity { ValueRow(title: tr("Kind", "Art"), value: activity.title, symbol: session.symbol, tint: Palette.accent) }
-                    if let seconds = session.plannedSeconds { ValueRow(title: tr("Length", "Dauer"), value: PlanDuration.text(seconds)) }
+                    if let seconds = session.plannedSeconds { ValueRow(title: tr("Length", "Dauer"), value: PlanDuration.about(seconds)) }
                     if let intensity = session.intensity { ValueRow(title: tr("Intensity", "Intensität"), value: intensity.title) }
                     if !session.amount.isEmpty { ValueRow(title: tr("Amount, as written in the file", "Menge, wie in der Datei"), value: session.amount) }
                     if let style = session.guide.style { ValueRow(title: tr("Voice", "Stimme"), value: style.title) }
@@ -315,7 +315,7 @@ private enum ImportWords {
         parts += item.schedule.times.map(\.title)
         if let weeks = item.schedule.weeks { parts.append(ImportWords.weeks(weeks)) }
         if let key = item.schedule.phase { parts.append(program.phases.first { $0.key == key }?.title ?? key) }
-        if item.kind == .session, let seconds = item.plannedSeconds { parts.append(PlanDuration.text(seconds)) }
+        if item.kind == .session, let seconds = item.plannedSeconds { parts.append(PlanDuration.about(seconds)) }
         if item.isOptional { parts.append(tr("optional", "freiwillig")) }
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }

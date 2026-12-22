@@ -60,9 +60,12 @@ struct ProgramDetailView: View {
             ProgramReadingSection(program: stored.program)
             ProgramSourceSection(stored: stored)
         }
-        .navigationTitle(stored.program.title)
         #if os(iOS)
+        // The full name is right below, and too long for the bar.
+        .navigationTitle(tr("Program", "Programm"))
         .navigationBarTitleDisplayMode(.inline)
+        #else
+        .navigationTitle(stored.program.title)
         #endif
         .toolbar { pageButtons(stored) }
         // A new start begins in its own week, not in the one that was open in the preview.

@@ -37,7 +37,7 @@ struct ProgramBoard: Sendable {
         let days = schedule.days(active.run.start, max(last, active.run.start))
         let changes = days.filter { $0.day <= today }.flatMap(\.items).filter { $0.change?.rule != nil }
         let current = days.last { $0.day <= today && $0.weekNumber != nil }?.weekNumber ?? 1
-        return ProgramBoard(weeks: ProgramWeekPlan.weeks(days), progress: ProgramProgress(schedule, values: values.metrics), changes: changes.reversed(),
+        return ProgramBoard(weeks: ProgramWeekPlan.weeks(days, today: today), progress: ProgramProgress(schedule, values: values.metrics), changes: changes.reversed(),
                             notes: days.first { $0.day == today }?.notes ?? [], currentWeek: current)
     }
 }

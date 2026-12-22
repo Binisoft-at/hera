@@ -25,7 +25,7 @@ struct SessionFinish: View {
             if !summary.answers.isEmpty { answers }
             saved
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { buttons }
+        .safeAreaBar(edge: .bottom, spacing: 0) { buttons }
         .opacity(isShown ? 1 : 0)
         .onAppear { withAnimation(.smooth(duration: 0.6)) { isShown = true } }
     }
@@ -98,8 +98,9 @@ struct SessionFinish: View {
 
     private var buttons: some View {
         VStack(spacing: Space.small) {
-            Button { dismiss() } label: { Text(tr("Done", "Fertig")).font(.headline).frame(maxWidth: 420, minHeight: 36) }
-                .buttonStyle(.glassProminent)
+            Button { dismiss() } label: { Text(tr("Done", "Fertig")).font(.headline).foregroundStyle(Palette.card).frame(maxWidth: 420, minHeight: 36) }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
             if model.outcome != .done, !model.wasDone {

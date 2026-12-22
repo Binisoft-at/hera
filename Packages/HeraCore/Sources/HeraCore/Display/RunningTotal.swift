@@ -61,11 +61,11 @@ public struct RunningTotal: Equatable, Sendable {
 public extension HeraFormat {
     /// "12.4 t" from a tonne on, otherwise "840 kg". For lifted weight, where five digits say nothing.
     static func lifted(kilograms: Double) -> String {
-        abs(kilograms) >= 1_000 ? number(kilograms / 1_000, decimals: 1) + " t" : number(kilograms) + " kg"
+        abs(kilograms) >= 1_000 ? number(kilograms / 1_000, decimals: 1) + "\u{00A0}t" : number(kilograms) + "\u{00A0}kg"
     }
 
     /// "4.2 km", "850 m".
     static func distance(meters: Double) -> String {
-        abs(meters) >= 1_000 ? number(meters / 1_000, decimals: 1) + " km" : number(meters) + " m"
+        abs(meters) >= 1_000 ? number(meters / 1_000, decimals: 1) + "\u{00A0}km" : number(meters) + "\u{00A0}m"
     }
 }

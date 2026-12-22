@@ -133,7 +133,7 @@ private struct ProgramItemRow: View {
     private var detail: String {
         var parts: [String] = []
         if planned.minute != nil || planned.time != .anytime { parts.append(planned.timeText) }
-        if let seconds = planned.item.plannedSeconds, seconds > 0 { parts.append(PlanDuration.text(seconds)) }
+        if let seconds = planned.item.plannedSeconds, seconds > 0 { parts.append(PlanDuration.about(seconds)) }
         if let intensity = planned.item.intensity { parts.append(intensity.title) }
         if !planned.item.amount.isEmpty { parts.append(planned.item.amount) }
         if planned.item.isOptional { parts.append(tr("optional", "freiwillig")) }
@@ -176,7 +176,7 @@ private struct ProgramPlainRow: View {
     @Binding var opened: ProgramItem?
 
     var body: some View {
-        ProgramRowBody(item: item, detail: [item.kind.title, item.plannedSeconds.map { PlanDuration.text($0) }].compactMap { $0 }.joined(separator: " · "),
+        ProgramRowBody(item: item, detail: [item.kind.title, item.plannedSeconds.map { PlanDuration.about($0) }].compactMap { $0 }.joined(separator: " · "),
                        note: nil, stateSymbol: nil, stateText: "", isAway: false, opened: $opened)
     }
 }

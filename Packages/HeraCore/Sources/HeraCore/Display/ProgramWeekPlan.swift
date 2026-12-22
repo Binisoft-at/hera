@@ -19,7 +19,7 @@ public struct ProgramWeekPlan: Identifiable, Sendable {
     public var last: DayKey
     public var phase: ProgramPhase?
     public var week: ProgramWeek?
-    /// As planned on the first day that has it.
+    /// As planned today in the running week, otherwise on the first day that has it.
     public var everyDay: [PlannedItem]
     public var days: [Day]
 
@@ -27,16 +27,18 @@ public struct ProgramWeekPlan: Identifiable, Sendable {
     public var isEmpty: Bool { everyDay.isEmpty && days.allSatisfy(\.items.isEmpty) }
 
     /// The weeks of a stretch of program days. Paused days belong to no week.
-    public static func weeks(_ days: [ProgramDay]) -> [ProgramWeekPlan] {
+    /// - Parameter today: times hang on when somebody really got up, so in the running week "every day" takes today's. Otherwise the
+    ///   plan would say 8:17 for something that today's list has at 7:04.
+    public static func weeks(_ days: [ProgramDay], today: DayKey? = nil) -> [ProgramWeekPlan] {
         var groups: [[ProgramDay]] = []
         for day in days {
             guard let number = day.weekNumber else { continue }
             if let last = groups.indices.last, groups[last].first?.weekNumber == number { groups[last].append(day) } else { groups.append([day]) }
         }
-        return groups.compactMap(ProgramWeekPlan.init)
+        return groups.compactMap { ProgramWeekPlan($0, today: today) }
     }
 
-    private init?(_ days: [ProgramDay]) {
+    private init?(_ days: [ProgramDay], today: DayKey?) {
         guard let start = days.first, let end = days.last, let number = start.weekNumber else { return nil }
         // An item is "every day" when it is on every day of the week. A rule may have changed it on one or two of them.
         var present: [String: Int] = [:], plain: [String: Int] = [:]
@@ -46,7 +48,10 @@ public struct ProgramWeekPlan: Identifiable, Sendable {
         }
         let daily = Set(present.filter { days.count >= 3 && $0.value >= days.count && (plain[$0.key] ?? 0) >= max(3, days.count - 2) }.keys)
         var everyDay: [PlannedItem] = [], seen: Set<String> = []
-        for item in days.flatMap(\.items) where item.change == nil && daily.contains(Self.key(item)) && seen.insert(Self.key(item)).inserted { everyDay.append(item) }
+        // Today first when it is in this week, then the days after it.
+        let isRunning = today.map { start.day <= $0 && $0 <= end.day } ?? false
+        let order = isRunning ? days.filter { $0.day >= today ?? start.day } + days.filter { $0.day < today ?? start.day } : days
+        for item in order.flatMap(\.items) where item.change == nil && daily.contains(Self.key(item)) && seen.insert(Self.key(item)).inserted { everyDay.append(item) }
         self.number = number
         first = start.day
         last = end.day

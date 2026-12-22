@@ -21,9 +21,12 @@ struct WorkoutDetailView: View {
             case .found(let workout, let record): WorkoutContent(workout: workout, record: record)
             }
         }
-        .navigationTitle(title)
         #if os(iOS)
+        // The name is right below, large.
+        .navigationTitle(tr("Workout", "Training"))
         .navigationBarTitleDisplayMode(.inline)
+        #else
+        .navigationTitle(title)
         #endif
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -106,7 +109,7 @@ private struct WorkoutContent: View {
         let session = session
         VStack(alignment: .leading, spacing: Space.large) {
             header
-            MetricPanel(tr("At a glance", "Auf einen Blick")) { MetricFacts(facts: facts, minimumWidth: 100) }
+            MetricPanel(tr("At a glance", "Auf einen Blick")) { MetricFacts(facts: facts, minimumWidth: facts.count == 4 ? 130 : 100) }
             strain
             WorkoutPulseCard(workout: workout, samples: pulse, isLoading: isLoadingPulse, anchors: record.strain.anchors, zoneMinutes: part?.zoneMinutes ?? [])
             effort
@@ -184,9 +187,10 @@ private struct WorkoutContent: View {
                 .accessibilityElement(children: .combine)
                 MetricAmountBar(value: part.share, end: 100, tint: ScoreKind.strain.ink)
                 MetricFacts(facts: [
-                    MetricFact(title: tr("Heart points", "Herzpunkte"), value: HeraFormat.number(part.cardioPoints)),
-                    MetricFact(title: tr("Muscle points", "Muskelpunkte"), value: HeraFormat.number(part.muscularPoints)),
+                    MetricFact(title: MetricID.cardioPoints.title, value: HeraFormat.number(part.cardioPoints)),
+                    MetricFact(title: MetricID.muscularPoints.title, value: HeraFormat.number(part.muscularPoints)),
                 ])
+                MetricNote(tr("The closer a day gets to 100%, the more points it takes.", "Je näher ein Tag an 100\u{00A0}% kommt, desto mehr Punkte braucht es."))
                 if let note = StrainText.note(for: part) { MetricNote(note) }
                 MetricLink(metric: .strain, title: tr("Strain of the day", "Belastung des Tages"), value: MetricID.strain.text(record.strain.score.value))
                     .simultaneousGesture(TapGesture().onEnded { app.day = record.day })

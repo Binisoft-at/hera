@@ -80,7 +80,8 @@ struct WorkoutPulseCard: View {
     }
 
     private var chart: some View {
-        let start = workout.start, end = max(samples.last?.start ?? workout.end, workout.end)
+        // The first minute can begin a few seconds before the workout.
+        let start = min(samples.first?.start ?? workout.start, workout.start), end = max(samples.last?.start ?? workout.end, workout.end)
         return Chart {
             ForEach(bands) { band in
                 RectangleMark(xStart: .value("From", start), xEnd: .value("To", end), yStart: .value("Low", band.low), yEnd: .value("High", band.high))
@@ -103,7 +104,7 @@ struct WorkoutPulseCard: View {
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) { value in
                 AxisValueLabel {
-                    if let date = value.as(Date.self) { Text(ClockTime(date).text).font(.caption2).foregroundStyle(Palette.axis) }
+                    if let date = value.as(Date.self) { Text(ClockTime(date).text).font(.caption2).foregroundStyle(Palette.axis).fixedSize() }
                 }
             }
         }
@@ -230,7 +231,15 @@ struct WorkoutMusclesCard: View {
         guard muscle.hoursUntilRecovered >= 0.5 else { return muscle.state.title }
         let date = end.addingTimeInterval(muscle.hoursUntilRecovered * 3_600)
         if date <= Date() { return tr("Fresh again since then", "Inzwischen wieder frisch") }
-        let day = HeraFormat.relativeDay(DayKey(date), today: DayKey(Date())), time = ClockTime(date).text
-        return tr("Fresh \(day), \(time)", "Frisch: \(day), \(time)")
+        // It is an estimate, so it names the hour and not the minute.
+        let hour = Date(timeIntervalSince1970: (date.timeIntervalSince1970 / 3_600).rounded() * 3_600)
+        let next = DayKey(hour), today = DayKey(Date()), time = ClockTime(hour).text
+        let day: String = switch next - today {
+        case ...0: tr("today", "heute")
+        case 1: tr("tomorrow", "morgen")
+        case 2...6: HeraFormat.weekday(next.weekday)
+        default: HeraFormat.day(next)
+        }
+        return tr("Fresh \(day), about \(time)", "Frisch: \(day), ca. \(time)")
     }
 }

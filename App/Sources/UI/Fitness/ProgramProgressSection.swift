@@ -28,11 +28,17 @@ struct ProgramProgressSection: View {
             Hairline()
             Text(tr("Targets in week \(week.number)", "Ziele in Woche \(week.number)")).font(.footnote.weight(.medium)).foregroundStyle(Palette.label)
             ForEach(week.targets) { target in
-                Label { Text(target.text).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true) } icon: {
-                    Image(systemName: symbol(target.state)).foregroundStyle(target.state == .reached ? Palette.better : Palette.label)
+                Label {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(target.text).foregroundStyle(Palette.body)
+                        Text(word(target)).font(.footnote).foregroundStyle(Palette.label)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: symbol(target.state)).foregroundStyle(target.state == .reached ? Palette.better : Palette.label).accessibilityHidden(true)
                 }
                 .font(.subheadline)
-                .accessibilityValue(word(target.state))
+                .accessibilityElement(children: .combine)
             }
         }
     }
@@ -46,8 +52,12 @@ struct ProgramProgressSection: View {
         }
     }
 
-    private func word(_ state: TargetProgress.State) -> String {
-        switch state {
+    private func word(_ target: TargetProgress) -> String {
+        // An average can still change until Sunday, but it is good to know that it fits so far.
+        if target.state == .open, let value = target.value, target.target.goal.isMet(by: value) {
+            return tr("Met so far, the week isn't over", "Bisher erreicht, die Woche läuft noch")
+        }
+        return switch target.state {
         case .reached: tr("Reached", "Erreicht")
         case .notReached: tr("Not reached", "Nicht erreicht")
         case .open: tr("The week isn't over", "Die Woche läuft noch")

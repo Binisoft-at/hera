@@ -43,6 +43,8 @@ struct SectionTitle: View {
                     .foregroundStyle(Palette.accent)
                     .frame(minHeight: 44)
                     .contentShape(.rect)
+                    // Easy to hit, but not taller than the title: otherwise the gap to the card is larger than without a button.
+                    .padding(.vertical, -11)
             }
         }
         .accessibilityAddTraits(.isHeader)

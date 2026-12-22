@@ -20,7 +20,7 @@ public struct WorkoutEntry: Equatable, Identifiable, Sendable {
         var parts = [HeraFormat.duration(minutes: workout.activeMinutes)]
         if let meters = workout.distanceMeters, meters >= 50 { parts.append(HeraFormat.distance(meters: meters)) }
         if let sets = workout.georgeCompletedSets, sets > 0 { parts.append(sets == 1 ? tr("1 set", "1 Satz") : tr("\(sets) sets", "\(sets) Sätze")) }
-        if let energy = workout.activeKcal, energy >= 1 { parts.append(HeraFormat.number(energy) + " kcal") }
+        if let energy = workout.activeKcal, energy >= 1 { parts.append(HeraFormat.number(energy) + "\u{00A0}kcal") }
         return parts.joined(separator: " · ")
     }
 }

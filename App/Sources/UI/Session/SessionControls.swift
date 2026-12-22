@@ -27,7 +27,7 @@ struct SessionControls: View {
 
     private var main: some View {
         Button { model.next() } label: {
-            Text(mainTitle).font(.headline).lineLimit(2).minimumScaleFactor(0.8).frame(maxWidth: .infinity, minHeight: 36)
+            Text(mainTitle).font(.headline).foregroundStyle(Palette.card).lineLimit(2).minimumScaleFactor(0.8).frame(maxWidth: .infinity, minHeight: 36)
         }
         .buttonStyle(.glassProminent)
         .controlSize(.large)
@@ -52,6 +52,7 @@ struct SessionControls: View {
             Button { model.togglePause() } label: {
                 Image(systemName: symbol)
                     .font(.system(size: size * 0.8, weight: .semibold))
+                    .foregroundStyle(Palette.card)
                     .frame(width: size + 20, height: size + 20)
                     .contentTransition(.symbolEffect(.replace))
             }

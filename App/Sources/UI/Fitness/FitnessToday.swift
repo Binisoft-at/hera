@@ -11,7 +11,8 @@ struct FitnessTodaySection: View {
         VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(title, actionTitle: tr("All workouts", "Alle Trainings")) { app.open(.workouts) }
             strainCard
-            if record.workouts.isEmpty { nothingYet } else { workouts }
+            if !record.workouts.isEmpty { workouts } else if openSessions.isEmpty || record.mode != .normal { nothingYet }
+            // What is still planned says by itself that nothing was done yet.
             if !openSessions.isEmpty { planned }
         }
     }
@@ -87,6 +88,7 @@ struct FitnessTodaySection: View {
                 Spacer(minLength: Space.small)
                 if let part { share(part) }
             }
+            .padding(.vertical, 6)
             .frame(minHeight: 56)
             .contentShape(.rect)
         }

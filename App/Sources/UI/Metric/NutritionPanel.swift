@@ -59,7 +59,8 @@ struct NutritionPanel: View {
 
     /// Neutral words in both directions: a target is a guide, not a limit.
     private func left(_ eaten: Double, _ target: Double) -> String {
-        let amount = MetricID.calories.text(abs(target - eaten))
+        // From the numbers as they are shown, so the subtraction is right for somebody who does it in their head.
+        let amount = MetricID.calories.text(abs(target.rounded() - eaten.rounded()))
         if abs(target - eaten) <= target * 0.05 { return tr("On target.", "Im Zielbereich.") }
         if eaten < target {
             return food.isOver ? tr("\(amount) below your target.", "\(amount) unter deinem Ziel.") : tr("\(amount) left until your target.", "Noch \(amount) bis zu deinem Ziel.")
@@ -171,7 +172,7 @@ struct CaffeineCard: View {
     var body: some View {
         let doses = doses
         if !doses.isEmpty || (record.values[.caffeine] ?? 0) > 0 {
-            MetricPanel(MetricID.caffeine.title, detail: tr("Still in your body", "Noch in deinem Körper"), info: CaffeineModel.about) {
+            MetricPanel(MetricID.caffeine.title, detail: tr("Still in your body, in mg", "Noch in deinem Körper, in mg"), info: CaffeineModel.about) {
                 if !doses.isEmpty { chart(doses) }
                 MetricFacts(facts: facts)
                 if app.isToday, let plan = app.health.tonight.caffeine {

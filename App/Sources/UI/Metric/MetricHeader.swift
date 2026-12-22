@@ -163,7 +163,14 @@ struct MetricHeader: View {
 
     private func note(_ glance: MetricGlance, _ card: ScoreCard?) -> String? {
         if glance.value == nil, app.health.isPreparing { return tr("Hera is still calculating", "Hera rechnet noch") }
-        if let card { return card.stateText }
+        if let card {
+            // Said once is enough: "so far" stands next to the number, and the sentence below counts what is still missing.
+            switch card.result.state {
+            case .provisional where isRunning: return nil
+            case .tooEarly where card.kind == .nutrition && !card.summary.isEmpty: return nil
+            default: return card.stateText
+            }
+        }
         if glance.value == nil { return tr("No data on this day", "Keine Daten an diesem Tag") }
         guard glance.isOlder, let day = glance.day else { return nil }
         let text = HeraFormat.relativeDay(day, today: DayKey(Date()))

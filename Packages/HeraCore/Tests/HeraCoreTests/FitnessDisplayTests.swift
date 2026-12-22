@@ -122,6 +122,20 @@ struct FitnessDisplayTests {
         for item in program.items { #expect(!item.schedule.dayText.isEmpty) }
     }
 
+    @Test("In the running week \"every day\" shows the same time as today's list")
+    func sameTimeAsToday() throws {
+        let program = try #require(BuiltInProgram.betterSleep.program(german: true)), start = today.weekStart, now = start + 2
+        let clock = DayClock(wake: ClockTime(minutes: 420), bed: ClockTime(minutes: 1_380), wakes: [start: ClockTime(minutes: 497), now: ClockTime(minutes: 424)])
+        let days = ProgramSchedule(program: program, run: ProgramRun(program: program.key, start: start), clock: clock, today: now).days(start, start + 13)
+        func wakeTime(_ items: [PlannedItem]) throws -> String? { try #require(items.first { $0.item.key == "same-wake-time" }).timeText }
+        let own = try wakeTime(try #require(days.first { $0.day == now }).items), first = try wakeTime(days[0].items)
+        #expect(own != nil && own != first)
+        let weeks = ProgramWeekPlan.weeks(days, today: now)
+        #expect(try wakeTime(weeks[0].everyDay) == own)
+        #expect(try wakeTime(weeks[1].everyDay) == wakeTime(ProgramWeekPlan.weeks(days)[1].everyDay))
+        #expect(try wakeTime(ProgramWeekPlan.weeks(days)[0].everyDay) == first)
+    }
+
     @Test("A skipped week ends by itself, and every pause can end early")
     func pauses() throws {
         let program = Program(key: "p", title: "P", days: 28), start = today - 10

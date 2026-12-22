@@ -72,7 +72,7 @@ struct StrainPanel: View {
     @ViewBuilder private var zones: some View {
         if strain.zoneMinutes.dropFirst().contains(where: { $0 >= 0.5 }) {
             MetricPanel(LoadInfo.zones.title, detail: tr("Minutes, all day", "Minuten, ganzer Tag"), info: LoadInfo.zones.text) {
-                ZoneBars(minutes: strain.zoneMinutes, names: HeartZone.allCases.map(\.title))
+                ZoneBars(minutes: strain.zoneMinutes, names: HeartZone.allCases.map(\.rowTitle))
                 MetricNote(tr("Zone 0 only counts during workouts, or it would show your whole day.",
                               "Zone 0 zählt nur im Training, sonst stünde hier dein ganzer Tag."))
             }
@@ -149,9 +149,8 @@ private struct StrainCurveCard: View {
     var body: some View {
         MetricPanel(tr("Through the day", "Durch den Tag"), detail: targetText, info: LoadInfo.target.text) {
             chart
-            if !record.target.isPaused { MetricNote(record.target.text(points: points)) }
+            // Whether that is below or above the target already stands under the big number.
             if app.isToday, let hint = record.target.hint(points: points, sex: app.store.person.profile.sex) { MetricNote(hint) }
-            if record.target.isPaused { MetricNote(record.target.text(points: points)) }
             if record.target.isStarter {
                 MetricNote(tr("Still a general target. Hera needs 14 days to know your training.",
                               "Noch ein allgemeines Ziel. Hera braucht 14 Tage, um dein Training zu kennen."))

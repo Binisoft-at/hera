@@ -38,13 +38,15 @@ struct StartRow: View {
 /// Rows in one card with a thin line between them.
 struct StartList<Item: Identifiable, Row: View>: View {
     let items: [Item]
+    /// Where the text of a row starts, so that the line starts there too. 64 = after a badge.
+    var inset: CGFloat = 64
     @ViewBuilder let row: (Item) -> Row
 
     var body: some View {
         HeraCard(padding: 0) {
             VStack(spacing: 0) {
                 ForEach(items) { item in
-                    if item.id != items.first?.id { Hairline().padding(.leading, 64) }
+                    if item.id != items.first?.id { Hairline().padding(.leading, inset) }
                     row(item).padding(.horizontal, Space.large)
                 }
             }

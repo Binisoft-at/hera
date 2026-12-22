@@ -45,13 +45,26 @@ struct FitnessDayStrip: View {
         .contentMargins(.horizontal, margin, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
         .scrollPosition(id: $middle, anchor: .center)
-        .defaultScrollAnchor(.trailing)
+        // Only for the start: with a new width the strip would jump back to its end.
+        .defaultScrollAnchor(.trailing, for: .initialOffset)
         .onScrollPhaseChange { _, phase in if phase == .idle { settle() } }
         .onAppear { middle = app.day }
         .onChange(of: app.day) { _, day in
             guard middle != day else { return }
             withAnimation(.snappy) { middle = day }
         }
+        .task(id: margin) { await center() }
+    }
+
+    /// A new width, for example of a turned iPad, moves the middle away from the chosen day.
+    private func center() async {
+        try? await Task.sleep(for: .milliseconds(80))
+        guard !Task.isCancelled else { return }
+        // The same value again would not move anything.
+        middle = nil
+        try? await Task.sleep(for: .milliseconds(20))
+        guard !Task.isCancelled else { return }
+        middle = app.day
     }
 
     /// The strip has come to rest: its middle is the new day. Days that haven't happened yet slide back.
@@ -124,7 +137,7 @@ private struct FitnessDayCapsule: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(isSelected ? Palette.text : Palette.card, in: .capsule)
         .overlay { if isToday, !isSelected { Capsule().strokeBorder(Palette.accent, lineWidth: 1.5) } }
-        .opacity(activity == .unknown && !isSelected ? 0.6 : 1)
+        .opacity(activity == .unknown && !isSelected && !isAhead ? 0.6 : 1)
         .contentShape(.capsule)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)

@@ -74,7 +74,7 @@ struct GoalEditor: View {
     private func nowText(_ metric: MetricID) -> String {
         guard let value = current(metric) else { return tr("No value yet", "Noch kein Wert") }
         if case .latest = metric.info.daily { return tr("Latest: \(metric.text(value))", "Zuletzt: \(metric.text(value))") }
-        return tr("Average of 7 days: \(metric.text(value))", "Schnitt von 7 Tagen: \(metric.text(value))")
+        return tr("Average of 7 days: \(metric.text(value))", "Schnitt aus 7 Tagen: \(metric.text(value))")
     }
 
     private func dateCard(_ draft: GoalDraft) -> some View {
@@ -96,6 +96,7 @@ struct GoalEditor: View {
                     Hairline()
                     DatePicker(tr("Day", "Tag"), selection: date, in: first.start()...max(today + 1_095, draft.day).end(), displayedComponents: .date)
                         .foregroundStyle(Palette.text)
+                        .environment(\.locale, HeraLanguage.locale)
                 }
             }
         }

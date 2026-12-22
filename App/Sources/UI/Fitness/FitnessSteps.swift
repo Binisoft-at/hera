@@ -52,7 +52,7 @@ private struct FitnessWeekCard: View {
         let known = week.compactMap { $0 }
         guard known.count > 2 else { return tr("No comparison yet", "Noch kein Vergleich") }
         let average = metric.text(known.reduce(0, +) / Double(known.count))
-        return tr("Average of 7 days: \(average)", "Schnitt von 7 Tagen: \(average)")
+        return tr("Average of 7 days: \(average)", "Schnitt aus 7 Tagen: \(average)")
     }
 
     private func bars(_ week: [Double?]) -> some View {

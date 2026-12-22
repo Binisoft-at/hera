@@ -45,6 +45,7 @@ struct SessionPage<Content: View>: View {
                 .frame(maxWidth: 620)
                 .frame(maxWidth: .infinity)
         }
+        .modifier(DemoScroll())
         .background { SessionBackdrop(score: score) }
     }
 }

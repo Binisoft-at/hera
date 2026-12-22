@@ -71,7 +71,7 @@ struct SessionVoiceCard: View {
     }
 
     @ViewBuilder private func choices(fits: Bool) -> some View {
-        Button(tr("Create voice", "Stimme erstellen"), systemImage: "waveform") { model.buyVoice() }
+        Button { model.buyVoice() } label: { Label(tr("Create voice", "Stimme erstellen"), systemImage: "waveform").foregroundStyle(fits ? Palette.card : Palette.label) }
             .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Palette.accent).disabled(!fits)
         Button(tr("Use device voice", "Gerätestimme nehmen")) { model.useDeviceVoice() }
             .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Palette.label)
@@ -80,7 +80,7 @@ struct SessionVoiceCard: View {
     private var symbol: String {
         switch model.voiceState {
         case .silent: "speaker.slash.fill"
-        case .device: "iphone"
+        case .device: "speaker.wave.2.fill"
         case .ready: "checkmark"
         case .asks, .loading: "waveform"
         case .failed: "exclamationmark"
@@ -120,7 +120,7 @@ struct SessionVoiceCard: View {
             return cost.text + ". " + tr("You have \(left) left this month. It is only paid once.", "Du hast diesen Monat noch \(left). Es wird nur einmal bezahlt.")
         case .loading(let share):
             let percent = Int((share * 100).rounded())
-            return tr("\(percent) % done", "\(percent) % fertig")
+            return tr("\(percent)% done", "\(percent)\u{00A0}% fertig")
         case .failed(let problem): return problem.text
         }
     }

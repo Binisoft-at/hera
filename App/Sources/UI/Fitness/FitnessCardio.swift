@@ -37,7 +37,6 @@ struct FitnessCardioSection: View {
             .frame(maxWidth: 210)
         }
         .padding(.horizontal, 4)
-        .frame(minHeight: 44)
     }
 
     // MARK: Zones
@@ -88,11 +87,11 @@ private struct FitnessSmallCard<Extra: View>: View {
                     .contentTransition(.numericText())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text(note).font(.caption).foregroundStyle(Palette.label).lineLimit(2, reservesSpace: true)
-                extra.frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44, alignment: .bottom)
+                Text(note).font(.caption).foregroundStyle(Palette.label).lineLimit(2...3)
+                extra.frame(maxWidth: .infinity, minHeight: 44, maxHeight: .infinity, alignment: .bottom)
             }
             .padding(Space.medium)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
         }
         .pressable()
@@ -119,7 +118,9 @@ private struct FitnessVO2Card: View {
         guard let age = profile.age(on: app.day), let sex = profile.sex, let rating = VO2MaxRating(vo2Max: value, age: age, sex: sex) else {
             return tr("Add your age in the settings to compare it", "Trag dein Alter in den Einstellungen ein, um zu vergleichen")
         }
-        return rating.level.title + ". " + rating.text
+        guard !rating.isBeyondTable else { return rating.level.title + ". " + rating.text }
+        let share = MetricID.strain.text(rating.percentile)
+        return rating.level.title + ". " + tr("Higher than \(share) at your age", "Höher als bei \(share) in deinem Alter")
     }
 }
 
@@ -152,7 +153,7 @@ private struct FitnessFocusCard: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(LoadInfo.cardioFocus.title).font(.headline).foregroundStyle(Palette.text)
-                        Text(tr("Last 4 weeks", "Letzte 4 Wochen")).font(.footnote).foregroundStyle(Palette.label)
+                        Text(tr("Last 4 weeks, everyday life included", "Letzte 4 Wochen, auch im Alltag")).font(.footnote).foregroundStyle(Palette.label)
                     }
                     Spacer(minLength: 0)
                     FitnessInfoButton(info: .cardioFocus).padding(-10)
@@ -180,6 +181,7 @@ private struct FitnessFocusCard: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text(bucket.title).foregroundStyle(Palette.body)
+                Text(zones(bucket)).foregroundStyle(Palette.label)
                 Spacer(minLength: Space.small)
                 Text(HeraFormat.duration(minutes: focus.minutes(bucket))).foregroundStyle(Palette.label)
                 Text(MetricID.strain.text(focus.share(bucket) * 100)).fontWeight(.semibold).foregroundStyle(Palette.text).frame(minWidth: 44, alignment: .trailing)
@@ -190,7 +192,7 @@ private struct FitnessFocusCard: View {
                 let width = proxy.size.width
                 ZStack(alignment: .leading) {
                     Capsule().fill(Palette.track.opacity(0.6))
-                    Capsule().fill(color(bucket)).frame(width: max(6, width * CGFloat(focus.share(bucket))))
+                    if focus.share(bucket) > 0 { Capsule().fill(color(bucket)).frame(width: max(6, width * CGFloat(focus.share(bucket)))) }
                     Capsule().strokeBorder(Palette.text.opacity(0.45), lineWidth: 1.2)
                         .frame(width: max(6, width * CGFloat(bucket.guide.upperBound - bucket.guide.lowerBound)))
                         .offset(x: width * CGFloat(bucket.guide.lowerBound))
@@ -204,6 +206,15 @@ private struct FitnessFocusCard: View {
 
     private func guide(_ bucket: CardioFocus.Bucket) -> String {
         "\(HeraFormat.number(bucket.guide.lowerBound * 100))–\(MetricID.strain.text(bucket.guide.upperBound * 100))"
+    }
+
+    /// "Hard" is also the name of a single zone, so the numbers say which ones are meant.
+    private func zones(_ bucket: CardioFocus.Bucket) -> String {
+        switch bucket {
+        case .lowAerobic: tr("Zones 1 and 2", "Zone 1 und 2")
+        case .highAerobic: tr("Zones 3 and 4", "Zone 3 und 4")
+        case .anaerobic: "Zone 5"
+        }
     }
 
     private func color(_ bucket: CardioFocus.Bucket) -> Color {
@@ -233,7 +244,7 @@ private struct FitnessZonesCard: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(LoadInfo.zones.title).font(.headline).foregroundStyle(Palette.text)
-                        Text(tr("Last 7 days", "Letzte 7 Tage")).font(.footnote).foregroundStyle(Palette.label)
+                        Text(tr("Last 7 days, everyday life included", "Letzte 7 Tage, auch im Alltag")).font(.footnote).foregroundStyle(Palette.label)
                     }
                     Spacer(minLength: 0)
                     FitnessInfoButton(info: .zones).padding(-10)
@@ -247,10 +258,10 @@ private struct FitnessZonesCard: View {
         let main = mainZone(minutes)
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(HeraFormat.duration(minutes: minutes[main.rawValue])).font(.title2.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
-            Text(main.title).font(.subheadline).foregroundStyle(Palette.body)
+            Text(main.shortTitle + " · " + main.title).font(.subheadline).foregroundStyle(Palette.body)
         }
         .accessibilityElement(children: .combine)
-        ZoneBars(minutes: minutes, names: HeartZone.allCases.map(\.title))
+        ZoneBars(minutes: minutes, names: HeartZone.allCases.map(\.rowTitle))
         if let activity { weekly(activity) }
     }
 
@@ -272,7 +283,7 @@ private struct FitnessZonesCard: View {
             }
             .font(.footnote)
             SegmentBar(share: share, tint: Palette.better)
-            Text(tr("Hard minutes count twice.", "Harte Minuten zählen doppelt.")).font(.caption).foregroundStyle(Palette.label)
+            Text(tr("Minutes from zone 3 on count twice.", "Minuten ab Zone 3 zählen doppelt.")).font(.caption).foregroundStyle(Palette.label)
         }
         .accessibilityElement(children: .combine)
     }

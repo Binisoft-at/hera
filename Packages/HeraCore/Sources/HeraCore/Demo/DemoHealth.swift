@@ -190,11 +190,14 @@ public struct DemoHealth: Sendable {
         /// Push, pull and legs on Monday, Wednesday and Friday, an easy run on Tuesday, a long one on Saturday.
         mutating func sport(_ day: DayKey, _ weekday: Int, _ dice: inout Dice) {
             let start = day.start(in: timeZone).addingTimeInterval(3_600 * (weekday == 5 ? 9.8 : 18.1) + 60 * dice.between(0, 20))
+            // No two workouts are alike: a few beats up or down, and energy and distance follow the minutes.
+            let form = Double(day.number * 5 % 7 - 3)
             func workout(_ kind: ActivityKind, _ minutes: Double, rate: Double, spread: Double, steps: Double, effort: Double, kcal: Double,
-                         meters: Double? = nil, session: UUID? = nil, sets: Int? = nil) -> WorkoutRecord {
-                let end = start.addingTimeInterval(60 * minutes)
+                         metersPerMinute: Double? = nil, session: UUID? = nil, sets: Int? = nil) -> WorkoutRecord {
+                let end = start.addingTimeInterval(60 * minutes), rate = rate + form
+                let energy = (minutes * kcal * (1 + 0.01 * form)).rounded(), meters = metersPerMinute.map { (minutes * ($0 + form) / 10).rounded() * 10 }
                 move(start, end, rate: rate, spread: spread, steps: steps, effort: effort > 6 ? 9 : 6, &dice)
-                return WorkoutRecord(id: id(day, 1), kind: kind, start: start, end: end, activeKcal: kcal, distanceMeters: meters,
+                return WorkoutRecord(id: id(day, 1), kind: kind, start: start, end: end, activeKcal: energy, distanceMeters: meters,
                                      effort: effort, averageHeartRate: rate - 3, maxHeartRate: rate + spread + 3, peakHeartRate: rate + spread,
                                      sourceName: session == nil ? DemoHealth.source.name : "George", georgeSessionID: session, georgeCompletedSets: sets)
             }
@@ -203,9 +206,9 @@ public struct DemoHealth: Sendable {
             case 0, 2, 4:
                 let session = lift(day, weekday, start: start, &dice)
                 record = workout(.strength, session.end.timeIntervalSince(start) / 60, rate: 118, spread: 17, steps: 8, effort: session.effort ?? 7,
-                                 kcal: 380, session: session.id, sets: session.sets.count)
-            case 1: record = workout(.running, dice.between(32, 41), rate: 141, spread: 5, steps: 164, effort: 5, kcal: 410, meters: 6_300)
-            case 5: record = workout(.running, dice.between(58, 74), rate: 154, spread: 8, steps: 168, effort: 8, kcal: 790, meters: 11_800)
+                                 kcal: 8.4, session: session.id, sets: session.sets.count)
+            case 1: record = workout(.running, dice.between(32, 41), rate: 141, spread: 5, steps: 164, effort: 5, kcal: 11.3, metersPerMinute: 172)
+            case 5: record = workout(.running, dice.between(58, 74), rate: 154, spread: 8, steps: 168, effort: 8, kcal: 11.9, metersPerMinute: 178)
             default: return
             }
             guard record.end <= now else { return }

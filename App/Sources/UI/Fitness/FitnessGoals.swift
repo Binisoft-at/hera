@@ -25,6 +25,15 @@ struct FitnessGoalsSection: View {
                     if goal.id != goals.first?.id { Hairline().padding(.leading, 44) }
                     FitnessGoalRow(goal: goal)
                 }
+                if goals.contains(where: { !$0.isFinished && $0.content.by != nil }) {
+                    Text(tr("The small line in the bar shows how much of the time is over.", "Der kleine Strich im Balken zeigt, wie viel der Zeit vorbei ist."))
+                        .font(.caption).foregroundStyle(Palette.label)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, 44).padding(.bottom, 4)
+                        // VoiceOver doesn't read the bar.
+                        .accessibilityHidden(true)
+                }
             }
         }
     }
@@ -71,8 +80,11 @@ struct FitnessGoalRow: View {
                         Spacer(minLength: Space.small)
                         if let now { share(now) }
                     }
-                    if let now { FitnessGoalBar(share: now.share, timeShare: now.timeShare, isReached: now.isReached, colors: goal.content.metric.gradient) }
-                    Text(now?.text ?? tr("No value yet: \(goal.content.goal.text(goal.content.metric))", "Noch kein Wert: \(goal.content.goal.text(goal.content.metric))"))
+                    if let now {
+                        // The mark is taller than the bar.
+                        FitnessGoalBar(share: now.share, timeShare: now.timeShare, isReached: now.isReached, colors: goal.content.metric.gradient).padding(.vertical, 3)
+                    }
+                    Text(sentence(now))
                         .font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
                 }
                 .multilineTextAlignment(.leading)
@@ -97,6 +109,26 @@ struct FitnessGoalRow: View {
         let today = DayKey(Date())
         return GoalHelp.progress(goal.content, app.health[goal.content.metric], began: goal.startDay ?? today, today: today)
     }
+
+    /// The percentage already stands next to the name.
+    private func sentence(_ progress: GoalProgress?) -> String {
+        let metric = goal.content.metric, wanted = goal.content.goal.text(metric)
+        guard let progress else { return unbroken(tr("No value yet, goal \(wanted)", "Noch kein Wert, Ziel \(wanted)")) }
+        guard !progress.isReached else { return unbroken(progress.text) }
+        let now = metric.text(progress.current)
+        var text = tr("Now \(now), goal \(wanted).", "Jetzt \(now), Ziel \(wanted).")
+        if !goal.isFinished, let days = progress.daysLeft {
+            switch days {
+            case 0: text += " " + (goal.content.by == DayKey(Date()) ? tr("Today is the last day.", "Heute ist der letzte Tag.") : tr("The date has passed.", "Das Datum ist vorbei."))
+            case 1: text += " " + tr("1 day left.", "Noch 1 Tag.")
+            default: text += " " + tr("\(days) days left.", "Noch \(days) Tage.")
+            }
+        }
+        return unbroken(text)
+    }
+
+    /// Keeps "ml/kg/min" on one line.
+    private func unbroken(_ text: String) -> String { text.replacingOccurrences(of: "/", with: "/\u{2060}") }
 
     private func share(_ progress: GoalProgress) -> some View {
         HStack(spacing: 3) {

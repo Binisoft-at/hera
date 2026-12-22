@@ -74,11 +74,11 @@ struct ImportPromptPage: View {
     private var factsCard: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(tr("What may the AI know about you?", "Was darf die KI über dich wissen?"),
-                         detail: tr("Nothing is added unless you tick it.", "Ohne Häkchen kommt nichts dazu."),
+                         detail: tr("Only what you switch on is added.", "Nur was du einschaltest, kommt dazu."),
                          actionTitle: chosen.isEmpty ? tr("All", "Alle") : tr("None", "Keine")) {
                 withAnimation(.snappy) { chosen = chosen.isEmpty ? Set(facts.map(\.id)) : [] }
             }
-            StartList(items: facts) { fact in
+            StartList(items: facts, inset: Space.large) { fact in
                 Toggle(isOn: choice(fact.id)) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(fact.title).font(.subheadline).foregroundStyle(Palette.text)

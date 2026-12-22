@@ -12,7 +12,7 @@ struct ProgramHeader: View {
                 SymbolBadge(symbol: stored.category.symbol, tint: stored.category.tint, size: 52)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(program.title).font(.title2.weight(.bold)).foregroundStyle(Palette.text)
-                    Text(facts(program)).font(.subheadline).foregroundStyle(Palette.label)
+                    Text(stored.category.title + " · " + program.lengthText).font(.subheadline).foregroundStyle(Palette.label)
                 }
                 Spacer(minLength: 0)
             }
@@ -29,13 +29,6 @@ struct ProgramHeader: View {
         }
         .padding(.top, Space.small)
         .padding(.horizontal, 4)
-    }
-
-    private func facts(_ program: Program) -> String {
-        var parts = [stored.category.title, program.lengthText]
-        let sessions = Set(program.items(of: .session).map { $0.key.lowercased() }).count
-        if sessions > 0 { parts.append(sessions == 1 ? tr("1 kind of session", "1 Art von Einheit") : tr("\(sessions) kinds of sessions", "\(sessions) Arten von Einheiten")) }
-        return parts.joined(separator: " · ")
     }
 }
 
@@ -58,8 +51,9 @@ struct ProgramStartCard: View {
                         Text(hint).font(.footnote).foregroundStyle(Palette.label)
                     }
                 }
+                .environment(\.locale, HeraLanguage.locale)
                 Button { app.store.start(stored.program, on: start) } label: {
-                    Label(buttonTitle, systemImage: "play.fill").font(.headline).frame(maxWidth: .infinity, minHeight: 32)
+                    Label(buttonTitle, systemImage: "play.fill").font(.headline).foregroundStyle(Palette.card).frame(maxWidth: .infinity, minHeight: 32)
                 }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
@@ -128,7 +122,7 @@ struct ProgramRunCard: View {
 
     private var resume: some View {
         Button { app.resumeProgram(stored) } label: {
-            Label(tr("Go on today", "Heute weitermachen"), systemImage: "play.fill").font(.headline).frame(maxWidth: .infinity, minHeight: 32)
+            Label(tr("Go on today", "Heute weitermachen"), systemImage: "play.fill").font(.headline).foregroundStyle(Palette.card).frame(maxWidth: .infinity, minHeight: 32)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
@@ -160,7 +154,7 @@ struct ProgramRunCard: View {
 
     private var skipButton: some View {
         Button { app.skipProgramWeek(stored) } label: {
-            Label(tr("Skip a week", "Woche aussetzen"), systemImage: "calendar.badge.minus").frame(maxWidth: .infinity, minHeight: 28)
+            Label(tr("Week off", "Woche frei"), systemImage: "calendar.badge.minus").frame(maxWidth: .infinity, minHeight: 28)
         }
         .modifier(ProgramSideButton())
     }
