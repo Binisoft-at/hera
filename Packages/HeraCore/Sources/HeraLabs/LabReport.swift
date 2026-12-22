@@ -157,8 +157,8 @@ public enum LabIssue: String, Codable, CaseIterable, Sendable {
     case unknownMarker, urineAnalyteNotSupported
     case valueMissing, unreadableNumber, severalNumbers, valueOrLimit, brokenNumber, wordsBeforeValue, unreadRemainder
     case ambiguousSeparator, unitMissing, unknownUnit, unitInferred, unitDoubtful, feuOrDdu, ureaOrBun
-    case implausible, flagDisagrees, hemolysis, rangeNeedsSex, earlierValuesIgnored, notInSource
-    case joinedLines, repeated
+    case implausible, flagDisagrees, hemolysis, rangeNeedsSex, rangeUnclear, earlierValuesIgnored, notInSource
+    case joinedLines, repeated, otherDay
 
     /// How much of the confidence it takes away. Confidence starts at 1. A design choice: the size
     /// decides whether a row is ticked, needs a tap or stays unticked (`LabDraftRow.Review`). `unitDoubtful`, `ureaOrBun` and `feuOrDdu` are
@@ -167,10 +167,10 @@ public enum LabIssue: String, Codable, CaseIterable, Sendable {
         switch self {
         case .unknownMarker, .urineAnalyteNotSupported, .valueMissing, .unreadableNumber, .notInSource: 1
         case .repeated: 0.6
-        case .severalNumbers, .unitMissing, .unknownUnit: 0.5
+        case .severalNumbers, .unitMissing, .unknownUnit, .otherDay: 0.5
         case .implausible, .brokenNumber, .hemolysis, .unitDoubtful, .ureaOrBun: 0.4
         case .unitInferred, .flagDisagrees, .valueOrLimit: 0.3
-        case .ambiguousSeparator, .wordsBeforeValue, .feuOrDdu, .rangeNeedsSex, .joinedLines: 0.2
+        case .ambiguousSeparator, .wordsBeforeValue, .feuOrDdu, .rangeNeedsSex, .rangeUnclear, .joinedLines: 0.2
         case .unreadRemainder: 0.1
         case .earlierValuesIgnored: 0
         }
@@ -210,11 +210,16 @@ public enum LabIssue: String, Codable, CaseIterable, Sendable {
                             "Das Labor hat eine beschädigte Probe vermerkt. Der Wert kann falsch sein.")
         case .rangeNeedsSex: tr("The range differs for women and men. Add your sex in the profile.",
                                 "Der Bereich ist für Frauen und Männer verschieden. Ergänze dein Geschlecht im Profil.")
+        case .rangeUnclear: tr("Hera can't tell which printed range is yours. Please enter it.",
+                               "Hera erkennt nicht, welcher gedruckte Bereich für dich gilt. Bitte trag ihn ein.")
         case .earlierValuesIgnored: tr("Earlier results in this line were left out.",
                                        "Frühere Ergebnisse in dieser Zeile wurden ausgelassen.")
         case .joinedLines: tr("Name and value were on two lines. Do they belong together?",
                               "Name und Wert standen in zwei Zeilen. Gehören sie zusammen?")
-        case .repeated: tr("This test is already in the list above.", "Dieser Test steht schon weiter oben in der Liste.")
+        case .repeated: tr("This test is in the report more than once. Save only one of them.",
+                           "Dieser Test steht mehrmals im Befund. Sichere nur einen davon.")
+        case .otherDay: tr("Another date stands in this line. The value may be from another sample.",
+                           "In dieser Zeile steht ein anderes Datum. Der Wert ist vielleicht aus einer anderen Abnahme.")
         case .notInSource: tr("This value isn't in the text of the report.", "Dieser Wert kommt im Text des Befunds nicht vor.")
         }
     }

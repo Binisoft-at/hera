@@ -50,13 +50,8 @@ struct LabReviewPage: View {
 
     /// The same calm banner as on the lab page, so that an important value isn't seen only after saving.
     private func banners(_ draft: LabDraft) -> [RedFlagBanner] {
-        let today = DayKey(Date()), day = draft.day ?? today
         let engine = LabStatusEngine(library: app.store.labLibrary, person: app.store.labPerson)
-        let found = draft.rows.filter { $0.isIncluded && $0.duplicate?.isSame != true }.compactMap { row -> RedFlagBanner? in
-            guard let status = engine.status(of: row.result, on: day, fasting: draft.fasting) else { return nil }
-            return RedFlagBanner(status, result: row.result, day: day, today: today, hardTrainingBefore: status.markerId == "ck" && app.trainedHard(before: day))
-        }
-        return found.sorted { $0.level > $1.level }
+        return draft.banners(engine, today: DayKey(Date())) { day in app.trainedHard(before: day) }
     }
 
     @ViewBuilder private func section(_ group: LabReviewGroup, _ draft: LabDraft) -> some View {

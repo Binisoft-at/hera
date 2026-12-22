@@ -159,20 +159,28 @@ struct LabColumns {
         (.name, Pattern(#"^(?:Analysen?|Untersuchung(?:en)?|Parameter|Tests?|Test ?name|Bezeichnung|Analyte?|Messgröße|Name|Laborwert|Component)$"#, ignoringCase: true)),
     ]
 
-    /// nil when the row is no heading. It must say where the value is, and one more thing.
-    init?(_ row: LabRow) {
+    /// nil when the row is no heading. It must say where the value is, and one more thing. The top of a report has several dates in one
+    /// line too: day of the sample, of the report, and of birth. `isBelowLabels`: the line above names such dates.
+    init?(_ row: LabRow, isBelowLabels: Bool = false) {
         columns = row.cells.map { cell in
             let text = LabText.clean(cell.text).trimmingCharacters(in: CharacterSet(charactersIn: ":. "))
             let role = LabColumns.roles.first { $0.1.matches(text) }?.0
                 ?? LabHeader.dates(in: text).first.map { Role.dated($0.day) } ?? .other
             return Column(role: role, left: cell.x, right: cell.x + cell.width)
         }
+        let isLabelled = zip(row.cells, columns).map { $1.role != .name && LabHeader.hasLabel(LabText.clean($0.text)) }
+        if !days.isEmpty, isBelowLabels || isLabelled.contains(true) {
+            guard zip(columns, isLabelled).contains(where: { !$1 && [.value, .range, .unit].contains($0.role) }) else { return nil }
+        }
         let hasValue = columns.contains { $0.role == .value }
         let isKnown = columns.filter { $0.role != .other }.count >= 2
-        guard isKnown, hasValue || days.count >= 2 || days.count == 1 && columns.contains(where: { [.range, .unit, .name].contains($0.role) }) else { return nil }
+        guard isKnown, hasValue || days.count >= 2 || days.count == 1 && columns.contains(where: { [.range, .unit].contains($0.role) })
+            || days.count == 1 && columns.contains(where: { $0.role == .name }) && !columns.contains(where: { $0.role == .other }) else { return nil }
         // Test, result and range carry no other text; a sentence with "Wert" in it has more unknown cells than known ones.
         guard columns.filter({ $0.role == .other }).count <= columns.count / 2 else { return nil }
     }
+
+    var hasPrevious: Bool { columns.contains { $0.role == .previous } }
 
     /// The samples of a report that lists several, newest first.
     var days: [DayKey] {

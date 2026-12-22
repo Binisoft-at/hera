@@ -95,9 +95,16 @@ public struct LabHistory: Sendable {
 
     // MARK: Red flags
 
-    /// The banner for one marker, from its newest number. `trainedHard`: a strength or long endurance session in the five days before that day.
+    /// The banner for one marker, from its newest numbers. `trainedHard`: a strength or long endurance session in the five days before that day.
     public func banner(for markerId: String, today: DayKey, trainedHard: (DayKey) -> Bool = { _ in false }) -> RedFlagBanner? {
-        guard let point = points(for: markerId).last(where: { $0.status != nil }), let status = point.status else { return nil }
+        guard let newest = points(for: markerId).last(where: { $0.status != nil }) else { return nil }
+        // All numbers of that sample on this card count, the worst first: corrected calcium shares the card of calcium. Two reports of
+        // one day whose order isn't known are one sample.
+        let sample = reports.filter { $0.day == newest.day && ($0.time == newest.time || $0.time == nil || newest.time == nil) }.flatMap { points(in: $0.id) }
+            .filter { point in point.result.markerId.map { $0 == markerId || engine.library[$0]?.cardId == markerId } ?? false }
+        func level(_ point: LabPoint) -> Int { point.status?.flag.map { $0.level == .urgent ? 2 : 1 } ?? 0 }
+        let point = sample.reduce(newest) { level($1) > level($0) ? $1 : $0 }
+        guard let status = point.status else { return nil }
         return RedFlagBanner(status, result: point.result, day: point.day, today: today,
                              hardTrainingBefore: status.markerId == "ck" && trainedHard(point.day))
     }
@@ -165,5 +172,14 @@ public struct LabHistory: Sendable {
                                    reportId: point.reportId, fasting: point.fasting, isComputed: point.result.origin.isComputed)
             }
         }
+    }
+}
+
+extension LabDraft {
+    /// The banners for what is ticked, with the values Hera calculates from it: the review screen says the same as the page after saving.
+    public func banners(_ engine: LabStatusEngine, today: DayKey, trainedHard: (DayKey) -> Bool = { _ in false }) -> [RedFlagBanner] {
+        let results = rows.filter { $0.isIncluded && $0.duplicate?.isSame != true }.map(\.result)
+        let report = LabReport(id: id, day: day ?? today, time: time, lab: lab, fasting: fasting, results: results)
+        return LabHistory(reports: [report], engine: engine).banners(today: today, trainedHard: trainedHard)
     }
 }

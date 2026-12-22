@@ -25,6 +25,10 @@ extension BioInputs {
             result.bloodPressure = pressure.systolic.isFinite && pressure.lastDay <= day ? pressure : nil
             result.bloodPressure?.diastolic = clean(pressure.diastolic)
         }
+        if let latest = latestBloodPressure {
+            result.latestBloodPressure = latest.systolic.isFinite && latest.day <= day ? latest : nil
+            result.latestBloodPressure?.diastolic = clean(latest.diastolic)
+        }
         result.blood = Set(blood.filter { value in
             guard BioBlood.markers.contains(value.marker), value.value.isFinite, value.day <= day else { return false }
             // Lp(a) is inherited and never expires.
@@ -41,7 +45,10 @@ extension BioInputs {
         var result: Set<BioUpdateReason> = []
         if blood != old.blood { result.insert(.blood) }
         if answers != old.answers { result.insert(.answers) }
-        if waistCm != old.waistCm || gripKg != old.gripKg { result.insert(.measurement) }
+        // A very high blood pressure is said at once, and so is the normal one after it. The average waits for Monday.
+        if waistCm != old.waistCm || gripKg != old.gripKg || (latestBloodPressure?.isVeryHigh ?? false) != (old.latestBloodPressure?.isVeryHigh ?? false) {
+            result.insert(.measurement)
+        }
         if birthDay != old.birthDay || sex != old.sex || heightCm != old.heightCm || usesWheelchair != old.usesWheelchair
             || countsHistory != old.countsHistory { result.insert(.person) }
         return result
@@ -54,12 +61,21 @@ extension BioInputs {
         result.answers = new.answers
         result.waistCm = new.waistCm
         result.gripKg = new.gripKg
+        result.latestBloodPressure = new.latestBloodPressure
         result.birthDay = new.birthDay
         result.sex = new.sex
         result.heightCm = new.heightCm
         result.usesWheelchair = new.usesWheelchair
         result.countsHistory = new.countsHistory
         return result
+    }
+
+    /// The newest reading decides, and only while it is news: the text speaks about today. `week` is the Monday of the result,
+    /// so no reading is older than two weeks when its warning goes.
+    func hasVeryHighBloodPressure(on week: DayKey) -> Bool {
+        let median = bloodPressure.map { BioPressureReading(day: $0.lastDay, systolic: $0.systolic, diastolic: $0.diastolic) }
+        guard let reading = latestBloodPressure ?? median else { return false }
+        return reading.isVeryHigh && week - reading.day <= 7
     }
 
     /// Days with watch data ever. Without that number, the largest count of any daily value.

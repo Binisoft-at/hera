@@ -108,13 +108,14 @@ private extension View {
 struct LabPreview: View {
     let result: LabResult
     let day: DayKey?
+    var fasting: Bool?
 
     @Environment(AppModel.self) private var app
 
     var body: some View {
         let engine = LabStatusEngine(library: app.store.labLibrary, person: app.store.labPerson)
         let marker = result.markerId.flatMap { engine.library[$0] }
-        let status = engine.status(of: result, on: day ?? DayKey(Date()))
+        let status = engine.status(of: result, on: day ?? DayKey(Date()), fasting: fasting)
         Section(tr("This is how Hera reads it", "So liest es Hera")) {
             HStack(spacing: Space.medium) {
                 VStack(alignment: .leading, spacing: 3) {

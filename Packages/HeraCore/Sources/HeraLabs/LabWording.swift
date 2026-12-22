@@ -29,6 +29,11 @@ public enum LabWording {
            "Im Bereich deines Labors. Erwähne den Wert trotzdem beim nächsten Arzttermin.")
     }
 
+    /// Under an urgent value, without a day: it stands beside old values too. The banner says how soon.
+    public static var farOutside: String {
+        tr("Far outside the usual range. Show this value to a doctor.", "Weit außerhalb des üblichen Bereichs. Zeig diesen Wert einer Ärztin oder einem Arzt.")
+    }
+
     public static func urgent(_ region: LabRegion = .austria) -> String {
         let numbers = region == .austria ? tr("144 (Austria) or 112", "144 (Österreich) oder 112") : "112"
         return tr("Contact a doctor today. This value is in a range that laboratories report by phone. If you feel unwell, for example "
@@ -127,7 +132,8 @@ public struct RedFlagBanner: Equatable, Sendable {
         notes = []
         if result.issues.contains(.hemolysis), RedFlagBanner.changedByHemolysis.contains(markerId) { notes.append(.damagedSample) }
         if markerId == "ck", flag.side == .high, hardTrainingBefore { notes.append(.hardTraining) }
-        if status.source == .report, status.range == .inRange { notes.append(.insideLabRange) }
+        // An urgent value is never explained away.
+        if flag.level == .contact, status.source == .report, status.range == .inRange { notes.append(.insideLabRange) }
         if markerId == "inr" { notes.append(.personalTarget) }
     }
 

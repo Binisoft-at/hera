@@ -84,15 +84,21 @@ enum LabText {
     /// "mmol/1", "mg/dI", "U/|": text recognition reads the l at the end of a unit as 1, I or |. No unit ends in one of these.
     private static let misreadLitre = Pattern(#"(?<=[A-Za-zµμ])(\s*/\s*[dmnpµμu]?)[1I|](?![\w/.,])"#)
 
+    /// "«0,5": a "<" that was read as a quotation mark. Real quotation marks stand around a word or close again.
+    private static let misreadLess = Pattern(#"(?<![\p{L}\p{N}])[«‹〈](?=\s*\d)(?!\s*[\d.,]+\s*[»›〉])"#)
+    private static let misreadGreater = Pattern(#"(?<![\p{L}\p{N}])[»›〉](?=\s*\d)(?!\s*[\d.,]+\s*[«‹〈])"#)
+
     /// One line with plain spaces, hyphens and comparison signs, composed umlauts and no ligatures.
     static func clean(_ line: String) -> String {
         var text = digitGroupGap.replacing(in: line.precomposedStringWithCanonicalMapping, with: "")
         for (from, to) in [("\u{00A0}", " "), ("\u{2009}", " "), ("\u{202F}", " "), ("\t", "  "), ("\u{200B}", ""), ("\u{FEFF}", ""),
-                           ("\u{00AD}", ""), ("ﬁ", "fi"), ("ﬂ", "fl"), ("≤", "<="), ("≥", ">="), ("＜", "<"), ("＞", ">")]
+                           ("\u{00AD}", ""), ("ﬁ", "fi"), ("ﬂ", "fl"), ("≤", "<="), ("≥", ">="), ("＜", "<"), ("＞", ">"),
+                           ("&lt;", "<"), ("&gt;", ">")]
         where text.contains(from) {
             text = text.replacingOccurrences(of: from, with: to)
         }
         text = dashes.replacing(in: text, with: "-")
+        text = misreadGreater.replacing(in: misreadLess.replacing(in: text, with: "<"), with: ">")
         text = misreadLitre.replacing(in: text, with: "$1l")
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }

@@ -109,6 +109,13 @@ import TestClock
         let urgent = draft(["Abnahme: 30.03.2031", "Kalium 6,4 mmol/l 3,5-5,1 +"])
         let banners = LabHistory(reports: urgent.apply(to: []), engine: engine()).banners(today: today)
         #expect(banners.map(\.level) == [.urgent] && banners.first?.timing == .now)
+        #expect(urgent.banners(engine(), today: today) == banners)
+        // With albumin the calculated calcium is what a doctor should see, before saving too.
+        let calcium = draft(["Abnahme: 30.03.2031", "Calcium 3,0 mmol/l 2,15-2,55 +", "Albumin 25 g/l 35-52 -"])
+        #expect(calcium.banners(engine(), today: today).map(\.markerId) == ["corrected_calcium", "albumin"])
+        var unticked = urgent
+        unticked.rows[0].isIncluded = false
+        #expect(unticked.banners(engine(), today: today).isEmpty)
     }
 }
 
@@ -239,6 +246,18 @@ import TestClock
         #expect(drafts[0].rows.allSatisfy { !$0.isIncluded })
         #expect(drafts[1].day == nil && drafts[1].issues.contains(.dateAmbiguous) && drafts[1].dayCandidates.count == 2)
         #expect(drafts[2].day == nil && drafts[2].issues == [.dateInFuture])
+    }
+
+    /// "<4" beside an empty value is the range. As a value it would be a result nobody measured.
+    @Test func anEmptyResultStaysEmpty() {
+        let text = "date,marker,value,unit,ref_low,ref_high,ref_text\n2031-03-14,CRP,,mg/l,,,<5\n2031-03-14,PSA,,ng/ml,,,<4\n2031-03-14,Troponin T,,ng/l,,,>14\n"
+            + "2031-03-14,Lipase,,U/l,13,60,<60\n2031-03-14,TSH,,mU/l,,,0.4 - 4.0\n2031-03-14,Rheumatoid factor,,,,,negative\n2031-03-14,ANA,,,,,1:80\n"
+            + "2031-03-14,Borrelia IgG,,,,,negative (<10)\n"
+        let rows = LabCSV.read(text, parser: parser()).drafts.flatMap(\.rows)
+        #expect(rows.map(\.result.value).allSatisfy { $0 == nil })
+        #expect(rows.prefix(5).allSatisfy { !$0.canBeIncluded && $0.result.issues.contains(.valueMissing) })
+        #expect(rows.prefix(5).map(\.result.high) == [5, 4, nil, 60, 4] && rows[2].result.low == 14)
+        #expect(rows.dropFirst(5).map(\.result.textResult) == ["negative", "1:80", "negative"])
     }
 
     @Test func numbersWithoutExponent() {

@@ -75,8 +75,8 @@ import HeraBase
         for example in try Fixture.load("bio-random", as: Fixture.Random.self).curves {
             let person = Fixture.Profile(age: example.age, sex: example.sex).person
             let log: Double = switch example.kind {
-            case "bodyFat": curves.difference(.bodyComposition, .body([BioBodyMeasure(kind: .bodyFat, value: example.x)]), person)
-            case "bodyMassIndex": curves.difference(.bodyComposition, .body([BioBodyMeasure(kind: .bodyMassIndex, value: example.x)]), person)
+            case "bodyFat": curves.difference(.bodyComposition, .body(BioBodyMeasure(kind: .bodyFat, value: example.x)), person)
+            case "bodyMassIndex": curves.difference(.bodyComposition, .body(BioBodyMeasure(kind: .bodyMassIndex, value: example.x)), person)
             default: curves.difference(.lpa, .lipoprotein(example.x, isMolar: example.kind == "lpaMolar"), person)
             }
             #expect(close(log, example.log, 1e-7), "\(example.kind) \(example.x)")
@@ -154,7 +154,7 @@ import HeraBase
     }
 
     /// The spec's own population for these two limits: the core items in ordinary ranges, everything measured. They don't
-    /// hold in general: an illness adds its own uncertainty, and HbA1c steps in at once when PhenoAge is gone (see below).
+    /// hold in general: an illness adds its own uncertainty.
     private func ordinaryPerson(_ random: inout Seeded) -> (BioPerson, [BioItemID: BioEntry]) {
         func pick(_ range: ClosedRange<Double>) -> Double { Double.random(in: range, using: &random) }
         let person = BioPerson(age: pick(20...84), sex: Bool.random(using: &random) ? .male : .female)
@@ -215,16 +215,16 @@ import HeraBase
         #expect(BioCombiner.capped(1e9) <= 15 && BioCombiner.capped(9) > 8)
     }
 
-    @Test func hba1cCountsOnlyWithoutPhenoAge() throws {
-        let combiner = try Make.combiner()
-        var entries = try Make.typicalEntries(man30)
-        entries[.hba1c] = BioEntry(value: .number(8), quality: 1)
-        #expect(combiner.sum(entries, for: man30).items[.hba1c]?.years == nil)
-        // The rule is a switch, not a fade: a PhenoAge with any quality left keeps HbA1c out completely.
-        entries[.phenoAge]?.quality = 0.01
-        #expect(combiner.sum(entries, for: man30).items[.hba1c]?.years == nil)
-        entries[.phenoAge] = nil
-        #expect(try #require(combiner.sum(entries, for: man30).items[.hba1c]?.years) > 3)
+    @Test func twoSourcesShareOneItem() throws {
+        let curves = try Make.combiner().curves
+        let waist = BioValue.body(BioBodyMeasure(kind: .waistToHeight, value: 0.62)), fat = BioValue.body(BioBodyMeasure(kind: .bodyFat, value: 30))
+        let alone = (waist: curves.difference(.bodyComposition, waist, man30), fat: curves.difference(.bodyComposition, fat, man30))
+        let mixed = curves.difference(.bodyComposition, waist, others: [BioShare(value: fat, share: 0.25)], man30)
+        #expect(close(mixed, 0.75 * alone.waist + 0.25 * alone.fat, 1e-12))
+        #expect(curves.difference(.bodyComposition, waist, others: [], man30) == alone.waist)
+        // Independent errors: half and half is surer than either of them.
+        let noise = curves.noiseSlope(.bodyComposition, waist, others: [BioShare(value: waist, share: 0.5)], noise: 0, man30)
+        #expect(close(noise, curves.noiseSlope(.bodyComposition, waist, noise: 0, man30) / 2.0.squareRoot(), 1e-12))
     }
 
     @Test func assumptionsWidenTheRange() throws {

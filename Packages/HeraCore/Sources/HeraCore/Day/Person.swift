@@ -63,6 +63,14 @@ public struct Person: Codable, Equatable, Sendable {
         take(.spendingFactors, &spendingFactors)
     }
 
+    /// Biological Age and the lab values both need to know. It is an answer of the questionnaire, and the settings show the same one.
+    public var isPregnant: Bool { answers.isPregnant(sex: profile.sex) }
+
+    public mutating func setPregnant(_ isPregnant: Bool, on day: DayKey) { answers[.pregnant] = .choice(isPregnant ? "yes" : "no", on: day) }
+
+    /// The person as the lab values see them.
+    public var labPerson: LabPerson { LabPerson(profile, settings: labs, isPregnant: isPregnant) }
+
     /// Changes that move the scores of all days. The rest only touches a page or the days ahead.
     public func changesHistory(from other: Person) -> Bool {
         profile != other.profile || sleep != other.sleep || nutrition != other.nutrition || switchedOffNutrition != other.switchedOffNutrition

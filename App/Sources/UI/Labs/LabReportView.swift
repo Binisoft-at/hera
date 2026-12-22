@@ -64,7 +64,7 @@ private struct LabReportPage: View {
     /// Only for values that are still the newest of their marker.
     private var banners: [RedFlagBanner] {
         history.banners(today: DayKey(Date())) { day in app.trainedHard(before: day) }.filter { banner in
-            banner.day == report.day && history.latest(banner.markerId)?.reportId == report.id
+            banner.day == report.day && history.points(in: report.id).contains { $0.result.markerId == banner.markerId && $0.status?.flag?.level == banner.level }
         }
     }
 

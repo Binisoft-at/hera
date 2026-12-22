@@ -3,6 +3,7 @@ import Testing
 @testable import HeraCore
 import HeraBase
 import HeraBio
+import HeraJournal
 
 @Suite("Biological Age from the calculated days")
 struct BioAgeHistoryTests {
@@ -31,6 +32,36 @@ struct BioAgeHistoryTests {
         #expect(abs(age - calendar) < 15)
         #expect(history.update(weeks, today: today) == weeks)
         #expect(weeks.series[latest.week].map { abs($0 - age) < 0.01 } == true)
+    }
+
+    @Test("Only cigarettes count as cigarettes: pouches and gum are asked apart")
+    func nicotine() throws {
+        let today = DayKey(year: 2026, month: 3, day: 2)
+        func smoking(_ factor: String, _ amount: Double) throws -> BioItem {
+            let answers = (1...28).map { JournalAnswer(day: today - $0, factorID: factor, value: .amount(amount), changedAt: Date(timeIntervalSince1970: 0)) }
+            let inputs = CalculationInputs(person: Person(startedOn: today - 60), answers: answers)
+            let known = BioAnswers([.smoking: .choice("never", on: today - 20), .otherNicotine: .choice("daily", on: today - 20),
+                                    .nicotineTypes: .choices(["pouches"], on: today - 20)])
+            let history = BioAgeHistory(memories: [], series: [:], cigarettes: inputs.cigarettes,
+                                        profile: Profile(birthDay: DayKey(year: 1996, month: 3, day: 2), sex: .male), answers: known)
+            return try #require(BioAgeEngine.evaluate(history.inputs(for: today), on: today).item(.smoking))
+        }
+        let pouches = try smoking("nicotine", 8), cigarettes = try smoking("cigarettes", 8)
+        #expect(pouches.basis == .questionnaire && pouches.value == 0 && (pouches.years ?? 9) < 1.5)
+        #expect(cigarettes.basis == .journal && cigarettes.value == 8 && (cigarettes.years ?? 0) > 5)
+    }
+
+    @Test("A high blood pressure is said on the day it is measured, not years later")
+    func bloodPressure() {
+        let today = DayKey(year: 2026, month: 3, day: 4)
+        func notes(_ upper: [DayKey: Double], _ lower: [DayKey: Double]) -> [BioNote] {
+            let history = BioAgeHistory(memories: [], series: [.systolic: MetricSeries(upper), .diastolic: MetricSeries(lower)],
+                                        profile: Profile(birthDay: DayKey(year: 1996, month: 3, day: 2), sex: .male), answers: BioAnswers())
+            return history.update([], today: today).last?.notes ?? []
+        }
+        #expect(notes([today - 700: 186], [today - 700: 112]).isEmpty)
+        #expect(notes([today - 40: 121, today - 20: 124, today: 186], [today - 40: 80, today - 20: 79, today: 112]) == [.veryHighBloodPressure])
+        #expect(notes([today - 1: 186, today: 128], [today - 1: 112, today: 82]).isEmpty)
     }
 
     @Test("Without data there is a reason instead of a number")

@@ -150,18 +150,20 @@ public enum LabCSV {
 
     private static func cells(_ record: [Column: String]) -> LabCells {
         let text = record[.text] ?? ""
+        // Without a value "<4" is only the range. Words and dilutions are a result.
+        let words = record[.value] == nil ? LabLineReader.words(in: text) : nil
         let limits = [record[.low], record[.high]]
         let range = switch (limits[0], limits[1]) {
         case (let low?, let high?): low + " - " + high
         case (nil, let high?): (high.first == "<" ? "" : "<= ") + high
         case (let low?, nil): (low.first == ">" ? "" : ">= ") + low
-        case (nil, nil): record[.value] == nil ? "" : text
+        case (nil, nil): words == nil ? text : ""
         }
         let value = record[.value].map { value in
             let sign = record[.qualifier] ?? ""
             return value.hasPrefix(sign) ? value : sign + value
         }
-        return LabCells(name: record[.marker] ?? "", value: value ?? text, unit: record[.unit] ?? "", range: range)
+        return LabCells(name: record[.marker] ?? "", value: value ?? words ?? "", unit: record[.unit] ?? "", range: range)
     }
 
     private static func yesNo(_ text: String?) -> Bool? {

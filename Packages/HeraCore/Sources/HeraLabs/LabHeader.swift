@@ -14,6 +14,8 @@ struct LabHeader {
         var label: Label = .none
         /// "03/04/2031" is March or April.
         var other: DayKey?
+        /// Where it stands in the report.
+        var line = 0
     }
 
     var dates: [FoundDate] = []
@@ -32,8 +34,8 @@ struct LabHeader {
         + #"|(\d{1,2})[.\s-]{1,2}(\p{L}{3,9})\.?[\s-](\d{4})(?!\d)|(\p{L}{3,9})\.?\s(\d{1,2}),?\s(\d{4})(?!\d))"#)
     private static let time = Pattern(#"^[\s,;|T]*(?:um\s*|at\s*)?([01]?\d|2[0-3]):([0-5]\d)"#)
     private static let labels = Pattern(
-        #"(geb\w*\.?|birth\w*|dob\b)|((?:blut|proben?)?-?(?:ab|ent)nahme\w*|collect\w*|drawn|specimen date|sample date|sampled)"#
-        + #"|((?:proben?|material)?-?eingang\w*|receiv\w*|eingelangt)|(befund\w*|ausgang\w*|report\w*|validier\w*|freigabe\w*|gedruckt|druck\w*|printed|erstellt)"#,
+        #"(\bgeb\w*\.?|\bbirth\w*|\bdob\b|^\s*name\b|\bname\s*:|\bpatient\w*)|((?:blut|proben?)?-?(?:ab|ent)nahme\w*|collect\w*|drawn|specimen date|sample date|sampled)"#
+        + #"|((?:proben?|material)?-?eingang\w*|receiv\w*|eingelangt)|(befund\w*|ausgang\w*|report\w*|validier\w*|freigabe\w*|gedruckt|\bdruck\w*|printed|erstellt)"#,
         ignoringCase: true)
     private static let labWords = Pattern(
         #"\b(?:Labor|Labore|Laboratorium|Laboratories|Laboratory|Labs?|Labormedizin|Diagnostik|Diagnostics|Diagnostikzentrum)\b|labor(?:gemeinschaft|zentrum)"#, ignoringCase: true)
@@ -63,6 +65,7 @@ struct LabHeader {
                 // A birth date goes nowhere, not even into a list of suggestions.
                 guard let label else { continue }
                 match.date.label = label
+                match.date.line = index
                 dates.append(match.date)
             }
             waiting = found.isEmpty ? labels.map(\.label) : []
@@ -78,6 +81,9 @@ struct LabHeader {
         guard isTop, line.count <= 60, labWords.matches(line), !notALab.matches(line) else { return nil }
         return line.components(separatedBy: "  ").first { labWords.matches($0) }?.trimmingCharacters(in: .whitespaces)
     }
+
+    /// "Abnahme", "Befund", "geb.": such words stand at the top of a report, beside or above their dates.
+    static func hasLabel(_ text: String) -> Bool { labels.matches(text) }
 
     static func dates(in text: String) -> [FoundDate] { matches(in: text).map(\.date) }
 
@@ -112,5 +118,64 @@ struct LabHeader {
         guard (1950...2200).contains(year), (1...12).contains(month), (1...31).contains(day) else { return nil }
         let key = DayKey(year: year, month: month, day: day)
         return key.month == month && key.dayOfMonth == day ? key : nil
+    }
+}
+
+/// Samples that stand one below the other: a date, its rows, the next date, its rows. Each row belongs to its own date, else old values
+/// would be saved under a new day.
+struct LabSamples {
+    struct Part {
+        /// Dates without a row between them are one heading; the newest of them counts.
+        var date: LabHeader.FoundDate
+        /// Lines of the rows.
+        var rows: [Int] = []
+        /// All lines that belong to it, with the name of the laboratory and the fasting state.
+        var lines: Range<Int>
+        /// The heading has several dates.
+        var hasSeveralDates = false
+    }
+
+    /// Newest first, one per day. Empty when the dates say nothing about the rows.
+    private(set) var parts: [Part] = []
+
+    /// `dates` with the same label, and `rows`, both in the order of the report.
+    init(_ dates: [LabHeader.FoundDate], rows found: [(line: Int, markerId: String?)]) {
+        let rows = found.map(\.line)
+        guard let first = dates.first, let last = dates.last, let firstRow = rows.first, let lastRow = rows.last else { return }
+        // Some reports print the date below the values.
+        let isBelow = firstRow < first.line && lastRow < last.line
+        var headings: [Part] = []
+        for date in dates {
+            if let index = headings.indices.last, !rows.contains(where: { headings[index].lines.upperBound <= $0 && $0 < date.line }) {
+                if date.day != headings[index].date.day { headings[index].hasSeveralDates = true }
+                if date.day > headings[index].date.day { headings[index].date = date }
+                headings[index].lines = headings[index].lines.lowerBound..<date.line + 1
+            } else {
+                headings.append(Part(date: date, lines: date.line..<date.line + 1))
+            }
+        }
+        for row in rows {
+            let index = isBelow ? headings.firstIndex { $0.lines.lowerBound > row } : headings.lastIndex { $0.lines.lowerBound < row }
+            headings[index ?? (isBelow ? headings.count - 1 : 0)].rows.append(row)
+        }
+        var end = 0
+        for var part in headings {
+            guard let last = part.rows.last else { continue }
+            part.lines = end..<(isBelow ? max(last + 1, part.lines.upperBound) : last + 1)
+            end = part.lines.upperBound
+            // Every page of a report repeats its date.
+            if let index = parts.firstIndex(where: { $0.date.day == part.date.day }) {
+                parts[index].rows += part.rows
+                parts[index].hasSeveralDates = parts[index].hasSeveralDates || part.hasSeveralDates
+            } else {
+                parts.append(part)
+            }
+        }
+        parts.sort { $0.date.day > $1.date.day }
+        // The days of approval and printing can differ from page to page. Only a test that comes back shows a second sample then.
+        if first.label >= .reported {
+            let tests = parts.map { part in Set(found.filter { part.rows.contains($0.line) }.compactMap(\.markerId)) }
+            if Set(tests.joined()).count == tests.map(\.count).reduce(0, +) { parts = [] }
+        }
     }
 }

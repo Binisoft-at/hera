@@ -45,6 +45,11 @@ public struct BioBloodPressure: Codable, Equatable, Sendable {
     }
 }
 
+public extension BioPressureReading {
+    /// From here on the text says to measure again and call a doctor.
+    var isVeryHigh: Bool { systolic >= 180 || (diastolic ?? 0) >= 120 }
+}
+
 /// One lab value: marker id of the lab module, canonical unit of that marker, day the blood was taken.
 public struct BioBloodValue: Codable, Hashable, Sendable {
     public var marker: String
@@ -113,6 +118,8 @@ public struct BioInputs: Codable, Equatable, Sendable {
     /// Best of three tries with the stronger hand, kg.
     public var gripKg: BioMeasurement?
     public var bloodPressure: BioBloodPressure?
+    /// The newest reading, up to the day of the result. The median hides a sudden rise, so the warning looks at this one.
+    public var latestBloodPressure: BioPressureReading?
     /// All lab values, any marker, any day; the engine picks what it can use.
     public var blood: [BioBloodValue]
 
@@ -127,7 +134,7 @@ public struct BioInputs: Codable, Equatable, Sendable {
                 nutritionScore: BioSample? = nil, alcoholGramsPerDay: BioSample? = nil, heavyDrinkingDays: Int? = nil,
                 cigarettesPerDay: BioSample? = nil, waistCm: BioMeasurement? = nil, bodyFatPercent: BioMeasurement? = nil,
                 weightKg: BioMeasurement? = nil, gripKg: BioMeasurement? = nil, bloodPressure: BioBloodPressure? = nil,
-                blood: [BioBloodValue] = [], answers: BioAnswers = BioAnswers()) {
+                latestBloodPressure: BioPressureReading? = nil, blood: [BioBloodValue] = [], answers: BioAnswers = BioAnswers()) {
         self.birthDay = birthDay
         self.sex = sex
         self.heightCm = heightCm
@@ -153,6 +160,7 @@ public struct BioInputs: Codable, Equatable, Sendable {
         self.weightKg = weightKg
         self.gripKg = gripKg
         self.bloodPressure = bloodPressure
+        self.latestBloodPressure = latestBloodPressure
         self.blood = blood
         self.answers = answers
     }

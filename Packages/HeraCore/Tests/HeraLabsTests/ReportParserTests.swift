@@ -57,6 +57,17 @@ import TestClock
         #expect(two.day == sampleDay && two.issues == [.severalDates])
     }
 
+    @Test func aDateOfResultsIsNoBirthDate() {
+        for line in ["Ergebnis vom 14.03.2031", "Ergebnisse 14.03.2031", "Laborergebnisse vom 14.03.2031"] {
+            #expect(draft([line]).dayCandidates == [sampleDay], "\(line)")
+        }
+        #expect(draft(["Blutdruck 14.03.2031"]).issues == [.dateMissing])
+        #expect(draft(["Druckdatum: 14.03.2031"]).issues == [.dateOfReport])
+        // The same words in front of a test Hera doesn't know.
+        let rows = parser().draft(lines: ["Testergebnis: 12 mg/l", "Marker X 12 mg/l borderline", "Geb.: 12 mg/l"]).rows
+        #expect(rows.map(\.result.value) == [12, 12])
+    }
+
     @Test func laboratoryAndFasting() {
         #expect(header(["Labor: Musterlabor Nord"]).lab == "Musterlabor Nord")
         #expect(header(["Institut", "Medizinisch-diagnostisches Labor Muster & Partner"]).lab == "Medizinisch-diagnostisches Labor Muster & Partner")
@@ -68,6 +79,76 @@ import TestClock
         #expect(header(["Kalium"]).fasting == nil)
         // The name of a test says nothing about the sample.
         #expect(parser().draft(lines: ["Glukose nüchtern 91 mg/dl 70-99"]).fasting == nil)
+    }
+}
+
+/// Several samples in one document, one below the other. An old value under a new day would be the worst mistake of an import.
+@Suite struct SampleTests {
+    private let autumn = DayKey(year: 2030, month: 10, day: 5), spring = DayKey(year: 2031, month: 3, day: 3)
+    private let old = ["Ferritin 22 ng/ml 30-400", "Vitamin B12 180 pg/ml 197-771", "Kalium 4,1 mmol/l 3,5-5,1"]
+    private let new = ["Ferritin 85 ng/ml 30-400", "Kalium 4,4 mmol/l 3,5-5,1"]
+
+    private func values(_ draft: LabDraft) -> [String?: Double?] { Dictionary(draft.rows.map { ($0.result.markerId, $0.result.value) }) { first, _ in first } }
+
+    /// Every order, with the date above or below its rows, as lines and as pieces of a page: each value stays with its day.
+    @Test func everyValueStaysWithItsDay() throws {
+        let first = ["Labor Muster", "nüchtern: ja", "Abnahme: 05.10.2030 07:30"] + old, second = ["Labor: Anderswo", "Abnahme: 03.03.2031 08:15", "Serum"] + new
+        let below = ["Labor Muster", "nüchtern: ja"] + old + ["Abnahme: 05.10.2030 07:30", "Labor: Anderswo"] + new + ["Abnahme: 03.03.2031 08:15"]
+        for lines in [first + second, second + first, below] {
+            let pieces = lines.enumerated().map { LabFragment($1, x: 0.05, y: 0.1 + Double($0) * 0.02, width: Double($1.count) * 0.009, height: 0.014) }
+            for read in [{ parser().draft(lines: lines, sampleDay: $0) }, { parser().draft(fragments: pieces, sampleDay: $0) }] as [(DayKey?) -> LabDraft] {
+                let newest = read(nil)
+                #expect(newest.day == spring && newest.time == ClockTime(minutes: 495) && newest.lab == "Anderswo" && newest.fasting == nil)
+                #expect(newest.issues == [.severalDates] && newest.otherDays == [autumn])
+                #expect(values(newest) == ["ferritin": 85, "potassium": 4.4] && newest.rows.allSatisfy(\.isIncluded))
+                let older = read(autumn)
+                #expect(older.day == autumn && older.time == ClockTime(minutes: 450) && older.lab == "Labor Muster" && older.fasting == true)
+                #expect(older.issues.isEmpty && older.otherDays == [spring])
+                #expect(values(older) == ["ferritin": 22, "vitamin_b12": 180, "potassium": 4.1] && older.rows.allSatisfy(\.isIncluded))
+            }
+        }
+    }
+
+    @Test func oneSampleOnSeveralPagesStaysOne() {
+        let pages = parser().draft(lines: ["Abnahme: 03.03.2031"] + new + ["Seite 2", "Abnahme: 03.03.2031", "Natrium 140 mmol/l 136-145"])
+        #expect(pages.day == spring && pages.issues.isEmpty && pages.otherDays.isEmpty && pages.rows.filter(\.isIncluded).count == 3)
+        // Printed later than approved, page by page.
+        let printed = parser().draft(lines: ["Befund vom 03.03.2031"] + new + ["gedruckt 05.03.2031", "Befund vom 03.03.2031", "Natrium 140 mmol/l 136-145"])
+        #expect(printed.rows.count == 3 && printed.otherDays.isEmpty && printed.issues == [.severalDates, .dateOfReport])
+        // A date without any values of its own takes none away.
+        let next = parser().draft(lines: ["Abnahme: 03.03.2031"] + new + ["Letzte Abnahme: 05.10.2030"])
+        #expect(next.day == spring && next.rows.filter(\.isIncluded).count == 2 && next.otherDays.isEmpty)
+        let bare = parser().draft(lines: ["Abnahme: 05.10.2030"] + old + ["Abnahme: 03.03.2031"])
+        #expect(bare.day == autumn && bare.dayCandidates == [spring, autumn])
+    }
+
+    /// Two reports photographed together, without the day of the sample.
+    @Test func twoReportsWithOnlyTheirOwnDate() {
+        let two = parser().draft(lines: ["Befund vom 05.10.2030"] + old + ["Befund vom 03.03.2031"] + new)
+        #expect(two.day == spring && two.otherDays == [autumn] && two.issues == [.severalDates, .dateOfReport])
+        #expect(values(two) == ["ferritin": 85, "potassium": 4.4])
+        let bare = parser().draft(lines: ["05.10.2030"] + old + ["03.03.2031"] + new)
+        #expect(bare.day == spring && bare.otherDays == [autumn] && values(bare) == ["ferritin": 85, "potassium": 4.4])
+    }
+
+    /// A list with the newest result of every test.
+    @Test func aDateInTheLineIsAsked() {
+        let list = parser().draft(lines: ["Abnahme: 03.03.2031", "Ferritin 05.10.2030 22 ng/ml 30-400", "Kalium 03.03.2031 4,4 mmol/l 3,5-5,1", "Natrium 140 mmol/l 136-145 05.10.2030"])
+        #expect(list.rows.map(\.isIncluded) == [false, true, false])
+        #expect(list.rows[0].result.issues == [.otherDay] && list.rows[0].review == .check)
+        // Without a heading the days are only offered; one day for all lines needs no doubt.
+        let two = parser().draft(lines: ["Ferritin 05.10.2030 22 ng/ml 30-400", "Kalium 03.03.2031 4,4 mmol/l 3,5-5,1"])
+        #expect(two.day == nil && two.dayCandidates == [spring, autumn] && two.rows.allSatisfy { !$0.isIncluded })
+        let one = parser().draft(lines: ["Ferritin 03.03.2031 85 ng/ml 30-400", "Kalium 03.03.2031 4,4 mmol/l 3,5-5,1"])
+        #expect(one.day == nil && one.dayCandidates == [spring] && one.rows.allSatisfy(\.isIncluded))
+        // The day of an earlier result behind it.
+        #expect(parser().draft(lines: ["Abnahme: 03.03.2031", "Kalium 4,4 mmol/l 3,5-5,1 4,0 (05.10.2030)"]).rows.map(\.isIncluded) == [true])
+    }
+
+    @Test func theHelperOnlySeesOneSample() {
+        let lines = ["Abnahme: 05.10.2030"] + old + ["Abnahme: 03.03.2031", "Serum"] + new
+        #expect(parser().linesForHelper(lines) == ["Serum"] + new)
+        #expect(parser().linesForHelper(lines, sampleDay: autumn) == old + ["Serum"])
     }
 }
 
@@ -113,6 +194,14 @@ import TestClock
         #expect(found[1].result.issues == [.repeated] && found[1].review == .open)
         // The first one had no value: the second one counts.
         #expect(rows(["Kalium 3,5 - 5,1", "Kalium 4,2 mmol/l 3,5-5,1"]).map(\.isIncluded) == [false, true])
+        // The one that was read best counts, wherever it stands.
+        for lines in [["Kalium 41 mmol/l", "Kalium 4,1 mmol/l 3,5-5,1"], ["Kalium 4,1 mmol/l 3,5-5,1", "Kalium 41 mmol/l"]] {
+            #expect(rows(lines).filter(\.isIncluded).map(\.result.value) == [4.1])
+        }
+        // Two good ones that don't agree: the person chooses.
+        let disputed = rows(["Kalium 4,1 mmol/l 3,5-5,1", "Kalium 4,8 mmol/l 3,5-5,1", "Natrium 140 mmol/l 136-145", "Natrium 140 mmol/l 136-145"])
+        #expect(disputed.map(\.isIncluded) == [false, false, true, false])
+        #expect(disputed.prefix(2).allSatisfy { $0.result.issues == [.repeated] && $0.canBeIncluded })
     }
 
     @Test func onlySureRowsStartTicked() {
@@ -204,6 +293,33 @@ import TestClock
         #expect(other == DayKey(year: 2030, month: 9, day: 12))
         let older = parser().draft(fragments: fragments, sampleDay: other)
         #expect(older.day == other && older.issues.isEmpty && older.rows.map(\.result.value) == [4.8, 141])
+        // "Fasting" at the top of the report belongs to the newest sample.
+        let top = fragments + page([["nüchtern: ja"]], columns: columns, top: 0.05)
+        #expect(parser().draft(fragments: top).fasting == true && parser().draft(fragments: top, sampleDay: other).fasting == nil)
+    }
+
+    /// Above the table a report prints several dates in one line. They are no columns of samples, and a birth date is never the day.
+    @Test(arguments: [
+        [["Abnahme: 14.03.2031", "Eingang: 15.03.2031", "Befund: 16.03.2031"]], [["Max Muster", "geb. 01.02.1990", "Abnahme: 14.03.2031"]],
+        [["Name", "Max Muster", "Geb.", "01.02.1990"], ["Abnahme", "14.03.2031"]], [["Name", "Max Muster", "01.02.1990"], ["Abnahme:", "14.03.2031"]],
+        [["Name: Max Muster", "01.02.1990"], ["Abnahme:", "14.03.2031"]], [["Befund", "16.03.2031"], ["Abnahme", "14.03.2031"]],
+        [["Geburtsdatum", "01.02.1990", "Abnahme", "14.03.2031"]], [["Abnahme", "14.03.2031", "Befund", "16.03.2031"]], [["Auftrag", "Abnahme", "Befund"], ["123456", "14.03.2031", "16.03.2031"]],
+    ])
+    func theTopOfTheReportIsNoTable(top: [[String]]) {
+        let draft = parser(age: nil).draft(fragments: page(top + [["Analyse", "Ergebnis", "Einheit", "Referenz"], ["Kalium", "4,2", "mmol/l", "3,5 - 5,1"]], columns: columns))
+        #expect(draft.day == sampleDay && draft.issues.isEmpty && draft.otherDays.isEmpty, "\(top)")
+        #expect(draft.dayCandidates.allSatisfy { $0.year == 2031 }, "\(top)")
+        #expect(draft.rows.map(\.result.value) == [4.2] && draft.rows.allSatisfy(\.isIncluded))
+    }
+
+    /// The older sample stands on the first page, the newest on the second, each in a table of its own.
+    @Test func aTableForEverySample() {
+        let first = page([["Analyse", "12.09.2030", "Einheit", "Referenz"], ["Kalium", "4,8", "mmol/l", "3,5 - 5,1"], ["Ferritin", "22", "ng/ml", "30 - 400"]], columns: columns)
+        let second = page([["Analyse", "14.03.2031", "Einheit", "Referenz"], ["Kalium", "4,2", "mmol/l", "3,5 - 5,1"]], columns: columns, page: 1)
+        let other = DayKey(year: 2030, month: 9, day: 12)
+        let newest = parser().draft(fragments: first + second), older = parser().draft(fragments: first + second, sampleDay: other)
+        #expect(newest.day == sampleDay && newest.otherDays == [other] && newest.issues == [.severalDates] && newest.rows.map(\.result.value) == [4.2])
+        #expect(older.day == other && older.rows.map(\.result.value) == [4.8, 22] && older.rows.allSatisfy(\.isIncluded))
     }
 
     @Test func withoutAHeadingRowTheLineIsRead() {

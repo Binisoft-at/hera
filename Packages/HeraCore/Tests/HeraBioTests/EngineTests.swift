@@ -175,6 +175,12 @@ import HeraBase
         #expect(Make.result(inputs).item(.alcohol)?.basis == .journal)
         inputs.alcoholGramsPerDay = Make.daily(3, days: 8)
         #expect(Make.result(inputs).item(.alcohol)?.value == 60)
+        // In between both count, so the twentieth entry doesn't move the age at once.
+        let years = (0...28).map { days in
+            inputs.alcoholGramsPerDay = days == 0 ? nil : Make.daily(3, days: days)
+            return Make.result(inputs).delta ?? .nan
+        }
+        #expect(years[28] < years[0] - 0.5 && zip(years, years.dropFirst()).dropFirst(5).allSatisfy { abs($0 - $1) < 0.15 }, "\(years)")
         // The journal says someone smokes again.
         inputs.cigarettesPerDay = Make.daily(4)
         let smoker = try #require(Make.result(inputs).item(.smoking))
@@ -184,6 +190,97 @@ import HeraBase
         #expect(Make.result(inputs).item(.nutrition)?.value == nil)
         inputs.nutritionScore = Make.daily(75, days: 14)
         #expect(close(Make.result(inputs).item(.nutrition)?.quality, 0.7, 1e-9))
+    }
+
+    /// 15 cigarettes a day are worth over seven years: that must not wait for the twentieth day and then come at once.
+    @Test func cigarettesInTheJournalCountMoreWithEveryDay() throws {
+        func smoking(_ cigarettes: Double?, days: Int, _ change: (inout BioInputs) -> Void = { _ in }) throws -> BioItem {
+            var inputs = Make.fitMan()
+            change(&inputs)
+            inputs.cigarettesPerDay = cigarettes.map { Make.daily($0, days: days) }
+            return try #require(Make.result(inputs).item(.smoking))
+        }
+        let full = try smoking(15, days: 28), nineteen = try smoking(15, days: 19), ten = try smoking(15, days: 10)
+        #expect(full.basis == .journal && isMore(full.years, than: 7))
+        #expect(nineteen.value == 15 && nineteen.basis == .journal && nineteen.count == 19 && close(nineteen.years, (full.years ?? 0) * 0.95, 1e-6))
+        #expect(close(ten.years, (full.years ?? 0) / 2, 1e-6))
+        #expect(try smoking(15, days: 4).years == 0 && smoking(nil, days: 0).years == 0)
+        // Someone who stopped a year ago and starts again never gets younger by it.
+        let stopped: (inout BioInputs) -> Void = {
+            $0.answers[.smoking] = .choice("former", on: Make.monday - 5)
+            $0.answers[.cigarettesPerDay] = .choice("to20", on: Make.monday - 5)
+            $0.answers[.quitMonth] = .date(Make.monday - 370, on: Make.monday - 5)
+        }
+        let years = try [nil, 5, 10, 19, 28].map { try smoking($0 == nil ? nil : 15, days: $0 ?? 0, stopped).years ?? .nan }
+        #expect(years[0] > 1 && zip(years, years.dropFirst()).allSatisfy { $0 < $1 }, "\(years)")
+    }
+
+    /// The day a source is no longer fresh is a day like any other: nothing changed about the person.
+    @Test func noSourceIsDroppedOvernight() throws {
+        func ages(_ days: ClosedRange<Int>, _ change: (inout BioInputs, Int) -> Void) -> [Double] {
+            days.map { age in
+                var inputs = Make.fitMan()
+                inputs.strengthMinutesPerWeek = Make.daily(20)
+                change(&inputs, age)
+                return Make.result(inputs).delta ?? .nan
+            }
+        }
+        func isSmooth(_ ages: [Double]) -> Bool { zip(ages, ages.dropFirst()).allSatisfy { abs($0 - $1) < 0.06 } }
+        let fats = ages(80...370) { inputs, age in
+            inputs.blood = [BioBloodValue(marker: "apob", value: 1.4, day: Make.monday - age), BioBloodValue(marker: "ldl", value: 2, day: Make.monday - 60)]
+        }
+        #expect(isSmooth(fats) && fats[0] - (fats.last ?? 0) > 1, "\(fats)")
+        let weights = ages(80...370) { inputs, age in
+            inputs.waistCm = BioMeasurement(0.70 * 180, on: Make.monday - age)
+            inputs.weightKg = BioMeasurement(81, on: Make.monday - 1)
+        }
+        #expect(isSmooth(weights) && weights[0] - (weights.last ?? 0) > 1, "\(weights)")
+        let scale = ages(80...370) { inputs, age in
+            inputs.waistCm = BioMeasurement(0.70 * 180, on: Make.monday - age)
+            inputs.bodyFatPercent = BioMeasurement(18, on: Make.monday - 1)
+        }
+        #expect(isSmooth(scale) && scale[0] - (scale.last ?? 0) > 0.5, "\(scale)")
+    }
+
+    /// Spec 06 says "only without PhenoAge", and in sections 8 and 14 that nothing may jump overnight: so HbA1c takes over as
+    /// far as the blood test has lost its value.
+    @Test func hba1cTakesOverSlowly() throws {
+        func result(_ age: Int) -> BioAgeResult {
+            var inputs = Make.fitMan()
+            inputs.blood = Make.bloodA(on: monday - age) + [BioBloodValue(marker: "hba1c", value: 8, day: monday - 5)]
+            return Make.result(inputs)
+        }
+        let fresh = try #require(result(10).item(.hba1c))
+        #expect(fresh.value == 8 && fresh.years == nil && fresh.status == .notCounted)
+        let half = try #require(result(274).item(.hba1c)), gone = try #require(result(365).item(.hba1c))
+        #expect(close(half.quality, 1 - 0.4, 1e-9) && close(half.quality, 1 - (result(274).item(.phenoAge)?.quality ?? 0), 1e-9))
+        #expect(gone.quality == 1 && gone.status == .upToDate && isMore(gone.years, than: 5) && isMore(gone.years, than: half.years) && isMore(half.years, than: 1))
+        let ages = (85...370).map { result($0).delta ?? .nan }
+        #expect(zip(ages, ages.dropFirst()).allSatisfy { abs($0 - $1) < 0.06 }, "\(ages)")
+        #expect(result(274).confidence == Make.result({ var i = Make.fitMan(); i.blood = Make.bloodA(on: monday - 274); return i }()).confidence)
+    }
+
+    /// What the detail page draws is the number of the row, also when two sources share the item.
+    @Test func theCurveKnowsBothSources() throws {
+        var inputs = Make.fitMan()
+        inputs.strengthMinutesPerWeek = Make.daily(20)
+        inputs.waistCm = BioMeasurement(0.62 * 180, on: monday - 180)
+        inputs.bodyFatPercent = BioMeasurement(30, on: monday - 150)
+        inputs.weightKg = BioMeasurement(81, on: monday - 1)
+        inputs.blood += [BioBloodValue(marker: "apob", value: 1.4, day: monday - 200)]
+        inputs.cigarettesPerDay = Make.daily(6, days: 9)
+        inputs.alcoholGramsPerDay = Make.daily(50, days: 9)
+        let result = Make.result(inputs)
+        for id in [BioItemID.bodyComposition, .lipids, .smoking, .alcohol] {
+            let row = BioRow(whole: try #require(result.item(id))), detail = BioAgeEngine.detail(of: row, in: result)
+            #expect(row.years != nil && close(detail.marker?.years, row.years, 1e-9), "\(id)")
+        }
+        #expect(close(result.items.compactMap(\.years).reduce(0, +), result.delta, 1e-9))
+        // Smoke-free means both the journal and the answers.
+        inputs.answers[.smoking] = .choice("daily", on: monday - 5)
+        inputs.answers[.cigarettesPerDay] = .choice("to10", on: monday - 5)
+        let step = try #require(BioAgeEngine.improvements(for: Make.result(inputs), limit: 9).first { $0.step == .smokeFree })
+        #expect(step.from == 6 && step.years < -1.5)
     }
 
     @Test func bloodDetails() throws {
@@ -212,7 +309,50 @@ import HeraBase
         }
     }
 
+    @Test func aHighReadingIsNewsForTwoWeeks() throws {
+        func notes(_ readings: [(Int, Double, Double)], on day: DayKey = Make.monday) -> [BioNote] {
+            var inputs = Make.fitMan()
+            let series = BioDailySeries(bloodPressure: readings.map { BioPressureReading(day: Make.monday + $0.0, systolic: $0.1, diastolic: $0.2) })
+            var daily = BioInputs()
+            series.fill(&daily, for: day)
+            (inputs.bloodPressure, inputs.latestBloodPressure) = (daily.bloodPressure, daily.latestBloodPressure)
+            return Make.result(inputs, on: day).notes
+        }
+        let calm = (1...10).map { (-7 * $0, 122.0, 78.0) }
+        // The median of three months would hide a rise like this.
+        #expect(notes(calm + [(-2, 205, 128), (-1, 208, 130)]) == [.veryHighBloodPressure])
+        #expect(notes(calm + [(2, 150, 121)], on: monday + 2) == [.veryHighBloodPressure])
+        // A normal one after it, or a reading from the future, and there is nothing to say.
+        #expect(notes(calm + [(-2, 205, 128), (-1, 131, 84)]).isEmpty)
+        #expect(notes(calm + [(3, 205, 128)], on: monday + 2).isEmpty)
+        // The text speaks about today, so an old reading says nothing. Without other readings it is still the median.
+        #expect(notes([(-7, 186, 112)]) == [.veryHighBloodPressure])
+        for days in [8, 60, 700, 1_500] { #expect(notes([(-days, 186, 112)]).isEmpty, "\(days)") }
+        var stored = Make.fitMan()
+        stored.bloodPressure = BioBloodPressure(systolic: 186, diastolic: 112, readings: 3, days: 2, lastDay: monday - 60)
+        #expect(Make.result(stored).notes.isEmpty)
+    }
+
     // MARK: Once a week
+
+    @Test func aHighBloodPressureDoesNotWaitForMonday() throws {
+        var inputs = Make.fitMan()
+        let first = Make.result(inputs)
+        inputs.latestBloodPressure = BioPressureReading(day: monday + 1, systolic: 128, diastolic: 80)
+        #expect(Make.result(inputs, on: monday + 1, history: [first]) == first)
+        inputs.latestBloodPressure = BioPressureReading(day: monday + 2, systolic: 205, diastolic: 128)
+        inputs.bloodPressure?.systolic = 150
+        let high = Make.result(inputs, on: monday + 2, history: [first])
+        #expect(high.notes == [.veryHighBloodPressure] && high.updates == [.measurement])
+        // The average of the item is still the one of Monday.
+        #expect(high.heraAge == first.heraAge && high.item(.bloodPressure)?.value == 114)
+        inputs.latestBloodPressure = BioPressureReading(day: monday + 3, systolic: 132, diastolic: 85)
+        #expect(Make.result(inputs, on: monday + 3, history: [high]).notes.isEmpty)
+        // Results stored before there was a newest reading can still be opened.
+        var json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(inputs)) as? [String: Any])
+        json["latestBloodPressure"] = nil
+        #expect(try JSONDecoder().decode(BioInputs.self, from: JSONSerialization.data(withJSONObject: json)).latestBloodPressure == nil)
+    }
 
     @Test func staysTheSameUntilMonday() {
         let first = Make.result(Make.fitMan())

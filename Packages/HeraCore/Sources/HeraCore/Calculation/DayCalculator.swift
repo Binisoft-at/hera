@@ -121,7 +121,7 @@ public actor DayCalculator {
         }
 
         let bio = BioAgeHistory(memories: memories + fresh, series: series, alcohol: series[.alcohol]?.dictionary() ?? [:],
-                                cigarettes: inputs.numbers("nicotine"), blood: inputs.blood, profile: inputs.person.profile, answers: inputs.person.answers)
+                                cigarettes: inputs.cigarettes, blood: inputs.blood, profile: inputs.person.profile, answers: inputs.person.answers)
             .update(isFull ? [] : try await store.bioAge(), today: BioWeek.day(at: inputs.now, timeZone: inputs.timeZone))
         try await store.store(bioAge: bio)
         series[.biologicalAge] = bio.series

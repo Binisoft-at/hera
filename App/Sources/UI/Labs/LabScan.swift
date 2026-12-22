@@ -25,6 +25,8 @@ final class LabScan {
 
     private var pictures: [UUID: [Int: CGImage]] = [:]
     private var fragments: [UUID: [LabFragment]] = [:]
+    /// A pasted text, to read another sample from it.
+    private var lines: [String] = []
     private var waiting: [LabFile] = []
     @ObservationIgnored private var task: Task<Void, Never>?
 
@@ -82,11 +84,11 @@ final class LabScan {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         start()
+        let lines = text.split(whereSeparator: \.isNewline).map(String.init)
         task = Task { [weak self] in
             let job = Task.detached(priority: .userInitiated) { () -> LabCSV.Import in
                 let table = LabCSV.read(text, parser: context.parser, existing: context.reports)
                 guard table.drafts.isEmpty, table.skipped.first?.reason == .noHeader else { return table }
-                let lines = text.split(whereSeparator: \.isNewline).map(String.init)
                 var plain = table
                 plain.drafts = [context.parser.draft(lines: lines, existing: context.reports, fileHash: LabReader.hash(text))]
                 plain.skipped = []
@@ -94,6 +96,7 @@ final class LabScan {
             }
             let result = await job.value
             guard !Task.isCancelled, let self else { return }
+            self.lines = lines
             self.show(result.drafts, skipped: result.skipped)
         }
     }
@@ -160,6 +163,7 @@ final class LabScan {
         drafts = []
         pictures = [:]
         fragments = [:]
+        lines = []
         waiting = []
         skipped = []
         problem = nil
@@ -186,13 +190,15 @@ final class LabScan {
         }
     }
 
-    /// Another day of the same table, as a report of its own.
+    /// Another day of the same document, as a report of its own.
     func readDay(_ day: DayKey, context: Context) {
-        guard let current = draft, let pieces = fragments[current.id] else { return }
-        var new = context.parser.draft(fragments: pieces, sampleDay: day, existing: context.reports, fileHash: current.sourceFileHash)
+        guard let current = draft else { return }
+        let pieces = fragments[current.id]
+        var new = pieces.map { context.parser.draft(fragments: $0, sampleDay: day, existing: context.reports, fileHash: current.sourceFileHash) }
+            ?? context.parser.draft(lines: lines, sampleDay: day, existing: context.reports, fileHash: current.sourceFileHash)
         guard !new.rows.isEmpty else { return }
+        // Whether the person was fasting then is a question of its own.
         new.lab = new.lab ?? current.lab
-        new.fasting = new.fasting ?? current.fasting
         new.match(with: context.reports)
         let days = drafts.compactMap(\.day)
         new.otherDays.removeAll { days.contains($0) }

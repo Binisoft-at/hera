@@ -49,6 +49,9 @@ public struct CalculationInputs: Sendable {
         }) { _, new in new }
     }
 
+    /// Cigarettes per day. "Other nicotine" is counted in times and says nothing about smoking.
+    var cigarettes: [DayKey: Double] { numbers("cigarettes") }
+
     func context(facts: [DayKey: AppFacts], fileDays: [FileDay], frozen: [DayKey: RecoveryDay]) -> DayContext {
         let drinks = numbers("alcohol"), caffeine = numbers("caffeine")
         var measurements = measurements

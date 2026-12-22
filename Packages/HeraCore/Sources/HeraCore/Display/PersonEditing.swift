@@ -18,7 +18,10 @@ public extension Person {
         take(\.profile.usesWheelchair)
         take(\.profile.manualMaxHeartRate)
         take(\.profile.sleepGoalMinutes)
-        take(\.answers)
+        // Answer by answer: the questionnaire opens from the settings, and both can save.
+        for id in Set(edited.answers.values.keys).union(base.answers.values.keys) where edited.answers[id] != base.answers[id] {
+            answers[id] = edited.answers[id]
+        }
         take(\.sleep.week)
         take(\.sleep.oneOffs)
         take(\.sleep.workdays)

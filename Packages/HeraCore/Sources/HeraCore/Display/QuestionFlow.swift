@@ -46,8 +46,8 @@ public extension BioAnswers {
         self[question.id] = next.isEmpty ? nil : .choices(next, on: day)
     }
 
-    /// True when the person really answered something, not only what Apple Health filled in.
-    var hasOwnAnswers: Bool { values.keys.contains { ![.birthDay, .sex, .height, .weight, .waist].contains($0) } }
+    /// True when the person really answered something, not only what Apple Health filled in or the settings ask as well.
+    var hasOwnAnswers: Bool { values.keys.contains { ![.birthDay, .sex, .height, .weight, .waist, .pregnant].contains($0) } }
 }
 
 public extension BioQuestion {

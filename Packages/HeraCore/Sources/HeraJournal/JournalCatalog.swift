@@ -40,6 +40,7 @@ public enum JournalCatalog {
     // MARK: Units
 
     public static let drinks = JournalUnit(LocalText("drinks", "Getränke"), singular: LocalText("drink", "Getränk"))
+    public static let cigarettes = JournalUnit(LocalText("cigarettes", "Zigaretten"), singular: LocalText("cigarette", "Zigarette"))
     public static let times = JournalUnit(LocalText("times", "Mal"), singular: LocalText("time", "Mal"))
     public static let hours = JournalUnit(LocalText("hours", "Stunden"), singular: LocalText("hour", "Stunde"))
     public static let minutes = JournalUnit(LocalText("min", "min"), singular: LocalText("minute", "Minute"))
@@ -104,8 +105,11 @@ public enum JournalCatalog {
             amount(drinks, step: 1, start: 1, max: 30, effect: 1), start: true, not: nutritionParts),
         ask("caffeine", .substances, "Caffeine", "Koffein", "cup.and.saucer.fill", .daytime, .dayBeforeNight,
             amount(milligrams, step: 20, start: 80, max: 2_000, effect: 100), start: true),
-        ask("nicotine", .substances, "Nicotine or smoking", "Nikotin oder Rauchen", "smoke.fill", .daytime, .dayBeforeNight,
-            amount(times, step: 1, start: 1, max: 100, effect: 1)),
+        // Biological Age counts these, so they are asked apart from every other nicotine.
+        ask("cigarettes", .substances, "Cigarettes", "Zigaretten", note: LocalText("One tobacco stick counts like one cigarette", "Ein Tabakstick zählt wie eine Zigarette"),
+            "smoke.fill", .daytime, .dayBeforeNight, amount(cigarettes, step: 1, start: 1, max: 100, effect: 1)),
+        ask("nicotine", .substances, "Other nicotine", "Anderes Nikotin", note: LocalText("Pouches, snus, gum or patches", "Beutel, Snus, Kaugummi oder Pflaster"),
+            "pills.fill", .daytime, .dayBeforeNight, amount(times, step: 1, start: 1, max: 100, effect: 1)),
         ask("vaping", .substances, "Vaping", "Vapen", "cloud.fill"),
         ask("cannabis", .substances, "Cannabis (THC)", "Cannabis (THC)", "leaf.fill", .nighttime),
         ask("cbd", .substances, "CBD", "CBD", "leaf", .nighttime),

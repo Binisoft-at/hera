@@ -68,6 +68,8 @@ public struct LabStatus: Codable, Equatable, Sendable {
 
     /// The sentence under the value. `unit` is the unit the value is shown in.
     public func sentence(_ marker: Biomarker?, in unit: LabUnit? = nil) -> String {
+        // Whatever the range says: next to "contact a doctor today" nothing may sound smaller.
+        if flag?.level == .urgent { return LabWording.farOutside }
         switch (source, range) {
         case (.report, .inRange):
             return flag == nil ? tr("Inside the range on your report.", "Innerhalb des Bereichs in deinem Befund.") : LabWording.insideButFlagged
@@ -111,6 +113,8 @@ public struct LabStatusEngine: Sendable {
     private static let onlyPrintedRange: Set<String> = ["testosterone_free"]
     /// People on blood thinners have their own target for these.
     private static let clottingTests: Set<String> = ["inr", "quick", "aptt"]
+    /// mmol/L, 200 mg/dL. After a meal glucose may pass the fasting limit; from here on it is high at any time of day. ADA, Standards of Care.
+    private static let highAfterMeal = 11.1
     /// Above it an infection is likely, so the heart zones of hs-CRP mean nothing. AHA/CDC 2003.
     private static let infectionHsCrp = 10.0
 
@@ -141,7 +145,7 @@ public struct LabStatusEngine: Sendable {
             status.high = range.high
         }
         if isFastingValue { status.isOptimal = isOptimal(canonical, result.qualifier, marker, on: day, tolerance: tolerance) }
-        status.flag = flag(canonical, result.qualifier, marker, tolerance: tolerance)
+        status.flag = flag(canonical, result.qualifier, marker, tolerance: tolerance, isFastingValue: isFastingValue)
         return status
     }
 
@@ -155,7 +159,7 @@ public struct LabStatusEngine: Sendable {
 
     /// The fallback range for this person. nil under 18, in pregnancy and when sex or age would decide but aren't known.
     public func generalRange(of marker: Biomarker, on day: DayKey) -> LabRange? {
-        guard !person.settings.isPregnant, !LabStatusEngine.onlyPrintedRange.contains(marker.id) else { return nil }
+        guard !person.isPregnant, !LabStatusEngine.onlyPrintedRange.contains(marker.id) else { return nil }
         let age = person.age(on: day)
         if let age, age < 18 { return nil }
         let candidates = marker.ranges.filter { $0.sex == nil || $0.sex == person.sex }
@@ -165,7 +169,7 @@ public struct LabStatusEngine: Sendable {
 
     /// The optimal zone for this person, with the lipid goal agreed with the doctor.
     public func optimalBounds(of marker: Biomarker, on day: DayKey) -> OptimalZone.Bounds? {
-        guard let zone = marker.optimal, !person.settings.isPregnant, person.age(on: day) ?? 18 >= 18 else { return nil }
+        guard let zone = marker.optimal, !person.isPregnant, person.age(on: day) ?? 18 >= 18 else { return nil }
         let bounds = zone.bounds(sex: person.sex)
         guard let goal = person.settings.lipidGoal.upperLimit(marker.id) else { return bounds }
         return OptimalZone.Bounds(low: bounds.low, high: goal)
@@ -178,13 +182,14 @@ public struct LabStatusEngine: Sendable {
     }
 
     /// "<x" can only fire the low side, ">x" only the high side. The worst level wins. Independent of the printed range.
-    private func flag(_ value: Double, _ qualifier: LabQualifier?, _ marker: Biomarker, tolerance: Double) -> LabStatus.Flag? {
+    private func flag(_ value: Double, _ qualifier: LabQualifier?, _ marker: Biomarker, tolerance: Double, isFastingValue: Bool) -> LabStatus.Flag? {
         var worst: LabStatus.Flag?
         for limit in marker.redFlags where limit.sex == nil || limit.sex == person.sex {
             if limit.level == .contact, person.settings.takesBloodThinners, LabStatusEngine.clottingTests.contains(marker.id) { continue }
             func reaches(_ bound: Double) -> Bool { abs(value - bound) <= tolerance * abs(bound) || value == bound }
             var side: LabStatus.Flag.Side?
-            if let high = limit.high, qualifier != .less, value > high || reaches(high) { side = .high }
+            let high = limit.high.map { marker.id == "glucose" && !isFastingValue ? max($0, LabStatusEngine.highAfterMeal) : $0 }
+            if let high, qualifier != .less, value > high || reaches(high) { side = .high }
             if let low = limit.low, qualifier != .greater {
                 let countsWhenEqual = limit.level == .urgent || qualifier == .less
                 if reaches(low) ? countsWhenEqual : value < low { side = .low }

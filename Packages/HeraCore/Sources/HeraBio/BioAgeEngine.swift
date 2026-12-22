@@ -73,7 +73,7 @@ public enum BioAgeEngine {
             result.status = .tooYoung
             return result
         }
-        if inputs.answers.isPregnant {
+        if inputs.answers.isPregnant(sex: inputs.sex) {
             result.status = .pregnancy
             return result
         }

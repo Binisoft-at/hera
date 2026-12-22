@@ -103,7 +103,7 @@ extension HeraStore {
 
     // MARK: Lab reports
 
-    var labPerson: LabPerson { LabPerson(person.profile, settings: person.labs) }
+    var labPerson: LabPerson { person.labPerson }
 
     /// The biomarker library with the names this person's laboratories use.
     var labLibrary: LabLibrary { person.labNames.isEmpty ? .shared : LabLibrary.shared.adding(personalNames: person.labNames) }

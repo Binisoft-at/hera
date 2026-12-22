@@ -5,9 +5,10 @@ import Testing
 
 @Suite("Catalogue")
 struct CatalogTests {
-    /// The ids of spec 05, section 12, without "highProtein", which is the automatic "proteinGoal".
+    /// The ids of spec 05, section 12, without "highProtein", which is the automatic "proteinGoal", and with
+    /// "cigarettes", which Biological Age has to tell from other nicotine.
     static let expected = """
-        alcohol caffeine nicotine vaping cannabis cbd hydration addedSugar lateMeal heavyDinner spicyFood fastFood fruitVeg
+        alcohol caffeine nicotine cigarettes vaping cannabis cbd hydration addedSugar lateMeal heavyDinner spicyFood fastFood fruitVeg
         skippedBreakfast keto lowCarb fasting vegetarian vegan glutenFree dairyFree calorieDeficit magnesium melatonin creatine
         omega3 vitaminD multivitamin iron zinc ashwagandha probiotics electrolytes preWorkout proteinShake deviceInBed sharedBed
         readInBed windDown blueLightGlasses eyeMask earPlugs mouthTape coolRoom petInRoom childWoke notOwnBed hotBath lateWork

@@ -84,6 +84,27 @@ struct SettingsLogicTests {
         #expect(now.profile.heightCm == nil && now.profile.weightKg == 79.4)
     }
 
+    @Test("A pregnancy is one fact: settings, lab values and Biological Age share it") func pregnancy() {
+        var person = Person(profile: Profile(birthDay: DayKey(year: 1996, month: 3, day: 2), sex: .female), startedOn: Self.day)
+        func isPaused() -> Bool {
+            BioAgeEngine.evaluate(BioInputs(profile: person.profile, answers: person.answers), on: Self.day).status == .pregnancy
+        }
+        #expect(!person.isPregnant && !person.labPerson.isPregnant && !isPaused())
+        let base = person
+        var edited = person
+        edited.setPregnant(true, on: Self.day)
+        // The questionnaire was answered while the settings page was open.
+        person.answers[.stress] = .choice("much", on: Self.day)
+        person.take(edited, since: base)
+        #expect(person.isPregnant && person.labPerson.isPregnant && isPaused() && person.answers[.stress] != nil)
+        person.answers[.pregnant] = .choice("no", on: Self.day)
+        #expect(!person.isPregnant && !person.labPerson.isPregnant && !isPaused())
+        // The sex was corrected in the settings: the old answer pauses nothing.
+        person.setPregnant(true, on: Self.day)
+        person.profile.sex = .male
+        #expect(!person.isPregnant && !person.labPerson.isPregnant && !isPaused())
+    }
+
     @Test("Every field of the person is on one of the pages") func mergeIsComplete() throws {
         // A new field has to be added to `take(_:since:)` too, otherwise its page would not save.
         let fields = Mirror(reflecting: Person(startedOn: Self.day)).children.compactMap(\.label)

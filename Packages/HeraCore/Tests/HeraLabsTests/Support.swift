@@ -7,12 +7,12 @@ import Testing
 let today = DayKey(year: 2031, month: 4, day: 1)
 let sampleDay = DayKey(year: 2031, month: 3, day: 14)
 
-func person(_ sex: BiologicalSex? = .male, age: Int? = 35, _ settings: LabSettings = LabSettings()) -> LabPerson {
-    LabPerson(birthDay: age.map { DayKey(year: 2031 - $0, month: 1, day: 2) }, sex: sex, settings: settings)
+func person(_ sex: BiologicalSex? = .male, age: Int? = 35, _ settings: LabSettings = LabSettings(), isPregnant: Bool = false) -> LabPerson {
+    LabPerson(birthDay: age.map { DayKey(year: 2031 - $0, month: 1, day: 2) }, sex: sex, settings: settings, isPregnant: isPregnant)
 }
 
-func engine(_ sex: BiologicalSex? = .male, age: Int? = 35, _ settings: LabSettings = LabSettings()) -> LabStatusEngine {
-    LabStatusEngine(person: person(sex, age: age, settings))
+func engine(_ sex: BiologicalSex? = .male, age: Int? = 35, _ settings: LabSettings = LabSettings(), isPregnant: Bool = false) -> LabStatusEngine {
+    LabStatusEngine(person: person(sex, age: age, settings, isPregnant: isPregnant))
 }
 
 /// Ids in a fixed order, so that two runs give the same result.

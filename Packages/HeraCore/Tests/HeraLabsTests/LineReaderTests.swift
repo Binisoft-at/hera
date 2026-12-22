@@ -234,6 +234,83 @@ import Testing
         #expect(unknown.confidence < 0.9)
     }
 
+    /// Low and high of the range that counts, and what is asked.
+    private func range(_ line: String, sex: BiologicalSex? = .male) -> (limits: [Double?], issues: [LabIssue]) {
+        let reading = reader(sex: sex).read(line)
+        // The table reader and the edit form go another way and have to say the same.
+        let cells = reader(sex: sex).read(reading.cells, raw: line)
+        if reading.result.issues.isEmpty { #expect(cells.result.low == reading.result.low && cells.result.high == reading.result.high, "\(line)") }
+        return ([reading.result.low, reading.result.high], reading.result.issues)
+    }
+
+    @Test(arguments: [
+        ("Hämoglobin 14,2 g/dl 18-64 J 13,5-17,2", 13.5, 17.2), ("Ferritin 25 ng/ml 18-60 Jahre: 30-400", 30, 400), ("Harnsäure 5,4 mg/dl 18-60 J: 3,4-7,0", 3.4, 7),
+        ("Gesamteiweiß 72 g/l 18-60 J 64-83", 64, 83), ("GGT 25 U/l 18-60 J. 10-60", 10, 60), ("Testosteron gesamt 5,4 ng/ml 20-49 Jahre: 2,49-8,36", 2.49, 8.36),
+        ("Testosteron gesamt 5,4 ng/ml 2,49-8,36 (20-49 Jahre)", 2.49, 8.36), ("PSA 1,2 ng/ml 40-49 J. < 2,5", nil, 2.5), ("PSA 1,2 ng/ml < 40 Jahre: < 1,4", nil, 1.4),
+        ("Kreatinin 0,98 mg/dl > 18 J: 0,67-1,17", 0.67, 1.17), ("Ferritin 85 ng/ml 18 - 60 Jahre 30 - 400", 30, 400), ("Harnstoff 35 mg/dl Erwachsene bis 60 J: 17-43", 17, 43),
+        ("Ferritin 85 ng/ml 18-60 years: 30-400", 30, 400), ("Kalium mmol/l ab 18 J: 3,5-5,1 4,2", 3.5, 5.1), ("Ferritin 85 ng/ml m, 18-60 J: 30-400", 30, 400),
+        ("Kalium 4,2 mmol/l > 3,5 < 5,1", 3.5, 5.1),
+    ] as [(String, Double?, Double?)])
+    func theAgeIsNotTheRange(line: String, low: Double?, high: Double?) {
+        let found = range(line)
+        #expect(found.limits == [low, high] && found.issues.isEmpty, "\(line)")
+    }
+
+    /// Phases of the cycle, age groups, levels of risk: with several ranges in a line nobody can tell which one counts.
+    @Test(arguments: [
+        "FSH 5,1 mU/ml Follikelphase: 3,5-12,5 Ovulation: 4,7-21,5 Lutealphase: 1,7-7,7", "Progesteron 12 ng/ml Follikelphase 0,1-0,3 Lutealphase 1,8-23,9",
+        "PSA 1,2 ng/ml < 40 Jahre: < 1,4 40-49 Jahre: < 2,5", "Cholesterin 212 mg/dl <200 grenzwertig 200-239 hoch >240", "HbA1c 5,3 % <5,7 Prädiabetes 5,7-6,4",
+        "Testosteron gesamt 5,4 ng/ml Männer 20-49 J: 2,49-8,36 50-74 J: 1,93-7,40",
+    ])
+    func severalRangesAreAsked(line: String) {
+        for sex in [BiologicalSex.male, .female] {
+            let reading = reader(sex: sex).read(line)
+            #expect(!reading.result.hasPrintedRange && reading.result.issues == [.rangeUnclear] && reading.confidence < 0.9, "\(line)")
+        }
+        // Earlier results with a "<" behind the range are none.
+        #expect(reader().read("CRP <0,6 mg/l <5 <0,9 <0,6").result.high == 5)
+    }
+
+    @Test func theRangeOfTheOtherSexIsNotUsed() {
+        for line in ["m: 13,5-17,2", "(m) 13,5-17,2", "Männer: 13,5-17,2", "13,5-17,2 (m)", "Männer 18-60 J: 13,5-17,2"].map({ "Hämoglobin 13,0 g/dl " + $0 }) {
+            #expect(range(line).limits == [13.5, 17.2] && range(line).issues.isEmpty, "\(line)")
+            #expect(range(line, sex: .female).limits == [nil, nil] && range(line, sex: .female).issues == [.rangeUnclear], "\(line)")
+            #expect(range(line, sex: nil).limits == [nil, nil] && range(line, sex: nil).issues == [.rangeNeedsSex], "\(line)")
+        }
+        for line in ["m: 13,5-17,2 w: 12,0-16,0", "13,5-17,2 (m) 12,0-16,0 (w)", "Frauen 12,0-16,0 Männer 13,5-17,2", "12,0-16,0 w / 13,5-17,2 m"].map({ "Hämoglobin 13,0 g/dl " + $0 }) {
+            #expect(range(line).limits == [13.5, 17.2] && range(line).issues.isEmpty, "\(line)")
+            #expect(range(line, sex: .female).limits == [12, 16] && range(line, sex: .female).issues.isEmpty, "\(line)")
+        }
+        // The ranges stand before the result, and the result isn't one of the limits.
+        #expect(reader(sex: .female).read("Hämoglobin g/dl m: 13,5-17,2 w: 12,0-16,0 14,2").result.value == 14.2)
+    }
+
+    @Test func aRangeWithoutItsCommas() {
+        for line in ["Kalium 4,1 mmol/l 35-51", "Kalium 4 mmol/l 35-51", "Kalium 4,1 mmol/l 3,5-51", "Hämoglobin 14,2 g/dl 135-172"] {
+            let reading = reader().read(line)
+            #expect(reading.result.issues.contains(.brokenNumber) || reading.result.issues.contains(.unitDoubtful), "\(line)")
+            #expect(reading.confidence < 0.9, "\(line)")
+        }
+        for line in ["Ferritin 85 ng/ml 30-400", "Natrium 140 mmol/l 136-145", "Lipase 300 U/l 130-600"] { #expect(!reader().read(line).result.issues.contains(.brokenNumber), "\(line)") }
+    }
+
+    /// "<0,5" is far below 0.5 or not known at all. Losing the sign turns a good value into a bad one.
+    @Test func aMisreadSignIsNeverDropped() {
+        for sign in ["<", "< ", "«", "‹", "〈", "&lt;", "&lt; ", "＜"] {
+            let reading = reader().read("CRP \(sign)0,5 mg/dl <0,5")
+            #expect(reading.result.qualifier == .less && reading.result.value == 0.5 && reading.confidence == 1, "\(sign)")
+            #expect(reader().read(LabCells(name: "CRP", value: sign + "0,5", unit: "mg/dl", range: "<0,5"), raw: "").result.qualifier == .less, "\(sign)")
+        }
+        #expect(reader().read("eGFR »90 ml/min >60").result.qualifier == .greater)
+        for junk in ["K ", "{", "≺", "€ ", "c "] {
+            #expect(reader().read("CRP \(junk)0,5 mg/dl <0,5").confidence < 0.9, "\(junk)")
+            #expect(reader().read(LabCells(name: "CRP", value: junk + "0,5", unit: "mg/dl", range: "<0,5"), raw: "").confidence < 0.9, "\(junk)")
+        }
+        // Real quotation marks.
+        #expect(reader().read("«Kalium» 4,1 mmol/l 3,5-5,1").result.qualifier == nil)
+        #expect(LabText.clean("Kalium «4,1» mmol/l") == "Kalium «4,1» mmol/l")
+    }
+
     @Test func unknownTestsAreKeptAsPrinted() {
         let reading = reader().read("Pankreas-Amylase 30 U/l <53")
         #expect(reading.result.markerId == nil)

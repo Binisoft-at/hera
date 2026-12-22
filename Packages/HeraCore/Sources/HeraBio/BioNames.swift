@@ -87,8 +87,8 @@ public extension BioItemID {
                                 "Der obere Wert, und zwar der mittlere aus drei Monaten. Niedriger ist besser, bis ungefähr 115.")
         case .lipids: tr("The fats that build up in blood vessels, from ApoB, non-HDL or LDL. In treatment trials, lower values were linked with a lower risk.",
                          "Die Fette, die sich in den Gefäßen ablagern, aus ApoB, Non-HDL oder LDL. In Behandlungsstudien hingen niedrigere Werte mit einem niedrigeren Risiko zusammen.")
-        case .hba1c: tr("Your average blood sugar over about three months. It only counts without a full blood test, because that already includes sugar.",
-                        "Dein durchschnittlicher Blutzucker über ungefähr drei Monate. Er zählt nur ohne vollständigen Bluttest, denn dort ist Zucker schon enthalten.")
+        case .hba1c: tr("Your average blood sugar over about three months. It only counts without a fresh full blood test, because that already includes sugar.",
+                        "Dein durchschnittlicher Blutzucker über ungefähr drei Monate. Er zählt nur ohne frischen, vollständigen Bluttest, denn dort ist Zucker schon enthalten.")
         case .lpa: tr("A blood fat you inherit. One test in a lifetime is enough, and habits hardly change it.",
                       "Ein Blutfett, das du erbst. Ein Test im Leben reicht, und Gewohnheiten ändern es kaum.")
         case .history: tr("Diabetes, heart attack and stroke. Nothing you can undo, so you can switch this off.",

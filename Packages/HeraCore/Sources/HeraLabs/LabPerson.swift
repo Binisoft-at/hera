@@ -42,16 +42,13 @@ public enum LipidGoal: String, Codable, CaseIterable, Sendable, Identifiable {
 
 /// What the person tells Hera so that lab values are read correctly. Stored on the device.
 public struct LabSettings: Codable, Equatable, Sendable {
-    /// Ranges for everybody don't apply then; only the printed ones do.
-    public var isPregnant: Bool
     /// INR, Quick and aPTT then have a personal target.
     public var takesBloodThinners: Bool
     /// HOMA-IR isn't valid then.
     public var usesInsulin: Bool
     public var lipidGoal: LipidGoal
 
-    public init(isPregnant: Bool = false, takesBloodThinners: Bool = false, usesInsulin: Bool = false, lipidGoal: LipidGoal = .standard) {
-        self.isPregnant = isPregnant
+    public init(takesBloodThinners: Bool = false, usesInsulin: Bool = false, lipidGoal: LipidGoal = .standard) {
         self.takesBloodThinners = takesBloodThinners
         self.usesInsulin = usesInsulin
         self.lipidGoal = lipidGoal
@@ -63,15 +60,19 @@ public struct LabPerson: Codable, Equatable, Sendable {
     public var birthDay: DayKey?
     public var sex: BiologicalSex?
     public var settings: LabSettings
+    /// Ranges for everybody don't apply then; only the printed ones do. The questionnaire knows it, so the settings don't ask
+    /// for it a second time.
+    public var isPregnant: Bool
 
-    public init(birthDay: DayKey? = nil, sex: BiologicalSex? = nil, settings: LabSettings = LabSettings()) {
+    public init(birthDay: DayKey? = nil, sex: BiologicalSex? = nil, settings: LabSettings = LabSettings(), isPregnant: Bool = false) {
         self.birthDay = birthDay
         self.sex = sex
         self.settings = settings
+        self.isPregnant = isPregnant
     }
 
-    public init(_ profile: Profile, settings: LabSettings = LabSettings()) {
-        self.init(birthDay: profile.birthDay, sex: profile.sex, settings: settings)
+    public init(_ profile: Profile, settings: LabSettings = LabSettings(), isPregnant: Bool = false) {
+        self.init(birthDay: profile.birthDay, sex: profile.sex, settings: settings, isPregnant: isPregnant)
     }
 
     /// Completed years on the day of the sample.

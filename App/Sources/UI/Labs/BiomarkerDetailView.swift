@@ -50,7 +50,8 @@ private struct BiomarkerPage: View {
         HeraPage {
             siblings
             if let banner = history.banner(for: marker.id, today: today, trainedHard: { day in app.trainedHard(before: day) }) {
-                LabBannerCard(banner: banner, marker: nil, region: app.labRegion)
+                // Named only when it is about another value of this page, such as corrected calcium.
+                LabBannerCard(banner: banner, marker: banner.markerId == marker.id ? nil : history.engine.library[banner.markerId], region: app.labRegion)
             }
             if let latest = points.last {
                 valueCard(latest)

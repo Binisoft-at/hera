@@ -235,6 +235,21 @@ import HeraBase
         #expect(try #require(sample(eaten)).estimate.filled == [.glucose])
     }
 
+    @Test func theNewestCRPCountsWhateverTheTest() throws {
+        func values(_ crp: [(String, Double, Int, Bool)]) throws -> BioBloodReader.Sample {
+            try #require(sample(without("hs_crp") + crp.map { BioBloodValue(marker: $0.0, value: $0.1, day: day - $0.2, isBelowLimit: $0.3) }))
+        }
+        let infected = try values([("hs_crp", 0.4, 80, false), ("crp", 60, 0, false)])
+        #expect(infected.values[.crp] == 6 && infected.hasInfectionSign && infected.oldest == day)
+        #expect(try values([("hs_crp", 0.4, 0, false), ("crp", 60, 80, false)]).values[.crp] == 0.04)
+        // One sample, two tests: the exact one.
+        #expect(try values([("hs_crp", 0.4, 0, false), ("crp", 1, 0, false)]).values[.crp] == 0.04)
+        // "< 5" agrees with an exact 0.4 from before and says less. It does say something against an exact 8.
+        let limit = try values([("hs_crp", 0.4, 30, false), ("crp", 5, 0, true)])
+        #expect(limit.values[.crp] == 0.04 && !limit.crpWasBelowLimit)
+        #expect(try values([("hs_crp", 8, 30, false), ("crp", 5, 0, true)]).crpWasBelowLimit)
+    }
+
     @Test func rejectedValuesDoNotCount() throws {
         let wrong = without("creatinine") + [BioBloodValue(marker: "creatinine", value: 0.9, day: day)]
         let found = reader(wrong)

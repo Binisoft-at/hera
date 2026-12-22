@@ -22,8 +22,9 @@ import Testing
         }
     }
 
-    private func judge(_ result: LabResult, sex: BiologicalSex? = .male, age: Int? = 35, settings: LabSettings = LabSettings(), fasting: Bool? = nil) -> LabStatus? {
-        engine(sex, age: age, settings).status(of: result, on: sampleDay, fasting: fasting)
+    private func judge(_ result: LabResult, sex: BiologicalSex? = .male, age: Int? = 35, settings: LabSettings = LabSettings(), isPregnant: Bool = false,
+                       fasting: Bool? = nil) -> LabStatus? {
+        engine(sex, age: age, settings, isPregnant: isPregnant).status(of: result, on: sampleDay, fasting: fasting)
     }
 
     /// 100 values against every kind of range: "<x" is only decided when every number it can mean gives the same answer.
@@ -73,8 +74,8 @@ import Testing
         #expect(judge(hemoglobin)?.source == .general)
         #expect(judge(hemoglobin, sex: nil)?.source == LabStatus.RangeSource.none)
         #expect(judge(hemoglobin, age: 15)?.source == LabStatus.RangeSource.none)
-        #expect(judge(hemoglobin, sex: .female, settings: LabSettings(isPregnant: true))?.source == LabStatus.RangeSource.none)
-        #expect(judge(result("hemoglobin", 140, "g/l", low: 120, high: 160), sex: .female, settings: LabSettings(isPregnant: true))?.range == .inRange)
+        #expect(judge(hemoglobin, sex: .female, isPregnant: true)?.source == LabStatus.RangeSource.none)
+        #expect(judge(result("hemoglobin", 140, "g/l", low: 120, high: 160), sex: .female, isPregnant: true)?.range == .inRange)
         // Several age bands and no birth date: nothing is guessed.
         #expect(judge(result("d_dimer", 0.55, "mg/l"), age: nil)?.source == LabStatus.RangeSource.none)
         #expect(judge(result("d_dimer", 0.55, "mg/l"), age: 65)?.range == .inRange)
@@ -84,6 +85,14 @@ import Testing
         #expect(judge(result("glucose", 7.5, "mmol/l"), fasting: false)?.source == LabStatus.RangeSource.none)
         #expect(judge(result("glucose", 7.5, "mmol/l"), fasting: false)?.isOptimal == nil)
         #expect(judge(result("glucose", 5.0, "mmol/l"), fasting: true)?.range == .inRange)
+    }
+
+    /// The limit of 7.0 is made for a fasting sample. After a meal 11.1 mmol/L (200 mg/dL) counts, and urgent limits always.
+    @Test func glucoseAfterAMeal() {
+        func level(_ value: Double, _ fasting: Bool?, _ unit: String = "mmol/l") -> RedFlagLevel? { judge(result("glucose", value, unit), fasting: fasting)?.flag?.level }
+        #expect(level(7.5, true) == .contact && level(7.5, nil) == .contact && level(7.5, false) == nil)
+        #expect(level(11.0, false) == nil && level(11.1, false) == .contact && level(200, false, "mg/dl") == .contact)
+        #expect(level(3.2, false) == .contact && level(2.5, false) == .urgent && level(22.5, false) == .urgent)
     }
 
     @Test func lipidGoals() throws {
@@ -99,7 +108,7 @@ import Testing
             }
             #expect(goal.sentence(for: "hdl") == nil)
         }
-        #expect(engine(.female, age: 40, LabSettings(isPregnant: true)).optimalBounds(of: try #require(LabLibrary.shared["ldl"]), on: sampleDay) == nil)
+        #expect(engine(.female, age: 40, isPregnant: true).optimalBounds(of: try #require(LabLibrary.shared["ldl"]), on: sampleDay) == nil)
     }
 
     @Test func anInfectionSaysNothingAboutTheHeart() {
@@ -210,6 +219,34 @@ import Testing
         #expect(LabHistory(reports: [old, words], engine: engine()).banners(today: today).count == 1)
     }
 
+    /// Corrected calcium has no card of its own. Its flag counts on the card of calcium.
+    @Test func theWorstValueOfACardCounts() {
+        func banners(_ calcium: Double, _ albumin: Double, daysAgo: Int = 1) -> [RedFlagBanner] {
+            LabHistory(reports: [report([result("calcium", calcium, "mmol/l"), result("albumin", albumin, "g/l")], day: today - daysAgo)], engine: engine())
+                .banners(today: today).filter { $0.markerId != "albumin" }
+        }
+        #expect(banners(3.0, 25).map(\.level) == [.urgent] && banners(3.0, 25).map(\.markerId) == ["corrected_calcium"])
+        #expect(banners(2.62, 31).map(\.level) == [.contact])
+        #expect(banners(3.0, 42).map(\.markerId) == ["calcium"] && banners(2.4, 42).isEmpty)
+        let history = LabHistory(reports: [report([result("calcium", 3.0, "mmol/l"), result("albumin", 25, "g/l")], day: today - 1)], engine: engine())
+        #expect(history.banner(for: "calcium", today: today)?.level == .urgent)
+        // A newer sample settles it.
+        let newer = LabHistory(reports: history.reports + [report([result("calcium", 2.4, "mmol/l")], day: today)], engine: engine())
+        #expect(newer.banner(for: "calcium", today: today) == nil)
+    }
+
+    /// Two values for one test need two reports. Which one is newer isn't known then, so the order of their ids must not hide one.
+    @Test func twoReportsOfOneDay() {
+        for ids in [[1, 2], [2, 1]] {
+            let reports = zip(ids, [6.3, 4.3]).map { number, value in
+                LabReport(id: UUID(uuidString: "00000000-0000-4000-8000-00000000000\(number)") ?? UUID(), day: today - 1, results: [result("potassium", value, "mmol/l")])
+            }
+            #expect(LabHistory(reports: reports, engine: engine()).banners(today: today).map(\.level) == [.urgent])
+        }
+        let morning = report([result("potassium", 6.3, "mmol/l")], day: today, time: ClockTime(minutes: 420)), noon = report([result("potassium", 4.3, "mmol/l")], day: today, time: ClockTime(minutes: 720))
+        #expect(LabHistory(reports: [noon, morning], engine: engine()).banners(today: today).isEmpty)
+    }
+
     @Test func urgentOnesComeFirst() {
         let history = LabHistory(reports: [report([result("ferritin", 14, "ng/ml"), result("potassium", 6.3, "mmol/l")], day: today - 1)], engine: engine())
         #expect(history.banners(today: today).map(\.level) == [.urgent, .contact])
@@ -270,7 +307,7 @@ import Testing
                 }
             }
             return LabIssue.allCases.map(\.text) + LabDraftIssue.allCases.map(\.text) + LabCategory.allCases.map(\.title) + LipidGoal.allCases.map(\.title)
-                + LabRegionTexts.all + states + [LabWording.noRange, LabWording.outsideRange, LabWording.insideButFlagged, LabWording.contact, LabWording.footer,
+                + LabRegionTexts.all + states + [LabWording.noRange, LabWording.outsideRange, LabWording.insideButFlagged, LabWording.farOutside, LabWording.contact, LabWording.footer,
                                                  LabWording.tipsNote, LabWording.computed, LabWording.hba1cUnreliable, LabWording.assumesFasting,
                                                  LabWording.ferritinWithInflammation]
         }
@@ -290,5 +327,16 @@ import Testing
     @Test func insideTheRangeNeverSoundsLikeAnAllClear() {
         let flagged = LabStatus(markerId: "ferritin", canonical: 14, range: .inRange, source: .report, flag: .init(level: .contact, side: .low))
         #expect(flagged.sentence(nil) == LabWording.insideButFlagged)
+    }
+
+    /// "At your next appointment" beside "contact a doctor today" would explain an urgent value away.
+    @Test func anUrgentValueIsNeverMadeSmaller() throws {
+        for value in [result("troponin_t", 22, "ng/l", high: 50), result("potassium", 6.2, "mmol/l", low: 3.5, high: 6.5), result("glucose", 2.4, "mmol/l", low: 2.2, high: 5.5),
+                      result("nt_probnp", 800, "ng/l", high: 900), result("potassium", 6.2, "mmol/l", low: 3.5, high: 5.1), result("potassium", 6.2, "mmol/l")] {
+            let status = try #require(engine().status(of: value, on: today))
+            #expect(status.flag?.level == .urgent)
+            #expect(status.sentence(LabLibrary.shared[value.markerId ?? ""]) == LabWording.farOutside, "\(value.printedName)")
+            #expect(RedFlagBanner(status, result: value, day: today, today: today)?.notes.contains(.insideLabRange) == false)
+        }
     }
 }

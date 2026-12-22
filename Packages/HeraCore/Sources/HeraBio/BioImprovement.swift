@@ -40,6 +40,11 @@ public extension BioAgeEngine {
             let run = BioRun(result.inputs, week: result.week, age: age, combiner: combiner) { entries in
                 guard let value = entries[item]?.value, let changed = step.apply(to: value, heightCm: height) else { return }
                 entries[item]?.value = changed.value
+                // The step changes the person, so every source of the item would show it.
+                for index in entries[item]?.others.indices ?? 0..<0 {
+                    guard let other = entries[item]?.others[index].value, let after = step.apply(to: other, heightCm: height) else { continue }
+                    entries[item]?.others[index].value = after.value
+                }
                 range = (changed.from, changed.to)
             }
             guard let range else { return nil }
@@ -78,11 +83,11 @@ extension BioImprovement.Step {
         // 40 minutes a week is where the curve is almost at its best.
         case (.moreStrength, .number(let x)) where x < 40: return (.number(40), x, 40)
         case (.regularSleep, .number(let x)) where x < 100: return (.number(min(100, x + 5)), x, min(100, x + 5))
-        case (.smallerWaist, .body(var measures)):
-            guard let heightCm, let index = measures.firstIndex(where: { $0.kind == .waistToHeight }) else { return nil }
-            let waist = measures[index].value * heightCm
-            measures[index].value = (waist - 3) / heightCm
-            return (.body(measures), waist, waist - 3)
+        case (.smallerWaist, .body(var measure)):
+            guard let heightCm, measure.kind == .waistToHeight else { return nil }
+            let waist = measure.value * heightCm
+            measure.value = (waist - 3) / heightCm
+            return (.body(measure), waist, waist - 3)
         // Nobody needs to lower a blood pressure that is already below 120.
         case (.lowerBloodPressure, .number(let x)) where x >= 120: return (.number(x - 5), x, x - 5)
         case (.lessAlcohol, .alcohol(let grams, let binges)) where grams > 0:

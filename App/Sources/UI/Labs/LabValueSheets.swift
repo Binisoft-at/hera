@@ -26,7 +26,7 @@ struct LabEntrySheet: View {
                 LabValueForm(input: $input, library: app.store.labLibrary, isValueFocused: $isValueFocused)
                 LabSampleFields(day: $day, lab: $lab, fasting: $fasting)
                 if let row = draft?.rows.first {
-                    LabPreview(result: row.result, day: DayKey(day))
+                    LabPreview(result: row.result, day: DayKey(day), fasting: fasting)
                     if let duplicate = row.duplicate { twin(duplicate) }
                 }
                 if input.markerId != nil || !saved.isEmpty { next(draft) }
@@ -178,7 +178,7 @@ struct LabEditSheet: View {
                     }
                     LabValueForm(input: input, library: app.store.labLibrary, isValueFocused: $isValueFocused)
                     if input.wrappedValue.isComplete {
-                        LabPreview(result: input.wrappedValue.result(app.labParser, replacing: stored), day: report?.day)
+                        LabPreview(result: input.wrappedValue.result(app.labParser, replacing: stored), day: report?.day, fasting: report?.fasting)
                     }
                     Section {
                         Button(tr("Delete this value", "Diesen Wert löschen"), systemImage: "trash", role: .destructive) {

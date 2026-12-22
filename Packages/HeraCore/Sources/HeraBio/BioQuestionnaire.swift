@@ -354,7 +354,11 @@ public struct BioAnswers: Codable, Equatable, Sendable {
 
     public func takes(_ medicine: BioMedicine) -> Bool { choices(.medicines).contains(medicine.rawValue) }
     public var takesCreatine: Bool { choices(.supplements).contains("creatine") }
-    public var isPregnant: Bool { current(.pregnant)?.choices.first == "yes" }
+    /// The sex in the profile counts before the one in the answers. An old answer from before it was corrected says nothing
+    /// about a man.
+    public func isPregnant(sex profileSex: BiologicalSex?) -> Bool {
+        (profileSex ?? sex) != .male && choices(.pregnant).first == "yes"
+    }
 
     /// What the first questions say about the person, on top of what the profile knows.
     public func profile(updating profile: Profile) -> Profile {

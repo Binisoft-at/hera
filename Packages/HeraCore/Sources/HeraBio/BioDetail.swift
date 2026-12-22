@@ -112,10 +112,10 @@ public extension BioAgeEngine {
         guard let range = range(of: row) else { return detail }
         let run = BioRun(result.inputs, week: result.week, age: age, combiner: combiner)
         let factor = item.weight * item.credibility * quality / combiner.curves.model.k
-        let bodyFat = result.inputs.bodyFatPercent?.value
+        let others = run.others(of: item.id)
         func years(at x: Double) -> Double? {
             let effects = zip(run.people, run.capScales).compactMap { person, cap in
-                effect(of: row, at: x, bodyFat: bodyFat, for: person, curves: combiner.curves).map { $0 * cap }
+                effect(of: row, at: x, others: others, for: person, curves: combiner.curves).map { $0 * cap }
             }
             return Stats.mean(effects).map { $0 * factor }
         }
@@ -163,8 +163,9 @@ public extension BioAgeEngine {
     }
 
     /// ln(hazard ratio) against typical when the row had the value `x` and everything else stayed.
-    private static func effect(of row: BioRow, at x: Double, bodyFat: Double?, for person: BioPerson, curves: BioCurves) -> Double? {
+    private static func effect(of row: BioRow, at x: Double, others: [BioShare], for person: BioPerson, curves: BioCurves) -> Double? {
         let item = row.item
+        func difference(_ value: BioValue) -> Double { curves.difference(item.id, value, others: others, person) }
         switch (row.part, item.id) {
         case (.zones23, _):
             // More time with the same mix of zones 2 and 3.
@@ -177,16 +178,14 @@ public extension BioAgeEngine {
             return curves.zoneShares(BioZoneMinutes(zone2: now.zone2, zone3: now.zone3, zone45: x)).zones45
         case (_, .bodyComposition):
             let kind: BioBodyMeasure.Kind = item.unit == .percent ? .bodyFat : item.unit == .bodyMassIndex ? .bodyMassIndex : .waistToHeight
-            var measures = [BioBodyMeasure(kind: kind, value: x)]
-            if item.basis == .waistAndBodyFat, let bodyFat { measures.append(BioBodyMeasure(kind: .bodyFat, value: bodyFat)) }
-            return curves.difference(.bodyComposition, .body(measures), person)
+            return difference(.body(BioBodyMeasure(kind: kind, value: x)))
         case (_, .smoking):
             var smoking = item.smoking ?? BioSmoking()
             if item.unit == .yearsSinceQuitting { smoking.yearsSinceQuitting = x } else { smoking.cigarettesPerDay = x }
-            return curves.difference(.smoking, .smoking(smoking), person)
-        case (_, .alcohol): return curves.difference(.alcohol, .alcohol(x, binges: item.binges ?? false), person)
-        case (_, .lpa): return curves.difference(.lpa, .lipoprotein(x, isMolar: item.unit == .nmolPerLiter), person)
-        default: return curves.difference(item.id, .number(x), person)
+            return difference(.smoking(smoking))
+        case (_, .alcohol): return difference(.alcohol(x, binges: item.binges ?? false))
+        case (_, .lpa): return difference(.lipoprotein(x, isMolar: item.unit == .nmolPerLiter))
+        default: return difference(.number(x))
         }
     }
 }

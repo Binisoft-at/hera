@@ -13,6 +13,8 @@ struct BioReading: Equatable {
     var count: Int?
     /// Known error of this input, when it is better known than the item's usual error.
     var noise: Double?
+    /// Other sources that count next to `value`, see `blend`.
+    var others: [BioShare] = []
 }
 
 /// Turns inputs into readings: picks the best source for each item, rates its quality, and drops impossible values.
@@ -53,11 +55,28 @@ struct BioReader {
         return b.day > a.day ? b : a
     }
 
-    /// The best quality wins, the earlier one when equal.
-    private static func freshest(_ candidates: [BioReading]) -> BioReading? {
-        candidates.dropFirst().reduce(candidates.first) { best, next in
-            next.rating.quality > (best?.rating.quality ?? 0) ? next : best
+    /// How much each of several sources counts: the first one as far as its quality goes, every later one only for what it
+    /// is better. A source that gets old gives way slowly, so nothing jumps on the day it is no longer the freshest.
+    private static func gains(_ candidates: [BioReading]) -> [Double] {
+        var best = 0.0
+        return candidates.map { candidate in
+            let gain = max(0, candidate.rating.quality - best)
+            best += gain
+            return gain
         }
+    }
+
+    /// Several sources as one reading. People see the one that counts most, the earlier one when equal, or `shown`.
+    private static func blend(_ candidates: [BioReading], _ gains: [Double]? = nil, showing shown: Int? = nil) -> BioReading? {
+        let gains = gains ?? Self.gains(candidates), sum = gains.reduce(0, +)
+        guard sum > 0, let most = gains.max(), let index = shown ?? gains.firstIndex(of: most) else { return candidates.first }
+        var result = candidates[index]
+        for candidate in candidates where candidate.rating.quality > result.rating.quality { result.rating = candidate.rating }
+        result.others = zip(candidates, gains).enumerated().compactMap { offset, source in
+            guard offset != index, source.1 > 0 else { return nil }
+            return source.0.value.map { BioShare(value: $0, share: source.1 / sum) }
+        }
+        return result
     }
 
     // MARK: All items
@@ -73,9 +92,10 @@ struct BioReader {
             .phenoAge: phenoAge(sample), .bloodPressure: bloodPressure(), .lipids: lipids(), .hba1c: hba1c(), .lpa: lipoprotein(),
             .history: history(), .family: family(),
         ]
-        if (result[.phenoAge]?.rating.quality ?? 0) > 0, result[.hba1c]?.value != nil {
-            // Once PhenoAge and the others are known, HbA1c adds nothing.
-            result[.hba1c]?.rating = BioQuality.Rating(quality: 0, status: .notCounted)
+        // Once PhenoAge and the others are known, HbA1c adds nothing. As the blood test gets old, HbA1c takes over slowly.
+        let covered = result[.phenoAge]?.rating.quality ?? 0
+        if let sugar = result[.hba1c], sugar.value != nil, covered > 0 {
+            result[.hba1c]?.rating = covered < 1 ? sugar.rating.scaled(by: 1 - covered) : BioQuality.Rating(quality: 0, status: .notCounted)
         }
         return result
     }
@@ -145,13 +165,13 @@ struct BioReader {
     /// A good share of muscle looks like fat in the BMI, so it is not used from this much strength training on.
     static let muscularMinutes = 60.0
 
-    /// Exactly one statement about the body: waist and height, body fat, or BMI, whichever is freshest (in this order when
-    /// equal). Fresh waist and fresh body fat are averaged.
+    /// One statement about the body: waist and height, then body fat, then BMI, each as far as the ones before it are old.
+    /// Waist and body fat are averaged as far as both are fresh.
     private func bodyComposition(strengthMinutes: Double?) -> BioReading {
         let height = Self.plausible(inputs.heightCm ?? inputs.answers.number(.height), 100...250)
         var candidates: [BioReading] = []
         func add(_ kind: BioBodyMeasure.Kind, _ value: Double, _ unit: BioUnit, _ basis: BioBasis, _ day: DayKey) {
-            candidates.append(BioReading(value: .body([BioBodyMeasure(kind: kind, value: value)]), number: value, unit: unit,
+            candidates.append(BioReading(value: .body(BioBodyMeasure(kind: kind, value: value)), number: value, unit: unit,
                                          basis: basis, rating: BioQuality.measured(age: age(day)), day: day))
         }
         if let height, let waist = Self.plausible(newer(inputs.waistCm, inputs.answers.measurement(.waist)), 40...250) {
@@ -164,14 +184,14 @@ struct BioReader {
            let weight = Self.plausible(newer(inputs.weightKg, inputs.answers.measurement(.weight)), 25...400) {
             add(.bodyMassIndex, weight.value / (height / 100 * height / 100), .bodyMassIndex, .bodyMassIndex, weight.day)
         }
-        if candidates.count > 1, candidates[0].basis == .waist, candidates[1].basis == .bodyFat,
-           candidates[0].rating.quality == 1, candidates[1].rating.quality == 1,
-           case .body(let waist)? = candidates[0].value, case .body(let fat)? = candidates[1].value {
-            candidates[0].value = .body(waist + fat)
-            candidates[0].basis = .waistAndBodyFat
-            return candidates[0]
+        var gains = Self.gains(candidates)
+        if candidates.count > 1, candidates[0].basis == .waist, candidates[1].basis == .bodyFat {
+            let half = min(candidates[0].rating.quality, candidates[1].rating.quality) / 2
+            gains[0] -= half
+            gains[1] += half
+            if half > 0 { candidates[0].basis = .waistAndBodyFat }
         }
-        return Self.freshest(candidates) ?? BioReading(unit: .waistToHeight)
+        return Self.blend(candidates, gains) ?? BioReading(unit: .waistToHeight)
     }
 
     private func grip() -> BioReading {
@@ -208,40 +228,40 @@ struct BioReader {
 
     private func smoking() -> BioReading {
         let answer = inputs.answers.smoking(on: week)
-        var smoking = answer?.value
-        var rating = answer.map { BioQuality.answer(age: age($0.day)) } ?? .missing
-        var basis = BioBasis.questionnaire, day = answer?.day, count: Int?
-        // Cigarettes in the journal mean the person smokes now, whatever the questionnaire said.
-        if let logged = Self.plausible(inputs.cigarettesPerDay, 0...200), logged.value > 0, logged.count >= 20 {
-            var current = smoking ?? BioSmoking()
+        var candidates: [BioReading] = []
+        // Cigarettes in the journal mean the person smokes now, whatever the questionnaire said. The more days are written
+        // down, the more the journal counts instead of the answer.
+        if let logged = Self.plausible(inputs.cigarettesPerDay, 0...200), logged.value > 0, case let rating = BioQuality.daily(days: logged.count),
+           rating.quality > 0 {
+            var current = answer?.value ?? BioSmoking()
             current.cigarettesPerDay = logged.value
             current.yearsSinceQuitting = nil
-            smoking = current
-            rating = BioQuality.daily(days: logged.count)
-            (basis, day, count) = (.journal, logged.lastDay, logged.count)
+            candidates.append(BioReading(value: .smoking(current), number: logged.value, unit: .cigarettesPerDay, basis: .journal, rating: rating,
+                                         day: logged.lastDay, count: logged.count))
         }
-        guard let smoking else { return BioReading(unit: .cigarettesPerDay) }
-        let years = smoking.yearsSinceQuitting
-        return BioReading(value: .smoking(smoking), number: years ?? smoking.cigarettesPerDay,
-                          unit: years == nil ? .cigarettesPerDay : .yearsSinceQuitting, basis: basis, rating: rating, day: day, count: count)
+        if let answer {
+            let years = answer.value.yearsSinceQuitting
+            candidates.append(BioReading(value: .smoking(answer.value), number: years ?? answer.value.cigarettesPerDay,
+                                         unit: years == nil ? .cigarettesPerDay : .yearsSinceQuitting, basis: .questionnaire,
+                                         rating: BioQuality.answer(age: age(answer.day)), day: answer.day))
+        }
+        // "Never smoked" next to added years would be a riddle, so the journal is what people see.
+        return Self.blend(candidates, showing: 0) ?? BioReading(unit: .cigarettesPerDay)
     }
 
-    /// Journal or questionnaire, whichever is better known; the journal when equal.
+    /// The journal as far as it is known, the questionnaire for the rest.
     private func alcohol() -> BioReading {
-        var best = BioReading(unit: .gramsPerDay)
+        var candidates: [BioReading] = []
+        if let logged = Self.plausible(inputs.alcoholGramsPerDay, 0...500), case let rating = BioQuality.daily(days: logged.count), rating.quality > 0 {
+            let binges = inputs.heavyDrinkingDays.map { $0 > 0 } ?? inputs.answers.bingesMonthly
+            candidates.append(BioReading(value: .alcohol(logged.value, binges: binges), number: logged.value, unit: .gramsPerDay,
+                                         basis: .journal, rating: rating, day: logged.lastDay, count: logged.count))
+        }
         if let answer = inputs.answers.alcoholGramsPerDay() {
-            best = BioReading(value: .alcohol(answer.value, binges: inputs.answers.bingesMonthly), number: answer.value, unit: .gramsPerDay,
-                              basis: .questionnaire, rating: BioQuality.answer(age: age(answer.day)), day: answer.day)
+            candidates.append(BioReading(value: .alcohol(answer.value, binges: inputs.answers.bingesMonthly), number: answer.value, unit: .gramsPerDay,
+                                         basis: .questionnaire, rating: BioQuality.answer(age: age(answer.day)), day: answer.day))
         }
-        if let logged = Self.plausible(inputs.alcoholGramsPerDay, 0...500) {
-            let rating = BioQuality.daily(days: logged.count)
-            if rating.quality > 0, rating.quality >= best.rating.quality {
-                let binges = inputs.heavyDrinkingDays.map { $0 > 0 } ?? inputs.answers.bingesMonthly
-                best = BioReading(value: .alcohol(logged.value, binges: binges), number: logged.value, unit: .gramsPerDay,
-                                  basis: .journal, rating: rating, day: logged.lastDay, count: logged.count)
-            }
-        }
-        return best
+        return Self.blend(candidates) ?? BioReading(unit: .gramsPerDay)
     }
 
     private func psychosocial() -> BioReading {
@@ -269,15 +289,15 @@ struct BioReader {
                           rating: BioQuality.lab(age: blood.age(found.day)), day: found.day)
     }
 
-    /// ApoB counts the harmful particles themselves, non-HDL and LDL come close. The freshest value is used, in this
-    /// order when equal.
+    /// ApoB counts the harmful particles themselves, non-HDL and LDL come close: in this order, each as far as the ones before
+    /// it are old.
     private func lipids() -> BioReading {
         let candidates = [
             lab("apob", unit: .mmolPerLiter, basis: .apoB) { BioBlood.ldlEquivalent(apoB: $0) },
             lab("non_hdl", unit: .mmolPerLiter, basis: .nonHDL) { BioBlood.ldlEquivalent(nonHDL: $0) },
             lab("ldl", unit: .mmolPerLiter, basis: .ldl),
         ].compactMap { $0 }
-        return Self.freshest(candidates) ?? BioReading(unit: .mmolPerLiter)
+        return Self.blend(candidates) ?? BioReading(unit: .mmolPerLiter)
     }
 
     private func hba1c() -> BioReading { lab("hba1c", unit: .percent, basis: .bloodTest) ?? BioReading(unit: .percent) }
@@ -311,9 +331,7 @@ struct BioReader {
 
     private static func notes(for inputs: BioInputs, blood: BioBloodReader, week: DayKey) -> Set<BioNote> {
         var result: Set<BioNote> = []
-        if let pressure = inputs.bloodPressure, pressure.systolic >= 180 || (pressure.diastolic ?? 0) >= 120 {
-            result.insert(.veryHighBloodPressure)
-        }
+        if inputs.hasVeryHighBloodPressure(on: week) { result.insert(.veryHighBloodPressure) }
         let answers = inputs.answers
         let recent = blood.values.filter { blood.age($0.day) < BioQuality.lastDay }
         func has(_ markers: String...) -> Bool { recent.contains { markers.contains($0.marker) } }

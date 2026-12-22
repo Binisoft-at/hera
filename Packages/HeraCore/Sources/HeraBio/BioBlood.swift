@@ -155,12 +155,21 @@ struct BioBloodReader {
                 break
             }
         }
-        if let crp = ["hs_crp", "crp"].lazy.compactMap({ id in window.first { $0.marker == id } }).first {
+        if let crp = Self.crp(in: window) {
             // Labs report mg/L, the formula was built with mg/dL.
             if crp.isBelowLimit { result.crpBelow = crp.value / 10 } else { result.values[.crp] = crp.value / 10 }
             result.days[.crp] = crp.day
         }
         return result
+    }
+
+    /// The newest one counts, whatever the test: last week's infection isn't undone by a calm value from before. Of one day
+    /// the more exact test. Only "< 5" says nothing against an exact 0.4 from before.
+    private static func crp(in window: [BioBloodValue]) -> BioBloodValue? {
+        let measured = window.filter { $0.marker == "hs_crp" || $0.marker == "crp" }
+        guard let newest = measured.first(where: { $0.day == measured[0].day && $0.marker == "hs_crp" }) ?? measured.first else { return nil }
+        guard newest.isBelowLimit else { return newest }
+        return measured.first { !$0.isBelowLimit && $0.value <= newest.value } ?? newest
     }
 
     private func sample(endingOn newest: DayKey, person: BioPerson) -> Sample? {

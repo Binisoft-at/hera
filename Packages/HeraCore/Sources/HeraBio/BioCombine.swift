@@ -8,6 +8,7 @@ struct BioEntry: Equatable, Sendable {
     var quality: Double
     /// Error of the input when it is known better than the item table (PhenoAge with filled markers).
     var noise: Double?
+    var others: [BioShare] = []
 }
 
 /// What the items add up to for one person.
@@ -72,11 +73,8 @@ struct BioCombiner: Sendable {
 
     func item(_ id: BioItemID) -> BioModel.Item? { items.first { $0.id == id } }
 
-    /// The quality that counts: HbA1c adds nothing once PhenoAge is there.
     func qualities(_ entries: [BioItemID: BioEntry]) -> [Double] {
-        let hasPhenoAge = (entries[.phenoAge]?.quality ?? 0) > 0
-        return items.map { item in
-            if item.id == .hba1c, hasPhenoAge { return 0 }
+        items.map { item in
             guard let quality = entries[item.id]?.quality, quality.isFinite else { return 0 }
             return Stats.clamp(quality, 0, 1)
         }
@@ -97,7 +95,7 @@ struct BioCombiner: Sendable {
             var years: Double?
             if q[i] > 0, let entry = entries[item.id] {
                 let share = weight * item.credibility * q[i] / k
-                let own = share * curves.difference(item.id, entry.value, person)
+                let own = share * curves.difference(item.id, entry.value, others: entry.others, person)
                 years = own
                 result.raw += own
                 var error = item.curveError
@@ -109,7 +107,7 @@ struct BioCombiner: Sendable {
                 case .smoking(let smoking) where curves.restsOnAssumption(smoking, age: person.age): error = Self.assumptionError
                 default: break
                 }
-                let noise = share * curves.noiseSlope(item.id, entry.value, noise: entry.noise ?? item.noise, person)
+                let noise = share * curves.noiseSlope(item.id, entry.value, others: entry.others, noise: entry.noise ?? item.noise, person)
                 variance += error * own * error * own + noise * noise
             }
             if item.points > 0 {

@@ -78,8 +78,21 @@ enum BioValue: Equatable, Sendable {
     case smoking(BioSmoking)
     /// Grams per day, and whether 60 g or more at once happen at least monthly.
     case alcohol(Double, binges: Bool)
-    case body([BioBodyMeasure])
+    case body(BioBodyMeasure)
     case lipoprotein(Double, isMolar: Bool)
+}
+
+/// Another source of the same item that counts too: a fresh scale next to a waist that is getting old. The value people
+/// see has the rest of the share.
+struct BioShare: Equatable, Sendable {
+    var value: BioValue
+    /// 0…1.
+    var share: Double
+}
+
+extension [BioShare] {
+    /// What is left for the value people see.
+    var mainShare: Double { 1 - reduce(0) { $0 + $1.share } }
 }
 
 /// ln(hazard ratio) against a typical person of the same age and sex. 0 = typical.
@@ -125,7 +138,7 @@ struct BioCurves: Sendable {
         case (.strength, .number(let x)): return c.strength.log(x) - c.strength.log(Self.typicalStrengthMinutes)
         case (.vo2max, .number(let x)): return Self.logPerMET * Stats.clamp((x - t.vo2Max(person)) / 3.5, -4, 5)
         case (.restingHR, .number(let x)): return Self.logPerBeat * (Stats.clamp(x, 48, 95) - t.restingHeartRate(person))
-        case (.bodyComposition, .body(let measures)): return Stats.mean(measures.map { body($0, person) }) ?? 0
+        case (.bodyComposition, .body(let measure)): return body(measure, person)
         case (.grip, .number(let x)): return -Self.logPerGripKg * Stats.clamp(x - t.grip(person), -15, 15)
         case (.nutrition, .number(let x)): return c.nutrition.log(x) - c.nutrition.log(Self.typicalNutrition)
         case (.smoking, .smoking(let s)): return smoking(s, age: person.age)
@@ -155,17 +168,27 @@ struct BioCurves: Sendable {
         case .zones(let z):
             // For the zones the error is relative (±15 %).
             return (movement(z.scaled(by: 1 + noise)) - movement(z.scaled(by: 1 - noise))) / 2
-        case .body(let measures):
-            // Two measures have independent errors, so their slopes add up like the sides of a right angle.
-            guard !measures.isEmpty else { return 0 }
-            let squares = measures.map { m in
-                let up = body(BioBodyMeasure(kind: m.kind, value: m.value + m.noise), person)
-                let down = body(BioBodyMeasure(kind: m.kind, value: m.value - m.noise), person)
-                return (up - down) * (up - down) / 4
-            }
-            return squares.reduce(0, +).squareRoot() / Double(measures.count)
+        case .body(let m):
+            let up = body(BioBodyMeasure(kind: m.kind, value: m.value + m.noise), person)
+            let down = body(BioBodyMeasure(kind: m.kind, value: m.value - m.noise), person)
+            return (up - down) / 2
         case .smoking, .alcohol, .lipoprotein: return 0
         }
+    }
+
+    /// The value together with the other sources of the item, each with its share.
+    func difference(_ item: BioItemID, _ value: BioValue, others: [BioShare], _ person: BioPerson) -> Double {
+        others.reduce(others.mainShare * difference(item, value, person)) { $0 + $1.share * difference(item, $1.value, person) }
+    }
+
+    /// Two sources have independent errors, so their slopes add up like the sides of a right angle.
+    func noiseSlope(_ item: BioItemID, _ value: BioValue, others: [BioShare], noise: Double, _ person: BioPerson) -> Double {
+        guard !others.isEmpty else { return noiseSlope(item, value, noise: noise, person) }
+        let main = others.mainShare * noiseSlope(item, value, noise: noise, person)
+        return others.reduce(main * main) { sum, other in
+            let slope = other.share * noiseSlope(item, other.value, noise: noise, person)
+            return sum + slope * slope
+        }.squareRoot()
     }
 
     // MARK: Single curves

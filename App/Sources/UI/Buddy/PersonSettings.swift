@@ -77,7 +77,9 @@ struct PersonSettingsView: View {
 
     private func health(_ person: Binding<Person>) -> some View {
         Section {
-            Toggle(tr("Pregnant", "Schwanger"), isOn: person.labs.isPregnant)
+            if person.wrappedValue.profile.sex != .male {
+                Toggle(tr("Pregnant", "Schwanger"), isOn: Binding { person.wrappedValue.isPregnant } set: { person.wrappedValue.setPregnant($0, on: DayKey(Date())) })
+            }
             Toggle(tr("I take blood thinners", "Ich nehme Blutverdünner"), isOn: person.labs.takesBloodThinners)
             Toggle(tr("I use insulin", "Ich verwende Insulin"), isOn: person.labs.usesInsulin)
             Picker(tr("Goal for blood fats", "Ziel für Blutfette"), selection: person.labs.lipidGoal) {
@@ -86,8 +88,9 @@ struct PersonSettingsView: View {
         } header: {
             Text(tr("For your lab values", "Für deine Laborwerte"))
         } footer: {
-            SettingsFooter(tr("Some usual ranges don't fit then, and Hera leaves them out. Choose a goal for blood fats only if you agreed on one with your doctor.",
-                              "Manche üblichen Bereiche passen dann nicht, und Hera lässt sie weg. Wähl ein Ziel für Blutfette nur, wenn du es mit deiner Ärztin oder deinem Arzt vereinbart hast."))
+            let pause = person.wrappedValue.profile.sex == .male ? "" : tr(" During a pregnancy your biological age takes a break.", " In einer Schwangerschaft macht dein biologisches Alter Pause.")
+            SettingsFooter(tr("Some usual ranges don't fit then, and Hera leaves them out.\(pause) Choose a goal for blood fats only if you agreed on one with your doctor.",
+                              "Manche üblichen Bereiche passen dann nicht, und Hera lässt sie weg.\(pause) Wähl ein Ziel für Blutfette nur, wenn du es mit deiner Ärztin oder deinem Arzt vereinbart hast."))
         }
     }
 

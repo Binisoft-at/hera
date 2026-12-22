@@ -99,6 +99,9 @@ public struct BioDailySeries: Sendable {
         }
         inputs.cigarettesPerDay = Self.mean(cigarettes, endingOn: end)
         inputs.bloodPressure = Self.bloodPressure(bloodPressure, endingOn: end)
+        // Two readings of one day: the higher one, so a warning is never lost to the order they came in.
+        inputs.latestBloodPressure = bloodPressure.filter { $0.day <= day && $0.systolic.isFinite && $0.systolic > 0 }
+            .max { ($0.day, $0.systolic) < ($1.day, $1.systolic) }
     }
 
     /// Mean of the days with data in 28 days.

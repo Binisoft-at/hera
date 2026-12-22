@@ -95,11 +95,11 @@ struct LabDraftHead: View {
         .frame(minHeight: 36)
     }
 
-    /// Reports often print earlier samples beside the newest one.
+    /// Reports often print earlier samples beside or below the newest one.
     private var otherDays: some View {
         VStack(alignment: .leading, spacing: Space.small) {
             Hairline()
-            Text(tr("The table also has earlier samples. Read them too?", "Die Tabelle hat auch frühere Abnahmen. Auch einlesen?")).font(.subheadline).foregroundStyle(Palette.body)
+            Text(tr("The report also has other samples. Read them too?", "Der Befund hat noch andere Abnahmen. Auch einlesen?")).font(.subheadline).foregroundStyle(Palette.body)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), alignment: .leading)], alignment: .leading, spacing: Space.small) {
                 ForEach(draft.otherDays, id: \.self) { day in
                     Button { readDay(day) } label: { Label(HeraFormat.day(day, withYear: true), systemImage: "plus").font(.subheadline).lineLimit(1).minimumScaleFactor(0.8).frame(minHeight: 30) }
@@ -292,7 +292,7 @@ struct LabRowSheet: View {
                 if let row, let input = Binding($input) {
                     Section(tr("On the report", "Im Befund")) { original(row) }
                     LabValueForm(input: input, library: app.store.labLibrary, suggestions: row.suggestions, isValueFocused: $isValueFocused)
-                    if input.wrappedValue.isComplete { LabPreview(result: input.wrappedValue.row(app.labParser, replacing: row).result, day: scan.draft?.day) }
+                    if input.wrappedValue.isComplete { LabPreview(result: input.wrappedValue.row(app.labParser, replacing: row).result, day: scan.draft?.day, fasting: scan.draft?.fasting) }
                     Section {
                         Button(tr("Leave this row out", "Diese Zeile weglassen"), systemImage: "minus.circle") {
                             scan.changeRow(rowID, app.store.labReports) { $0.isIncluded = false }

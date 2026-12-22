@@ -17,12 +17,12 @@ public struct LabReportParser: Sendable {
     }
 
     /// From plain text lines in reading order. `existing` are the stored reports, to find values that are already there.
-    public func draft(lines: [String], existing: [LabReport] = [], fileHash: String? = nil) -> LabDraft {
-        build(lines.map { Line(text: $0) }, sampleDay: nil, existing: existing, fileHash: fileHash)
+    /// `sampleDay`: which sample to read when the report shows several (`LabDraft.otherDays`); nil = the newest.
+    public func draft(lines: [String], sampleDay: DayKey? = nil, existing: [LabReport] = [], fileHash: String? = nil) -> LabDraft {
+        build(lines.map { Line(text: $0) }, sampleDay: sampleDay, existing: existing, fileHash: fileHash)
     }
 
     /// From recognised pieces with their places. Finds the columns, so it is safer than plain lines.
-    /// `sampleDay`: which sample to read when the table lists several (`LabDraft.otherDays`); nil = the newest.
     public func draft(fragments: [LabFragment], sampleDay: DayKey? = nil, existing: [LabReport] = [], fileHash: String? = nil) -> LabDraft {
         let page = LabRows.build(fragments)
         var draft = build(page.rows.map { Line(text: $0.text, row: $0) }, sampleDay: sampleDay, existing: existing, fileHash: fileHash)
@@ -70,8 +70,8 @@ public struct LabReportParser: Sendable {
     private static let digit = Pattern(#"\d"#)
     private static let startsWithValue = Pattern("^(?:[<>~]=?\\s*)?" + LabNumbers.pattern + #"(?:[\s+*!]|$)"#)
     private static let personal = Pattern(
-        #"geb\w*[.:]|geboren|birth|\bdob\b|patient|name\s*:|adresse|address|stra(?:ß|ss)e|gasse\b|sv-?\s?n(?:r|umme)|versicherung|insurance|"#
-        + #"\btel\b|telefon|phone|\bfax\b|e-?mail|@|\bdr\.|\bherrn?\b|\bfrau\b|\bmr\.?\b|\bmrs\.?\b|einsender|zuweis|fallnummer|auftrag|order|iban"#,
+        #"\bgeb\w*[.:]|\bgeboren|birth|\bdob\b|patient|name\s*:|adresse|address|stra(?:ß|ss)e|gasse\b|sv-?\s?n(?:r|umme)|versicherung|insurance|"#
+        + #"\btel\b|telefon|phone|\bfax\b|e-?mail|@|\bdr\.|\bherrn?\b|\bfrau\b|\bmr\.?\b|\bmrs\.?\b|einsender|zuweis|fallnummer|auftrag|\border|iban"#,
         ignoringCase: true)
 
     private var fallbackSign: LabDecimalSign { HeraLanguage.isGerman ? .comma : .point }
@@ -86,8 +86,14 @@ public struct LabReportParser: Sendable {
         let reader = reader(decimal)
         var draft = LabDraft(id: makeID(), decimalSign: decimal, sourceFileHash: fileHash)
         var results = Set<Int>()
+        var places: [Place] = []
         var columns: LabColumns?
-        var tableDays: [DayKey] = []
+        // Known before the first line is read: the next page can have a table with a newer day.
+        let headings = lines.indices.map { index in
+            lines[index].row.flatMap { LabColumns($0, isBelowLabels: index > 0 && LabHeader.hasLabel(texts[index - 1])) }
+        }
+        let tableDays = Array(Set(headings.compactMap { $0?.days }.joined())).sorted(by: >)
+        let day = sampleDay ?? tableDays.first
         var urine = false
         var section: String?
         var index = 0
@@ -95,9 +101,8 @@ public struct LabReportParser: Sendable {
             defer { index += 1 }
             let text = texts[index]
             guard !text.isEmpty else { continue }
-            if let row = lines[index].row, let heading = LabColumns(row) {
+            if let heading = headings[index] {
                 columns = heading
-                if tableDays.isEmpty { tableDays = heading.days }
                 results.insert(index)
                 continue
             }
@@ -106,7 +111,6 @@ public struct LabReportParser: Sendable {
                 section = text.trimmingCharacters(in: CharacterSet(charactersIn: " :"))
                 continue
             }
-            let day = sampleDay ?? tableDays.first
             let next = index + 1 < lines.count ? index + 1 : nil
             var reading = read(lines[index], columns, day, reader, urine)
             var source = lines[index].text
@@ -122,12 +126,15 @@ public struct LabReportParser: Sendable {
             }
             reading.result.section = section
             results.insert(index)
+            // A table of its own for another sample.
+            if let days = columns?.days, let day, !days.isEmpty, !days.contains(day) { continue }
             var row = row(reading, text: source)
             row.box = lines[index].row?.box
             draft.rows.append(row)
+            places.append(Place(line: index, day: columns?.hasPrevious == true ? nil : ownDay(of: reading, in: text)))
         }
+        readHeader(texts, results: results, places: places, tableDays: tableDays, sampleDay: sampleDay, into: &draft)
         markRepeated(&draft.rows)
-        readHeader(LabHeader(texts) { results.contains($0) }, tableDays: tableDays, sampleDay: sampleDay, into: &draft)
         if draft.rows.isEmpty { draft.issues.append(.nothingFound) }
         draft.match(with: existing)
         return draft
@@ -197,39 +204,90 @@ public struct LabReportParser: Sendable {
         return row
     }
 
-    /// "HbA1c 5,3 %" and "HbA1c 34 mmol/mol" are one test. The first one that could be read stays ticked.
+    /// "HbA1c 5,3 %" and "HbA1c 34 mmol/mol" are one test. The one that was read best stays ticked, of equal ones the first. When two
+    /// good ones say something else, the person chooses.
     private func markRepeated(_ rows: inout [LabDraftRow]) {
-        var seen = Set<String>()
-        for index in rows.indices {
-            guard let id = rows[index].result.markerId, rows[index].result.value != nil, rows[index].confidence >= 0.5 else { continue }
-            guard !seen.insert(id).inserted else { continue }
-            rows[index].result.issues.append(.repeated)
-            rows[index].confidence = max(0, rows[index].confidence - LabIssue.repeated.cost)
-            rows[index].isIncluded = false
+        let readable = rows.indices.filter { rows[$0].result.markerId != nil && rows[$0].result.value != nil && rows[$0].confidence >= 0.5 }
+        for same in Dictionary(grouping: readable, by: { rows[$0].result.markerId }).values where same.count > 1 {
+            let best = same.dropFirst().reduce(same[0]) { rows[$1].confidence > rows[$0].confidence ? $1 : $0 }
+            let isDisputed = same.contains { rows[$0].confidence == rows[best].confidence && !LabReportParser.agree(rows[$0].result, rows[best].result) }
+            for index in same where isDisputed || index != best {
+                rows[index].result.issues.append(.repeated)
+                rows[index].confidence = max(0, rows[index].confidence - LabIssue.repeated.cost)
+                rows[index].isIncluded = false
+            }
         }
+    }
+
+    /// The same number, or one that differs only by rounding in another unit.
+    private static func agree(_ a: LabResult, _ b: LabResult) -> Bool {
+        if LabDraft.isSameValue(a, b) { return true }
+        guard a.qualifier == b.qualifier, LabUnitText.key(a.unit ?? "") != LabUnitText.key(b.unit ?? ""), let x = a.canonical, let y = b.canonical else { return false }
+        return abs(x - y) <= LabLineReader.roundingInOtherUnit * abs(x)
     }
 
     // MARK: Header
 
-    private func readHeader(_ header: LabHeader, tableDays: [DayKey], sampleDay: DayKey?, into draft: inout LabDraft) {
+    /// Where a row stood, and the date in its line.
+    private struct Place {
+        var line: Int
+        var day: DayKey?
+    }
+
+    /// The date of the only result in a line. Beside earlier results it is probably theirs.
+    private func ownDay(of reading: LabReading, in text: String) -> DayKey? {
+        let days = LabHeader.dates(in: text).map(\.day)
+        guard days.count == 1, !reading.result.issues.contains(where: { [.earlierValuesIgnored, .severalNumbers].contains($0) }) else { return nil }
+        return days[0]
+    }
+
+    private func readHeader(_ texts: [String], results: Set<Int>, places: [Place], tableDays: [DayKey], sampleDay: DayKey?, into draft: inout LabDraft) {
+        var places = places
+        defer {
+            // A list with the newest result of every test has a date in each line.
+            for (index, place) in places.enumerated() {
+                guard let own = place.day, own != draft.day, draft.day != nil || places.contains(where: { $0.day != own }) else { continue }
+                draft.rows[index].result.issues.append(.otherDay)
+                draft.rows[index].confidence = max(0, draft.rows[index].confidence - LabIssue.otherDay.cost)
+                draft.rows[index].isIncluded = false
+            }
+        }
+        let header = LabHeader(texts) { results.contains($0) }
         draft.lab = header.lab
         draft.fasting = header.fasting
         let dates = header.dates.filter { $0.day != person.birthDay }
-        draft.dayCandidates = Array(Set(dates.flatMap { [$0.day] + ($0.other.map { [$0] } ?? []) } + tableDays).filter { $0 <= today }).sorted(by: >)
-        if let day = sampleDay ?? tableDays.first {
+        draft.dayCandidates = Array(Set(dates.flatMap { [$0.day] + ($0.other.map { [$0] } ?? []) } + tableDays + places.compactMap(\.day)).filter { $0 <= today }).sorted(by: >)
+        if !tableDays.isEmpty, let day = sampleDay ?? tableDays.first {
             draft.otherDays = tableDays.filter { $0 != day }
             if sampleDay == nil, tableDays.count > 1 { draft.issues.append(.severalDates) }
+            // What the top of the report says belongs to the newest sample.
+            if day != tableDays.first { draft.fasting = nil }
             draft.time = dates.first { $0.day == day }?.time
             setDay(day, &draft)
             return
         }
-        guard let label = dates.map(\.label).min(), label != .none else {
+        let label = dates.map(\.label).min() ?? .none
+        let best = dates.filter { $0.label == label }
+        var isDoubtful = Set(best.map(\.day)).count > 1
+        let parts = LabSamples(best, rows: Array(zip(places.map(\.line), draft.rows.map(\.result.markerId)))).parts
+        // A bare date says nothing, except above the same tests again and again.
+        guard label != .none || parts.count > 1, var newest = best.max(by: { $0.day < $1.day }) else {
             draft.issues.append(.dateMissing)
             return
         }
-        let best = dates.filter { $0.label == label }
-        guard let newest = best.max(by: { $0.day < $1.day }) else { return }
-        if Set(best.map(\.day)).count > 1 { draft.issues.append(.severalDates) }
+        if let part = parts.first(where: { $0.date.day == sampleDay }) ?? parts.first {
+            newest = part.date
+            isDoubtful = part.hasSeveralDates || parts.count > 1
+            if parts.count > 1 {
+                draft.rows = zip(places, draft.rows).filter { part.rows.contains($0.0.line) }.map(\.1)
+                places = places.filter { part.rows.contains($0.line) }
+                draft.otherDays = parts.map(\.date.day).filter { $0 != part.date.day }
+                let own = LabHeader(Array(texts[part.lines])) { results.contains($0 + part.lines.lowerBound) }
+                draft.lab = own.lab ?? header.lab
+                draft.fasting = own.fasting
+            }
+        }
+        if isDoubtful, sampleDay == nil { draft.issues.append(.severalDates) }
         if label != .collected { draft.issues.append(.dateOfReport) }
         draft.time = label == .collected ? newest.time : nil
         guard let other = newest.other, other <= today else { return setDay(newest.day, &draft) }
@@ -262,15 +320,24 @@ public struct LabReportParser: Sendable {
     }
 
     /// The lines an online helper may see if the person agrees: results and table headings only. Name, birth date, address, numbers of
-    /// patient and insurance, and everything above the first result stay here. Show the text before sending it.
-    public func linesForHelper(_ lines: [String]) -> [String] {
+    /// patient and insurance, and everything above the first result stay here. Show the text before sending it. `sampleDay` as in
+    /// `draft(lines:)`: the answer gets the day of that sample, so rows of the others stay here too.
+    public func linesForHelper(_ lines: [String], sampleDay: DayKey? = nil) -> [String] {
         let texts = lines.map(LabText.clean)
         let reader = reader(LabNumbers.decimalSign(in: texts, fallback: fallbackSign))
-        guard let first = texts.firstIndex(where: { reader.read($0).looksLikeResult && !LabReportParser.personal.matches($0) }) else { return [] }
-        return texts[first...].filter { text in
-            !LabReportParser.personal.matches(text) && LabHeader.dates(in: text).isEmpty
-                && (LabReportParser.heading(text) != nil || LabUnitText.anyUnit.matches(text) || reader.read(text).looksLikeResult)
+        let rows = texts.indices.compactMap { index -> (line: Int, markerId: String?)? in
+            let reading = reader.read(texts[index])
+            return reading.looksLikeResult && !LabReportParser.personal.matches(texts[index]) ? (index, reading.result.markerId) : nil
         }
+        guard let first = rows.first?.line else { return [] }
+        let results = Set(rows.map(\.line))
+        let dates = LabHeader(texts) { results.contains($0) }.dates.filter { $0.day != person.birthDay }
+        let parts = LabSamples(dates.filter { $0.label == dates.map(\.label).min() }, rows: rows).parts
+        let own = Set((parts.first { $0.date.day == sampleDay } ?? parts.first)?.rows ?? rows.map(\.line))
+        return texts.indices[first...].filter { index in
+            !LabReportParser.personal.matches(texts[index]) && LabHeader.dates(in: texts[index]).isEmpty && (!results.contains(index) || own.contains(index))
+                && (LabReportParser.heading(texts[index]) != nil || LabUnitText.anyUnit.matches(texts[index]) || results.contains(index))
+        }.map { texts[$0] }
     }
 
     /// The helper's answer, checked like any other line. `lines` are the ones that were sent. A value that doesn't stand in its line is

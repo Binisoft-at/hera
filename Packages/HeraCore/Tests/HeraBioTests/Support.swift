@@ -92,6 +92,10 @@ enum Fixture {
             var result: [BioItemID: BioEntry] = [:]
             func add(_ id: BioItemID, _ value: BioValue) { result[id] = BioEntry(value: value, quality: quality[id.rawValue] ?? 1) }
             for (id, number) in numbers { add(id, Make.value(id, number)) }
+            // The reference knows HbA1c only as a switch: off as long as there is any PhenoAge. Hera lets it take over slowly
+            // while the blood test gets old (spec 06, sections 8 and 14: nothing jumps overnight), and that happens in the
+            // reader. EngineTests checks it.
+            if let blood = result[.phenoAge], blood.quality > 0 { result[.hba1c] = nil }
             if let zones { add(.mvpa, .zones(zones)) }
             if let smoking {
                 add(.smoking, .smoking(BioSmoking(cigarettesPerDay: smoking.cigs ?? 0, yearsSmoked: smoking.yearsSmoked,
@@ -172,7 +176,7 @@ enum Make {
     static func value(_ id: BioItemID, _ number: Double) -> BioValue {
         switch id {
         case .alcohol: .alcohol(number, binges: false)
-        case .bodyComposition: .body([BioBodyMeasure(kind: .waistToHeight, value: number)])
+        case .bodyComposition: .body(BioBodyMeasure(kind: .waistToHeight, value: number))
         case .lpa: .lipoprotein(number, isMolar: false)
         default: .number(number)
         }

@@ -26,7 +26,7 @@ struct BioRun {
         let entries = readings.map { readings in
             var result = readings.compactMapValues { reading -> BioEntry? in
                 guard let value = reading.value, reading.rating.quality > 0 else { return nil }
-                return BioEntry(value: value, quality: reading.rating.quality, noise: reading.noise)
+                return BioEntry(value: value, quality: reading.rating.quality, noise: reading.noise, others: reading.others)
             }
             change?(&result)
             return result
@@ -49,7 +49,7 @@ struct BioRun {
         let readings = BioReader(watch, week: week).readings(sample: nil)
         return readings.compactMapValues { reading in
             guard reading.basis?.isWatch == true, let value = reading.value, reading.rating.quality > 0 else { return nil }
-            return BioEntry(value: value, quality: 1, noise: nil)
+            return BioEntry(value: value, quality: 1)
         }
     }
 
@@ -67,6 +67,9 @@ struct BioRun {
 
     /// The same for both sexes: it only depends on what is there.
     var confidence: Double { entries.first.map(combiner.confidence) ?? 0 }
+
+    /// Sources that count next to the value people see.
+    func others(of id: BioItemID) -> [BioShare] { readings.first?[id]?.others ?? [] }
 
     // MARK: Items
 
