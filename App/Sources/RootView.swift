@@ -89,6 +89,9 @@ struct PlacePage: View {
         case .arrangeHome: ArrangeHomeView()
         case .metricGroup(let id): MetricGroupEditor(id: id)
         case .welcome: WelcomeView()
+        #if DEBUG && os(iOS)
+        case .demoWidgets: DemoWidgets()
+        #endif
         }
     }
 }

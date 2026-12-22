@@ -51,6 +51,9 @@ extension AppModel {
         case "arrange": sheet = .arrangeHome
         case "measurement": sheet = .newMeasurement(detail.flatMap(MetricID.init(rawValue:)))
         case "labscan": sheet = .labScan
+        #if DEBUG && os(iOS)
+        case "widgets": sheet = .demoWidgets
+        #endif
         default: break
         }
     }

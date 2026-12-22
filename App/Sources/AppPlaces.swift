@@ -67,6 +67,10 @@ enum AppPlace: Identifiable, Hashable {
     case arrangeHome
     case metricGroup(UUID?)
     case welcome
+    #if DEBUG && os(iOS)
+    /// Only for pictures.
+    case demoWidgets
+    #endif
 
     var id: String { String(describing: self) }
 
