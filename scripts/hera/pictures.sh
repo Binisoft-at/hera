@@ -104,4 +104,7 @@ mac() {
 }
 
 for part in $parts; do "$part"; done
+# About 200 pictures: half the size is still easy to read and keeps the results branch small.
+find "$shots" -name "iphone-*.png" -exec sips -Z 1400 {} \; > /dev/null 2>&1
+find "$shots" -name "mac-*.png" -exec sips -Z 1800 {} \; > /dev/null 2>&1
 ls "$shots" | wc -l
