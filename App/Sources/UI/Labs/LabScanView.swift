@@ -46,7 +46,7 @@ struct LabScanView: View {
         .task {
             guard !isStarted else { return }
             isStarted = true
-            if !files.isEmpty { await LabInput.take(files, into: scan, app) } else if let text {
+            if !files.isEmpty { await LabInput.take(files, into: scan, app) } else if let text = text ?? AppModel.demoLabText {
                 scan.pastedText = text
                 scan.read(text: text, context: app.labContext)
             }

@@ -100,6 +100,22 @@ extension AppModel {
 extension AppModel {
     /// "biology:share" shows the picture of the Biological Age as it is before sharing.
     static var opensBioAgePicture: Bool { LaunchOptions.current.isDemo && LaunchOptions.current.screen == "biology:share" }
+
+    /// "labscan:review" reads a made-up report with a name Hera has to match, one she doesn't know and one doubtful number.
+    static var demoLabText: String? {
+        guard LaunchOptions.current.isDemo, LaunchOptions.current.screen == "labscan:review" else { return nil }
+        let day = DayKey(Date()) - 3
+        return """
+            Abnahme: \(day.text)
+            Leukozyten 6,1 G/l 4,0-10,0
+            Hämoglobin 14,8 g/dl 13,5-17,5
+            Kalium i.S. 4,2 mmol/l 3,5-5,1
+            Vit. D3 (25-OH) 31 ng/ml 30-100
+            Transferrinsätt. 28 % 16-45
+            Kreatinin 0.9l mg/dl 0,7-1,2
+            Musterase 30 U/l <53
+            """
+    }
 }
 
 /// One page of the settings, opened directly for a picture.
