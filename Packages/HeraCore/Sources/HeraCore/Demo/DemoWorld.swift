@@ -41,7 +41,7 @@ public struct DemoWorld: Sendable {
         }()
 
         // Answers follow the body a little, so the patterns page has something true to find.
-        let sick = Set((12...16).map { today - $0 })
+        let sick = Set((12...16).map { today - $0 }), rest = Self.rest(health.days)
         var answers: [JournalAnswer] = [], checkIns: [DayKey: CheckIn] = [:], modes: [DayKey: DayMode] = [:], files: [ExchangeDayFile] = []
         for day in DayKey.range(first, today) {
             var dice = DemoHealth.Dice(day.number &* 131 &+ 7)
@@ -55,11 +55,13 @@ public struct DemoWorld: Sendable {
                                     mood: Int(Stats.clamp(dice.around(isWeekend ? 4.2 : 3.6, 0.7).rounded(), 1, 5)))
             // Today's questions are still open, apart from the check-in.
             guard day < today else { continue }
-            let drinks = dice.next() < (isWeekend ? 0.55 : 0.1) && !isSick ? (dice.next() * 3).rounded(.up) : 0
+            let next = rest[day + 1] ?? 0
+            let drinks = dice.next() < (isWeekend ? 0.55 : 0.2) - 0.35 * next && !isSick ? (dice.next() * 3).rounded(.up) : 0
             answer("alcohol", .amount(drinks))
-            answer("lateMeal", dice.next() < 0.3 ? .yes : .no)
-            answer("magnesium", dice.next() < 0.55 ? .yes : .no)
-            answer("readInBed", dice.next() < 0.45 ? .yes : .no)
+            answer("lateMeal", dice.next() < 0.35 - 0.3 * next ? .yes : .no)
+            // The last days belong to the running experiment, with one miss.
+            answer("magnesium", day >= today - 5 ? (day == today - 3 ? .no : .yes) : dice.next() < 0.3 ? .yes : .no)
+            answer("readInBed", dice.next() < 0.45 + 0.35 * next ? .yes : .no)
             answer("screenTime", dice.next() < 0.5 ? .yes : .no)
             answer("sauna", day.weekday == 7 && dice.next() < 0.7 ? .yes : .no)
             answer(green.id, dice.next() < 0.4 ? .yes : .no)
@@ -90,6 +92,16 @@ public struct DemoWorld: Sendable {
         ]
         experiment = (ExperimentPlan(key: "demo-magnesium", question: tr("Do I sleep deeper with magnesium?", "Schlafe ich mit Magnesium tiefer?"),
                                      factor: "magnesium", outcome: .deepMinutes, baselineDays: 14, testDays: 14), today - 19)
+    }
+
+    /// How restful each night was compared with the others, from its heart rate variability: above 0 = better than usual.
+    private static func rest(_ days: [HealthDay]) -> [DayKey: Double] {
+        let nights = days.filter { !$0.hrv.isEmpty }.map { ($0.day, $0.hrv.map(\.milliseconds).reduce(0, +) / Double($0.hrv.count)) }
+        guard nights.count > 1 else { return [:] }
+        let mean = nights.map(\.1).reduce(0, +) / Double(nights.count)
+        let spread = (nights.map { ($0.1 - mean) * ($0.1 - mean) }.reduce(0, +) / Double(nights.count)).squareRoot()
+        guard spread > 0 else { return [:] }
+        return Dictionary(nights.map { ($0.0, Stats.clamp(($0.1 - mean) / spread, -1.5, 1.5)) }) { a, _ in a }
     }
 
     // MARK: Questionnaire

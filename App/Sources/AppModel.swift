@@ -127,7 +127,7 @@ final class AppModel {
     }
 
     func openQuestions(on day: DayKey) -> Int {
-        let progress = store.journal.progress(on: day, factors: store.activeFactors)
+        let progress = journalDay(day).progress
         return progress.asked - progress.answered
     }
 

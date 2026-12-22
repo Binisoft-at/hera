@@ -1,0 +1,191 @@
+import SwiftUI
+import BinisoftKit
+import HeraCore
+
+/// What to do differently, with the limit when there is one.
+struct ExperimentChangeSection: View {
+    @Binding var draft: ExperimentDraft
+    let factor: JournalFactor
+
+    var body: some View {
+        Section {
+            ForEach(options, id: \.self) { option in row(option) }
+            limit
+        } header: {
+            Text(tr("What do you do on the days with the change?", "Was machst du an den Tagen mit der Änderung?"))
+        }
+        .listRowBackground(Palette.card)
+        .sensoryFeedback(.selection, trigger: draft.change)
+    }
+
+    /// The chosen change keeps its limit in the list. A plan from a file can bring a kind that isn't suggested here.
+    private var options: [ExperimentChange] {
+        let known = draft.changes.map { $0.isSameKind(as: draft.change) ? draft.change : $0 }
+        return known.contains(draft.change) ? known : known + [draft.change]
+    }
+
+    private func row(_ option: ExperimentChange) -> some View {
+        let isChosen = option == draft.change
+        return Button { withAnimation(.snappy) { draft.change = option } } label: {
+            HStack(spacing: Space.medium) {
+                Text(ExperimentText.goal(option.goal, factor)).font(.subheadline.weight(isChosen ? .semibold : .regular)).foregroundStyle(Palette.text)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: isChosen ? "checkmark.circle.fill" : "circle").foregroundStyle(isChosen ? Palette.accent : Palette.label)
+            }
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+
+    @ViewBuilder private var limit: some View {
+        if let value = draft.change.limit, let range = draft.limits {
+            Stepper(value: Binding { min(max(value, range.lowerBound), range.upperBound) } set: { draft.change.limit = $0 }, in: range, step: draft.limitStep) {
+                Text(tr("Limit: \(number(value))", "Grenze: \(number(value))")).monospacedDigit()
+            }
+        } else if case .notAfter(let time) = draft.change {
+            DatePicker(tr("Not after", "Nicht nach"), selection: Binding { time.date(on: DayKey(Date())) } set: { draft.change = .notAfter(ClockTime($0)) },
+                       displayedComponents: .hourAndMinute)
+                .environment(\.locale, HeraLanguage.locale)
+        }
+    }
+
+    private func number(_ value: Double) -> String {
+        guard case .amount(let unit, _, _, _, _) = factor.answer else { return HeraFormat.number(value) }
+        return unit.text(value)
+    }
+}
+
+/// All questions to choose from, with search. The daily ones come first.
+struct ExperimentFactorPicker: View {
+    let chosen: String?
+    let choose: (JournalFactor) -> Void
+
+    @Environment(AppModel.self) private var app
+    @State private var search = ""
+
+    var body: some View {
+        List {
+            section(tr("Your questions", "Deine Fragen"), found(app.store.activeFactors))
+            section(tr("More questions", "Weitere Fragen"), found(others))
+            section(JournalSlot.automatic.title, found(app.store.automaticFactors))
+        }
+        .scrollContentBackground(.hidden)
+        .background(Palette.background.ignoresSafeArea())
+        .overlay {
+            if !search.isEmpty, found(app.store.activeFactors + others + app.store.automaticFactors).isEmpty {
+                EmptyHint(symbol: "magnifyingglass", title: tr("Nothing found", "Nichts gefunden"),
+                          message: tr("Try another word.", "Versuch ein anderes Wort."))
+            }
+        }
+        .searchable(text: $search, prompt: Text(tr("Search questions", "Fragen suchen")))
+        .navigationTitle(tr("Choose", "Auswählen"))
+        .inlineNavigationTitle()
+    }
+
+    private var others: [JournalFactor] {
+        let known = Set((app.store.activeFactors + JournalCatalog.checkIn).map(\.id))
+        return app.store.factors.all.filter { !$0.isAutomatic && !known.contains($0.id) && !$0.group.isHiddenByDefault && $0.id != JournalCatalog.sickID }
+    }
+
+    private func found(_ factors: [JournalFactor]) -> [JournalFactor] { JournalCatalog.search(search, in: factors) }
+
+    @ViewBuilder private func section(_ title: String, _ factors: [JournalFactor]) -> some View {
+        if !factors.isEmpty {
+            Section(title) {
+                ForEach(factors) { factor in
+                    Button { choose(factor) } label: {
+                        HStack(spacing: Space.small) {
+                            JournalSetupLabel(factor: factor)
+                            if factor.id == chosen { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Palette.accent) }
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(factor.id == chosen ? .isSelected : [])
+                }
+            }
+            .listRowBackground(Palette.card)
+        }
+    }
+}
+
+/// Every day of an experiment as a little square: as usual, kept, not kept, unanswered, or still ahead.
+struct ExperimentDayGrid: View {
+    let days: [ExperimentDay]
+
+    private var today: DayKey { DayKey(Date()) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.medium) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
+                ForEach(days) { day in square(day) }
+            }
+            .frame(maxWidth: 420)
+            legend
+        }
+    }
+
+    private func square(_ day: ExperimentDay) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        return ZStack {
+            switch day.state {
+            case .usual: shape.fill(Palette.track)
+            case .kept: shape.fill(Palette.accent)
+            case .broken, .unanswered: shape.strokeBorder(Palette.accent.opacity(0.7), lineWidth: 1.5)
+            case .ahead: shape.strokeBorder(day.isChanged ? Palette.accent.opacity(0.35) : Palette.track, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+            }
+            symbol(day.state)
+        }
+        .frame(height: 32)
+        .overlay { if day.day == today { shape.inset(by: -3).stroke(Palette.text, lineWidth: 1.5) } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(HeraFormat.day(day.day))
+        .accessibilityValue(text(day))
+    }
+
+    @ViewBuilder private func symbol(_ state: ExperimentDay.State) -> some View {
+        switch state {
+        case .kept: Image(systemName: "checkmark").font(.caption2.weight(.bold)).foregroundStyle(Palette.card)
+        case .broken: Image(systemName: "xmark").font(.caption2.weight(.bold)).foregroundStyle(Palette.accent)
+        case .unanswered: Text(verbatim: "–").font(.caption.weight(.bold)).foregroundStyle(Palette.accent)
+        case .usual, .ahead: EmptyView()
+        }
+    }
+
+    private func text(_ day: ExperimentDay) -> String {
+        switch day.state {
+        case .usual: tr("As usual", "Wie gewohnt")
+        case .kept: tr("With the change, done", "Mit der Änderung, geschafft")
+        case .broken: tr("With the change, not done", "Mit der Änderung, nicht geschafft")
+        case .unanswered: tr("With the change, no answer", "Mit der Änderung, keine Antwort")
+        case .ahead: day.isChanged ? tr("Still ahead, with the change", "Kommt noch, mit der Änderung") : tr("Still ahead, as usual", "Kommt noch, wie gewohnt")
+        }
+    }
+
+    private var legend: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.medium) { legendItems }
+            VStack(alignment: .leading, spacing: 4) { legendItems }
+        }
+        .font(.caption)
+        .foregroundStyle(Palette.label)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var legendItems: some View {
+        legendItem("square.fill", Palette.track, tr("As usual", "Wie gewohnt"))
+        legendItem("checkmark.square.fill", Palette.accent, tr("Done", "Geschafft"))
+        legendItem("xmark.square", Palette.accent, tr("Not done", "Nicht geschafft"))
+        legendItem("minus.square", Palette.accent, tr("No answer", "Keine Antwort"))
+    }
+
+    private func legendItem(_ symbol: String, _ tint: Color, _ text: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbol).foregroundStyle(tint)
+            Text(text)
+        }
+    }
+}
