@@ -1,0 +1,83 @@
+import Foundation
+import Testing
+@testable import HeraCore
+import HeraBase
+import HeraJournal
+import HeraPrograms
+
+@Suite("Programs and imported files meet the journal and the scores")
+struct PlanTests {
+    @Test("An own factor from a file keeps its identity and is found by key and title")
+    func factor() {
+        let plan = FactorPlan(key: "gruener_tee", title: "Grüner Tee", kind: .number, unit: "Tassen", high: 12)
+        let factor = plan.journalFactor
+        #expect(factor.isCustom && factor == plan.journalFactor)
+        let book = FactorBook(custom: [factor])
+        #expect(book.factor(named: "gruener_tee")?.id == factor.id)
+        #expect(book.factor(named: "Grüner Tee")?.id == factor.id)
+        #expect(book.factor(named: "Alkohol")?.id == "alcohol")
+        #expect(book.factor(named: "alcohol")?.id == "alcohol")
+        #expect(book.factor(named: "something else") == nil)
+        #expect(PlanAnswer.number(3).value(for: factor) == .amount(3))
+    }
+
+    @Test("Answers survive the one number they are stored as", arguments: JournalCatalog.all.filter { !$0.isAutomatic })
+    func storage(_ factor: JournalFactor) {
+        var values: [JournalValue] = [.no]
+        switch factor.answer {
+        case .yesNo: values.append(.yes)
+        case .amount(_, let step, let start, _, _): values += [.amount(start), .amount(start + step)]
+        case .scale(let low, let high): values = [.scale(low), .scale(high)]
+        case .time: values += [.time(ClockTime(minutes: 0)), .time(ClockTime(minutes: 1_250))]
+        }
+        for value in values {
+            let number = factor.stored(value)
+            #expect(number != nil)
+            #expect(number.flatMap(factor.value(stored:)) == factor.cleaned(value))
+        }
+    }
+
+    @Test("Every built-in program gives a day with real times", arguments: BuiltInProgram.allCases)
+    func agenda(_ builtIn: BuiltInProgram) throws {
+        let today = DayKey(MomentTests.now, timeZone: MomentTests.zone)
+        let program = try #require(builtIn.program(german: true))
+        let active = ActiveProgram(program: program, run: ProgramRun(program: program.key, start: today - today.weekday + 1))
+        let clock = Agenda.clock(wake: MomentTests.series[.wakeTime], bed: MomentTests.series[.bedtime], tonight: nil, workouts: [], today: today, timeZone: MomentTests.zone)
+        #expect((5 * 60...9 * 60).contains(clock.wake.minutes))
+        #expect(clock.bed.minutes > 20 * 60 || clock.bed.minutes < 3 * 60)
+        let values = MomentTests.series.mapValues { $0.dictionary() }
+        var found = 0
+        for day in DayKey.range(today, today + 6) {
+            let agenda = Agenda([active], on: day, today: today, values: values, clock: clock)
+            #expect(agenda.days.count == 1)
+            found += agenda.items.count
+            #expect(agenda.doneCount == 0)
+            #expect(agenda.snapshotItems(timeZone: MomentTests.zone).allSatisfy { !$0.title.isEmpty && !$0.symbol.isEmpty })
+        }
+        #expect(found > 0)
+    }
+
+    @Test("Ticking an item off shows up everywhere")
+    func done() throws {
+        let today = DayKey(MomentTests.now, timeZone: MomentTests.zone)
+        let program = try #require(BuiltInProgram.morningLight.program(german: true))
+        var active = ActiveProgram(program: program, run: ProgramRun(program: program.key, start: today))
+        let clock = DayClock(wake: ClockTime(minutes: 420), bed: ClockTime(minutes: 1_380))
+        let before = Agenda([active], on: today, today: today, values: [:], clock: clock)
+        let item = try #require(before.counted.first)
+        active.run.set(item.mark())
+        let after = Agenda([active], on: today, today: today, values: [:], clock: clock)
+        #expect(after.doneCount == 1)
+        #expect(after.item(program: program.key, snapshotKey: item.snapshotKey)?.state == .done)
+        #expect(after.plan(timeZone: MomentTests.zone).contains { $0.isDone })
+    }
+
+    @Test("An experiment from a file becomes the journal's experiment")
+    func experiment() throws {
+        let day = DayKey(year: 2026, month: 12, day: 14)
+        let plan = ExperimentPlan(key: "no-alcohol", question: "?", factor: "Alkohol", change: .avoid, outcome: .recovery, baselineDays: 10, testDays: 14)
+        let experiment = try #require(plan.experiment(startingOn: day, factors: FactorBook()))
+        #expect(experiment.factorID == "alcohol" && experiment.totalDays == 24 && experiment.goal == .avoid)
+        #expect(plan.experiment(startingOn: day, factors: FactorBook()) == experiment)
+    }
+}

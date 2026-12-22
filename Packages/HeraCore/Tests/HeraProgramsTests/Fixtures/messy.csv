@@ -1,0 +1,14 @@
+Sure! Here is your plan. Copy it into Hera:
+
+```csv
+Typ;Kennung;Name;Beschreibung;Art;Woche;Wochentage;Uhrzeit;Minuten;Runden;Atemmuster;Metrik;Vergleich;Zielwert;Wenn;Dann;Hinweis2
+programm;frühlings-plan;Frühlings-Plan;Acht Wochen, ganz ruhig;;;;;;;;;;;;;
+einheit;lockere-runde;Lockere Runde;Reden muss möglich sein;Radfahren;1-4;Mo;18:00;45;;;;;;;;
+schritt;;Einrollen;;timer;;;;10;;;;;;;;
+schritt;;Ruhig atmen;;atmen;;;;2,5;;4-0-6-0;;;;;;
+gewohnheit;kein-handy;Handy weg;;;;täglich;60 min vor dem Schlafen;;;;;;;;;
+tagesziel;;;;;;;;;;;Schlafdauer;mindestens;7,5;;;
+regel;;Heute locker;Der Körper braucht Pause;;;;;;;;;;;recovery < 34 und sleepBank < -5;Lockere Runde um 50 % kürzen;
+```
+
+Good luck!
