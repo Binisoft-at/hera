@@ -101,7 +101,7 @@ struct InputTests {
     }
 }
 
-@Suite("Metrics and texts", .serialized)
+@Suite("Metrics and texts")
 struct MetricTests {
     @Test func everyMetricIsDescribedOnce() {
         #expect(MetricCatalog.all.count == MetricID.allCases.count)
@@ -112,7 +112,6 @@ struct MetricTests {
     }
 
     @Test func numbersFollowTheLanguage() {
-        HeraLanguage.isGerman = false
         #expect(HeraFormat.number(12_480.4) == "12,480")
         #expect(MetricID.recovery.text(74.4) == "74%")
         #expect(MetricID.timeAsleep.text(452) == "7h 32m")
@@ -120,12 +119,12 @@ struct MetricTests {
         #expect(MetricID.sleepBank.text(-1.25) == "−1.3\u{00A0}h" || MetricID.sleepBank.text(-1.25) == "−1.2\u{00A0}h")
         #expect(HeraFormat.signed(0.04, decimals: 1) == "0.0")
         #expect(HeraFormat.number(-0.04, decimals: 1) == "0.0")
-        HeraLanguage.isGerman = true
-        #expect(HeraFormat.number(12_480.25, decimals: 1) == "12.480,2" || HeraFormat.number(12_480.25, decimals: 1) == "12.480,3")
-        #expect(MetricID.recovery.text(74.4) == "74\u{00A0}%")
-        #expect(HeraFormat.day(DayKey("2026-01-02")!) == "2. Jänner")
-        #expect(HeraFormat.relativeDay(DayKey("2026-12-21")!, today: DayKey("2026-12-22")!) == "Gestern")
-        HeraLanguage.isGerman = false
+        HeraLanguage.$forced.withValue(true) {
+            #expect(HeraFormat.number(12_480.25, decimals: 1) == "12.480,2" || HeraFormat.number(12_480.25, decimals: 1) == "12.480,3")
+            #expect(MetricID.recovery.text(74.4) == "74\u{00A0}%")
+            #expect(HeraFormat.day(DayKey("2026-01-02")!) == "2. Jänner")
+            #expect(HeraFormat.relativeDay(DayKey("2026-12-21")!, today: DayKey("2026-12-22")!) == "Gestern")
+        }
         #expect(MetricID.steps.text(nil) == "–")
     }
 

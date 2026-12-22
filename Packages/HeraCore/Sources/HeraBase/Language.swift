@@ -27,10 +27,16 @@ public enum AppLanguage: String, CaseIterable, Codable, Sendable, Identifiable {
 
 /// The language all texts are written in. Set once at launch and when the setting changes.
 public enum HeraLanguage {
-    nonisolated(unsafe) public static var isGerman = false
+    nonisolated(unsafe) private static var setting = false
 
-    public static func apply(_ setting: AppLanguage, preferred: [String] = Locale.preferredLanguages) {
-        isGerman = AppLanguage.usesGerman(setting, preferred: preferred)
+    /// Only for tests: `HeraLanguage.$forced.withValue(true) { … }` runs a block in German without
+    /// touching tests that run at the same time.
+    @TaskLocal public static var forced: Bool?
+
+    public static var isGerman: Bool { forced ?? setting }
+
+    public static func apply(_ choice: AppLanguage, preferred: [String] = Locale.preferredLanguages) {
+        setting = AppLanguage.usesGerman(choice, preferred: preferred)
     }
 
     public static func load(from defaults: UserDefaults = .standard) {
