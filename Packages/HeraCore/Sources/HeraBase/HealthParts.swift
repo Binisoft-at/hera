@@ -5,7 +5,7 @@ public enum HealthPart: Hashable, Sendable {
     case total(MetricID)
     case heartRate, motion, steps, effort, restingHeartRate
     case sleep, hrv(HRVKind), respiratoryRate, oxygen, wristTemperature, breathingDisturbances, sound
-    case workouts, mindful, mood, caffeine, daylight
+    case workouts, workoutDetails, mindful, mood, caffeine, daylight
 
     public var title: String {
         switch self {
@@ -22,6 +22,7 @@ public enum HealthPart: Hashable, Sendable {
         case .breathingDisturbances: MetricID.breathingDisturbances.title
         case .sound: MetricID.nightNoise.title
         case .workouts: tr("Workouts", "Trainings")
+        case .workoutDetails: tr("Effort and pulse of workouts", "Anstrengung und Puls bei Trainings")
         case .mindful: MetricID.mindfulMinutes.title
         case .mood: MetricID.mood.title
         case .caffeine: MetricID.caffeine.title
@@ -32,8 +33,13 @@ public enum HealthPart: Hashable, Sendable {
 
 public extension Set<HealthPart> {
     /// With what is made from these parts: the fasting glucose needs the end of the night. It is read again together with the night, and
-    /// without the night it isn't right either.
-    var withDependents: Set<HealthPart> { contains(.sleep) ? union([.total(.glucoseFasting)]) : self }
+    /// without the night it isn't right either. Workouts that are read again need their details again.
+    var withDependents: Set<HealthPart> {
+        var all = self
+        if contains(.sleep) { all.insert(.total(.glucoseFasting)) }
+        if contains(.workouts) { all.insert(.workoutDetails) }
+        return all
+    }
 }
 
 public extension HealthDay {
@@ -58,6 +64,13 @@ public extension HealthDay {
             case .breathingDisturbances: breathingDisturbances = earlier.breathingDisturbances
             case .sound: sound = earlier.sound
             case .workouts: workouts = earlier.workouts
+            case .workoutDetails:
+                for index in workouts.indices {
+                    guard let known = earlier.workouts.first(where: { $0.id == workouts[index].id }) else { continue }
+                    workouts[index].effort = workouts[index].effort ?? known.effort
+                    workouts[index].estimatedEffort = workouts[index].estimatedEffort ?? known.estimatedEffort
+                    workouts[index].peakHeartRate = workouts[index].peakHeartRate ?? known.peakHeartRate
+                }
             case .mindful: mindful = earlier.mindful
             case .mood: mood = earlier.mood
             case .caffeine: caffeine = earlier.caffeine

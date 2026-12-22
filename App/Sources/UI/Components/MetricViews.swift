@@ -221,8 +221,8 @@ struct BuddyNote: View {
 
     var body: some View {
         if let hint = app.buddy.hint(screen) {
-            Button { withAnimation(.snappy) { isOpen.toggle() } } label: {
-                VStack(alignment: .leading, spacing: Space.medium) {
+            VStack(alignment: .leading, spacing: 0) {
+                Button { withAnimation(.snappy) { isOpen.toggle() } } label: {
                     HStack(alignment: .center, spacing: Space.medium) {
                         BuddyFace(mood: buddyMood(message: hint), size: 38)
                         Text(hint.lines.first?.text ?? hint.title)
@@ -233,20 +233,27 @@ struct BuddyNote: View {
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Palette.label).rotationEffect(.degrees(isOpen ? 180 : 0))
                     }
-                    if isOpen { details }
+                    .padding(Space.medium)
+                    .contentShape(.rect)
                 }
-                .padding(Space.medium)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
+                .pressable()
+                .accessibilityHint(isOpen ? tr("Hides the summary", "Blendet die Zusammenfassung aus")
+                                   : tr("Shows a summary of this page", "Zeigt eine Zusammenfassung dieser Seite"))
+                // Outside the button, because it has buttons of its own.
+                if isOpen {
+                    VStack(alignment: .leading, spacing: Space.medium) { details(without: hint.lines.first?.text) }
+                        .padding([.horizontal, .bottom], Space.medium)
+                }
             }
-            .pressable()
-            .accessibilityHint(tr("Shows a summary of this page", "Zeigt eine Zusammenfassung dieser Seite"))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
         }
     }
 
-    @ViewBuilder private var details: some View {
+    /// The summary, without the sentence that already stands at the top.
+    @ViewBuilder private func details(without shown: String?) -> some View {
         if let summary = app.buddy.summary(screen) {
-            ForEach(Array(summary.lines.enumerated()), id: \.offset) { _, line in
+            ForEach(Array(summary.lines.filter { $0.text != shown }.enumerated()), id: \.offset) { _, line in
                 Label { Text(line.text).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: line.symbol).foregroundStyle(Palette.accent) }
                     .font(.subheadline)
                     .foregroundStyle(Palette.body)
@@ -258,7 +265,7 @@ struct BuddyNote: View {
         ForEach(app.buddy.suggestions(screen), id: \.self) { question in
             Button { app.open(.buddy(question: question)) } label: {
                 Label(question, systemImage: "bubble.left").font(.subheadline.weight(.medium)).foregroundStyle(Palette.accent)
-                    .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading).contentShape(.rect)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
             }
             .buttonStyle(.plain)
         }

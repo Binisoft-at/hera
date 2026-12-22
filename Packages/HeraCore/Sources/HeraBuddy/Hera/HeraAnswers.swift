@@ -291,7 +291,7 @@ public enum HeraQuestions {
         case .energy: return [whyEnergy, bed, coffee, day]
         case .nutrition: return [coffee, LocalText("How is my nutrition?", "Wie ist meine Ernährung?"), LocalText("How much protein did I have?", "Wie viel Eiweiß hatte ich?")]
         case .journal: return [day, night, LocalText("Who sees my data?", "Wer sieht meine Daten?")]
-        case .fitness: return [train, LocalText("What is my VO2max?", "Wie ist meine VO2max?"), plan]
+        case .fitness: return [train, LocalText("What is my VO₂max?", "Wie hoch ist meine VO₂max?"), plan]
         case .biology: return [LocalText("What is my biological age?", "Wie ist mein biologisches Alter?"), LocalText("What is my resting heart rate?", "Wie ist mein Ruhepuls?"), night]
         case .labs: return [LocalText("Who sees my data?", "Wer sieht meine Daten?"), LocalText("What is my biological age?", "Wie ist mein biologisches Alter?")]
         case .programs: return [plan, train]

@@ -268,13 +268,27 @@ struct HealthReader: Sendable {
 
     // MARK: Workouts, mind, food
 
+    /// The workouts of a stretch, handed from the question for them to the one for their details.
+    private final class FoundWorkouts { var all: [HKWorkout] = [] }
+
     private func moments(_ span: DateInterval) -> [Query] {
-        [
+        let found = FoundWorkouts()
+        return [
             Query(.workouts, type: HKObjectType.workoutType()) { days in
                 let descriptor = HKSampleQueryDescriptor(predicates: [.workout(predicate(span))], sortDescriptors: [SortDescriptor(\.startDate)])
-                for workout in try await descriptor.result(for: store) {
-                    let found = await record(workout)
-                    days[key(workout.startDate)]?.workouts.append(found)
+                found.all = try await descriptor.result(for: store)
+                for workout in found.all { days[key(workout.startDate)]?.workouts.append(record(workout)) }
+            },
+            // On its own: when this fails, the workouts are still there and keep what was known about them.
+            Query(.workoutDetails, type: HKQuantityType(.workoutEffortScore)) { days in
+                for workout in found.all {
+                    let day = key(workout.startDate)
+                    guard let index = days[day]?.workouts.firstIndex(where: { $0.id == workout.uuid }) else { continue }
+                    let rated = try await effort(of: workout, .workoutEffortScore), estimated = try await effort(of: workout, .estimatedWorkoutEffortScore)
+                    let peak = HeartAnchorEngine.peak(of: try await ifAsked { try await heartRates(during: workout) })
+                    days[day]?.workouts[index].effort = rated
+                    days[day]?.workouts[index].estimatedEffort = estimated
+                    days[day]?.workouts[index].peakHeartRate = peak
                 }
             },
             Query(.mindful, type: HKCategoryType(.mindfulSession)) { days in
@@ -311,7 +325,7 @@ struct HealthReader: Sendable {
         ]
     }
 
-    private func record(_ workout: HKWorkout) async -> WorkoutRecord {
+    private func record(_ workout: HKWorkout) -> WorkoutRecord {
         let metadata = workout.metadata ?? [:]
         let heart = workout.statistics(for: HKQuantityType(.heartRate))
         let distance = [HKQuantityTypeIdentifier.distanceWalkingRunning, .distanceCycling, .distanceSwimming, .distanceRowing,
@@ -323,9 +337,8 @@ struct HealthReader: Sendable {
             start: workout.startDate, end: workout.endDate, activeParts: activeParts(of: workout),
             activeKcal: workout.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie()),
             distanceMeters: distance,
-            effort: await effort(of: workout, .workoutEffortScore), estimatedEffort: await effort(of: workout, .estimatedWorkoutEffortScore),
             averageHeartRate: heart?.averageQuantity()?.doubleValue(for: HealthTypes.bpm),
-            maxHeartRate: heart?.maximumQuantity()?.doubleValue(for: HealthTypes.bpm), peakHeartRate: HeartAnchorEngine.peak(of: await heartRates(during: workout)),
+            maxHeartRate: heart?.maximumQuantity()?.doubleValue(for: HealthTypes.bpm),
             sourceName: workout.sourceRevision.source.name,
             georgeSessionID: (metadata[George.session] as? String).flatMap(UUID.init(uuidString:)),
             georgeCompletedSets: (metadata[George.sets] as? NSNumber)?.intValue)
@@ -333,18 +346,16 @@ struct HealthReader: Sendable {
 
     /// Single readings. Some months later Apple Health packs all readings of a workout into one sample that only shows their average,
     /// so they have to be taken out one by one.
-    private func heartRates(during workout: HKWorkout) async -> [TimedSample] {
+    private func heartRates(during workout: HKWorkout) async throws -> [TimedSample] {
         let heart = HKQuantityType(.heartRate), span = DateInterval(start: workout.startDate, end: max(workout.startDate, workout.endDate))
         let predicate = HKSamplePredicate.quantitySample(type: heart, predicate: HKQuery.predicateForSamples(withStart: span.start, end: span.end))
-        guard let samples = try? await HKSampleQueryDescriptor(predicates: [predicate], sortDescriptors: [SortDescriptor(\.startDate)]).result(for: store) else { return [] }
+        let samples = try await HKSampleQueryDescriptor(predicates: [predicate], sortDescriptors: [SortDescriptor(\.startDate)]).result(for: store)
         guard samples.contains(where: { $0.count > 1 }) else { return samples.map { timed($0, HealthTypes.bpm) } }
         var readings: [TimedSample] = []
-        do {
-            for try await reading in HKQuantitySeriesSampleQueryDescriptor(predicate: predicate, options: .orderByQuantitySampleStartDate).results(for: store)
-            where span.contains(reading.dateInterval.start) {
-                readings.append(TimedSample(start: reading.dateInterval.start, end: reading.dateInterval.end, value: reading.quantity.doubleValue(for: HealthTypes.bpm)))
-            }
-        } catch { return [] }
+        for try await reading in HKQuantitySeriesSampleQueryDescriptor(predicate: predicate, options: .orderByQuantitySampleStartDate).results(for: store)
+        where span.contains(reading.dateInterval.start) {
+            readings.append(TimedSample(start: reading.dateInterval.start, end: reading.dateInterval.end, value: reading.quantity.doubleValue(for: HealthTypes.bpm)))
+        }
         return readings
     }
 
@@ -366,11 +377,11 @@ struct HealthReader: Sendable {
         return parts
     }
 
-    private func effort(of workout: HKWorkout, _ id: HKQuantityTypeIdentifier) async -> Double? {
+    private func effort(of workout: HKWorkout, _ id: HKQuantityTypeIdentifier) async throws -> Double? {
         let related = HKQuery.predicateForWorkoutEffortSamplesRelated(workout: workout, activity: nil)
         let descriptor = HKSampleQueryDescriptor(predicates: [.quantitySample(type: HKQuantityType(id), predicate: related)],
                                                  sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 1)
-        guard let value = try? await descriptor.result(for: store).first?.quantity.doubleValue(for: .appleEffortScore()),
+        guard let value = try await ifAsked({ try await descriptor.result(for: store) }).first?.quantity.doubleValue(for: .appleEffortScore()),
               value > 0 else { return nil }
         return Stats.clamp(value, 1, 10)
     }

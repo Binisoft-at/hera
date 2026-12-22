@@ -108,6 +108,24 @@ struct ReadingPlanTests {
         #expect(now.heartRate[10] == 60 && now.heartRate.count == 1_500 && now.heartRate.known == 1)
     }
 
+    @Test("A workout keeps its effort and pulse when only they can't be read")
+    func workoutDetails() {
+        let start = Date(timeIntervalSince1970: 1_790_000_000), id = UUID()
+        func workout(_ id: UUID, effort: Double? = nil, peak: Double? = nil, kcal: Double) -> WorkoutRecord {
+            WorkoutRecord(id: id, kind: .running, start: start, end: start.addingTimeInterval(1_800), activeKcal: kcal, effort: effort, peakHeartRate: peak)
+        }
+        var earlier = HealthDay(day: today), now = HealthDay(day: today)
+        earlier.workouts = [workout(id, effort: 7, peak: 171, kcal: 300)]
+        now.workouts = [workout(id, kcal: 310), workout(UUID(), kcal: 90)]
+        now.keep([.workoutDetails], from: earlier)
+        #expect(now.workouts.map(\.effort) == [7, nil] && now.workouts.map(\.peakHeartRate) == [171, nil])
+        #expect(now.workouts.map(\.activeKcal) == [310, 90])
+        #expect(Set<HealthPart>([.workouts]).withDependents == [.workouts, .workoutDetails])
+        // Both missing: the earlier workouts stay as they were, whichever part comes first.
+        now.keep([.workouts, .workoutDetails], from: earlier)
+        #expect(now.workouts == earlier.workouts)
+    }
+
     @Test("The fasting glucose belongs to the night it was made from")
     func fasting() {
         #expect(Set<HealthPart>([.sleep, .steps]).withDependents == [.sleep, .steps, .total(.glucoseFasting)])
