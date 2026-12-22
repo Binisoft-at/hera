@@ -39,7 +39,7 @@ struct ScoreRing: View {
 
     private func animate(to value: Double) {
         guard !reduceMotion else { shown = value; return }
-        withAnimation(.spring(response: 0.9, dampingFraction: 0.82)) { shown = value }
+        withAnimation(.smooth(duration: 0.8)) { shown = value }
     }
 
     private var track: some View {

@@ -33,12 +33,11 @@ struct MetricDetailView: View {
     }
 
     private func page(showAge: @escaping () -> Void) -> some View {
-        HeraPage(spacing: Space.large) {
+        HeraPage(spacing: Space.section) {
             if metric == .biologicalAge {
                 BioAgePanel()
             } else {
-                MetricHeader(metric: metric, years: shownYears, showAge: showAge)
-                chips
+                top(showAge)
                 numbers
             }
             MetricPatterns(metric: metric)
@@ -97,13 +96,29 @@ struct MetricDetailView: View {
         isAgeCardFocused = true
     }
 
+    /// The number comes first, with its word and its day. For a score its scale and Hera's one sentence belong to it.
+    private func top(_ showAge: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: Space.large) {
+            MetricHeader(metric: metric, years: shownYears, showAge: showAge)
+            chips
+            if let kind = metric.scoreKind, !app.health.isPreparing {
+                MetricGaugeCard(metric: metric)
+                // Only next to numbers she can talk about. A day without any has her in its empty card.
+                if app.isToday, hasNumbers { BuddyNote(screen: .of(kind)) }
+            }
+        }
+    }
+
+    private var hasNumbers: Bool { app.health.record(app.day).map { !$0.isEmpty } ?? false }
+
     @ViewBuilder private var chips: some View {
         if let group {
             group
         } else if family.count > 1 {
             ChipRow(items: family, selection: Binding { metric } set: { chosen = $0 }, title: { $0.title }, symbol: { $0.symbol })
-                // The row scrolls to the edges of the screen, the cards below don't.
-                .padding(.horizontal, -Space.large)
+                // It scrolls under the edges of the screen, and its first chip stands exactly above the cards.
+                .contentMargins(.horizontal, Space.page - Space.large, for: .scrollContent)
+                .padding(.horizontal, -Space.page)
         }
     }
 
@@ -111,7 +126,6 @@ struct MetricDetailView: View {
         if app.health.isPreparing {
             MetricPlaceholder()
         } else if let kind = metric.scoreKind {
-            MetricGaugeCard(metric: metric)
             MetricDayReader { record in
                 MetricScorePanel(kind: kind, record: record)
             }
@@ -121,8 +135,10 @@ struct MetricDetailView: View {
             MetricEmptyCard(metric: metric)
             age
         } else {
-            MetricHistoryCard(metric: metric)
-            MetricGaugeCard(metric: metric)
+            VStack(alignment: .leading, spacing: Space.large) {
+                MetricHistoryCard(metric: metric)
+                MetricGaugeCard(metric: metric)
+            }
             MetricExtras(metric: metric)
             MetricEntriesCard(metric: metric)
             age
@@ -163,7 +179,6 @@ struct MetricFooter: View {
             .font(.footnote)
             .foregroundStyle(Palette.label)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 4)
     }
 }
 
@@ -180,7 +195,7 @@ struct MetricDayReader<Content: View>: View {
 
     var body: some View {
         let day = app.day
-        VStack(alignment: .leading, spacing: Space.large) {
+        VStack(alignment: .leading, spacing: Space.section) {
             if let record = app.health.record(day), !record.isEmpty {
                 content(record)
             } else if app.health.isPreparing || searched != day || (app.health.isCalculating && app.isToday) {
@@ -210,7 +225,7 @@ struct MetricPlaceholder: View {
                 VStack(alignment: .leading, spacing: Space.small) {
                     Text(tr("Hera is going through your history.", "Hera geht gerade deinen Verlauf durch."))
                         .font(.footnote).foregroundStyle(Palette.label)
-                    ProgressView(value: progress).tint(Palette.accent)
+                    ProgressView(value: progress).tint(Palette.label)
                 }
             }
             ForEach(0..<2, id: \.self) { _ in card }
@@ -233,18 +248,19 @@ struct MetricPlaceholder: View {
 /// The day exists but nothing was recorded.
 private struct MetricNoDayCard: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HeraCard {
             if let latest = latestDay, latest != app.day {
-                EmptyHint(symbol: "calendar.badge.exclamationmark", title: tr("Nothing recorded on this day", "An diesem Tag wurde nichts aufgezeichnet"),
+                EmptyHint(symbol: "calendar", title: tr("Nothing recorded on this day", "An diesem Tag wurde nichts aufgezeichnet"),
                           message: tr("Without your watch or your entries Hera shows no number. She never guesses one.",
                                       "Ohne deine Uhr oder deine Einträge zeigt Hera keine Zahl. Sie erfindet nie eine."),
-                          actionTitle: tr("Show \(HeraFormat.day(latest))", "\(HeraFormat.day(latest)) zeigen")) {
-                    withAnimation(.snappy) { app.day = latest }
-                }
+                          actionTitle: tr("Show \(HeraFormat.day(latest))", "\(HeraFormat.day(latest)) zeigen"), action: {
+                    withAnimation(reduceMotion ? nil : .snappy) { app.day = latest }
+                }, hera: .uncertain)
             } else {
-                MetricSourceHint(title: tr("No data yet", "Noch keine Daten"), symbol: "heart.text.square")
+                MetricSourceHint(title: tr("No data yet", "Noch keine Daten"), symbol: "heart.text.square", hera: .uncertain)
             }
         }
     }
@@ -255,7 +271,7 @@ private struct MetricNoDayCard: View {
     }
 }
 
-/// The metric has never had a value.
+/// The metric has never had a value. Nothing else on its page has room for Hera, so she says it here.
 struct MetricEmptyCard: View {
     let metric: MetricID
     @Environment(AppModel.self) private var app
@@ -265,18 +281,18 @@ struct MetricEmptyCard: View {
             VStack(alignment: .leading, spacing: Space.medium) {
                 if metric.isMeasuredAtHome {
                     EmptyHint(symbol: metric.symbol, title: tr("No value yet", "Noch kein Wert"), message: source,
-                              actionTitle: tr("Enter a value", "Wert eintragen")) { app.open(.newMeasurement(metric)) }
+                              actionTitle: tr("Enter a value", "Wert eintragen"), action: { app.open(.newMeasurement(metric)) }, hera: .uncertain)
                 } else if metric == .alcohol {
                     EmptyHint(symbol: metric.symbol, title: tr("Nothing logged yet", "Noch nichts eingetragen"), message: source,
-                              actionTitle: tr("Open today's journal", "Heutiges Journal öffnen")) { app.openTodaysJournal() }
+                              actionTitle: tr("Open today's journal", "Heutiges Journal öffnen"), action: { app.openTodaysJournal() }, hera: .uncertain)
                 } else if metric.info.group == .food {
                     EmptyHint(symbol: metric.symbol, title: tr("Nothing logged yet", "Noch nichts eingetragen"), message: source,
-                              actionTitle: tr("See connected apps", "Verbundene Apps ansehen")) { app.open(.apps) }
+                              actionTitle: tr("See connected apps", "Verbundene Apps ansehen"), action: { app.open(.apps) }, hera: .uncertain)
                 } else if metric.info.group == .life {
                     EmptyHint(symbol: metric.symbol, title: tr("No data yet", "Noch keine Daten"), message: source,
-                              actionTitle: tr("See connected apps", "Verbundene Apps ansehen")) { app.open(.apps) }
+                              actionTitle: tr("See connected apps", "Verbundene Apps ansehen"), action: { app.open(.apps) }, hera: .uncertain)
                 } else {
-                    MetricSourceHint(title: tr("No data yet", "Noch keine Daten"), symbol: metric.symbol, source: source)
+                    MetricSourceHint(title: tr("No data yet", "Noch keine Daten"), symbol: metric.symbol, source: source, hera: .uncertain)
                 }
             }
         }
@@ -290,6 +306,8 @@ struct MetricSourceHint: View {
     let title: String
     let symbol: String
     var source: String?
+    /// Only where she isn't on the page already.
+    var hera: BuddyMood?
 
     @Environment(AppModel.self) private var app
     @State private var isAsking = false
@@ -298,13 +316,14 @@ struct MetricSourceHint: View {
         if app.health.isMirror {
             EmptyHint(symbol: "iphone", title: title,
                       message: tr("Your iPhone reads Apple Health and sends the results to this Mac. Open Hera there once.",
-                                  "Dein iPhone liest Apple Health und schickt die Ergebnisse an diesen Mac. Öffne Hera dort einmal."))
+                                  "Dein iPhone liest Apple Health und schickt die Ergebnisse an diesen Mac. Öffne Hera dort einmal."), hera: hera)
         } else if !app.health.hasBeenAsked {
             EmptyHint(symbol: symbol, title: title, message: source ?? HealthReading.intro,
-                      actionTitle: isAsking ? nil : tr("Allow Apple Health", "Apple Health erlauben")) { ask() }
+                      actionTitle: isAsking ? nil : tr("Allow Apple Health", "Apple Health erlauben"), action: { ask() },
+                      hera: hera.map { _ in BuddyMood.encouraging })
         } else {
             EmptyHint(symbol: symbol, title: title, message: [source, HealthReading.deniedLooksEmpty].compactMap { $0 }.joined(separator: "\n\n"),
-                      actionTitle: tr("Import my data", "Meine Daten importieren")) { app.open(.importData(.choose)) }
+                      actionTitle: tr("Import my data", "Meine Daten importieren"), action: { app.open(.importData(.choose)) }, hera: hera)
         }
     }
 

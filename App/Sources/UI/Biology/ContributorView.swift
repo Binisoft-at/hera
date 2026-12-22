@@ -33,9 +33,7 @@ struct BioChips: View {
 
     var body: some View {
         if pages.count > 1 {
-            ChipRow(items: pages, selection: $selection, title: { $0.title }, symbol: { $0.symbol })
-                // The row scrolls to the edges of the screen, the cards below don't.
-                .padding(.horizontal, -Space.large)
+            ChipRow(items: pages, selection: $selection, title: { $0.title }, symbol: { $0.symbol }).toScreenEdge()
         }
     }
 }

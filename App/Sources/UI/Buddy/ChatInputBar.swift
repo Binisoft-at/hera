@@ -4,6 +4,8 @@ import HeraCore
 /// The field for the next question. Above it stands who will answer, because one of them leaves the device.
 struct ChatInputBar: View {
     @Binding var text: String
+    /// While the keyboard is up, the page makes room for it.
+    @Binding var isTyping: Bool
     let onAsk: (String) -> Void
     let onOpen: (ChatPage) -> Void
 
@@ -11,7 +13,7 @@ struct ChatInputBar: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             if showsSuggestions { suggestions }
             sourceLine
             field
@@ -23,6 +25,9 @@ struct ChatInputBar: View {
         .background { fade }
         .animation(.snappy, value: showsSuggestions)
         .animation(.snappy, value: app.buddy.isWorking)
+        .onChange(of: isFocused) { _, new in withAnimation(.snappy) { isTyping = new } }
+        // Somebody else wants the field: a question that is asked again in other words.
+        .onChange(of: isTyping) { _, new in if new != isFocused { isFocused = new } }
         #if os(macOS)
         .onAppear { isFocused = true }
         #endif
@@ -45,14 +50,15 @@ struct ChatInputBar: View {
 
     private var suggestions: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 7) {
+            HStack(spacing: Space.small) {
                 ForEach(freshQuestions, id: \.self) { question in
                     Button { onAsk(question) } label: {
                         Text(question)
                             .font(.subheadline)
                             .foregroundStyle(Palette.body)
-                            .padding(.horizontal, 13)
-                            .frame(minHeight: 34)
+                            .padding(.horizontal, Space.medium)
+                            .padding(.vertical, 4)
+                            .frame(minHeight: 36)
                             .background(Palette.raised, in: .capsule)
                             .frame(minHeight: 44)
                             .contentShape(.rect)
@@ -60,7 +66,7 @@ struct ChatInputBar: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, Space.large)
+            .padding(.horizontal, Space.page)
         }
         .scrollIndicators(.never)
         .transition(.opacity)
@@ -82,7 +88,7 @@ struct ChatInputBar: View {
         let who = source
         let words = who.note ?? who.brain.title
         return Button { onOpen(app.buddy.settings.usesCloud ? .claude : .buddySettings) } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 Image(systemName: who.brain.symbol).imageScale(.small)
                 Text(words).multilineTextAlignment(.leading)
                 Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(Palette.axis)
@@ -93,7 +99,7 @@ struct ChatInputBar: View {
             .contentShape(Rectangle().inset(by: -6))
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, Space.large + 6)
+        .padding(.horizontal, Space.page)
         .accessibilityLabel(tr("Who answers: \(words)", "Wer antwortet: \(words)"))
         .accessibilityHint(tr("Opens the buddy settings", "Öffnet die Buddy-Einstellungen"))
     }
@@ -108,7 +114,7 @@ struct ChatInputBar: View {
                 .lineLimit(1...5)
                 .focused($isFocused)
                 .padding(.leading, Space.large)
-                .padding(.vertical, 13)
+                .padding(.vertical, Space.medium)
                 .submitLabel(.send)
                 .onSubmit { send() }
                 .onChange(of: text) { old, new in
@@ -119,8 +125,8 @@ struct ChatInputBar: View {
                 }
             sendButton
         }
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 25))
-        .padding(.horizontal, Space.medium)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: Space.corner))
+        .padding(.horizontal, Space.page)
     }
 
     private var canSend: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -137,11 +143,11 @@ struct ChatInputBar: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
-                .foregroundStyle(isOn ? Palette.card : Palette.label)
+                .foregroundStyle(isOn ? Palette.onAccent : Palette.label)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 36, height: 36)
                 .background(isOn ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Palette.track), in: .circle)
-                .frame(width: 50, height: 50)
+                .frame(width: 48, height: 48)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

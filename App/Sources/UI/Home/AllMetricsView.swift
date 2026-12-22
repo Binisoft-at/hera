@@ -32,12 +32,14 @@ struct AllMetricsView: View {
             // Lazy, because every row reads four weeks of values.
             LazyVStack(alignment: .leading, spacing: Space.section) {
                 ChipRow(items: Filter.choices, selection: $filter, title: { $0.title })
-                    .padding(.horizontal, -Space.large)
+                    // To the edges of the screen; its own margin and this one together are the margin of the page.
+                    .contentMargins(.horizontal, Space.page - Space.large, for: .scrollContent)
+                    .padding(.horizontal, -Space.page)
                     // The chips are taller to the finger than to the eye, so the gap below them looked twice as large.
                     .padding(.bottom, -Space.medium)
                 if app.health.isPreparing { MetricPlaceholder() } else { content }
             }
-            .padding(.horizontal, Space.large)
+            .padding(.horizontal, Space.page)
             .padding(.bottom, Space.section)
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
@@ -120,13 +122,11 @@ struct AllMetricsView: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 4)
             .accessibilityHint(isOpen ? tr("Hides them", "Blendet sie aus") : tr("Shows them", "Zeigt sie"))
             if isOpen {
                 Text(tr("They fill up as soon as Apple Health or another app has values for them.", "Sie füllen sich, sobald Apple Health oder eine andere App Werte dafür hat."))
                     .font(.footnote)
                     .foregroundStyle(Palette.label)
-                    .padding(.horizontal, 4)
                 HeraCard(padding: 0) { MetricRows(metrics: list) }
             }
         }
@@ -166,6 +166,6 @@ private struct MetricRows: View {
                 MetricRow(metric: metric).padding(.horizontal, Space.large)
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
     }
 }

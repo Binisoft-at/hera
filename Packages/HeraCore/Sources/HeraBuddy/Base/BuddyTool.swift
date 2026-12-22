@@ -130,6 +130,9 @@ public struct ToolCall: Equatable, Sendable {
 }
 
 public struct ToolResult: Equatable, Sendable {
+    /// The only text that says a change was carried out.
+    static let doneText = "Done. The owner confirmed it."
+
     public var callID: String
     public var text: String
     public var isError: Bool
@@ -172,6 +175,6 @@ public struct ConfirmedChange<Change: Equatable & Sendable>: Equatable, Sendable
         self.change = change
     }
 
-    public var done: ToolResult { ToolResult(callID: callID, text: "Done. The owner confirmed it.") }
+    public var done: ToolResult { ToolResult(callID: callID, text: ToolResult.doneText) }
     public func failed(_ reason: String) -> ToolResult { ToolResult(callID: callID, text: reason, isError: true) }
 }

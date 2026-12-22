@@ -53,6 +53,8 @@ struct HomeView: View {
             ModeQuestionCard()
             HomeAlerts(record: record)
             RingsCard(record: record)
+            // On an empty day she stands next to what helps, and only there.
+            if !record.isEmpty { HomeThought(record: record) }
             CheckInCard()
             if record.isEmpty { HomeEmpty(isWholeApp: isWithoutAnything) }
         } else if emptyDay == app.day, !isBusy {
@@ -141,7 +143,7 @@ private struct HomeCardView: View {
 
     var body: some View {
         switch card {
-        // Attached to the rings.
+        // Right below the rings.
         case .insight: EmptyView()
         case .stressEnergy: StressEnergyCard(record: record)
         case .plan: HomePlanCard()
@@ -210,7 +212,7 @@ struct HomeEmpty: View {
     var body: some View {
         HeraCard {
             VStack(spacing: Space.small) {
-                EmptyHint(symbol: symbol, title: title, message: message, actionTitle: actionTitle, action: action)
+                EmptyHint(symbol: symbol, title: title, message: message, actionTitle: actionTitle, action: action, hera: .uncertain)
                 if isWholeApp {
                     Button(tr("Import my data", "Meine Daten importieren")) { app.open(.importData(.choose)) }
                         .font(.subheadline.weight(.medium))

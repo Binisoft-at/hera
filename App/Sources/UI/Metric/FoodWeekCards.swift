@@ -2,6 +2,17 @@ import Charts
 import SwiftUI
 import HeraCore
 
+extension MetricID {
+    /// Protein, carbs and fat in every bar about them. Three hues that can also be told apart without seeing red and green.
+    var foodColor: Color {
+        switch self {
+        case .protein: Palette.zones[1]
+        case .carbs: Palette.zones[3]
+        default: ScoreKind.nutrition.ink
+        }
+    }
+}
+
 /// Seven days of protein, carbs and fat as shares of the energy, next to the plan. On the page of the split.
 struct FoodSplitCard: View {
     @Environment(AppModel.self) private var app
@@ -27,9 +38,9 @@ struct FoodSplitCard: View {
                     .accessibilityLabel(tr("Protein, carbs and fat of the last 7 days", "Eiweiß, Kohlenhydrate und Fett der letzten 7 Tage"))
                     .accessibilityValue(week.spokenSplit)
                 FoodLegend(items: [
-                    .init(title: MetricID.fat.title, place: tr("top", "oben"), color: color(.fat)),
-                    .init(title: MetricID.carbs.title, place: tr("middle", "Mitte"), color: color(.carbs)),
-                    .init(title: MetricID.protein.title, place: tr("bottom", "unten"), color: color(.protein)),
+                    .init(title: MetricID.fat.title, place: tr("top", "oben"), color: MetricID.fat.foodColor),
+                    .init(title: MetricID.carbs.title, place: tr("middle", "Mitte"), color: MetricID.carbs.foodColor),
+                    .init(title: MetricID.protein.title, place: tr("bottom", "unten"), color: MetricID.protein.foodColor),
                 ])
                 if week.hasPaleSplit { MetricNote(FoodWeek.paleText) }
             }
@@ -42,9 +53,9 @@ struct FoodSplitCard: View {
         var parts: [Part] = []
         for day in week.days {
             guard let protein = day.protein, let carbs = day.carbs, let fat = day.fat else { continue }
-            parts += column(day.name, [protein, carbs, fat], opacity: day.isWhole ? 1 : 0.45)
+            parts += column(day.name, [protein, carbs, fat], opacity: day.isWhole ? 1 : 0.6)
         }
-        if let plan { parts += column(planName, [plan.protein, plan.carbs, plan.fat], opacity: 0.7) }
+        if let plan { parts += column(planName, [plan.protein, plan.carbs, plan.fat], opacity: 0.8) }
         return parts
     }
 
@@ -52,19 +63,10 @@ struct FoodSplitCard: View {
         zip(Self.kinds, shares).map { Part(column: name, metric: $0, share: $1, opacity: opacity) }
     }
 
-    /// The same colours as in the card with the grams.
-    private func color(_ metric: MetricID) -> Color {
-        switch metric {
-        case .protein: Palette.zones[1]
-        case .carbs: Palette.zones[3]
-        default: Palette.zones[4]
-        }
-    }
-
     private func chart(_ parts: [Part], columns: [String]) -> some View {
         Chart(parts) { part in
             BarMark(x: .value("Day", part.column), y: .value("Share", part.share), width: .ratio(0.62))
-                .foregroundStyle(color(part.metric).opacity(part.opacity))
+                .foregroundStyle(part.metric.foodColor.opacity(part.opacity))
         }
         .chartXScale(domain: columns)
         .chartYScale(domain: 0...100)
@@ -78,6 +80,8 @@ struct FoodSplitCard: View {
             }
         }
         .frame(height: 160)
+        // Eight names have to fit below the bars.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 
@@ -91,7 +95,7 @@ struct EatenBurnedCard: View {
         let amount: Double
         var id: String { day.name + (isEaten ? "+" : "-") }
         /// What was burned is measured all day, so only today's bar is unfinished.
-        var opacity: Double { (isEaten ? day.isWhole : day.isOver) ? 1 : 0.45 }
+        var opacity: Double { (isEaten ? day.isWhole : day.isOver) ? 1 : 0.6 }
     }
 
     var body: some View {
@@ -137,6 +141,8 @@ struct EatenBurnedCard: View {
             }
         }
         .frame(height: 160)
+        // Eight names have to fit below the bars.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 
@@ -170,7 +176,7 @@ private struct FoodLegend: View {
 
     private var rows: some View {
         ForEach(items) { item in
-            HStack(spacing: 6) {
+            HStack(spacing: Space.small) {
                 Circle().fill(item.color).frame(width: 9, height: 9)
                 Text(item.title + " (" + item.place + ")").font(.caption).foregroundStyle(Palette.label)
             }

@@ -53,8 +53,10 @@ public enum HeraCloud {
     /// Checks an answer of the cloud model against everything it was told in this conversation.
     public static func check(question: String, conversation: ClaudeConversation, context: BuddyContext, settings: BrainSettings) -> AnswerCheck {
         // In conversations about a plan more room is needed than for an explanation.
-        AnswerCheck(facts: facts(context, hidesHealthData: settings.hidesHealthDataFromCloud), question: question, toolResults: [conversation.knownText],
-                    today: context.today, isGerman: LanguageGuard.isGerman(question) ?? context.isGerman, limits: TextLimits(characters: 1_600, sentences: 16))
+        var check = AnswerCheck(facts: facts(context, hidesHealthData: settings.hidesHealthDataFromCloud), question: question, toolResults: [conversation.knownText],
+                                today: context.today, isGerman: LanguageGuard.isGerman(question) ?? context.isGerman, limits: TextLimits(characters: 1_600, sentences: 16))
+        check.mayClaimSaved = conversation.hasConfirmedChange
+        return check
     }
 
     // MARK: Consent

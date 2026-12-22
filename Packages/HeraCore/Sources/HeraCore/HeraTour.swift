@@ -12,6 +12,7 @@ public struct HeraTourSnapshot: Equatable {
     public var isCreateOpen = false
     public var isImportOpen = false
     public var isBuddyOpen = false
+    public var isSettingsOpen = false
     public var questionsAsked = 0
     public var runningPrograms = 0
     public var favourites: [String] = []
@@ -25,7 +26,7 @@ public struct HeraTourSnapshot: Equatable {
 
 /// Hera's tour. New steps get `since` = the new version, so people who know the tour only see what is new.
 public enum HeraTour {
-    public static let version = 1
+    public static let version = 2
 
     public static func catalog() -> TourCatalog<HeraTourSnapshot> {
         TourCatalog(
@@ -57,8 +58,8 @@ public enum HeraTour {
                      macBody: tr("Use the arrows next to the date, or press ⌘← and ⌘→.", "Nimm die Pfeile neben dem Datum oder drücke ⌘← und ⌘→."),
                      goal: .changed(\.day)),
             TourStep(id: "journal", symbol: "book.fill", title: tr("Tell Hera about your day", "Erzähl Hera von deinem Tag"),
-                     body: tr("Open Journal and answer a question. After a few weeks Hera shows what really helps you and what doesn't.",
-                              "Öffne das Journal und beantworte eine Frage. Nach ein paar Wochen zeigt Hera, was dir wirklich hilft und was nicht."),
+                     body: tr("Open Journal and answer a question. After a few weeks Hera shows what goes along with your good days.",
+                              "Öffne das Journal und beantworte eine Frage. Nach ein paar Wochen zeigt Hera, was mit deinen guten Tagen zusammenhängt."),
                      goal: .increased(\.journalAnswers)),
             TourStep(id: "create", symbol: "plus", title: tr("One button for everything new", "Ein Knopf für alles Neue"),
                      body: tr("Tap + to log, measure, start a session, make a goal or import a plan.", "Tippe auf +, um etwas einzutragen, zu messen, eine Einheit zu starten, ein Ziel anzulegen oder einen Plan zu importieren."),
@@ -81,6 +82,12 @@ public enum HeraTour {
                               "Tippe auf die Leiste über den Tabs und wähle eine Frage. Hera antwortet auf deinem iPhone. Gesendet wird nur etwas, wenn du in den Einstellungen Claude einschaltest."),
                      macBody: tr("Click Ask Hera in the sidebar and pick a question.", "Klicke in der Seitenleiste auf „Frag Hera“ und wähle eine Frage."),
                      goal: .isTrue(\.isBuddyOpen)),
+            TourStep(id: "presence", since: 2, symbol: "slider.horizontal.3", title: tr("As much of Hera as you like", "So viel Hera, wie du magst"),
+                     body: tr("Tap the gear on Home, then Hera Buddy. There you choose how much of her is on the screen: visible, small or quiet. When she is quiet, she only speaks if you ask her.",
+                              "Tippe auf der Startseite auf das Zahnrad und dann auf „Hera Buddy“. Dort wählst du, wie viel von ihr zu sehen ist: sichtbar, klein oder ruhig. Ist sie ruhig, spricht sie nur, wenn du sie fragst."),
+                     macBody: tr("Click the gear on Home, then Hera Buddy. There you choose how much of her is on the screen: visible, small or quiet. When she is quiet, she only speaks if you ask her.",
+                                 "Klicke auf der Startseite auf das Zahnrad und dann auf „Hera Buddy“. Dort wählst du, wie viel von ihr zu sehen ist: sichtbar, klein oder ruhig. Ist sie ruhig, spricht sie nur, wenn du sie fragst."),
+                     goal: .isTrue(\.isSettingsOpen)),
             TourStep(id: "yours", symbol: "star.fill", title: tr("Make it yours", "Mach es zu deinem"),
                      body: tr("On any metric, tap the star to keep it on Home. “Arrange” at the end of Home moves or hides cards.",
                               "Tippe bei einem Messwert auf den Stern, dann bleibt er auf der Startseite. Mit „Anordnen“ ganz unten verschiebst oder versteckst du Karten."),

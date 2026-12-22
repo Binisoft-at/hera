@@ -26,7 +26,7 @@ public enum HomeCard: String, Codable, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .insight: tr("Insight of the day", "Einblick des Tages")
+        case .insight: tr("Hera's thought for today", "Heras Gedanke zum Tag")
         case .stressEnergy: tr("Stress and Energy", "Stress und Energie")
         case .plan: tr("Today's plan", "Plan für heute")
         case .nutrition: tr("Nutrition", "Ernährung")

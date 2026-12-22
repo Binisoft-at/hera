@@ -53,7 +53,7 @@ struct JournalAutomaticSection: View {
             } else if !app.health.hasBeenAsked {
                 EmptyHint(symbol: "heart.text.square", title: tr("Hera can fill this in for you", "Hera kann das für dich ausfüllen"),
                           message: tr("With Apple Health, steps, daylight, bedtime and workouts answer themselves.",
-                                      "Mit Apple Health beantworten sich Schritte, Tageslicht, Schlafenszeit und Workouts von selbst."),
+                                      "Mit Apple Health beantworten sich Schritte, Tageslicht, Schlafenszeit und Trainings von selbst."),
                           actionTitle: tr("Allow Apple Health", "Apple Health erlauben")) { app.open(.welcome) }
             } else {
                 EmptyHint(symbol: "waveform.path.ecg", title: tr("Nothing measured on this day", "An diesem Tag wurde nichts gemessen"),
@@ -76,7 +76,6 @@ struct JournalAutomaticSection: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 4)
             .accessibilityValue(showsUnknown ? tr("Open", "Offen") : tr("Closed", "Geschlossen"))
             if showsUnknown { JournalCardList(rows: page.unknown) { row in JournalMeasuredRow(row: row) } }
         }
@@ -179,6 +178,8 @@ struct JournalPlanSection: View {
 /// A free text for the day. Saved by itself a moment after the last letter.
 struct JournalNoteCard: View {
     let day: DayKey
+    /// The page shows no figure while the keyboard is up.
+    @Binding var isOpen: Bool
 
     @Environment(AppModel.self) private var app
     @State private var text = ""
@@ -206,19 +207,24 @@ struct JournalNoteCard: View {
                     .foregroundStyle(Palette.accent)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
                     .contentShape(.rect)
-                    .padding(.horizontal, 4)
             }
         }
         .onAppear(perform: read)
         .onChange(of: stored) { if !isWriting { text = stored } }
-        .onChange(of: isWriting) { if !isWriting { save() } }
+        .onChange(of: isWriting) {
+            isOpen = isWriting
+            if !isWriting { save() }
+        }
         .task(id: text) {
             guard hasRead, isWriting else { return }
             try? await Task.sleep(for: .seconds(1.2))
             guard !Task.isCancelled else { return }
             save()
         }
-        .onDisappear(perform: save)
+        .onDisappear {
+            isOpen = false
+            save()
+        }
     }
 
     private var stored: String { app.store.notes[day]?.text ?? "" }

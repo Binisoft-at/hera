@@ -5,6 +5,8 @@ import HeraCore
 /// Pages the chat can open on top of itself.
 enum ChatPage: Hashable {
     case buddySettings, claude, sentData
+    /// Who wrote an answer and what it rests on, by the id of its message.
+    case source(UUID)
 }
 
 /// Pages of Anthropic's console. Hera never opens one by itself.
@@ -21,12 +23,14 @@ struct ChatMessageRow: View {
     let question: String?
     /// The last question or what came right after it.
     let isRecent: Bool
+    /// Only for the last question: puts it back into the field.
+    let onRephrase: (() -> Void)?
     let onOpen: (ChatPage) -> Void
 
     var body: some View {
         switch message.role {
-        case .person: PersonBubble(message: message)
-        case .buddy: BuddyAnswer(message: message)
+        case .person: PersonBubble(message: message, onRephrase: onRephrase)
+        case .buddy: BuddyAnswer(message: message) { onOpen(.source(message.id)) }
         case .notice: ChatNotice(message: message, question: isRecent ? question : nil, onOpen: onOpen)
         }
     }
@@ -34,30 +38,65 @@ struct ChatMessageRow: View {
 
 private struct PersonBubble: View {
     let message: ChatMessage
+    let onRephrase: (() -> Void)?
 
     var body: some View {
-        HStack {
-            Spacer(minLength: 44)
+        VStack(alignment: .trailing, spacing: 0) {
             Text(verbatim: message.text)
                 .font(.body)
                 .foregroundStyle(Palette.text)
-                .padding(.horizontal, 15)
-                .padding(.vertical, 10)
-                .background(Palette.raised, in: UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 6, topTrailingRadius: 20))
+                .padding(.horizontal, Space.large)
+                .padding(.vertical, Space.medium)
+                .background(Palette.raised, in: ChatBubble.shape(tail: .trailing))
                 .chatMenu(message.text)
+                .accessibilityLabel(tr("You: \(message.text)", "Du: \(message.text)"))
+            if let onRephrase {
+                Button(action: onRephrase) {
+                    Label(tr("Change question", "Frage ändern"), systemImage: "pencil")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Palette.label)
+                        .frame(minHeight: 36)
+                        .contentShape(Rectangle().inset(by: -4))
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, Space.small)
+                .accessibilityHint(tr("Puts it back into the field", "Holt sie zurück ins Eingabefeld"))
+            }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(tr("You: \(message.text)", "Du: \(message.text)"))
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.leading, 44)
+    }
+}
+
+enum ChatBubble {
+    enum Tail { case leading, trailing }
+
+    /// Round, with one tight corner on the side of the person who said it.
+    static func shape(tail: Tail) -> UnevenRoundedRectangle {
+        let round = Space.smallCorner, tight: CGFloat = 4
+        return UnevenRoundedRectangle(topLeadingRadius: round, bottomLeadingRadius: tail == .leading ? tight : round,
+                                      bottomTrailingRadius: tail == .trailing ? tight : round, topTrailingRadius: round, style: .continuous)
+    }
+}
+
+extension ChatMessage {
+    /// Written by a language model, and not one of Hera's own checked sentences.
+    var isFromModel: Bool { brain == .onDevice || brain == .cloud }
+    /// In a few words, for the line below an answer.
+    var author: String {
+        guard let brain else { return "Hera" }
+        return brain == .templates ? tr("Hera's checked text", "Heras geprüfter Text") : model ?? brain.title
     }
 }
 
 /// Her answer, the values it rests on, and honestly who wrote it.
 private struct BuddyAnswer: View {
     let message: ChatMessage
+    let onSource: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            BuddyWords(text: message.text).chatMenu(message.text)
+        VStack(alignment: .leading, spacing: Space.small) {
+            BuddyWords(text: message.text, isFromModel: message.isFromModel).chatMenu(message.text)
             if !message.facts.isEmpty { facts }
             footer
         }
@@ -77,38 +116,53 @@ private struct BuddyAnswer: View {
                 }
             }
         }
-        .padding(.top, 2)
     }
 
+    /// Always there and never shouting: who wrote it, and the way to everything behind it.
     private var footer: some View {
-        HStack(spacing: 5) {
-            if let brain = message.brain {
-                Image(systemName: brain.symbol).imageScale(.small)
-                Text(brain.title)
-                Text(verbatim: "·")
+        HStack(spacing: 4) {
+            Button(action: onSource) {
+                HStack(spacing: 4) {
+                    Image(systemName: message.brain?.symbol ?? "text.quote").imageScale(.small)
+                    Text(message.author).multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(Palette.axis)
+                }
+                .frame(minHeight: 36)
+                .contentShape(Rectangle().inset(by: -4))
             }
-            Text(ClockTime(message.date).text).monospacedDigit()
+            .buttonStyle(.plain)
+            .accessibilityLabel(tr("Source: \(message.author)", "Quelle: \(message.author)"))
+            .accessibilityHint(tr("Shows who wrote this and the values behind it", "Zeigt, wer das geschrieben hat und welche Werte dahinterstehen"))
+            Text(verbatim: "· " + ClockTime(message.date).text).monospacedDigit()
             CopyButton(text: message.text)
         }
         .font(.caption)
         .foregroundStyle(Palette.label)
-        .padding(.leading, 6)
+        .padding(.leading, 4)
     }
 }
 
 /// The bubble with Hera's words. Also used while she is still writing.
 struct BuddyWords: View {
     let text: String
+    /// A model puts things into words and can be wrong. That stands above its words, so nobody takes them for a measured value.
+    let isFromModel: Bool
 
     var body: some View {
-        Text(verbatim: text)
-            .font(.body)
-            .foregroundStyle(Palette.text)
-            .lineSpacing(2)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 15)
-            .padding(.vertical, 11)
-            .background(Palette.card, in: UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 6, bottomTrailingRadius: 20, topTrailingRadius: 20))
+        VStack(alignment: .leading, spacing: 4) {
+            if isFromModel {
+                Text(tr("Buddy assessment", "Buddy-Einordnung")).font(.caption.weight(.semibold)).foregroundStyle(Palette.label)
+            }
+            Text(verbatim: text)
+                .font(.body)
+                .foregroundStyle(Palette.text)
+                .lineSpacing(2)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, Space.large)
+        .padding(.vertical, Space.medium)
+        .background(Palette.card, in: ChatBubble.shape(tail: .leading))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -118,7 +172,7 @@ private struct FactChip: View {
     let opens: Bool
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             Text(fact.label.text).foregroundStyle(Palette.label)
             Text(fact.valueText).fontWeight(.semibold).foregroundStyle(Palette.text)
             if opens { Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(tint).accessibilityHidden(true) }
@@ -126,7 +180,7 @@ private struct FactChip: View {
         .font(.footnote)
         .padding(.horizontal, Space.medium)
         .frame(minHeight: 36)
-        .background(tint.opacity(0.12), in: .rect(cornerRadius: 18, style: .continuous))
+        .softTint(tint, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
         // With half of the gap on each side the chip can be hit as easily as one of 44 points, and the rows stay together.
         .contentShape(Rectangle().inset(by: -4))
         .accessibilityElement(children: .combine)
@@ -173,7 +227,7 @@ private struct ChatNotice: View {
         VStack(alignment: .leading, spacing: Space.small) {
             HStack(alignment: .firstTextBaseline, spacing: Space.small) {
                 Image(systemName: "info.circle").foregroundStyle(Palette.worse).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: message.text).foregroundStyle(Palette.body)
                     if let more { Text(more).font(.footnote).foregroundStyle(Palette.label) }
                 }
@@ -183,9 +237,9 @@ private struct ChatNotice: View {
             ChipFlow(spacing: Space.small) { buttons }
         }
         .font(.subheadline)
-        .padding(Space.medium)
+        .padding(Space.large)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.worse.opacity(0.09), in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
+        .softTint(Palette.worse, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
     }
 
     private var failure: ClaudeFailure? { ClaudeFailure.behind(message.text) }
@@ -225,17 +279,13 @@ private struct ChatNotice: View {
 
     private func button(_ title: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
         Button(title, systemImage: symbol, action: action)
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .tint(Palette.accent)
+            .buttonStyle(.hera)
     }
 
     @ViewBuilder private func consoleLink(_ title: String, _ page: ClaudeConsole) -> some View {
         if let url = page.url {
             Link(destination: url) { Label(title, systemImage: "arrow.up.right.square") }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .tint(Palette.accent)
+                .buttonStyle(.hera)
         }
     }
 }
@@ -243,10 +293,13 @@ private struct ChatNotice: View {
 /// What Hera is doing right now: thinking, reading a value, or writing.
 struct ChatDraft: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.buddyPresence) private var presence
 
     var body: some View {
         HStack(alignment: .top, spacing: Space.small) {
+            // The only place in the chat where her face stands next to words: it says that she is at work.
             BuddyFigure(mood: app.buddy.draft.isEmpty ? .thinking : .explaining, size: 32)
+            if !presence.showsFigure, app.buddy.draft.isEmpty { ProgressView().controlSize(.small).frame(minHeight: 32) }
             if app.buddy.draft.isEmpty {
                 Text(app.buddy.activity ?? tr("Thinking …", "Überlegt …"))
                     .font(.subheadline)
@@ -254,13 +307,14 @@ struct ChatDraft: View {
                     .contentTransition(.opacity)
                     .frame(minHeight: 32)
             } else {
-                BuddyWords(text: app.buddy.draft)
+                // Only a model takes long enough to be seen writing.
+                BuddyWords(text: app.buddy.draft, isFromModel: true)
             }
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.snappy, value: app.buddy.activity)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Hera is answering", "Hera antwortet"))
     }
 }
@@ -272,59 +326,5 @@ extension View {
             Button(tr("Copy", "Kopieren"), systemImage: "doc.on.doc") { Clipboard.copy(text) }
             ShareLink(item: text) { Label(tr("Share", "Teilen"), systemImage: "square.and.arrow.up") }
         }
-    }
-}
-
-/// Puts small things next to each other and starts a new line when the row is full.
-struct ChipFlow: Layout {
-    var spacing: CGFloat = 8
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = arranged(subviews, width: proposal.width ?? .infinity)
-        let width = rows.map(\.width).max() ?? 0
-        let height = rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(0, rows.count - 1))
-        return CGSize(width: width, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var y = bounds.minY
-        for row in arranged(subviews, width: bounds.width) {
-            var x = bounds.minX
-            for index in row.items {
-                let size = fitted(subviews[index], width: bounds.width)
-                subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), anchor: .topLeading, proposal: ProposedViewSize(size))
-                x += size.width + spacing
-            }
-            y += row.height + spacing
-        }
-    }
-
-    private struct Row {
-        var items: [Int] = []
-        var width: CGFloat = 0
-        var height: CGFloat = 0
-    }
-
-    private func arranged(_ subviews: Subviews, width: CGFloat) -> [Row] {
-        var rows: [Row] = []
-        var row = Row()
-        for index in subviews.indices {
-            let size = fitted(subviews[index], width: width)
-            if !row.items.isEmpty, row.width + spacing + size.width > width {
-                rows.append(row)
-                row = Row()
-            }
-            row.width += (row.items.isEmpty ? 0 : spacing) + size.width
-            row.height = max(row.height, size.height)
-            row.items.append(index)
-        }
-        if !row.items.isEmpty { rows.append(row) }
-        return rows
-    }
-
-    /// Something wider than the whole row wraps inside it.
-    private func fitted(_ view: LayoutSubview, width: CGFloat) -> CGSize {
-        let ideal = view.sizeThatFits(.unspecified)
-        return ideal.width <= width ? ideal : view.sizeThatFits(ProposedViewSize(width: width, height: nil))
     }
 }

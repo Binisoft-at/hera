@@ -54,7 +54,6 @@ struct FitnessGoalsSection: View {
             }
             .font(.subheadline.weight(.medium))
             .foregroundStyle(Palette.label)
-            .padding(.horizontal, 4)
             .frame(minHeight: 44)
             .contentShape(.rect)
         }

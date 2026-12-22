@@ -16,6 +16,7 @@ struct HeraWatchApp: App {
         WindowGroup {
             WatchRoot()
                 .environment(model)
+                .environment(\.buddyPresence, model.presence)
                 .tint(Palette.accent)
         }
     }

@@ -79,16 +79,8 @@ private struct ImportSummary: View {
 
     var body: some View {
         HeraCard {
-            VStack(alignment: .leading, spacing: Space.medium) {
-                HStack(spacing: Space.medium) {
-                    BuddyFigure(mood: review.isEmpty ? .uncertain : .idle, size: 44)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(headline).font(.headline).foregroundStyle(Palette.text).contentTransition(.numericText())
-                        Text(name ?? tr("Pasted text", "Eingefügter Text")).font(.footnote).foregroundStyle(Palette.label).lineLimit(2)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .accessibilityElement(children: .combine)
+            BuddyCard(mood: review.isEmpty || isIncomplete ? .uncertain : .idle, title: headline, text: missing,
+                      source: name ?? tr("Pasted text", "Eingefügter Text")) {
                 if !review.isEmpty {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: Space.small) { pills }
@@ -98,6 +90,14 @@ private struct ImportSummary: View {
             }
         }
         .animation(.snappy, value: review.chosenCount)
+    }
+
+    /// The file has lines that are left out. The rest can still be imported.
+    private var isIncomplete: Bool { review.problems.contains { $0.severity == .error } }
+
+    private var missing: String? {
+        guard isIncomplete, !review.isEmpty else { return nil }
+        return tr("I couldn't read some lines. Below you see which ones and why.", "Ein paar Zeilen konnte ich nicht lesen. Weiter unten steht, welche und warum.")
     }
 
     private var headline: String {
@@ -206,7 +206,7 @@ private struct ImportKindPage: View {
                 }
             }
             .background(Palette.card, in: .rect(cornerRadius: Space.corner, style: .continuous))
-            .padding(.horizontal, Space.large)
+            .padding(.horizontal, Space.page)
             .padding(.bottom, Space.section)
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
@@ -273,7 +273,7 @@ struct ImportItemRow: View {
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 24)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(item.title).font(.subheadline.weight(.medium)).foregroundStyle(item.change == .same ? Palette.label : Palette.text)
                 if !item.detail.isEmpty { Text(item.detail).font(.footnote).foregroundStyle(Palette.label) }
                 if item.isUncertain {
@@ -285,7 +285,7 @@ struct ImportItemRow: View {
             Spacer(minLength: Space.small)
             if item.change != .new { Pill(text: item.change.word, tint: item.change.tint) }
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, Space.small)
         .frame(minHeight: 52)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)

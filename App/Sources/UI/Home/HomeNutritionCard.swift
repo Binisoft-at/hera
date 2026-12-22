@@ -35,7 +35,7 @@ struct HomeNutritionCard: View {
 
     private var food: some View {
         let isLarge = typeSize.isAccessibilitySize
-        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.large)) : AnyLayout(HStackLayout(alignment: .center, spacing: Space.large + 4))
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.large)) : AnyLayout(HStackLayout(alignment: .center, spacing: Space.page))
         return layout {
             CalorieRing(eaten: nutrition.calories ?? 0, target: nutrition.calorieTarget, size: isLarge ? 140 : 112)
             VStack(alignment: .leading, spacing: Space.medium) {
@@ -48,7 +48,7 @@ struct HomeNutritionCard: View {
     }
 
     private func macro(_ metric: MetricID, _ value: Double?, _ target: Double?) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 // Without the priority the name shrinks although there is room.
                 Text(metric.title).font(.footnote).foregroundStyle(Palette.body).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
@@ -173,7 +173,7 @@ private struct CalorieRing: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, Space.large)
         }
         .frame(width: size, height: size)
         .animation(.snappy, value: eaten)

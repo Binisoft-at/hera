@@ -48,7 +48,7 @@ struct GuideMetricPage: View {
                 Button { app.open(.metric(metric)) } label: {
                     Label(tr("Show my values", "Meine Werte ansehen"), systemImage: "chart.xyaxis.line").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(Palette.accent)
+                .buttonStyle(.hera).controlSize(.large)
             }
         }
     }
@@ -100,7 +100,7 @@ private struct GuideMethod: View {
     }
 
     private func row(_ part: ScorePart) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.small) {
             HStack(alignment: .firstTextBaseline) {
                 Text(part.title.text).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                 Spacer(minLength: Space.small)

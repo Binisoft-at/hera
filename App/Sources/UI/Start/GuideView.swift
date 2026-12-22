@@ -32,10 +32,9 @@ struct GuideView: View {
     }
 
     private var welcome: some View {
-        HStack(alignment: .center, spacing: Space.medium) {
-            BuddyFigure(mood: .explaining, size: 56)
-            StartText(tr("There are no secret numbers here. Look up how each one is made, or simply ask me.",
-                         "Hier gibt es keine geheimen Zahlen. Schau nach, wie jede entsteht, oder frag mich einfach."))
+        HeraCard {
+            BuddyCard(mood: .explaining, title: tr("No secret numbers", "Keine geheimen Zahlen"),
+                      text: tr("Look up how each one is made, or simply ask me.", "Schau nach, wie jede entsteht, oder frag mich einfach."))
         }
     }
 
@@ -68,7 +67,7 @@ extension GuideTopic {
         case .group(let group): group.tint
         case .zones: ScoreKind.strain.ink
         case .healthReading, .bloodTest: ScoreKind.recovery.ink
-        case .setup, .setupPart: Palette.accent
+        case .setup, .setupPart: Palette.info
         case .word, .statusWords, .glossary, .otherApps, .sources, .dataPlaces: Palette.info
         }
     }

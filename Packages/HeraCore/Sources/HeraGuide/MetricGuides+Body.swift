@@ -141,7 +141,7 @@ extension MetricGuide {
                 "In the morning, breathing out normally, with the tape flat and loose.",
                 "In der Früh, beim normalen Ausatmen, mit dem Maßband gerade und locker."),
         ],
-        howFast: both("One to two centimetres a month are great progress.", "Ein bis zwei Zentimeter pro Monat sind ein großer Fortschritt."),
+        howFast: both("One to two centimetres a month are a good pace.", "Ein bis zwei Zentimeter pro Monat sind ein gutes Tempo."),
         howHeraGetsIt: both("Apple Health or your own entry in Hera. Biological Age uses it together with your height.",
                             "Apple Health oder dein eigener Eintrag in Hera. Das biologische Alter nimmt sie zusammen mit deiner Größe."),
         goodToKnow: both("Two measurements can easily differ by two centimetres. Always measure at the same spot.",

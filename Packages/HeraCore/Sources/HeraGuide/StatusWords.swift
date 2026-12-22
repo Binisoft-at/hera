@@ -172,7 +172,7 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
         w("Overreaching", "Sehr viel auf einmal", "", "", "Much more than usual, and your Recovery is lower. Easier days now do you good.",
           "Viel mehr als üblich, und deine Erholung ist niedriger. Leichtere Tage tun dir jetzt gut."),
         w("Calibrating", "Lernphase", "", "", "Hera needs 21 days to know your usual week.", "Hera braucht 21 Tage, um deine übliche Woche zu kennen."),
-        w("Paused", "Pausiert", "", "", "You marked yourself as sick. Get well first.", "Du hast dich als krank eingetragen. Werd erst gesund."),
+        w("Paused", "Pausiert", "", "", "You marked yourself as sick. Training can wait.", "Du hast dich als krank eingetragen. Das Training kann warten."),
         w("Not enough data", "Zu wenig Daten", "", "", "Too few days with a watch this week.", "Zu wenige Tage mit Uhr in dieser Woche."),
     ]
 
@@ -222,9 +222,9 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
     private static let bankWords = [
         w("A little ahead", "Etwas im Plus", "", "", "You slept a little more than you need in the last nights.", "Du hast in den letzten Nächten etwas mehr geschlafen, als du brauchst."),
         w("Balanced", "Ausgeglichen", "Around 0", "Um 0", "You slept what you need.", "Du hast geschlafen, was du brauchst."),
-        w("A little debt", "Wenig Schuld", "Less than 2 h", "Weniger als 2 h", "Two or three slightly earlier nights make up for it.", "Zwei, drei etwas frühere Nächte gleichen das aus."),
-        w("Some debt", "Etwas Schuld", "2 to 5 h", "2 bis 5 h", "Go to bed a little earlier for some nights.", "Geh ein paar Nächte lang etwas früher ins Bett."),
-        w("A lot of debt", "Viel Schuld", "More than 5 h", "Mehr als 5 h", "Several earlier nights help more than one long one.", "Mehrere frühere Nächte helfen mehr als eine lange."),
+        w("A little debt", "Wenig Rückstand", "Less than 2 h", "Weniger als 2 h", "Two or three slightly earlier nights make up for it.", "Zwei, drei etwas frühere Nächte gleichen das aus."),
+        w("Some debt", "Etwas Rückstand", "2 to 5 h", "2 bis 5 h", "Go to bed a little earlier for some nights.", "Geh ein paar Nächte lang etwas früher ins Bett."),
+        w("A lot of debt", "Viel Rückstand", "More than 5 h", "Mehr als 5 h", "Several earlier nights help more than one long one.", "Mehrere frühere Nächte helfen mehr als eine lange."),
     ]
 
     private static let regularityWords = [

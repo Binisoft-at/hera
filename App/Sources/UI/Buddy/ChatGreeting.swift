@@ -3,23 +3,17 @@ import HeraCore
 
 /// The chat before the first question: Hera says hello, tells what matters now, and shows what can be asked.
 struct ChatGreeting: View {
+    /// While the person types, she listens and is small, so the keyboard doesn't push everything away.
+    let isTyping: Bool
     let onAsk: (String) -> Void
 
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: Space.large) {
-            VStack(spacing: Space.small) {
-                BuddyFigure(mood: app.buddy.mood, size: 76)
-                VStack(spacing: 4) {
-                    Text(title).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
-                    Text(tr("Ask me about your day, your numbers or your plan.", "Frag mich nach deinem Tag, deinen Werten oder deinem Plan."))
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.label)
-                }
-                .multilineTextAlignment(.center)
-            }
-            .accessibilityElement(children: .combine)
+            hello
             if let briefing = app.buddy.greeting {
                 ChatBriefing(briefing: briefing)
                 questions
@@ -30,6 +24,40 @@ struct ChatGreeting: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .animation(reduceMotion ? nil : .smooth(duration: Motion.standard), value: isSmall)
+    }
+
+    private var hello: some View {
+        let layout = isSmall ? AnyLayout(HStackLayout(alignment: .center, spacing: Space.medium)) : AnyLayout(VStackLayout(alignment: .center, spacing: Space.small))
+        return layout {
+            BuddyFigure(mood: mood, size: isSmall ? 48 : typeSize.isAccessibilitySize ? 80 : 112)
+            VStack(spacing: 4) {
+                Text(title).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
+                if !isSmall {
+                    Text(tr("Ask me about your day, your numbers or your plan.", "Frag mich nach deinem Tag, deinen Werten oder deinem Plan."))
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.label)
+                }
+            }
+            .multilineTextAlignment(.center)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    /// On a Mac the field always has the cursor, and no keyboard takes any room.
+    private var isSmall: Bool {
+        #if os(macOS)
+        false
+        #else
+        isTyping
+        #endif
+    }
+
+    private var mood: BuddyMood {
+        if isSmall { return .listening }
+        guard app.buddy.greeting == nil else { return app.buddy.mood }
+        return isReading ? .thinking : .uncertain
     }
 
     private var title: String { app.buddy.greeting?.title ?? tr("Hi, I'm Hera", "Hallo, ich bin Hera") }
@@ -57,7 +85,7 @@ struct ChatGreeting: View {
                 Image(systemName: "arrow.up").font(.footnote.weight(.semibold)).foregroundStyle(Palette.accent).accessibilityHidden(true)
             }
             .padding(.horizontal, Space.large)
-            .frame(minHeight: 50)
+            .frame(minHeight: 48)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -101,27 +129,11 @@ private struct ChatBriefing: View {
     var body: some View {
         HeraCard {
             VStack(alignment: .leading, spacing: Space.medium) {
-                ForEach(Array(briefing.lines.enumerated()), id: \.offset) { _, line in row(line) }
+                BuddySentences(sentences: briefing.sentences)
                 if let action = briefing.action {
-                    Button(action.title) { app.buddy.perform(action) }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .tint(Palette.accent)
+                    Button(action.title) { app.buddy.perform(action) }.buttonStyle(.hera)
                 }
             }
         }
-    }
-
-    private func row(_ line: BuddyLine) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
-            Image(systemName: line.symbol)
-                .foregroundStyle(Palette.accent)
-                .frame(width: 22)
-                .accessibilityHidden(true)
-            Text(line.text)
-                .foregroundStyle(Palette.body)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .font(.subheadline)
     }
 }

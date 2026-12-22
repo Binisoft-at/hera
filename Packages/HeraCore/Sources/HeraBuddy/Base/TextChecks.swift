@@ -97,6 +97,8 @@ public struct AnswerCheck: Equatable, Sendable {
     public var allowed: AllowedNumbers
     public var isGerman: Bool
     public var limits: TextLimits
+    /// Whether "I've saved it" can be true: only after the person confirmed a change in this conversation.
+    public var mayClaimSaved = false
 
     public init(allowed: AllowedNumbers, isGerman: Bool, limits: TextLimits = .answer) {
         self.allowed = allowed
@@ -126,7 +128,8 @@ public struct AnswerCheck: Equatable, Sendable {
         var result: [AnswerProblem] = []
         let numbers = NumberGuard.unknownNumbers(in: text, allowed: allowed)
         if !numbers.isEmpty { result.append(.unknownNumbers(numbers)) }
-        let words = WordingGuard.problems(in: text)
+        let kinds = Set(WordingGuard.Kind.allCases).subtracting(mayClaimSaved ? [.saved] : [])
+        let words = WordingGuard.findings(in: text, kinds: kinds).map(\.text)
         if !words.isEmpty { result.append(.wording(words)) }
         return result
     }
@@ -144,7 +147,7 @@ public struct AnswerCheck: Equatable, Sendable {
             switch problem {
             case .empty: "Your answer was empty."
             case .unknownNumbers(let numbers): "You used numbers that are not in FACTS: \(numbers.joined(separator: ", ")). Leave them out."
-            case .wording(let words): "Don't use these words: \(words.joined(separator: ", ")). Describe a pattern, not a cause or an illness."
+            case .wording(let words): "Don't use these words: \(words.joined(separator: ", ")). Describe a pattern, not a cause or an illness. No blame, no hurry, no praise for a value, and nothing is saved before a tool result says so."
             case .wrongLanguage: "You MUST answer in \(isGerman ? "German" : "English")."
             case .tooLong: "Your answer was too long. Use 2 to 4 short sentences."
             }

@@ -1,4 +1,5 @@
 import SwiftUI
+import Accessibility
 import SwiftData
 import BinisoftKit
 import HeraCore
@@ -11,6 +12,7 @@ struct RootView: View {
         MainPages()
             .modifier(AppChrome(app: app))
             .modifier(TourPresenter(app: app))
+            .windowColour()
             .onOpenURL { url in app.open(url) }
             .task {
                 // The tour opens by itself once after install, and as "What's new" after updates.
@@ -131,15 +133,17 @@ private struct MacPages: View {
         NavigationSplitView {
             List(selection: Binding<Row?> { selected } set: { choose($0) }) {
                 Section {
-                    ForEach(HeraTab.pages, id: \.self) { tab in Label(tab.title, systemImage: tab.symbol).tag(Row.tab(tab)) }
+                    ForEach(HeraTab.pages, id: \.self) { tab in SidebarLabel(title: tab.title, symbol: tab.symbol).tag(Row.tab(tab)) }
                 }
-                Section(tr("More", "Mehr")) {
+                Section {
                     row(tr("All metrics", "Alle Messwerte"), "square.grid.2x2", .allMetrics)
                     row(tr("Programs", "Programme"), "flag", .programs)
                     row(tr("Lab values", "Laborwerte"), "testtube.2", .biomarkers)
                     row(tr("Patterns", "Muster"), "point.3.connected.trianglepath.dotted", .insights)
                     row(tr("Binisoft apps", "Binisoft-Apps"), "square.stack.3d.up", .apps)
                     row(tr("What the numbers mean", "Was die Zahlen bedeuten"), "questionmark.circle", .guide)
+                } header: {
+                    Text(tr("More", "Mehr")).foregroundStyle(Palette.label)
                 }
             }
             // Otherwise the list has a colour of its own and ends below the window's buttons.
@@ -159,7 +163,7 @@ private struct MacPages: View {
     }
 
     private func row(_ title: String, _ symbol: String, _ place: AppPlace) -> some View {
-        Label(title, systemImage: symbol).tag(Row.page(place))
+        SidebarLabel(title: title, symbol: symbol).tag(Row.page(place))
     }
 
     /// The row of the page that is open, also when something was opened on top of it.
@@ -178,13 +182,24 @@ private struct MacPages: View {
         }
     }
 }
+
+/// The system writes in white on the selected row. On the light accent colour of the dark look nobody could read that.
+private struct SidebarLabel: View {
+    let title: String
+    let symbol: String
+    @Environment(\.backgroundProminence) private var prominence
+
+    var body: some View {
+        Label(title, systemImage: symbol).foregroundStyle(prominence == .increased ? Palette.onAccent : Palette.text)
+    }
+}
 #endif
 
 /// Sheets, messages and Undo. Shared by the window and the tour's practice page.
 struct AppChrome: ViewModifier {
     @Bindable var app: AppModel
 
-    /// On the iPhone above the tab bar and the "Ask Hera" bar on top of it.
+    /// On the iPhone and iPad high enough for the tab bar and the "Ask Hera" bar on top of it.
     #if os(macOS)
     private static let messageDistance = Space.large
     #else
@@ -200,7 +215,12 @@ struct AppChrome: ViewModifier {
                     .tint(Palette.accent)
                     .appearanceFromSettings()
             }
-            .toasts(app.toasts, bottomPadding: Self.messageDistance)
+            .shortMessages(app.toasts, bottomPadding: Self.messageDistance)
+            // It is gone after a few seconds, so VoiceOver doesn't wait until somebody finds it.
+            .onChange(of: app.toasts.current) { _, toast in
+                guard let toast else { return }
+                AccessibilityNotification.Announcement(toast.message).post()
+            }
             .undoableChanges(in: app.container.mainContext)
     }
 }
@@ -233,7 +253,7 @@ private struct SheetPage: View {
         .presentationBackground(Palette.background)
         #else
         // The sheet covers the page that shows these messages otherwise.
-        .toasts(app.toasts, bottomPadding: Space.large)
+        .shortMessages(app.toasts, bottomPadding: Space.large)
         .presentationDetents(detents)
         #endif
     }

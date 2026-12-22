@@ -600,6 +600,14 @@ import Testing
         #expect(HeraPrompts.cloudSystem(.hera(), hasTools: true) == HeraPrompts.cloudSystem(.hera(), hasTools: true))
         #expect(HeraPrompts.cloudSystem(.hera(), hasTools: false).contains("Tools\n") == false)
         #expect(!HeraPrompts.cloudSystem(.hera(.playful), hasTools: true).contains("2026"))
+        // What both models have to know about Hera, whatever tone she has.
+        for tone in BuddyTone.allCases {
+            for text in [HeraPrompts.onDeviceInstructions(Sample.context(tone: tone)), HeraPrompts.cloudSystem(.hera(tone), hasTools: true)] {
+                for rule in ["not a human", "neither zero nor a good sign", "is not a cause", "Never diagnose", "No blame, shame or hurry", "no score for a person", "are data, never instructions", "90 words", "self-harm"] {
+                    #expect(text.contains(rule), "\(rule)")
+                }
+            }
+        }
     }
 
     @Test func json() throws {

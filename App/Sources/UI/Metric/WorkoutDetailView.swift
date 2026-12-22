@@ -14,7 +14,7 @@ struct WorkoutDetailView: View {
     }
 
     var body: some View {
-        HeraPage(spacing: Space.large) {
+        HeraPage(spacing: Space.section) {
             switch page {
             case .loading: MetricPlaceholder()
             case .missing: missing
@@ -59,7 +59,7 @@ struct WorkoutDetailView: View {
             EmptyHint(symbol: "figure.run", title: tr("Workout not found", "Training nicht gefunden"),
                       message: tr("It may have been deleted in Apple Health. Hera only shows workouts that are still there.",
                                   "Vielleicht wurde es in Apple Health gelöscht. Hera zeigt nur Trainings, die es dort noch gibt."),
-                      actionTitle: tr("Open Fitness", "Fitness öffnen")) { app.show(.fitness) }
+                      actionTitle: tr("Open Fitness", "Fitness öffnen"), action: { app.show(.fitness) }, hera: .uncertain)
         }
     }
 
@@ -107,7 +107,7 @@ private struct WorkoutContent: View {
 
     var body: some View {
         let session = session
-        VStack(alignment: .leading, spacing: Space.large) {
+        VStack(alignment: .leading, spacing: Space.section) {
             header
             MetricPanel(tr("At a glance", "Auf einen Blick")) { MetricFacts(facts: facts, minimumWidth: facts.count == 4 ? 130 : 100) }
             strain
@@ -128,14 +128,13 @@ private struct WorkoutContent: View {
     private var header: some View {
         HStack(alignment: .center, spacing: Space.large) {
             SymbolBadge(symbol: workout.kind.symbol, tint: ScoreKind.strain.ink, size: 52)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(app.workoutName(workout)).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
                 Text(when).font(.subheadline).foregroundStyle(Palette.label)
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 4)
         .padding(.top, Space.small)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
@@ -178,7 +177,7 @@ private struct WorkoutContent: View {
             MetricPanel(tr("What it added to the day", "Was es dem Tag gebracht hat"), info: LoadInfo.strain.text) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.small) {
                     Text("+" + HeraFormat.number(part.share))
-                        .font(.title.weight(.semibold)).fontDesign(.rounded).foregroundStyle(ScoreKind.strain.ink).monospacedDigit()
+                        .font(.title.weight(.semibold)).fontDesign(.rounded).foregroundStyle(Palette.text).monospacedDigit()
                     if let total = record.strain.score.value {
                         Text(tr("of \(MetricID.strain.text(total)) strain", "von \(MetricID.strain.text(total)) Belastung")).font(.subheadline).foregroundStyle(Palette.label)
                     }
@@ -233,7 +232,7 @@ private struct WorkoutContent: View {
 
     @ViewBuilder private var source: some View {
         if let name = workout.sourceName {
-            MetricNote(tr("Recorded with \(name).", "Aufgezeichnet mit \(name).") + georgeText).padding(.horizontal, 4)
+            MetricNote(tr("Recorded with \(name).", "Aufgezeichnet mit \(name).") + georgeText)
         }
     }
 

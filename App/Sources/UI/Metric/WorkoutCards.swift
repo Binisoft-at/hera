@@ -27,6 +27,7 @@ struct WorkoutPulseCard: View {
                 chart
             } else if isLoading {
                 RoundedRectangle(cornerRadius: Space.smallCorner, style: .continuous).fill(Palette.raised).frame(height: 190)
+                    .accessibilityElement()
                     .accessibilityLabel(tr("Loading", "Lädt"))
             } else if app.health.isMirror, workout.averageHeartRate != nil {
                 MetricNote(tr("Your Mac keeps the curves of about the last 60 days. Open this workout on your iPhone to see it.",
@@ -85,7 +86,7 @@ struct WorkoutPulseCard: View {
         return Chart {
             ForEach(bands) { band in
                 RectangleMark(xStart: .value("From", start), xEnd: .value("To", end), yStart: .value("Low", band.low), yEnd: .value("High", band.high))
-                    .foregroundStyle(Palette.zones[min(band.id, Palette.zones.count - 1)].opacity(0.16))
+                    .foregroundStyle(Palette.zones[min(band.id, Palette.zones.count - 1)].opacity(0.2))
             }
             ForEach(samples, id: \.start) { item in
                 LineMark(x: .value("Time", item.start), y: .value("Heart rate", item.value))
@@ -116,6 +117,7 @@ struct WorkoutPulseCard: View {
             }
         }
         .frame(height: 190)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Heart rate during the workout", "Puls während des Trainings"))
         .accessibilityValue(spoken)
     }
@@ -123,8 +125,11 @@ struct WorkoutPulseCard: View {
     private var spoken: String {
         let values = samples.map(\.value)
         guard let low = values.min(), let high = values.max() else { return "" }
-        return tr("From \(MetricID.daytimeHeartRate.text(low)) to \(MetricID.daytimeHeartRate.text(high))",
-                  "Von \(MetricID.daytimeHeartRate.text(low)) bis \(MetricID.daytimeHeartRate.text(high))")
+        let range = tr("From \(MetricID.daytimeHeartRate.text(low)) to \(MetricID.daytimeHeartRate.text(high))",
+                       "Von \(MetricID.daytimeHeartRate.text(low)) bis \(MetricID.daytimeHeartRate.text(high))")
+        // The same average as at the top of the page.
+        guard let average = workout.averageHeartRate.map({ MetricID.daytimeHeartRate.text($0) }) else { return range }
+        return range + ", " + tr("average \(average)", "im Schnitt \(average)")
     }
 }
 
@@ -153,12 +158,14 @@ struct WorkoutSetsCard: View {
     }
 
     private func muscle(_ work: MuscleWork, _ most: Double) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .firstTextBaseline) {
+        VStack(alignment: .leading, spacing: Space.small) {
+            MetricLine {
                 Text(work.muscle.title).foregroundStyle(Palette.body)
-                Spacer(minLength: Space.small)
-                if work.volumeKg >= 1 { Text(kilograms(work.volumeKg)).font(.caption).foregroundStyle(Palette.label) }
-                Text(sets(work.sets)).fontWeight(.semibold).foregroundStyle(Palette.text)
+            } number: {
+                HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                    if work.volumeKg >= 1 { Text(kilograms(work.volumeKg)).font(.caption).foregroundStyle(Palette.label) }
+                    Text(sets(work.sets)).fontWeight(.semibold).foregroundStyle(Palette.text)
+                }
             }
             .font(.subheadline)
             .monospacedDigit()
@@ -195,7 +202,7 @@ struct WorkoutMusclesCard: View {
         if !worked.list.isEmpty {
             MetricPanel(LoadInfo.freshness.title, detail: tr("Right after the workout", "Direkt nach dem Training"), info: LoadInfo.freshness.text) {
                 // Without knowing what worked, a figure would only claim something.
-                if worked.origin != .unknown { BodyFigureView(states: states, height: 150).padding(.bottom, 4) }
+                if worked.origin != .unknown { BodyFigureView(states: states, height: 150).padding(.bottom, Space.small) }
                 ForEach(worked.list) { muscle in row(muscle) }
                 if worked.origin == .sport {
                     MetricNote(tr("Hera goes by the muscles this sport usually works.", "Hera geht von den Muskeln aus, die bei dieser Sportart meistens arbeiten."))
@@ -213,12 +220,14 @@ struct WorkoutMusclesCard: View {
 
     private func row(_ muscle: MuscleFreshness) -> some View {
         let percent = HeraFormat.number(100 * muscle.freshness)
-        return VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .firstTextBaseline) {
+        return VStack(alignment: .leading, spacing: Space.small) {
+            MetricLine {
                 Text(muscle.muscle.title).foregroundStyle(Palette.body)
-                Spacer(minLength: Space.small)
-                Text(ready(muscle)).font(.caption).foregroundStyle(Palette.label)
-                Text(tr("\(percent)%", "\(percent)\u{00A0}%")).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
+            } number: {
+                HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                    Text(ready(muscle)).font(.caption).foregroundStyle(Palette.label)
+                    Text(tr("\(percent)%", "\(percent)\u{00A0}%")).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
+                }
             }
             .font(.subheadline)
             SegmentBar(share: muscle.freshness, tint: muscle.state.tint, segments: 20)

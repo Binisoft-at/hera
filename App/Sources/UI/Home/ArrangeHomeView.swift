@@ -26,6 +26,8 @@ struct ArrangeHomeView: View {
         .scrollContentBackground(.hidden)
         .background(Palette.background.ignoresSafeArea())
         #if os(iOS)
+        .contentMargins(.horizontal, Space.page, for: .scrollContent)
+        .headerProminence(.increased)
         // Shows the handles for moving all the time.
         .environment(\.editMode, .constant(.active))
         #endif
@@ -47,9 +49,18 @@ struct ArrangeHomeView: View {
     private var rings: some View {
         Section {
             BadgeLabel(title: tr("Strain, Recovery, Sleep", "Belastung, Erholung, Schlaf"), symbol: "circle.circle.fill")
-            cardRow(.insight)
+            cardRow(.insight).disabled(!app.buddy.presence.speaksUnasked)
+            if app.buddy.isBriefingAway, !layout.hidden.contains(.insight) {
+                Button(tr("Show it again today", "Heute wieder zeigen")) { app.buddy.bringBriefingBack() }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(Palette.accent)
+            }
         } header: {
             Text(tr("Always on top", "Immer ganz oben"))
+        } footer: {
+            if !app.buddy.presence.speaksUnasked {
+                SettingsFooter(tr("Hera's card is off, because you set her to “Quiet” in the buddy settings.", "Heras Karte ist aus, weil du Hera in den Buddy-Einstellungen auf „Ruhig“ gestellt hast."))
+            }
         }
         .listRowBackground(Palette.card)
     }
@@ -67,7 +78,7 @@ struct ArrangeHomeView: View {
         } header: {
             Text(tr("Cards", "Karten"))
         } footer: {
-            Text(tr("Drag to change the order. Switch off what you don't need every day.", "Zieh sie in deine Reihenfolge. Schalte aus, was du nicht jeden Tag brauchst."))
+            SettingsFooter(tr("Drag to change the order. Switch off what you don't need every day.", "Zieh sie in deine Reihenfolge. Schalte aus, was du nicht jeden Tag brauchst."))
         }
         .listRowBackground(Palette.card)
     }
@@ -119,7 +130,7 @@ struct ArrangeHomeView: View {
                     Button { step = .group(group.id) } label: {
                         HStack(spacing: Space.medium) {
                             SymbolBadge(symbol: group.symbol)
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text(group.title).foregroundStyle(Palette.text)
                                 Text(count(group)).font(.footnote).foregroundStyle(Palette.label)
                             }
@@ -138,7 +149,7 @@ struct ArrangeHomeView: View {
         } header: {
             Text(tr("Your groups", "Deine Gruppen"))
         } footer: {
-            Text(tr("Tap a group to change it.", "Tippe auf eine Gruppe, um sie zu ändern."))
+            SettingsFooter(tr("Tap a group to change it.", "Tippe auf eine Gruppe, um sie zu ändern."))
         }
         .listRowBackground(Palette.card)
     }
@@ -160,7 +171,7 @@ struct ArrangeHomeView: View {
 
     private var reset: some View {
         Section {
-            Button(tr("Restore the original order", "Ursprüngliche Reihenfolge")) {
+            Button(tr("Restore the original order", "Reihenfolge zurücksetzen")) {
                 let before = layout, store = app.store
                 store.updateLayout { layout in
                     layout.cards = HomeCard.allCases
@@ -185,7 +196,7 @@ struct ArrangeHomeView: View {
 struct BadgeLabel: View {
     let title: String
     let symbol: String
-    var tint: Color = Palette.accent
+    var tint: Color = Palette.label
 
     var body: some View {
         HStack(spacing: Space.medium) {

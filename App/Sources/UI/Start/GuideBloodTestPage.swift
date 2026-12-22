@@ -21,7 +21,7 @@ struct BloodTestGuideLink: View {
 
     var body: some View {
         Button { app.open(.guideTopic(.bloodTest)) } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: Space.small) {
                 Image(systemName: "questionmark.circle").accessibilityHidden(true)
                 Text(BloodTestGuide.title)
             }

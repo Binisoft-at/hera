@@ -29,7 +29,7 @@ struct ProgramMilestonesSection: View {
 
     private func row(_ item: ProgramItem, detail: String, symbol: String, isReached: Bool) -> some View {
         HStack(alignment: .top, spacing: Space.medium) {
-            SymbolBadge(symbol: symbol, tint: isReached ? Palette.better : Palette.accent)
+            SymbolBadge(symbol: symbol, tint: isReached ? Palette.better : Palette.info)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                 Text(detail).font(.footnote).foregroundStyle(Palette.label)
@@ -38,7 +38,7 @@ struct ProgramMilestonesSection: View {
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, Space.small)
         .accessibilityElement(children: .combine)
     }
 
@@ -112,7 +112,7 @@ struct ProgramTargetsSection: View {
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.label)
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, Space.small)
             .frame(minHeight: 48)
             .contentShape(.rect)
         }
@@ -157,7 +157,7 @@ struct ProgramRulesSection: View {
 
     private func line(_ word: String, _ text: String, isStrong: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-            Text(word).font(.caption.weight(.semibold)).foregroundStyle(Palette.accent).frame(minWidth: 40, alignment: .leading)
+            Text(word).font(.caption.weight(.semibold)).foregroundStyle(Palette.label).frame(minWidth: 40, alignment: .leading)
             Text(text).font(.subheadline.weight(isStrong ? .medium : .regular)).foregroundStyle(Palette.text)
         }
     }
@@ -234,14 +234,11 @@ struct ProgramSourceSection: View {
             if !program.author.isEmpty { Text(tr("By \(program.author)", "Von \(program.author)")) }
             if let link = ProgramLink.url(program.link) { Link(tr("Source", "Quelle"), destination: link).font(.footnote.weight(.medium)).tint(Palette.accent) }
             ShareLink(item: ProgramFile(program: program), preview: SharePreview(program.title)) {
-                Label(tr("Share this program", "Dieses Programm teilen"), systemImage: "square.and.arrow.up").font(.subheadline.weight(.medium)).frame(minHeight: 28)
+                Label(tr("Share this program", "Dieses Programm teilen"), systemImage: "square.and.arrow.up").font(.subheadline.weight(.medium)).frame(minHeight: 32)
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .tint(Palette.accent)
+            .buttonStyle(.hera)
         }
         .font(.footnote)
         .foregroundStyle(Palette.label)
-        .padding(.horizontal, 4)
     }
 }

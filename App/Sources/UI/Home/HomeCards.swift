@@ -53,8 +53,8 @@ private struct StressCard: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                if isLive { Circle().fill(ScoreKind.stress.ink).frame(width: 7, height: 7).accessibilityHidden(true) }
+            HStack(spacing: Space.small) {
+                if isLive { Circle().fill(ScoreKind.stress.ink).frame(width: 8, height: 8).accessibilityHidden(true) }
                 Text(isLive ? tr("Stress today", "Stress heute") : ScoreKind.stress.title).font(.headline).foregroundStyle(Palette.text)
             }
             if isLive, let latest = stress.latest {
@@ -68,7 +68,7 @@ private struct StressCard: View {
     }
 
     private func fact(_ title: String, _ value: Double?, _ date: Date?) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption).foregroundStyle(Palette.label).lineLimit(1).minimumScaleFactor(0.7)
             Text(value.map { HeraFormat.number($0) } ?? "–").font(.title3.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
             if let date { Text(ClockTime(date, timeZone: timeZone).text).font(.caption2).foregroundStyle(Palette.label).monospacedDigit() }
@@ -118,7 +118,7 @@ private struct EnergyCard: View {
         Button { app.open(.metric(.energy)) } label: {
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.medium) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.small) {
                         Image(systemName: ScoreKind.energy.symbol).foregroundStyle(ScoreKind.energy.ink).accessibilityHidden(true)
                         Text(ScoreKind.energy.title).font(.headline).foregroundStyle(Palette.text)
                         Spacer(minLength: Space.small)
@@ -129,7 +129,7 @@ private struct EnergyCard: View {
                             .monospacedDigit()
                             .contentTransition(.numericText())
                     }
-                    VStack(spacing: 5) {
+                    VStack(spacing: 4) {
                         EnergyBarView(percent: energy.score.value ?? 0)
                         if let forecast, energy.score.value != nil { marker(forecast.atBedtime) }
                     }
@@ -189,7 +189,6 @@ struct HomeMonitorCard: View {
                 Label { Text(text).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "info.circle") }
                     .font(.footnote)
                     .foregroundStyle(Palette.label)
-                    .padding(.horizontal, 4)
             }
         }
     }

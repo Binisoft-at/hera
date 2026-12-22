@@ -86,7 +86,7 @@ struct FitnessView: View {
                 .frame(maxWidth: .infinity, minHeight: 32)
         }
         .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
+        .buttonBorderShape(.roundedRectangle(radius: Space.smallCorner))
         .tint(Palette.body)
     }
 

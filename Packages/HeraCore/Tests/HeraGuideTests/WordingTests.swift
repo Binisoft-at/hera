@@ -51,7 +51,7 @@ struct WordingTests {
         }
     }
 
-    /// Words that would sound like a diagnosis, a cause, a promise or a fright.
+    /// Words that would sound like a diagnosis, a cause, a promise, a fright or a reproach.
     private static let banned = [
         #"\bdiagnos(e|es|ed|is|tic)\b"#, #"\bcures?\b"#, #"\btreats?\b"#, #"\bclinically (proven|validated)\b"#, #"\bmedical[- ]grade\b"#,
         #"\bdoctor[- ]approved\b"#, #"\bFDA[- ](cleared|approved)\b"#, #"\bprevents? (disease|illness|heart attacks?|cancer|diabetes)\b"#,
@@ -62,6 +62,8 @@ struct WordingTests {
         #"\bdiagnostizier"#, #"\bheilt?\b"#, #"\bmedizinisch geprüft\b"#, #"\bklinisch (bewiesen|validiert)\b"#, #"\bgarantier"#,
         #"\bdu (hast|leidest an) (eine[n]? )?(infektion|bluthochdruck|diabetes|depression|krankheit)\b"#, #"\bverursach"#, #"\bbeweis"#,
         #"\bgefährlich"#, #"\bapnoe"#, #"\bschlafapnoe\b"#, #"\bkrankhaft"#, #"\bübertraining\b"#, #"\bverletzung"#, #"\bzu hoch\b"#, #"\bnervensystem\b"#,
+        #"\bguilt"#, #"\bashamed?\b"#, #"\blazy\b"#, #"\bfailed\b"#, #"\bpunish"#, #"\bhurry\b"#, #"\bstreaks?\b"#, #"\bno excuses?\b"#, #"\bperfect body\b"#,
+        #"\bschuld(ig|en)?\b"#, #"\bschlechtes gewissen\b"#, #"\bschäm"#, #"\bfaul(heit)?\b"#, #"\bversagt?\b"#, #"\bbestraf"#, #"\bbeeil"#, #"\bsünd"#, #"\btraumfigur\b"#, #"\bmach(t|en) dick\b"#,
     ]
     /// A sentence that says no may name the thing it denies: "Hera's scores are not clinically validated."
     private static let denials = ["not ", "never ", "cannot", "can't", "n't ", "no ", "kein", "nicht", "nie "]

@@ -1,6 +1,11 @@
 import SwiftUI
 import HeraCore
 
+extension JournalFactor {
+    /// Four or five numbers to tap don't fit next to the question: each of them would be too small.
+    var needsOwnLine: Bool { if case .scale(let low, let high) = answer { (3...4).contains(abs(high - low)) } else { false } }
+}
+
 /// The control that fits a question: yes and no, an amount, a scale or a time.
 struct JournalAnswerControl: View {
     let row: JournalRow
@@ -42,7 +47,7 @@ struct JournalYesNoControl: View {
             Image(systemName: symbol)
                 .font(.footnote.weight(.bold))
                 .foregroundStyle(ink(value, isSelected))
-                .frame(width: 38, height: 32)
+                .frame(width: 44, height: 32)
                 .background { if isSelected { mark(value) } }
                 .frame(height: 44)
                 .contentShape(.rect)
@@ -116,7 +121,7 @@ struct JournalAmountControl: View {
             Image(systemName: symbol)
                 .font(.footnote.weight(.bold))
                 .foregroundStyle(isOff ? Palette.label.opacity(0.4) : Palette.body)
-                .frame(width: 40, height: 44)
+                .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -173,7 +178,7 @@ struct JournalScaleControl: View {
     }
 
     private var circles: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             ForEach(Array(low...high), id: \.self) { step in circle(step) }
         }
     }
@@ -185,9 +190,9 @@ struct JournalScaleControl: View {
                 .font(.footnote.weight(isSelected ? .bold : .medium))
                 .monospacedDigit()
                 .foregroundStyle(isSelected ? Palette.card : Palette.body)
-                .frame(width: 32, height: 32)
+                .frame(width: 36, height: 36)
                 .background(isSelected ? Palette.text : Palette.raised, in: .circle)
-                .frame(height: 44)
+                .frame(minWidth: 44, maxWidth: 56, minHeight: 44)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

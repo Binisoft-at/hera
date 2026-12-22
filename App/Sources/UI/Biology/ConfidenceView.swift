@@ -21,10 +21,11 @@ struct ConfidenceView: View {
                               message: tr("As soon as Hera has some of your data, you see here how sure the number is.",
                                           "Sobald Hera ein paar Daten von dir hat, siehst du hier, wie sicher die Zahl ist."),
                               actionTitle: app.health.isMirror ? nil : tr("Answer questions", "Fragen beantworten"),
-                              action: app.health.isMirror ? nil : { app.open(.questionnaire) })
+                              action: app.health.isMirror ? nil : { app.open(.questionnaire) }, hera: .uncertain)
                 }
             }
         }
+        .respectsReduceMotion()
         .navigationTitle(tr("Confidence", "Sicherheit"))
         .inlineNavigationTitle()
         .toolbar {
@@ -88,6 +89,7 @@ struct ConfidenceArc: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = 0.0
+    @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 46
 
     var body: some View {
         VStack(spacing: 2) {
@@ -95,7 +97,8 @@ struct ConfidenceArc: View {
                 arc
                 VStack(spacing: 6) {
                     Text(ConfidenceBar.percent(confidence))
-                        .font(.system(size: 46, weight: .semibold, design: .rounded))
+                        // Grows with large text, but only as far as the half circle has room.
+                        .font(.system(size: min(numberSize, 54), weight: .semibold, design: .rounded))
                         .foregroundStyle(Palette.text)
                         .monospacedDigit()
                         .contentTransition(.numericText())
@@ -124,7 +127,7 @@ struct ConfidenceArc: View {
 
     private func move(to value: Double) {
         guard !reduceMotion else { shown = value; return }
-        withAnimation(.spring(response: 0.9, dampingFraction: 0.85)) { shown = value }
+        withAnimation(.smooth(duration: Motion.gesture)) { shown = value }
     }
 
     private var arc: some View {

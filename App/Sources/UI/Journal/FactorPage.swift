@@ -128,7 +128,7 @@ struct FactorHistory: View {
     }
 
     private func square(_ value: JournalValue?, day: DayKey) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Space.small, style: .continuous)
         return ZStack {
             if day <= today {
                 if let value {

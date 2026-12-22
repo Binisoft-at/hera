@@ -20,17 +20,47 @@ struct WatchRoot: View {
                 if let page = url.host().flatMap({ WatchPage(rawValue: $0) }) { model.page = page }
             }
         } else {
-            ScrollView {
-                VStack(spacing: 8) {
-                    BuddyFigure(mood: .idle, size: 64 * WatchSize.scale)
-                    Text(tr("Open Hera on your iPhone once", "Öffne Hera einmal am iPhone")).font(.headline)
-                    Text(tr("Your scores then appear here by themselves.", "Danach erscheinen deine Werte hier von selbst."))
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal)
+            WatchHint(mood: .idle, title: tr("Open Hera on your iPhone once", "Öffne Hera einmal am iPhone"),
+                      text: tr("Your scores then appear here by themselves.", "Danach erscheinen deine Werte hier von selbst."))
+        }
+    }
+}
+
+/// A page with nothing else on it. Only there, and at the end of a breathing exercise, Hera is on the watch.
+struct WatchHint: View {
+    let mood: BuddyMood
+    let title: String
+    let text: String
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: Space.small) {
+                BuddyFigure(mood: mood, size: 64 * WatchSize.scale)
+                Text(title).font(.headline).foregroundStyle(Palette.text)
+                Text(text).font(.footnote).foregroundStyle(Palette.label)
             }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, Space.small)
+        }
+    }
+}
+
+/// Under numbers of an earlier day.
+struct WaitingNote: View {
+    var body: some View {
+        Text(tr("Today's numbers come as soon as your iPhone sends them.", "Die Werte von heute kommen, sobald dein iPhone sie schickt."))
+            .font(.footnote).foregroundStyle(Palette.label)
+    }
+}
+
+/// From when the numbers below are. Nothing while they are from today.
+struct AgeNote: View {
+    let snapshot: HeraSnapshot
+
+    var body: some View {
+        if let age = snapshot.age(at: Date()) {
+            Text(FaceText.asOf(age)).font(.footnote.weight(.medium)).foregroundStyle(Palette.text)
         }
     }
 }
@@ -45,7 +75,9 @@ extension View {
     /// A small title next to the clock. A large one would take a fifth of the screen from every page.
     func watchTitle(_ title: String) -> some View { navigationTitle(title).navigationBarTitleDisplayMode(.inline) }
     /// The dots for the pages sit on the right edge.
-    func besidePageDots() -> some View { padding(.leading, 4).padding(.trailing, 12) }
+    func besidePageDots() -> some View { padding(.leading, 4).padding(.trailing, Space.medium) }
+    /// Numbers of an earlier day are paler than today's, as in the widgets.
+    func paler(_ isOlder: Bool) -> some View { opacity(isOlder ? 0.6 : 1) }
 }
 
 /// Recovery large with its word, strain and sleep below: the answer to "how am I today?" in one look.
@@ -55,7 +87,8 @@ private struct ScoresPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.small) {
+                if !model.isCurrent { AgeNote(snapshot: snapshot) }
                 NavigationLink(value: ScoreKind.recovery) { recovery }.buttonStyle(.plain)
                 HStack(spacing: 0) {
                     small(.strain)
@@ -63,12 +96,11 @@ private struct ScoresPage: View {
                 }
                 if model.isCurrent {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(snapshot.headline).font(.headline)
-                        if !snapshot.insight.isEmpty { Text(snapshot.insight).font(.footnote).foregroundStyle(.secondary) }
+                        Text(snapshot.headline).font(.headline).foregroundStyle(Palette.text)
+                        if !snapshot.insight.isEmpty { Text(snapshot.insight).font(.footnote).foregroundStyle(Palette.body) }
                     }
                 } else {
-                    Text(tr("Last update: \(HeraFormat.day(snapshot.day))", "Letzter Stand: \(HeraFormat.day(snapshot.day))"))
-                        .font(.footnote).foregroundStyle(.secondary)
+                    WaitingNote()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -79,14 +111,14 @@ private struct ScoresPage: View {
     }
 
     private var recovery: some View {
-        HStack(spacing: 10) {
-            ScoreRing(score: snapshot.result(.recovery), size: 88 * WatchSize.scale, lineWidth: 10 * WatchSize.scale)
+        HStack(spacing: Space.medium) {
+            ScoreRing(score: snapshot.lastResult(.recovery, at: Date()), size: 88 * WatchSize.scale, lineWidth: 10 * WatchSize.scale).paler(!model.isCurrent)
             VStack(alignment: .leading, spacing: 0) {
                 // The ring says the name to VoiceOver already.
                 Text(ScoreKind.recovery.title).font(.footnote.weight(.medium)).foregroundStyle(ScoreKind.recovery.ink).accessibilityHidden(true)
                 if model.isCurrent, let score = snapshot.score(.recovery) {
-                    if !score.word.isEmpty { Text(score.word).font(.title3.weight(.semibold)) }
-                    if let note = score.result.state.note { Text(note).font(.caption2).foregroundStyle(.secondary) }
+                    if !score.word.isEmpty { Text(score.word).font(.title3.weight(.semibold)).foregroundStyle(Palette.text) }
+                    if let note = score.result.state.note { Text(note).font(.caption2).foregroundStyle(Palette.label) }
                 }
             }
             .minimumScaleFactor(0.7)
@@ -98,8 +130,9 @@ private struct ScoresPage: View {
     private func small(_ kind: ScoreKind) -> some View {
         NavigationLink(value: kind) {
             VStack(spacing: 3) {
-                ScoreRing(score: snapshot.result(kind), size: 56 * WatchSize.scale, lineWidth: 7 * WatchSize.scale,
+                ScoreRing(score: snapshot.lastResult(kind, at: Date()), size: 56 * WatchSize.scale, lineWidth: 7 * WatchSize.scale,
                           target: kind == .strain && model.isCurrent ? snapshot.strainTarget : nil)
+                    .paler(!model.isCurrent)
                 Text(kind.title).font(.caption2).foregroundStyle(kind.ink).accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity)
@@ -117,25 +150,30 @@ struct ScorePage: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 12) {
-                    ScoreRing(score: snapshot.result(kind), size: 70, lineWidth: 8, target: target)
-                    VStack(alignment: .leading) {
-                        if let word = score?.word { Text(word).font(.headline) }
-                        if let note = snapshot.result(kind).state.note { Text(note).font(.caption2).foregroundStyle(.secondary) }
+            VStack(alignment: .leading, spacing: Space.medium) {
+                HStack(spacing: Space.medium) {
+                    ScoreRing(score: result, size: 72 * WatchSize.scale, lineWidth: 8 * WatchSize.scale, target: target).paler(!model.isCurrent)
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let word = score?.word, !word.isEmpty { Text(word).font(.headline).foregroundStyle(Palette.text) }
+                        if model.isCurrent {
+                            if let note = result.state.note { Text(note).font(.caption2).foregroundStyle(Palette.label) }
+                        } else if result.state.hasNumber {
+                            AgeNote(snapshot: snapshot)
+                        }
                     }
                 }
+                if !model.isCurrent { WaitingNote() }
                 if let target {
                     let range = "\(HeraFormat.number(target.lowerBound))–\(kind.metric.text(target.upperBound))"
                     Text(tr("Today's target: \(range)", "Ziel heute: \(range)")).font(.footnote).foregroundStyle(kind.ink)
                 }
                 ForEach(score?.reasons ?? []) { reason in
-                    HStack {
+                    HStack(spacing: Space.small) {
                         VStack(alignment: .leading) {
-                            Text(reason.title).font(.footnote.weight(.medium))
-                            Text(reason.detail).font(.caption2).foregroundStyle(.secondary)
+                            Text(reason.title).font(.footnote.weight(.medium)).foregroundStyle(Palette.text)
+                            Text(reason.detail).font(.caption2).foregroundStyle(Palette.label)
                         }
-                        Spacer()
+                        Spacer(minLength: 0)
                         Text(HeraFormat.signed(reason.effect)).font(.footnote.weight(.semibold).monospacedDigit())
                             .foregroundStyle(color(reason.effect))
                     }
@@ -156,6 +194,7 @@ struct ScorePage: View {
 
     /// Yesterday's word, reasons and target would look like today's.
     private var score: HeraSnapshot.Score? { model.isCurrent ? snapshot.score(kind) : nil }
+    private var result: ScoreResult { snapshot.lastResult(kind, at: Date()) }
     private var target: ClosedRange<Double>? { kind == .strain && model.isCurrent ? snapshot.strainTarget : nil }
 }
 
@@ -165,17 +204,19 @@ private struct JournalPage: View {
     let snapshot: HeraSnapshot
 
     var body: some View {
-        List {
+        Group {
             if snapshot.questions.isEmpty {
-                Text(tr("Pick favourites in the journal on your iPhone. They then appear here.",
-                        "Wähle im Journal am iPhone deine Favoriten. Dann erscheinen sie hier."))
-                    .font(.footnote).foregroundStyle(.secondary)
-            } else if day < model.today {
-                // After midnight, and in the morning before the iPhone has sent anything.
-                Text(about).font(.footnote).foregroundStyle(.secondary)
-            }
-            ForEach(snapshot.questions) { question in
-                if question.step == nil { YesNoRow(question: question) } else { AmountRow(question: question) }
+                WatchHint(mood: .explaining, title: tr("Your favourites go here", "Hier ist Platz für deine Favoriten"),
+                          text: tr("Pick them in the journal on your iPhone.", "Wähle sie im Journal am iPhone."))
+            } else {
+                List {
+                    // After midnight, and in the morning before the iPhone has sent anything.
+                    if day < model.today { Text(about).font(.footnote).foregroundStyle(Palette.label).listRowBackground(Color.clear) }
+                    ForEach(snapshot.questions) { question in
+                        if question.step == nil { YesNoRow(question: question) } else { AmountRow(question: question) }
+                    }
+                    .listItemTint(Palette.card)
+                }
             }
         }
         .watchTitle("Journal")
@@ -188,14 +229,24 @@ private struct JournalPage: View {
     }
 }
 
+/// What is asked. The symbol only helps to find it again, so it keeps back.
+private struct QuestionTitle: View {
+    let question: HeraSnapshot.Question
+
+    var body: some View {
+        Label { Text(question.title).foregroundStyle(Palette.text) } icon: { Image(systemName: question.symbol).foregroundStyle(Palette.label) }
+            .font(.footnote.weight(.medium))
+    }
+}
+
 private struct YesNoRow: View {
     @Environment(WatchModel.self) private var model
     let question: HeraSnapshot.Question
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label(question.title, systemImage: question.symbol).font(.footnote.weight(.medium))
-            HStack {
+            QuestionTitle(question: question)
+            HStack(spacing: Space.small) {
                 choice(tr("No", "Nein"), 0)
                 choice(tr("Yes", "Ja"), 1)
             }
@@ -213,10 +264,12 @@ private struct YesNoRow: View {
                 Text(title)
             }
             .font(.footnote.weight(isChosen ? .semibold : .regular))
+            // On its own pale tint the colour of the tint would be hard to read.
+            .foregroundStyle(Palette.text)
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
-        .tint(isChosen ? Palette.accent : .gray)
+        .tint(isChosen ? Palette.accent : Palette.label)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
@@ -228,15 +281,15 @@ private struct AmountRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label(question.title, systemImage: question.symbol).font(.footnote.weight(.medium))
-            HStack {
+            QuestionTitle(question: question)
+            HStack(spacing: Space.small) {
                 Button { model.answer(question, question.stepped(up: false)) } label: { Image(systemName: "minus") }
                     .disabled((question.answer ?? 0) <= 0 && question.answer != nil)
                     .accessibilityLabel(tr("Less", "Weniger"))
                 VStack(spacing: 0) {
-                    Text(question.answer.map { HeraFormat.number($0, decimals: decimals) } ?? "–").font(.headline.monospacedDigit())
+                    Text(question.answer.map { HeraFormat.number($0, decimals: decimals) } ?? "–").font(.headline.monospacedDigit()).foregroundStyle(Palette.text)
                         .accessibilityLabel(question.answer.map { HeraFormat.number($0, decimals: decimals) } ?? tr("Not answered", "Nicht beantwortet"))
-                    if !question.unit.isEmpty { Text(question.unit).font(.caption2).foregroundStyle(.secondary) }
+                    if !question.unit.isEmpty { Text(question.unit).font(.caption2).foregroundStyle(Palette.label) }
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -259,24 +312,27 @@ private struct PlanPage: View {
     var body: some View {
         List {
             if !model.isCurrent {
-                Text(tr("Plan for \(HeraFormat.day(snapshot.day))", "Plan vom \(HeraFormat.day(snapshot.day))")).font(.footnote).foregroundStyle(.secondary)
+                Text(tr("Plan for \(HeraFormat.day(snapshot.day))", "Plan vom \(HeraFormat.day(snapshot.day))"))
+                    .font(.footnote).foregroundStyle(Palette.label).listRowBackground(Color.clear)
             }
-            ForEach(snapshot.plan) { item in row(item) }
+            ForEach(snapshot.plan) { item in row(item) }.listItemTint(Palette.card)
         }
         .watchTitle(tr("Plan", "Plan"))
     }
 
     private func row(_ item: HeraSnapshot.PlanItem) -> some View {
         Button { model.toggle(item) } label: {
-            HStack {
-                Image(systemName: item.isDone ? "checkmark.circle.fill" : "circle").foregroundStyle(item.isDone ? Palette.better : Palette.label)
+            HStack(spacing: Space.small) {
+                Image(systemName: item.isDone ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(item.isDone ? Palette.better : Palette.accent).accessibilityHidden(true)
                 VStack(alignment: .leading) {
-                    Text(item.title).font(.footnote.weight(.medium)).strikethrough(item.isDone)
+                    Text(item.title).font(.footnote.weight(.medium)).foregroundStyle(item.isDone ? Palette.label : Palette.text)
                     // Something for "after the workout" has no time yet.
-                    if !detail(item).isEmpty { Text(detail(item)).font(.caption2).foregroundStyle(.secondary) }
+                    if !detail(item).isEmpty { Text(detail(item)).font(.caption2).foregroundStyle(Palette.label) }
                 }
             }
         }
+        .accessibilityValue(item.isDone ? tr("Done", "Erledigt") : tr("Open", "Offen"))
         .sensoryFeedback(.success, trigger: item.isDone) { _, new in new }
     }
 

@@ -10,6 +10,7 @@ struct MetricHeader: View {
     var showAge: () -> Void = {}
 
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 54
 
     private var glance: MetricGlance { app.health.glance(metric, on: app.day) }
@@ -43,16 +44,15 @@ struct MetricHeader: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 4)
         .contentShape(.rect)
         .simultaneousGesture(swipe)
-        .animation(.snappy, value: app.day)
+        .animation(reduceMotion ? nil : .snappy, value: app.day)
     }
 
     // MARK: Number
 
     private func number(_ glance: MetricGlance) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(metric.text(glance.value, withUnit: false))
                 .font(.system(size: numberSize, weight: .semibold, design: .rounded))
                 .foregroundStyle(glance.value == nil ? Palette.label : Palette.text)
@@ -66,7 +66,12 @@ struct MetricHeader: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(metric.title)
-        .accessibilityValue(glance.value == nil ? tr("No data", "Keine Daten") : glance.valueText)
+        .accessibilityValue((glance.value == nil ? tr("No data", "Keine Daten") : glance.valueText) + ", " + spokenDay(glance))
+    }
+
+    /// A number is never read out without its day.
+    private func spokenDay(_ glance: MetricGlance) -> String {
+        HeraFormat.relativeDay((glance.value == nil ? nil : glance.day) ?? app.day, today: DayKey(Date()))
     }
 
     /// Times and durations carry their unit themselves.
@@ -187,7 +192,7 @@ struct MetricHeader: View {
         DragGesture(minimumDistance: 28).onEnded { drag in
             let width = drag.translation.width, height = drag.translation.height
             guard abs(width) > 60, abs(width) > abs(height) * 1.8 else { return }
-            withAnimation(.snappy) { app.move(byDays: width < 0 ? 1 : -1) }
+            withAnimation(reduceMotion ? nil : .snappy) { app.move(byDays: width < 0 ? 1 : -1) }
         }
     }
 }
@@ -195,6 +200,7 @@ struct MetricHeader: View {
 /// ‹ Today ›. The day in the middle opens the calendar.
 struct MetricDayStepper: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 2) {
@@ -223,7 +229,7 @@ struct MetricDayStepper: View {
 
     private func arrow(_ symbol: String, _ label: String, _ days: Int) -> some View {
         Button {
-            withAnimation(.snappy) { app.move(byDays: days) }
+            withAnimation(reduceMotion ? nil : .snappy) { app.move(byDays: days) }
         } label: {
             Image(systemName: symbol)
                 .font(.footnote.weight(.bold))

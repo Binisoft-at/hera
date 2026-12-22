@@ -42,7 +42,7 @@ extension ProgramCategory {
     var tint: Color {
         switch self {
         case .endurance: ScoreKind.strain.ink
-        case .strength: Palette.accent
+        case .strength: ScoreKind.energy.ink
         case .everyday: ScoreKind.recovery.ink
         case .sleep: ScoreKind.sleep.ink
         case .calm: ScoreKind.stress.ink

@@ -13,7 +13,7 @@ struct BodyFigureView: View {
     var body: some View {
         HStack(alignment: .top, spacing: height * 0.12) {
             ForEach(BodyFigure.Side.allCases) { side in
-                VStack(spacing: 6) {
+                VStack(spacing: Space.small) {
                     figure(BodyFigure.of(side))
                     Text(side.title).font(.caption).foregroundStyle(Palette.label)
                 }
@@ -76,7 +76,7 @@ struct FreshnessLegend: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Space.large) { items }
-            VStack(alignment: .leading, spacing: 6) { items }
+            VStack(alignment: .leading, spacing: Space.small) { items }
         }
         .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
@@ -84,7 +84,7 @@ struct FreshnessLegend: View {
 
     private var items: some View {
         ForEach(FreshnessState.allCases, id: \.self) { state in
-            HStack(spacing: 6) {
+            HStack(spacing: Space.small) {
                 Circle().fill(state.fill).frame(width: 10, height: 10).background(Palette.raised, in: .circle)
                 Text(state.title).lineLimit(1)
             }

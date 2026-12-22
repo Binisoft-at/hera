@@ -118,7 +118,7 @@ struct ImportPromptPage: View {
                             Label(tr("Read it", "Ansehen"), systemImage: "eye").frame(maxWidth: .infinity)
                         }
                     }
-                    .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(Palette.accent)
+                    .buttonStyle(.hera).controlSize(.large)
                 }
             }
             Text(tr("Hera sends nothing. What you paste into another AI is covered by the rules of that company.",
@@ -142,7 +142,7 @@ struct ImportPromptPage: View {
                     PasteButton(payloadType: String.self) { pieces in
                         Task { @MainActor in reader.read(pieces.joined(separator: "\n"), store: app.store) }
                     }
-                    .buttonBorderShape(.capsule)
+                    .buttonBorderShape(.hera)
                     .tint(Palette.accent)
                     .frame(minHeight: 44)
                     StartText(tr("Copy the whole answer in your AI, then tap here.", "Kopier in deiner KI die ganze Antwort und tipp dann hier."))

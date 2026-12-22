@@ -141,7 +141,7 @@ struct LabRow: View {
             Spacer(minLength: Space.small)
             graphic(measured)
         }
-        .padding(.vertical, 9)
+        .padding(.vertical, Space.small)
         .frame(minHeight: 56)
         .contentShape(.rect)
     }
@@ -229,7 +229,7 @@ struct LabSectionHeader: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            if let symbol { Image(systemName: symbol).foregroundStyle(Palette.accent).frame(width: 24).accessibilityHidden(true) }
+            if let symbol { Image(systemName: symbol).foregroundStyle(Palette.label).frame(width: 24).accessibilityHidden(true) }
             Text(title).foregroundStyle(Palette.body)
             if let count { Text(verbatim: "\(count)").foregroundStyle(Palette.label).monospacedDigit().accessibilityHidden(true) }
         }
@@ -287,19 +287,18 @@ struct LabBannerCard: View {
     }
 
     private var buttons: some View {
-        HStack(spacing: Space.small) {
-            if let open {
-                Button(action: open) { Text(tr("Show the value", "Wert ansehen")).frame(minHeight: 30) }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-            }
-            ForEach(numbers, id: \.self) { number in
-                if let url = URL(string: "tel:" + number) {
-                    Link(destination: url) { Label(tr("Call \(number)", "\(number) anrufen"), systemImage: "phone.fill").frame(minHeight: 30) }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .tint(Palette.accent)
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.small) { actions }
+            VStack(alignment: .leading, spacing: Space.small) { actions }
+        }
+        .buttonStyle(.hera)
+    }
+
+    @ViewBuilder private var actions: some View {
+        if let open { Button(action: open) { Text(tr("Show the value", "Wert ansehen")).frame(minHeight: 30) } }
+        ForEach(numbers, id: \.self) { number in
+            if let url = URL(string: "tel:" + number) {
+                Link(destination: url) { Label(tr("Call \(number)", "\(number) anrufen"), systemImage: "phone.fill").frame(minHeight: 30) }
             }
         }
     }

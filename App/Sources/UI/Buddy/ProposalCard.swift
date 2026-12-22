@@ -10,8 +10,8 @@ struct ProposalCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
             HStack(spacing: Space.medium) {
-                SymbolBadge(symbol: "plus.circle.fill")
-                VStack(alignment: .leading, spacing: 1) {
+                SymbolBadge(symbol: "square.and.pencil", tint: Palette.label)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(tr("Shall I add this?", "Soll ich das eintragen?")).font(.footnote).foregroundStyle(Palette.label)
                     Text(proposal.title).font(.headline).foregroundStyle(Palette.text)
                 }
@@ -23,11 +23,12 @@ struct ProposalCard: View {
         .padding(Space.large)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.card, in: .rect(cornerRadius: Space.corner, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: Space.corner, style: .continuous).strokeBorder(Palette.accent.opacity(0.45), lineWidth: 1) }
+        // Not one more answer: this one waits for the person.
+        .overlay { RoundedRectangle(cornerRadius: Space.corner, style: .continuous).strokeBorder(Palette.control, lineWidth: 1) }
     }
 
     private var lines: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(proposal.lines.enumerated()), id: \.offset) { _, line in
                 Text(line)
                     .font(.subheadline)
@@ -38,18 +39,15 @@ struct ProposalCard: View {
     }
 
     private var buttons: some View {
-        HStack(spacing: Space.medium) {
-            Button { app.buddy.answerProposal(false) } label: {
-                Text(tr("No", "Nein")).frame(maxWidth: .infinity, minHeight: 32)
-            }
-            .buttonStyle(.bordered)
-            Button { app.buddy.answerProposal(true) } label: {
-                Text(tr("Add", "Hinzufügen")).fontWeight(.semibold).foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 32)
-            }
-            .buttonStyle(.borderedProminent)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.medium) { choices }
+            VStack(spacing: Space.small) { choices }
         }
-        .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .tint(Palette.accent)
+    }
+
+    @ViewBuilder private var choices: some View {
+        Button(tr("Don't add", "Nicht eintragen")) { app.buddy.answerProposal(false) }.buttonStyle(HeraButtonStyle(isWide: true))
+        Button(tr("Add", "Eintragen")) { app.buddy.answerProposal(true) }.buttonStyle(HeraButtonStyle(isMain: true, isWide: true))
     }
 }

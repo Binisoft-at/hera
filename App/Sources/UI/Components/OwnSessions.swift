@@ -27,7 +27,7 @@ struct OwnSessionsSection: View {
         return Button { app.open(.session(.item(item))) } label: {
             HStack(spacing: Space.medium) {
                 SymbolBadge(symbol: item.symbol, tint: item.isCalm ? ScoreKind.stress.ink : ScoreKind.strain.ink)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(item.title).font(.body).foregroundStyle(Palette.text)
                     Text(lastTime(item)).font(.footnote).foregroundStyle(Palette.label)
                 }
@@ -64,11 +64,15 @@ struct OwnSessionsDone: View {
     var body: some View {
         let marks = app.store.ownSessions.filter { $0.day == day }
         if !marks.isEmpty {
-            HeraCard(padding: Space.medium) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tr("Also done", "Auch gemacht")).font(.footnote.weight(.semibold)).foregroundStyle(Palette.label).padding(.horizontal, 4)
-                    ForEach(marks) { mark in row(mark) }
+            HeraCard(padding: 0) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(tr("Also done", "Auch gemacht")).font(.footnote.weight(.semibold)).foregroundStyle(Palette.label)
+                        .padding(.horizontal, Space.large)
+                        .padding(.top, Space.medium)
+                    // As in the plan: the tick has a margin of its own.
+                    ForEach(marks) { mark in row(mark).padding(.leading, 4).padding(.trailing, Space.large) }
                 }
+                .padding(.bottom, 4)
             }
         }
     }

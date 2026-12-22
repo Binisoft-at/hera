@@ -47,9 +47,7 @@ private struct BioAgePictureView: View {
     var body: some View {
         VStack(spacing: 20) {
             VStack(spacing: 6) {
-                HeartShape()
-                    .fill(LinearGradient(colors: [ScoreKind.sleep.gradient[0], Palette.accent, ScoreKind.strain.gradient[0]], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 30, height: 28)
+                HeartShape().fill(Palette.brand).frame(width: 30, height: 28)
                 Text(BioAgePicture.title).font(.system(size: 22, weight: .bold)).foregroundStyle(Palette.text)
             }
             dial
@@ -122,6 +120,7 @@ struct ShareBioAgeSheet: View {
             }
             .navigationTitle(tr("Share", "Teilen"))
             .inlineNavigationTitle()
+            .sheetTitleColour()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(tr("Close", "Schließen"), systemImage: "xmark") { dismiss() }
@@ -134,6 +133,7 @@ struct ShareBioAgeSheet: View {
         }
         #if os(macOS)
         .frame(minWidth: 460, idealWidth: 480, minHeight: 560, idealHeight: 640)
+        .sheetEdgeColour()
         #endif
     }
 
@@ -163,13 +163,10 @@ struct ShareBioAgeSheet: View {
         ShareLink(item: picture, preview: SharePreview(BioAgePicture.title, image: Image(decorative: image, scale: SharedPicture.scale))) {
             Label(tr("Share the picture", "Bild teilen"), systemImage: "square.and.arrow.up")
                 .font(.headline)
-                .foregroundStyle(Palette.onAccent)
                 .padding(.horizontal, Space.large)
                 .frame(minHeight: 36)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(Palette.accent)
+        .buttonStyle(.heraMain)
         .frame(maxWidth: .infinity)
     }
 }

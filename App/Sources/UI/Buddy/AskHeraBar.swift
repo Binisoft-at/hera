@@ -1,7 +1,8 @@
 import SwiftUI
 import HeraCore
 
-/// "Frag Hera etwas …" with her face and a question that fits the page. On the iPhone it sits above the tab bar and folds into it
+/// "Frag Hera etwas …" and a question that fits the page: the one way to her that is always there, also when she is quiet otherwise. A
+/// plain symbol and not her face, because she already stands on many pages. On the iPhone the bar sits above the tab bar and folds into it
 /// while scrolling; on the Mac it is a rounded bar at the bottom of the sidebar.
 struct AskHeraBar: View {
     @Environment(AppModel.self) private var app
@@ -12,7 +13,9 @@ struct AskHeraBar: View {
     var body: some View {
         Button { app.open(.buddy(question: nil)) } label: { label }
             .buttonStyle(.plain)
-            .accessibilityLabel(tr("Ask Hera something", "Frag Hera etwas"))
+            .accessibilityLabel(tr("Talk to Hera", "Mit Hera sprechen"))
+            // What stands there also works with Voice Control.
+            .accessibilityInputLabels([tr("Ask Hera", "Frag Hera"), tr("Talk to Hera", "Mit Hera sprechen")])
             .accessibilityValue(secondLine ?? "")
             .accessibilityHint(tr("Opens the chat", "Öffnet den Chat"))
             .onGeometryChange(for: CGFloat.self) { proxy in proxy.frame(in: .global).minY } action: { top in AskBarSpot.shared.top = top }
@@ -22,29 +25,31 @@ struct AskHeraBar: View {
         #if os(iOS)
         // The bar has a fixed height, so very large text stops growing here. The chat itself grows with it.
         content
-            .padding(.horizontal, isShort ? 10 : 14)
+            .padding(.horizontal, isShort ? Space.medium : Space.large)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .contentShape(.rect)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         #else
         content
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
+            .padding(.horizontal, Space.medium)
+            .padding(.vertical, Space.small)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(Palette.raised, in: .rect(cornerRadius: 22, style: .continuous))
-            .contentShape(.rect(cornerRadius: 22))
+            .background(Palette.raised, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
+            .contentShape(.rect(cornerRadius: Space.smallCorner))
         #endif
     }
 
     private var content: some View {
-        HStack(spacing: isShort ? 7 : 10) {
-            BuddyFigure(mood: app.buddy.mood, size: isShort ? 26 : 34)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(firstLine).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
+        HStack(spacing: isShort ? Space.small : Space.medium) {
+            Image(systemName: "bubble.left.and.text.bubble.right")
+                .font((isShort ? Font.body : Font.title3).weight(.medium))
+                .foregroundStyle(Palette.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(firstLine).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                 if !isShort, let secondLine {
                     Text(secondLine)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.label)
                         .lineLimit(Self.questionLines)
                         .id(secondLine)
                         .transition(.opacity)
@@ -79,7 +84,8 @@ struct AskHeraBar: View {
 
     private var secondLine: String? {
         if app.buddy.isWorking { return tr("Hera is answering …", "Hera antwortet …") }
-        return app.buddy.suggestions(app.buddy.screen).first
+        // A question she suggests is a remark, too.
+        return app.buddy.presence.speaksUnasked ? app.buddy.suggestions(app.buddy.screen).first : nil
     }
 }
 

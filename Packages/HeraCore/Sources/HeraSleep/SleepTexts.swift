@@ -255,7 +255,7 @@ public extension SleepNeedParts.Kind {
         switch self {
         case .base: tr("Base", "Grundbedarf")
         case .training: "Training"
-        case .payback: tr("Pay back debt", "Schuld abbauen")
+        case .payback: tr("Pay back debt", "Schlaf nachholen")
         case .naps: tr("Nap", "Nickerchen")
         }
     }
@@ -269,7 +269,7 @@ public extension SleepNeedParts {
             return switch part.kind {
             case .base: tr("\(amount) base", "\(amount) Grundbedarf")
             case .training: tr(" + \(amount) for training", " + \(amount) für Training")
-            case .payback: tr(" + \(amount) to pay back debt", " + \(amount) zum Abbauen der Schuld")
+            case .payback: tr(" + \(amount) to pay back debt", " + \(amount) zum Nachholen")
             case .naps: tr(" − \(amount) nap", " − \(amount) Nickerchen")
             }
         }
@@ -300,7 +300,7 @@ public extension SleepNeedParts {
         case .payback:
             let cap = HeraFormat.duration(minutes: Double(SleepNeed.paybackCapMinutes))
             return tr("A seventh of your sleep debt, at most \(cap). This way you pay it back over about a week.",
-                      "Ein Siebtel deiner Schlafschuld, höchstens \(cap). So baust du sie in etwa einer Woche ab.")
+                      "Ein Siebtel deines Schlafrückstands, höchstens \(cap). So holst du ihn in etwa einer Woche auf.")
         case .naps:
             let cap = HeraFormat.duration(minutes: Double(SleepNeed.napCreditCapMinutes))
             return tr("Naps of the day before count in full, up to \(cap).",
@@ -316,9 +316,9 @@ public extension SleepBank {
         switch level {
         case .surplus: tr("A little ahead", "Etwas im Plus")
         case .balanced: tr("Balanced", "Ausgeglichen")
-        case .low: tr("A little debt", "Wenig Schuld")
-        case .moderate: tr("Some debt", "Etwas Schuld")
-        case .high: tr("A lot of debt", "Viel Schuld")
+        case .low: tr("A little debt", "Wenig Rückstand")
+        case .moderate: tr("Some debt", "Etwas Rückstand")
+        case .high: tr("A lot of debt", "Viel Rückstand")
         }
     }
 
@@ -406,7 +406,7 @@ public enum SleepAbout {
 
     public static var need: String {
         tr("Your need starts with your goal. Free days without an alarm show how much sleep you take on your own, so they shape it over time. Unusually active days add a little, sleep debt adds a small part each night, and naps are taken off.",
-           "Dein Bedarf beginnt mit deinem Ziel. Freie Tage ohne Wecker zeigen, wie viel du von selbst schläfst, darum prägen sie ihn mit der Zeit. Ungewöhnlich aktive Tage erhöhen ihn ein wenig, Schlafschuld jede Nacht um einen kleinen Teil, Nickerchen werden abgezogen.")
+           "Dein Bedarf beginnt mit deinem Ziel. Freie Tage ohne Wecker zeigen, wie viel du von selbst schläfst, darum prägen sie ihn mit der Zeit. Ungewöhnlich aktive Tage erhöhen ihn ein wenig, ein Schlafrückstand jede Nacht um einen kleinen Teil, Nickerchen werden abgezogen.")
     }
 
     public static var bank: String {

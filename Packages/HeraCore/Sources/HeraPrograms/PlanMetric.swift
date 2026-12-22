@@ -8,8 +8,8 @@ enum PlanMetric {
     /// The id that is probably meant, for the hint in a problem.
     static func suggestion(_ text: String) -> String {
         // The sleep bank counts the other way round: read as the same, "sleep debt > 5h" would mean five hours too many.
-        if ["sleepdebt", "sleepdeficit", "schlafschuld", "schlafschulden", "schlafdefizit"].contains(PlanWords.squeeze(text)) {
-            return tr("sleepBank (5 hours of debt are -5)", "sleepBank (5 Stunden Schulden sind -5)")
+        if ["sleepdebt", "sleepdeficit", "schlafschuld", "schlafschulden", "schlafdefizit", "schlafrueckstand"].contains(PlanWords.squeeze(text)) {
+            return tr("sleepBank (5 hours of debt are -5)", "sleepBank (5 Stunden Rückstand sind -5)")
         }
         return PlanWords.closest(text, in: Array(table.keys).sorted()).flatMap { table[$0]?.rawValue } ?? ""
     }

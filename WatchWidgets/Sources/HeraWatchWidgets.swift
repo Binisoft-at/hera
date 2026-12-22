@@ -52,7 +52,7 @@ private struct ScoreFace: View {
                 .privacySensitive()
                 .widgetURL(FaceLink.url(entry.kind))
                 .accessibilityLabel(entry.kind.title)
-                .accessibilityValue(entry.kind.metric.text(result.value))
+                .accessibilityValue(FaceText.spoken(result))
         } else {
             CircularFace(entry: entry)
         }

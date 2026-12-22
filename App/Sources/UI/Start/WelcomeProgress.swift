@@ -2,25 +2,28 @@ import SwiftUI
 import BinisoftKit
 import HeraCore
 
-/// "Hera is reading your past": how far she is, and that nobody has to wait for it.
+/// "I'm reading your earlier days": how far she is, and that nobody has to wait for it.
 struct WelcomeProgress: View {
     /// Back to the page with the permission or the link.
     let connect: () -> Void
     @Environment(AppModel.self) private var app
+    /// Hera is only glad about what was finished in front of the person, not about something that was done long ago.
+    @State private var hasJustFinished = false
 
     var body: some View {
         let state = app.readingState
-        return WelcomePage(mood: state.mood, faceSize: 132, title: state.title, text: state.text) {
+        return WelcomePage(mood: hasJustFinished ? .celebrating : state.mood, title: state.title, text: state.text) {
             VStack(spacing: Space.section) {
                 HeraCard { WelcomeReadingBar(state: state) }
                 if state.needsConnection {
-                    Button(action: connect) { Text(PlatformInfo.isMac ? tr("Connect the iPhone", "iPhone verbinden") : tr("Look at Apple Health", "Zu Apple Health")).frame(maxWidth: .infinity) }
-                        .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(Palette.accent)
+                    Button(action: connect) { Text(PlatformInfo.isMac ? tr("Connect the iPhone", "iPhone verbinden") : tr("Look at Apple Health", "Apple Health ansehen")).frame(maxWidth: .infinity) }
+                        .buttonStyle(.hera).controlSize(.large)
                 }
                 next
             }
         }
         .animation(.smooth, value: state)
+        .onChange(of: state.isDone) { _, isDone in hasJustFinished = isDone }
         .sensoryFeedback(.success, trigger: state.isDone) { _, isDone in isDone }
     }
 
@@ -47,12 +50,12 @@ private struct WelcomeReadingBar: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(state.label).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Space.small)
-                if let share = state.share { Text(HeraFormat.number(share * 100) + "\u{00A0}%").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.accent).contentTransition(.numericText(value: share)) }
+                if let share = state.share { Text(HeraFormat.number(share * 100) + "\u{00A0}%").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.text).contentTransition(.numericText(value: share)) }
             }
             if let share = state.share {
-                ProgressView(value: share).tint(Palette.accent)
+                ProgressView(value: share).tint(Palette.text)
             } else if state.isBusy {
-                ProgressView().progressViewStyle(.linear).tint(Palette.accent)
+                ProgressView().progressViewStyle(.linear).tint(Palette.text)
             }
             if let note = state.note { Text(note).font(.footnote).monospacedDigit().foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true) }
         }
@@ -88,10 +91,12 @@ enum ReadingState: Equatable {
 
     var mood: BuddyMood {
         switch self {
-        case .done, .demo: .celebrating
+        case .done, .notConnected: .encouraging
+        case .demo: .idle
         case .recent, .history, .calculating, .phoneSending: .thinking
-        case .locked, .paused, .waitingForPhone: .resting
-        case .notConnected, .empty: .idle
+        case .locked, .paused: .resting
+        case .waitingForPhone: .explaining
+        case .empty: .uncertain
         }
     }
 
@@ -99,7 +104,7 @@ enum ReadingState: Equatable {
         switch self {
         case .demo, .done: tr("I'm ready", "Ich bin so weit")
         case .notConnected: tr("We can start like this too", "Es geht auch so")
-        case .recent, .history, .calculating, .locked, .paused, .phoneSending: tr("Hera is reading your past", "Hera liest deine Vergangenheit")
+        case .recent, .history, .calculating, .locked, .paused, .phoneSending: tr("I'm reading your earlier days", "Ich lese deine bisherigen Tage")
         case .empty: tr("I don't see any data yet", "Ich sehe noch keine Daten")
         case .waitingForPhone: tr("Now the iPhone", "Jetzt das iPhone")
         }

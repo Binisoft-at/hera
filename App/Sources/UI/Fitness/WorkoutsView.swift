@@ -26,7 +26,7 @@ struct WorkoutsView: View {
                 if phase == .reading, !entries.isEmpty { older }
                 if phase == .done, hasGap { gap }
             }
-            .padding(.horizontal, Space.large)
+            .padding(.horizontal, Space.page)
             .padding(.bottom, Space.section)
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
@@ -52,6 +52,7 @@ struct WorkoutsView: View {
         VStack(alignment: .leading, spacing: Space.small) {
             ChipRow(items: kinds, selection: $kind, title: { (item: ActivityKind?) -> String in item?.title ?? tr("All", "Alle") },
                     symbol: { (item: ActivityKind?) -> String? in item?.symbol })
+                .scrollClipDisabled()
                 .padding(.horizontal, -Space.large)
             Picker(tr("Group by", "Gruppieren"), selection: $grouping) {
                 ForEach(WorkoutGrouping.allCases) { item in Text(item.title).tag(item) }
@@ -90,7 +91,7 @@ struct WorkoutsView: View {
         HeraCard {
             EmptyHint(symbol: "arrow.clockwise", title: tr("Some workouts couldn't be read", "Einige Trainings konnten nicht gelesen werden"),
                       message: tr("Nothing is lost. Try it once more.", "Es ist nichts verloren. Versuch es noch einmal."),
-                      actionTitle: tr("Try again", "Noch einmal")) { attempt += 1 }
+                      actionTitle: tr("Read again", "Noch einmal lesen"), action: { attempt += 1 }, hera: entries.isEmpty ? .supportive : nil)
         }
     }
 
@@ -105,7 +106,8 @@ struct WorkoutsView: View {
             HeraCard {
                 EmptyHint(symbol: "figure.run", title: tr("No workouts yet", "Noch keine Trainings"),
                           message: tr("Record one with your watch or in George, and it appears here.", "Zeichne eines mit deiner Uhr oder in George auf, dann erscheint es hier."),
-                          actionTitle: app.health.hasBeenAsked ? nil : tr("Allow Apple Health", "Apple Health erlauben")) { app.open(.welcome) }
+                          actionTitle: app.health.hasBeenAsked ? nil : tr("Allow Apple Health", "Apple Health erlauben"), action: { app.open(.welcome) },
+                          hera: .encouraging)
             }
         } else {
             HeraCard {

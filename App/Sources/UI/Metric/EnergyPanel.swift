@@ -32,9 +32,10 @@ struct EnergyPanel: View {
         let detail = forecast == nil ? nil : tr("Dashed: if the day goes on quietly", "Gestrichelt: wenn der Tag ruhig weitergeht")
         return MetricPanel(tr("Through the day", "Durch den Tag"), detail: detail) {
             if let first = points.first, let last = points.last, last.date > first.date {
-                DayCurve(points: points, colors: ScoreKind.energy.gradient, domain: first.date...last.date)
+                DayCurve(points: points, colors: [ScoreKind.energy.ink], domain: first.date...last.date)
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(tr("Energy through the day", "Energie durch den Tag"))
-                    .accessibilityValue(forecast?.text ?? "")
+                    .accessibilityValue(spoken)
                 Hairline()
                 MetricFacts(facts: facts)
                 if energy.isEstimated {
@@ -46,6 +47,11 @@ struct EnergyPanel: View {
                 Text(energy.summary).font(.subheadline).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private var spoken: String {
+        let numbers = facts.map { $0.title + " " + $0.value }.joined(separator: ", ")
+        return [numbers, forecast?.text].compactMap { $0 }.joined(separator: ". ")
     }
 
     private var facts: [MetricFact] {
@@ -95,7 +101,8 @@ struct EnergyPanel: View {
             Text(title).foregroundStyle(Palette.body)
             Spacer(minLength: 0)
             Text(MetricID.energy.text(value)).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
-            EnergyArrow().hidden()
+            // Every row keeps the room for the arrow, also the rows without a page: so all numbers of the sum end below each other.
+            OpensPage().hidden()
         }
         .font(.subheadline)
         .accessibilityElement(children: .combine)
@@ -103,13 +110,6 @@ struct EnergyPanel: View {
 
     private func explanation(_ rows: [PointRow]) -> String {
         rows.compactMap { row in EnergyDriver(rawValue: row.id).map { $0.title + ": " + $0.detail } }.joined(separator: "\n\n")
-    }
-}
-
-/// Every row keeps the room for it, also the rows without a page: so all numbers of the sum end below each other.
-private struct EnergyArrow: View {
-    var body: some View {
-        Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
     }
 }
 
@@ -129,7 +129,7 @@ private struct EnergyRow: View {
             Button { app.open(.metric(metric)) } label: {
                 HStack(spacing: Space.small) {
                     content
-                    EnergyArrow()
+                    OpensPage()
                 }
                 .contentShape(.rect)
             }
@@ -137,7 +137,7 @@ private struct EnergyRow: View {
         } else {
             HStack(spacing: Space.small) {
                 content
-                EnergyArrow().hidden()
+                OpensPage().hidden()
             }
         }
     }
@@ -145,11 +145,13 @@ private struct EnergyRow: View {
     private var content: some View {
         HStack(spacing: Space.medium) {
             SymbolBadge(symbol: driver.metric?.symbol ?? "eye", tint: driver.metric?.tint ?? ScoreKind.energy.ink)
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(driver.title).fontWeight(.medium).foregroundStyle(Palette.text)
-                    if let value { Text(value).font(.footnote).foregroundStyle(Palette.label) }
-                    Spacer(minLength: Space.small)
+            VStack(alignment: .leading, spacing: Space.small) {
+                MetricLine {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                        Text(driver.title).fontWeight(.medium).foregroundStyle(Palette.text)
+                        if let value { Text(value).font(.footnote).foregroundStyle(Palette.label) }
+                    }
+                } number: {
                     Text(HeraFormat.signed(Double(points))).fontWeight(.semibold).foregroundStyle(points > 0 ? Palette.better : Palette.text)
                 }
                 .font(.subheadline)

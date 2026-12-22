@@ -56,13 +56,20 @@ final class BuddyCenter {
     }
     var tone: BuddyTone { didSet { keep(tone, "buddy.tone"); conversation = nil; onDevice.forget() } }
     var policy: OverlayPolicy { didSet { keep(policy, "buddy.policy") } }
-    /// How much of her is on the screen. "Quiet" also takes away a message that is up right now.
+    /// How much of her is on the screen, here and on the watch. "Quiet" also takes away a message that is up right now.
     var presence: BuddyPresence {
         didSet {
+            guard presence != oldValue else { return }
             keep(presence, "buddy.presence")
+            app?.refreshMoment()
             if !presence.speaksUnasked, bubble != nil { closeBubble(byPerson: false) }
         }
     }
+
+    /// Her card on Home, put away for a day.
+    private(set) var putAway: PutAway? { didSet { keep(putAway, "buddy.putAway") } }
+    /// Every place where she stands on the page that is open right now.
+    private var places: Set<UUID> = []
 
     @ObservationIgnored private let onDevice = OnDeviceBrain()
     @ObservationIgnored private var conversation: ClaudeConversation?
@@ -88,6 +95,7 @@ final class BuddyCenter {
         history = isDemo ? [] : Self.kept("buddy.history") ?? []
         spending = Self.kept("buddy.spending") ?? ClaudeSpending(month: DayKey(Date()))
         guard !isDemo else { return }
+        putAway = Self.kept("buddy.putAway")
         readKey()
         monitor.pathUpdateHandler = { [weak self] path in Task { @MainActor in self?.isOnline = path.status == .satisfied } }
         monitor.start(queue: .global(qos: .utility))
@@ -104,8 +112,11 @@ final class BuddyCenter {
         return moment.context(screen, persona: persona)
     }
 
-    /// The card on Home for this part of the day.
-    var briefing: BuddyMessage? { presence.speaksUnasked ? greeting : nil }
+    /// The card on Home for this part of the day. nil when the person wants it quiet or has put the card away.
+    var briefing: BuddyMessage? {
+        guard presence.speaksUnasked, let greeting, putAway?.hides(greeting, on: DayKey(Date())) != true else { return nil }
+        return greeting
+    }
     /// The same at the top of the chat. Whoever opens the chat wants to hear from her, so "Quiet" doesn't count here.
     var greeting: BuddyMessage? { context(.home).map(HeraInsights.briefing) }
     /// One line for a page. nil when the person wants it quiet.
@@ -163,8 +174,29 @@ final class BuddyCenter {
     }
 
     var mood: BuddyMood {
-        buddyMood(isWorking: isWorking && draft.isEmpty, isSpeaking: isWorking && !draft.isEmpty, message: bubble ?? briefing,
-                  isResting: policy.isQuiet(at: ClockTime(Date())))
+        buddyMood(isWorking: isWorking && draft.isEmpty, isSpeaking: isWorking && !draft.isEmpty, message: bubble ?? greeting, isResting: isResting)
+    }
+
+    /// The hours in which she never comes up by herself.
+    var isResting: Bool { policy.isQuiet(at: ClockTime(Date())) }
+
+    // MARK: Her place on the pages
+
+    /// Never two of her at the same time: beside her card or her note, a little message comes without her.
+    var standsOnPage: Bool { !places.isEmpty }
+    func steppedOnPage(_ place: UUID) { places.insert(place) }
+    func leftPage(_ place: UUID) { places.remove(place) }
+
+    /// Her card on Home would be there, but was put away today.
+    var isBriefingAway: Bool { presence.speaksUnasked && putAway.map { DayKey(Date()) <= $0.day } == true }
+    func bringBriefingBack() { withAnimation(.snappy) { putAway = nil } }
+
+    func putBriefingAway() {
+        let before = putAway
+        withAnimation(.snappy) { putAway = PutAway(day: DayKey(Date())) }
+        app?.toasts.show(tr("Hidden for today", "Für heute ausgeblendet"), symbol: "eye.slash") { [weak self] in
+            withAnimation(.snappy) { self?.putAway = before }
+        }
     }
 
     // MARK: Little messages
@@ -190,7 +222,9 @@ final class BuddyCenter {
         let now = Date(), day = DayKey(now), time = ClockTime(now)
         let isChatOpen = if case .buddy? = app.sheet { true } else { false }
         let situation = OverlaySituation(isInputOpen: isInputOpen || (app.sheet != nil && !isChatOpen), isChatOpen: isChatOpen, isOnboarding: app.tour != nil)
-        let shownToday = Set(history.filter { $0.day == day }.map(\.messageID))
+        var shownToday = Set(history.filter { $0.day == day }.map(\.messageID))
+        // What stands on her card on Home doesn't come up a second time above it, and what was put away today doesn't come back this way.
+        if let greeting, briefing == nil || self.screen == .home && !app.store.layout.hidden.contains(.insight) { shownToday.insert(greeting.id) }
         guard let message = policy.next(from: HeraInsights.messages(context, excluding: shownToday), history: history, situation: situation, day: day, time: time) else { return }
         withAnimation(.easeOut(duration: Motion.standard)) { bubble = message }
         cameUpInThisSession = true
@@ -202,7 +236,7 @@ final class BuddyCenter {
             history[index].wasDismissed = true
             keep(history, "buddy.history")
         }
-        withAnimation(.snappy) { bubble = nil }
+        withAnimation(.easeOut(duration: Motion.standard)) { bubble = nil }
     }
 
     private func remember(_ record: OverlayRecord) {
@@ -322,11 +356,13 @@ final class BuddyCenter {
             switch brain {
             case .templates: return add(reply.message, context)
             case .onDevice:
-                if let text = await onDevice.answer(question, context: context, onText: { self.draft = $0 }), !Task.isCancelled { return add(text, .onDevice, context) }
+                if let text = await onDevice.answer(question, context: context, onText: { self.draft = $0 }), !Task.isCancelled {
+                    return add(text, .onDevice, tr("Apple's model on this device", "Apples Modell auf diesem Gerät"), context)
+                }
             case .cloud:
                 do {
                     guard let answer = try await askClaude(question, context) else { break }
-                    add(answer.text, .cloud, context)
+                    add(answer.text, .cloud, answer.model, context)
                     if answer.isCutOff { addNotice(.cutOff) }
                     return
                 } catch {
@@ -347,8 +383,9 @@ final class BuddyCenter {
         chat.add(ChatMessage(role: .buddy, text: message.paragraphs, date: Date(), brain: .templates, facts: FactSheet.behind(message, facts: context.facts)))
     }
 
-    private func add(_ text: String, _ brain: BrainKind, _ context: BuddyContext) {
-        chat.add(ChatMessage(role: .buddy, text: text, date: Date(), brain: brain, facts: FactSheet.mentioned(in: text, facts: context.facts)))
+    /// The words of a model. Its name is kept, because another one may be chosen tomorrow.
+    private func add(_ text: String, _ brain: BrainKind, _ model: String, _ context: BuddyContext) {
+        chat.add(ChatMessage(role: .buddy, text: text, date: Date(), brain: brain, facts: FactSheet.mentioned(in: text, facts: context.facts), model: model))
     }
 
     private func addNotice(_ failure: ClaudeFailure) { chat.add(ChatMessage(role: .notice, text: failure.text, date: Date())) }
@@ -390,7 +427,7 @@ final class BuddyCenter {
     /// Everything that went to Claude since Hera was opened, word for word.
     var sentText: String? { sent.text }
 
-    private func askClaude(_ question: String, _ context: BuddyContext) async throws -> (text: String, isCutOff: Bool)? {
+    private func askClaude(_ question: String, _ context: BuddyContext) async throws -> (text: String, isCutOff: Bool, model: String)? {
         guard let key = SecretStore.text(.claude), let model = ClaudeModel.known(settings.cloudModelID) else { return nil }
         let client = ClaudeClient(key: key), factors = journalFactors
         let guide = HeraPrompt.full.text(german: context.isGerman)
@@ -424,7 +461,8 @@ final class BuddyCenter {
                     default: break
                     }
                 }
-                spending.add(turn.usage, model: ClaudeModel.answering(turn.modelID) ?? model, on: DayKey(Date()))
+                let author = ClaudeModel.answering(turn.modelID) ?? model
+                spending.add(turn.usage, model: author, on: DayKey(Date()))
                 keep(spending, "buddy.spending")
                 try Task.checkCancellation()
                 switch turn.next {
@@ -446,7 +484,7 @@ final class BuddyCenter {
                     case .show:
                         conversation = talk
                         keyState = .works
-                        return (text, turn.stop == .cutOff)
+                        return (text, turn.stop == .cutOff, author.name)
                     case .retry(let instruction):
                         attempt += 1
                         draft = ""

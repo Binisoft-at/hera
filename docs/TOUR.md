@@ -18,6 +18,7 @@ once it is done (`TourGuide.swift`; the steps are in `Packages/HeraCore/Sources/
 | programs | start a program | one runs |
 | biology | biological age, lab reports | the page is open |
 | buddy | ask Hera | the chat is open |
+| presence | how much of Hera is on the screen (since version 2) | the settings are open |
 | yours | favourites and arrangement | a favourite changed |
 | wrist | watch and widgets | tapped on |
 | finish | where to replay | tapped on |

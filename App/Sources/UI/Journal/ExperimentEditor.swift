@@ -26,7 +26,8 @@ struct ExperimentEditor: View {
         } else {
             HeraPage {
                 EmptyHint(symbol: "flask", title: tr("This experiment is gone", "Dieses Experiment gibt es nicht mehr"),
-                          message: tr("It was deleted, perhaps on another device.", "Es wurde gelöscht, vielleicht auf einem anderen Gerät."))
+                          message: tr("It was deleted, perhaps on another device.", "Es wurde gelöscht, vielleicht auf einem anderen Gerät."),
+                          hera: .uncertain)
                     .padding(.top, Space.section)
             }
             .navigationTitle(tr("Experiment", "Experiment"))

@@ -131,7 +131,7 @@ struct WelcomeView: View {
                     .disabled(isAsking)
             }
         }
-        .padding(.horizontal, Space.large)
+        .padding(.horizontal, Space.page)
         .padding(.bottom, Space.small)
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity)
@@ -162,9 +162,9 @@ private struct WelcomeDots: View {
     let index: Int
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: Space.small) {
             ForEach(0..<count, id: \.self) { dot in
-                Capsule().fill(dot == index ? Palette.accent : Palette.track).frame(width: dot == index ? 20 : 7, height: 7)
+                Capsule().fill(dot == index ? Palette.text : Palette.track).frame(width: dot == index ? 20 : 8, height: 8)
             }
         }
         .animation(.snappy, value: index)
@@ -188,13 +188,9 @@ private struct WelcomeMainButton: View {
                 Text(title)
             }
             .font(.headline)
-            .foregroundStyle(Palette.onAccent)
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.extraLarge)
-        .tint(Palette.accent)
+        .buttonStyle(.heraMain).controlSize(.large)
         .disabled(isAsking)
         #if os(iOS)
         .onChange(of: app.health.sync?.hasAccessBeenAsked ?? false) { _, isAsked in
@@ -237,17 +233,29 @@ private struct WelcomeMainButton: View {
 /// The frame of every page: calm, centred, scrolls when the text is large.
 struct WelcomePage<Content: View>: View {
     var mood: BuddyMood = .idle
-    var faceSize: CGFloat = 96
+    /// How tall she is where there is room for it.
+    var figureHeight: CGFloat = 96
     var spacing: CGFloat = Space.section
     let title: String
     let text: String
     @ViewBuilder let content: Content
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// What can be seen of the page without scrolling.
+    @State private var room: CGFloat = 0
+
+    /// Smaller on a phone on its side and with very large text, so that the words can still be seen.
+    private var figureSize: CGFloat {
+        let most = typeSize.isAccessibilitySize ? figureHeight * 0.6 : figureHeight
+        let size = room > 0 ? min(most, (room * 0.29).rounded()) : most
+        return size < 80 ? 64 : size
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: spacing) {
                 VStack(spacing: Space.medium) {
-                    BuddyFigure(mood: mood, size: faceSize)
+                    BuddyFigure(mood: mood, size: figureSize)
                     Text(title).font(.largeTitle.weight(.semibold)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
                     Text(text).font(.body).foregroundStyle(Palette.body).lineSpacing(3)
                 }
@@ -255,12 +263,13 @@ struct WelcomePage<Content: View>: View {
                 .fixedSize(horizontal: false, vertical: true)
                 content
             }
-            .padding(.horizontal, Space.large)
+            .padding(.horizontal, Space.page)
             .padding(.top, Space.large)
             .padding(.bottom, Space.section)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
     }
 }

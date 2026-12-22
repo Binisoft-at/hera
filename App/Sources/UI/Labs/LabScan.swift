@@ -22,6 +22,9 @@ final class LabScan {
     var index = 0
     private(set) var skipped: [LabCSV.Skipped] = []
     private(set) var hasMorePages = false
+    /// What the person pasted: a text, or the answer of another AI. Kept until it was read, so that a failed try costs nothing.
+    var pastedText = ""
+    var pastedAnswer = ""
     /// Names of files that couldn't be read. The others are on the page all the same.
     private(set) var unread: [String] = []
     /// The PDF that asks for its password.
@@ -194,6 +197,8 @@ final class LabScan {
         // The newest first, like everywhere else.
         drafts = useful.sorted { ($0.day ?? DayKey(Date())) > ($1.day ?? DayKey(Date())) }
         index = 0
+        pastedText = ""
+        pastedAnswer = ""
         withAnimation(.snappy) { step = .review }
     }
 

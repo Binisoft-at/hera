@@ -47,24 +47,25 @@ private struct DayPictureView: View {
     let picture: DayPicture
 
     var body: some View {
-        VStack(spacing: 28) {
-            VStack(spacing: 6) {
+        VStack(spacing: Space.section) {
+            VStack(spacing: Space.small) {
                 HeartShape()
-                    .fill(LinearGradient(colors: [ScoreKind.sleep.gradient[0], Palette.accent, ScoreKind.strain.gradient[0]], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .fill(Palette.brand)
                     .frame(width: 30, height: 28)
                 Text(picture.title).font(.system(size: 22, weight: .bold)).foregroundStyle(Palette.text)
             }
-            HStack(alignment: .top, spacing: 18) {
+            HStack(alignment: .top, spacing: Space.large) {
                 ForEach(picture.parts) { part in column(part) }
             }
         }
-        .padding(28)
+        .padding(.horizontal, Space.page)
+        .padding(.vertical, Space.section)
         .frame(width: 390)
         .background(Palette.card)
     }
 
     private func column(_ part: DayPicture.Part) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Space.small) {
             ZStack {
                 Circle().inset(by: 5).stroke(Palette.track, lineWidth: 10)
                 if let value = part.value {

@@ -23,8 +23,11 @@ struct ImportChoosePage: View {
 
     var body: some View {
         HeraPage(spacing: Space.section) {
-            StartText(tr("Hera reads tables, text and the answers of other AIs. You see everything first and choose what stays.",
-                         "Hera liest Tabellen, Texte und die Antworten anderer KIs. Du siehst alles zuerst und entscheidest, was bleibt."))
+            HeraCard {
+                BuddyCard(mood: .explaining, title: tr("You see everything first", "Du siehst alles zuerst"),
+                          text: tr("I read tables, text and the answers of other AIs. You choose what stays.",
+                                   "Ich lese Tabellen, Texte und die Antworten anderer KIs. Du entscheidest, was bleibt."))
+            }
             sources
             prompts
             george
@@ -97,7 +100,7 @@ struct ImportChoosePage: View {
                     StartStep(number: 2, title: tr("Open the file here", "Datei hier öffnen"),
                               text: tr("You can do it again at any time. Hera only adds what is new.", "Das geht jederzeit wieder. Hera ergänzt nur, was neu ist."))
                     Button { reader.isChoosingFile = true } label: { Label(tr("Open a file", "Datei öffnen"), systemImage: "folder").frame(maxWidth: .infinity) }
-                        .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(Palette.accent)
+                        .buttonStyle(.hera).controlSize(.large)
                 }
             }
         }
@@ -151,7 +154,7 @@ enum ImportPromptKind: Hashable, Identifiable {
 
     var tint: Color {
         switch self {
-        case .plan(.full): Palette.accent
+        case .plan(.full): Palette.info
         case .plan(.training): MetricGroup.activity.tint
         case .plan(.sleep): MetricGroup.sleep.tint
         case .plan(.supplements): MetricGroup.food.tint

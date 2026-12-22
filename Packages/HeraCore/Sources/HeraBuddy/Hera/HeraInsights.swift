@@ -45,9 +45,9 @@ public enum HeraInsights {
 
     /// What today cost, and how to end it.
     private static func evening(_ voice: HeraVoice) -> BuddyMessage {
-        let today = [voice.alerts.first, voice.dayMode, voice.strain, voice.energy].compactMap { $0 }.filter { $0.line.feeling != .missing }.prefix(3).map(voice.short)
+        let today = [voice.alerts.first, voice.dayMode, voice.strain, voice.energy].compactMap { $0 }.filter { $0.line.feeling != .missing }.prefix(2).map(voice.short)
         let bedtime = voice.bedtime?.line
-        let journal = voice.journal.flatMap { $0.line.feeling == .praise ? nil : $0.line }
+        let journal = voice.journal.flatMap { $0.line.feeling == .praise ? nil : voice.short($0) }
         let lines = today + [bedtime, journal].compactMap { $0 }
         return message(.evening, voice, symbol: "sunset.fill", title: voice.pick([tr("Good evening", "Guten Abend"), tr("Your day", "Dein Tag")]),
                        lines: lines.isEmpty ? [nothingYet(voice)] : lines, action: bedtime?.action ?? journal?.action,
@@ -56,9 +56,9 @@ public enum HeraInsights {
 
     private static func night(_ voice: HeraVoice) -> BuddyMessage {
         let line = voice.bedtime?.line ?? BuddyLine(symbol: "moon.stars.fill", why: [], voice.say(
-            calm: tr("It's late. I'll be here in the morning.", "Es ist spät. Ich bin morgen auch noch da."),
-            direct: tr("It's late. Sleep now.", "Es ist spät. Schlaf jetzt."),
-            playful: tr("Everyone sensible is asleep. And you?", "Alle Vernünftigen schlafen schon. Und du?")))
+            calm: tr("It's late. Everything else can wait until tomorrow.", "Es ist spät. Alles andere kann bis morgen warten."),
+            direct: tr("It's late. Time for bed.", "Es ist spät. Zeit fürs Bett."),
+            playful: tr("It's late. The moon has the night shift, you have the night off.", "Es ist spät. Die Nachtschicht macht der Mond, du hast frei.")))
         return message(.night, voice, symbol: "moon.stars.fill", title: tr("Good night", "Gute Nacht"), lines: [line], urgency: .quiet)
     }
 
@@ -90,7 +90,7 @@ public enum HeraInsights {
     }
 
     private static func nothingYet(_ voice: HeraVoice) -> BuddyLine {
-        BuddyLine(symbol: "sparkles", text: tr("I don't have any numbers for today yet.", "Für heute habe ich noch keine Zahlen."), why: [], feeling: .missing)
+        BuddyLine(symbol: "sparkles", text: tr("I don't have any numbers for today yet. They show up here as soon as new data arrives.", "Für heute habe ich noch keine Zahlen. Sie stehen hier, sobald neue Daten da sind."), why: [], feeling: .missing)
     }
 
     // MARK: Messages that may come up by themselves
@@ -171,7 +171,7 @@ public enum HeraInsights {
         case .fitness: tr("After your first workout your training load appears here.", "Nach deinem ersten Training steht hier deine Trainingsbelastung.")
         case .biology: tr("Biological Age appears here once there are enough days with data.", "Das biologische Alter steht hier, sobald es genug Tage mit Daten gibt.")
         case .labs: tr("No lab report yet. Add one as a PDF or type in the values.", "Noch kein Befund. Füge ein PDF hinzu oder tippe die Werte ein.")
-        case .programs: tr("Nothing planned today. Tell me a goal and I'll suggest a plan.", "Heute ist nichts geplant. Sag mir ein Ziel, dann schlage ich einen Plan vor.")
+        case .programs: tr("Nothing is planned today. A program brings a few small steps for each day. You can choose one here.", "Heute ist nichts geplant. Ein Programm bringt ein paar kleine Schritte für jeden Tag. Hier kannst du dir eines aussuchen.")
         default: tr("I don't have any numbers for this yet.", "Dafür habe ich noch keine Zahlen.")
         }
         return BuddyLine(symbol: "sparkles", text: text, why: [], feeling: .missing)

@@ -11,6 +11,7 @@ struct MetricEntriesCard: View {
     let metric: MetricID
 
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsAll = false
 
     private var entries: [BodyMeasurement] { app.store.measurements.filter { $0.metric == metric } }
@@ -28,20 +29,34 @@ struct MetricEntriesCard: View {
                         ForEach(entries.prefix(showsAll ? entries.count : 3)) { entry in row(entry) }
                     }
                 }
-                HStack {
-                    Button(tr("Enter a value", "Wert eintragen"), systemImage: "plus") { app.open(.newMeasurement(metric)) }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                    Spacer(minLength: Space.small)
-                    if entries.count > 3 {
-                        Button(showsAll ? tr("Show less", "Weniger zeigen") : tr("Show all \(entries.count)", "Alle \(entries.count) zeigen")) {
-                            withAnimation(.snappy) { showsAll.toggle() }
-                        }
-                        .buttonStyle(.borderless)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.small) {
+                        enter
+                        Spacer(minLength: Space.small)
+                        more(entries.count)
                     }
+                    VStack(alignment: .leading, spacing: Space.small) {
+                        enter
+                        more(entries.count)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .tint(Palette.accent)
             }
+        }
+    }
+
+    private var enter: some View {
+        Button(tr("Enter a value", "Wert eintragen"), systemImage: "plus") { app.open(.newMeasurement(metric)) }
+            .buttonStyle(.hera)
+    }
+
+    @ViewBuilder private func more(_ count: Int) -> some View {
+        if count > 3 {
+            Button { withAnimation(reduceMotion ? nil : .snappy) { showsAll.toggle() } } label: {
+                Text(showsAll ? tr("Show less", "Weniger zeigen") : tr("Show all \(count)", "Alle \(count) zeigen")).frame(minHeight: 44).contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
         }
     }
 

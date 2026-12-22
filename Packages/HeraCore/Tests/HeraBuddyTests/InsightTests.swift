@@ -53,6 +53,24 @@ import Testing
         #expect(HeraInsights.briefing(Sample.context(at: "13:00")).topic == .midday)
     }
 
+    /// Before getting up it is night too, but the day hasn't begun, so nothing about it is "below the target".
+    @Test func theNightBeforeADayIsNotItsEnd() {
+        let facts = HeraFacts.score(ScoreResult(kind: .strain, value: 0, state: .provisional, engine: "t"), day: Sample.day) + [HeraFacts.strainTarget(low: 46, high: 78, day: Sample.day)]
+        for time in ["00:20", "05:30"] { #expect(HeraInsights.summary(Sample.context(.strain, at: time, facts: facts)).body.hasPrefix("Strain is 0% so far, today's target is 46–78%.")) }
+        #expect(HeraInsights.summary(Sample.context(.strain, at: "21:00", facts: facts)).body.contains("below the target"))
+    }
+
+    /// Praise belongs to something the person did. A number is only told, however good it is.
+    @Test func praiseIsForWhatWasDone() {
+        var facts = [MetricID.recovery, .sleepScore, .nutrition].map { HeraFacts.metric($0, 99, day: Sample.day) }
+        facts += [HeraFacts.metric(.sleepBank, 3, day: Sample.day), HeraFacts.metric(.protein, 150, day: Sample.day), HeraFacts.goal(.protein, 120, day: Sample.day)].compactMap { $0 }
+        facts += HeraFacts.biologicalAge(25, exactAge: 40, day: Sample.day)
+        for screen in BuddyScreen.hera { #expect(HeraInsights.summary(Sample.context(screen, facts: facts)).feeling != .praise, "\(screen)") }
+        let done = HeraFacts.plan([HeraPlanItem(id: "a", title: "Walk", isDone: true)], day: Sample.day)
+        #expect(HeraInsights.summary(Sample.context(.programs, facts: facts + done)).feeling == .praise)
+        #expect(HeraInsights.summary(Sample.context(.journal, facts: [HeraFacts.journalOpen(0, day: Sample.day)])).feeling == .praise)
+    }
+
     @Test func limitedBedtimeSaysSo() {
         let facts = HeraFacts.tonight(bedtime: Sample.clock("22:15"), windDown: Sample.clock("21:30"), needMinutes: 560, isLimited: true, day: Sample.day)
         #expect(HeraInsights.summary(Sample.context(.sleep, at: "20:00", facts: facts)).body.contains("won't cover your full need tonight"))
@@ -228,7 +246,8 @@ import Testing
     }
 
     @Test(arguments: [("What's my resting heart rate?", "metric"), ("Wie viele Schritte habe ich heute?", "metric"), ("coffee?", "coffee"), ("Darf ich noch einen Kaffee trinken?", "coffee"), ("Wer sieht meine Daten?", "privacy"),
-                      ("Bin ich krank?", "sick"), ("What's next on my plan?", "plan"), ("How am I doing?", "today"), ("Was kannst du?", "abilities"), ("How is my energy?", "score"), ("Hallo Hera", "hello"), ("Warum bin ich so müde?", "why"),
+                      ("Bin ich krank?", "sick"), ("What's next on my plan?", "plan"), ("How am I doing?", "today"), ("Was kannst du?", "abilities"), ("How is my energy?", "score"), ("Hallo Hera", "hello"), ("Bist du ein Mensch?", "identity"), ("Who are you?", "identity"),
+                      ("Das stimmt nicht, ich war laufen", "correction"), ("That's wrong", "correction"), ("Was stimmt heute nicht mit meiner Energie?", "score"), ("Warum bin ich so müde?", "why"),
                       ("Write me a poem about ducks", "nil"), ("", "nil"), ("\u{1F986}", "nil")])
     func intents(_ question: String, _ expected: String) {
         let intent = HeraAnswers.intent(of: question, facts: Sample.facts())

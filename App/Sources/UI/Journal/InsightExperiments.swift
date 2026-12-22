@@ -28,7 +28,7 @@ struct InsightExperiments: View {
             Button { app.open(.experiment(key: stored.key)) } label: {
                 HeraCard {
                     HStack(spacing: Space.medium) {
-                        SymbolBadge(symbol: factors.factor(named: stored.content.factor)?.symbol ?? "flask", size: 40)
+                        SymbolBadge(symbol: factors.factor(named: stored.content.factor)?.symbol ?? "flask", tint: Palette.label, size: 40)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(stored.content.question).font(.headline).foregroundStyle(Palette.text)
                             Text(tr("Ready when you are", "Bereit, wenn du es bist")).font(.footnote).foregroundStyle(Palette.label)
@@ -82,7 +82,6 @@ struct InsightExperiments: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 4)
             if showsFiled { ForEach(items) { item in ExperimentCard(item: item) } }
         }
     }

@@ -15,8 +15,9 @@ struct SessionPlayer: View {
                 SessionPages(model: model)
             } else if isMissing {
                 EmptyHint(symbol: "calendar.badge.exclamationmark", title: tr("This session is gone", "Diese Einheit gibt es nicht mehr"),
-                          message: tr("Your plan has changed since then. Open the session again from today's list.", "Dein Plan hat sich inzwischen geändert. Öffne die Einheit noch einmal in der Liste von heute."))
-                    .padding(Space.large)
+                          message: tr("Your plan has changed since then. Open the session again from today's list.", "Dein Plan hat sich inzwischen geändert. Öffne die Einheit noch einmal in der Liste von heute."),
+                          hera: .uncertain)
+                    .padding(Space.page)
             } else {
                 ProgressView()
             }
@@ -51,7 +52,7 @@ private struct SessionPages: View {
             case .finished: SessionFinish(model: model).transition(.opacity)
             }
         }
-        .animation(.smooth(duration: 0.5), value: model.page)
+        .animation(.smooth(duration: Motion.gesture), value: model.page)
         .navigationTitle(model.page == .running ? model.item.title : "")
         .inlineNavigationTitle()
         .interactiveDismissDisabled(model.isActive)

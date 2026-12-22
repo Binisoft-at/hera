@@ -34,7 +34,7 @@ struct LinkSettingsView: View {
                 LinkStepsSection(isOn: link.isOn)
             } else {
                 Section {
-                    EmptyHint(symbol: "laptopcomputer.and.iphone", title: tr("Not in the demo", "Nicht in der Demo"),
+                    EmptyHint(hera: .explaining, symbol: "laptopcomputer.and.iphone", title: tr("Not in the demo", "Nicht in der Demo"),
                               message: tr("In your own Hera, the iPhone sends its numbers to your Mac here.", "In deiner eigenen Hera schickt das iPhone hier seine Zahlen an deinen Mac."))
                 }
             }
@@ -71,8 +71,8 @@ private struct LinkStateSection: View {
     var body: some View {
         Section {
             state
-            if let partner = link.partner { LabeledContent(tr("Connected with", "Verbunden mit"), value: partner) }
-            LabeledContent(tr("Last transfer", "Letzte Übertragung"), value: link.lastTransfer?.settingsText ?? tr("None yet", "Noch keine"))
+            if let partner = link.partner { SettingsValueRow(title: tr("Connected with", "Verbunden mit"), value: partner) }
+            SettingsValueRow(title: tr("Last transfer", "Letzte Übertragung"), value: link.lastTransfer?.settingsText ?? tr("None yet", "Noch keine"))
             if !PlatformInfo.isMac {
                 Button {
                     // A search that gave up is still kept for a moment; stopping clears it.
@@ -158,7 +158,7 @@ private struct LinkCodeSection: View {
     }
 
     private var field: some View {
-        TextField(tr("Code of the other device", "Code des anderen Geräts"), text: $typed, prompt: Text(tr("Code of the other device", "Code des anderen Geräts")))
+        TextField(tr("Code of the other device", "Code des anderen Geräts"), text: $typed, prompt: Text(tr("Code of the other device", "Code des anderen Geräts")).foregroundStyle(Palette.axis))
             .labelsHidden()
             .textFieldStyle(.plain)
             .font(.system(.body, design: .monospaced))
@@ -201,7 +201,7 @@ private struct LinkStepsSection: View {
 
     private func step(_ number: Int, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
-            Text(verbatim: "\(number)").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.accent).frame(minWidth: 18)
+            Text(verbatim: "\(number)").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.text).frame(minWidth: 18)
             Text(text).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)

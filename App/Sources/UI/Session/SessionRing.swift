@@ -26,7 +26,6 @@ struct SessionRing: View {
                     Image(systemName: "waveform")
                         .font(.system(size: size * 0.16, weight: .light))
                         .foregroundStyle(score.ink)
-                        .symbolEffect(.variableColor.iterative, isActive: model.caption != nil && !model.isPaused && !reduceMotion)
                 }
                 Text(left)
                     .font(.system(size: size * (model.step?.step.kind == .audio ? 0.15 : 0.25), weight: .semibold, design: .rounded))
@@ -35,7 +34,7 @@ struct SessionRing: View {
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                     .contentTransition(.numericText(countsDown: true))
-                    .animation(.snappy, value: left)
+                    .animation(reduceMotion ? nil : .snappy, value: left)
                 note
             }
             .padding(line * 2.2)
@@ -53,7 +52,7 @@ struct SessionRing: View {
         if model.isPaused {
             Pill(text: tr("Paused", "Pausiert"), symbol: "pause.fill", tint: Palette.body)
         } else if let intensity = model.step?.step.intensity {
-            Pill(text: intensity.title, symbol: intensity.isHard ? "flame.fill" : "heart.fill", tint: score.ink)
+            Pill(text: intensity.title, symbol: intensity.isHard ? "flame.fill" : "heart.fill", tint: Palette.body)
         }
     }
 }
@@ -63,6 +62,7 @@ struct SessionBreath: View {
     let model: SessionModel
     let size: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
 
     private var score: ScoreKind { model.item.score(of: model.step) }
 
@@ -101,7 +101,8 @@ struct SessionBreath: View {
     private func petal(_ scale: Double, opacity: Double) -> some View {
         Circle()
             .fill(RadialGradient(colors: [score.gradient[0], score.gradient[1]], center: .center, startRadius: 0, endRadius: size / 2))
-            .opacity(opacity)
+            // The colours are bright in the dark, and the words in the middle have to stay readable.
+            .opacity(scheme == .dark ? opacity * 0.5 : opacity)
             .scaleEffect(scale)
     }
 

@@ -16,9 +16,9 @@ struct EnergyPage: View {
     private func page(at date: Date) -> some View {
         let now = snapshot.energyNow(at: date), isCurrent = snapshot.isCurrent(at: date)
         return ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.small) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(ScoreKind.energy.metric.text(now)).font(.title2.weight(.semibold).monospacedDigit())
+                    Text(ScoreKind.energy.metric.text(now)).font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.text)
                     if let now { Text(LevelBand(now).title).font(.headline).foregroundStyle(ScoreKind.energy.ink) }
                     Spacer(minLength: 0)
                 }
@@ -31,9 +31,8 @@ struct EnergyPage: View {
                         }
                     }
                 } else {
-                    // Yesterday's curve would look like today's.
-                    Text(tr("Last update: \(HeraFormat.day(snapshot.day))", "Letzter Stand: \(HeraFormat.day(snapshot.day))"))
-                        .font(.footnote).foregroundStyle(.secondary)
+                    // Energy is about this very moment. Of yesterday's nothing is left, and its curve would look like today's.
+                    WaitingNote()
                 }
                 NavigationLink(value: ScoreKind.stress) { stress(at: date, word: isCurrent ? snapshot.score(.stress)?.word ?? "" : "") }.buttonStyle(.plain)
                 if isCurrent, !endsAtBedtime, let bedtime = snapshot.bedtime { lightsOut(bedtime).font(.footnote) }
@@ -43,11 +42,11 @@ struct EnergyPage: View {
     }
 
     private func stress(at date: Date, word: String) -> some View {
-        HStack {
+        HStack(spacing: Space.medium) {
             ScoreRing(score: snapshot.result(.stress, at: date), size: 44, lineWidth: 5)
             VStack(alignment: .leading) {
                 Text(ScoreKind.stress.title).font(.footnote.weight(.medium)).foregroundStyle(ScoreKind.stress.ink).accessibilityHidden(true)
-                if !word.isEmpty { Text(word).font(.footnote) }
+                if !word.isEmpty { Text(word).font(.footnote).foregroundStyle(Palette.text) }
             }
             Spacer(minLength: 0)
         }
@@ -67,12 +66,12 @@ struct EnergyPage: View {
     /// The first and the last hour of the curve, so its length means something.
     private var times: some View {
         HStack {
-            Text((snapshot.energy.first?.date).map { ClockTime($0).text } ?? "").foregroundStyle(.secondary).accessibilityHidden(true)
+            Text((snapshot.energy.first?.date).map { ClockTime($0).text } ?? "").foregroundStyle(Palette.label).accessibilityHidden(true)
             Spacer(minLength: 0)
             if endsAtBedtime, let bedtime = snapshot.bedtime {
                 lightsOut(bedtime)
             } else {
-                Text((snapshot.energy.last?.date).map { ClockTime($0).text } ?? "").foregroundStyle(.secondary).accessibilityHidden(true)
+                Text((snapshot.energy.last?.date).map { ClockTime($0).text } ?? "").foregroundStyle(Palette.label).accessibilityHidden(true)
             }
         }
         .font(.caption2.monospacedDigit())
@@ -100,7 +99,7 @@ struct EnergyPage: View {
             context.stroke(Path { $0.addLines(measured) }, with: .color(color), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
             context.stroke(Path { $0.addLines(ahead) }, with: .color(color.opacity(0.6)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [2, 5]))
             if let middle = dot {
-                context.fill(Path(ellipseIn: CGRect(x: middle.x - 4, y: middle.y - 4, width: 8, height: 8)), with: .color(.white))
+                context.fill(Path(ellipseIn: CGRect(x: middle.x - 4, y: middle.y - 4, width: 8, height: 8)), with: .color(Palette.text))
             }
         }
         .accessibilityLabel(tr("Energy through the day", "Energie über den Tag"))

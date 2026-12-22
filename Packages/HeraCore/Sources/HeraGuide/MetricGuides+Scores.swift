@@ -124,7 +124,7 @@ extension MetricGuide {
         howToImprove: [
             tip("moon.zzz", "Pay back missing sleep", "Hol fehlenden Schlaf nach",
                 "Each hour of sleep debt lowers the highest level you can reach by 2.5 points.",
-                "Jede Stunde Schlafschuld senkt den höchsten Stand, den du erreichen kannst, um 2,5 Punkte."),
+                "Jede Stunde Schlafrückstand senkt den höchsten Stand, den du erreichen kannst, um 2,5 Punkte."),
             tip("pause.circle", "Rest without a screen", "Ruh dich ohne Bildschirm aus",
                 "While you rest quietly, your energy falls only half as fast.",
                 "Während du ruhig rastest, sinkt deine Energie nur halb so schnell."),
@@ -138,7 +138,7 @@ extension MetricGuide {
         howFast: both("It changes all day long. What is left in the evening carries over into the night, so two or three good nights in a row lift it more than one.",
                       "Sie ändert sich den ganzen Tag. Was am Abend übrig ist, nimmst du in die Nacht mit. Darum heben zwei oder drei gute Nächte hintereinander sie mehr als eine."),
         howHeraGetsIt: both("Calculated from your sleep, your sleep debt, Strain, Stress, focused time from Theo and mindful minutes. Recovery is not used, so nothing counts twice.",
-                            "Berechnet aus deinem Schlaf, deiner Schlafschuld, Belastung, Stress, Fokuszeit aus Theo und achtsamen Minuten. Die Erholung geht nicht ein, damit nichts doppelt zählt."),
+                            "Berechnet aus deinem Schlaf, deinem Schlafrückstand, Belastung, Stress, Fokuszeit aus Theo und achtsamen Minuten. Die Erholung geht nicht ein, damit nichts doppelt zählt."),
         goodToKnow: both("Nobody can measure energy directly. This is a model, and you know best how you feel. Recovery compares last night with your normal. Energy estimates what is left now.",
                          "Energie kann niemand direkt messen. Das ist ein Modell, und wie du dich fühlst, weißt du am besten. Die Erholung vergleicht die letzte Nacht mit deinem Normal. Die Energie schätzt, was jetzt noch da ist."),
         sources: [.sleepPressure, .shortNights, .shortBreaks, .garminEnergy])

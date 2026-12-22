@@ -12,6 +12,8 @@ public struct AllowedNumbers: Equatable, Sendable {
     /// Also checks clock times, dates and small numbers with a unit ("6 hours", "8%").
     /// Without it only values above 10 are checked.
     public var isStrict: Bool
+    /// Something really is zero. A missing value isn't, and 0.16 g of caffeine doesn't make "0 ms" true.
+    var knowsZero = false
 
     public init(values: [Double] = [], minutes: [Double] = [], clocks: [ClockTime] = [], days: Set<DayKey> = [],
                 isStrict: Bool = true) {
@@ -20,6 +22,7 @@ public struct AllowedNumbers: Equatable, Sendable {
         self.clocks = clocks
         self.days = days
         self.isStrict = isStrict
+        knowsZero = values.contains { abs($0) < 0.5 }
     }
 
     public init(facts: [BuddyFact], today: DayKey? = nil) {
@@ -31,8 +34,14 @@ public struct AllowedNumbers: Equatable, Sendable {
     public mutating func add(_ facts: [BuddyFact]) {
         for fact in facts {
             if let day = fact.day { days.insert(day) }
-            if let effect = fact.effect { values.append(effect) }
-            if case .waiting(let have, let need) = fact.format { values += [Double(have), Double(need), Double(need) - Double(have)] }
+            if let effect = fact.effect {
+                values.append(effect)
+                knowsZero = knowsZero || abs(effect) < 0.5
+            }
+            if case .waiting(let have, let need) = fact.format {
+                values += [Double(have), Double(need), Double(need) - Double(have)]
+                knowsZero = knowsZero || have == 0
+            }
             // The difference to usual or to a goal is said so often that it counts as given.
             for other in [fact.typical, fact.low, fact.high].compactMap({ $0 }) {
                 guard let number = fact.number else { continue }
@@ -47,6 +56,7 @@ public struct AllowedNumbers: Equatable, Sendable {
                 continue
             }
             for value in [fact.number, fact.typical, fact.low, fact.high].compactMap({ $0 }) {
+                if !fact.isClock, abs(value * fact.shownFactor) < 0.5 { knowsZero = true }
                 if fact.isClock {
                     clocks.append(ClockTime(minutes: Int(value.rounded())))
                 } else if fact.isDuration {
@@ -76,7 +86,9 @@ public struct AllowedNumbers: Equatable, Sendable {
             case .date(let month, let day, let year):
                 // Without a year any year fits; 2000 stands for that and has a 29 February.
                 days.insert(DayKey(year: year ?? 2000, month: month, day: day))
-            case .number(let readings, _): values += readings.map(\.value)
+            case .number(let readings, _):
+                values += readings.map(\.value)
+                knowsZero = knowsZero || readings.contains { $0.value == 0 }
             }
         }
     }
@@ -97,6 +109,7 @@ public struct AllowedNumbers: Equatable, Sendable {
             return readings.contains { reading in
                 // "2 nights", "3 tips": counting is not inventing. A measured value is.
                 if reading.decimals == 0, reading.value <= 10, !(isStrict && hasUnit) { return true }
+                if reading.decimals == 0, reading.value == 0 { return knowsZero }
                 let half = 0.5 * pow(10, -Double(reading.decimals)) + 1e-9
                 return values.contains { abs(abs($0) - reading.value) <= half }
             }

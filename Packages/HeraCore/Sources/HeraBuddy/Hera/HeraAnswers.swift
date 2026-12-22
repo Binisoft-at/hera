@@ -26,7 +26,7 @@ public struct HeraReply: Equatable, Sendable {
 /// Answers to the questions people ask most, from facts alone.
 public enum HeraAnswers {
     enum Intent: Equatable {
-        case privacy, sick, train, bedtime, coffee, why(ScoreKind), lastNight, plan, abilities, today, score(ScoreKind), metric(String), hello
+        case identity, correction, privacy, sick, train, bedtime, coffee, why(ScoreKind), lastNight, plan, abilities, today, score(ScoreKind), metric(String), hello
     }
 
     /// Call this first for every question. It answers in the language of the question.
@@ -69,6 +69,12 @@ public enum HeraAnswers {
         let text = normal(question)
         // Beginnings of words, so "trainier" finds "trainieren".
         func has(_ words: String...) -> Bool { words.contains { text.contains(" " + $0) } }
+        // Before everything else, or "That's wrong, I slept longer" gets the same number once more.
+        if has("that's wrong", "that is wrong", "this is wrong", "that's not right", "that isn't right", "this isn't right", "that's not true", "that isn't true", "that's not correct", "that's incorrect",
+               "das stimmt nicht", "das stimmt so nicht", "das stimmt doch nicht", "stimmt so nicht", "das ist falsch", "das ist nicht richtig", "das ist nicht wahr") { return .correction }
+        if has("who are you", "are you human", "are you a human", "are you a real", "are you real", "are you a person", "are you an ai", "are you a robot", "are you a bot", "are you a doctor",
+               "wer bist du", "was bist du", "bist du mensch", "bist du ein mensch", "bist du echt", "bist du eine echte", "bist du eine person", "bist du eine ki", "bist du ein roboter", "bist du ein bot",
+               "bist du ärztin", "bist du eine ärztin", "bist du ein arzt") { return .identity }
         if has("privacy", "who sees", "who can see", "my data", "datenschutz", "wer sieht", "meine daten") { return .privacy }
         if has("i'm sick", "i am sick", "am i sick", "feel sick", "getting sick", "am i ill", "feel ill", "feel unwell", "bin ich krank", "ich bin krank",
                "werde ich krank", "fühle mich krank", "fühl mich krank", "erkältet", "fühle mich schlecht") { return .sick }
@@ -98,7 +104,7 @@ public enum HeraAnswers {
     /// Whether the question asks for another day than today, or for more than one. Then today's value is no answer.
     static func otherDay(in question: String, intent: Intent?, today: DayKey) -> OtherDay? {
         switch intent {
-        case .privacy, .sick, .abilities, .hello: return nil
+        case .identity, .correction, .privacy, .sick, .abilities, .hello: return nil
         default: break
         }
         var text = normal(question)
@@ -140,7 +146,7 @@ public enum HeraAnswers {
         ("hrv", .hrv), ("resting heart rate", .restingHeartRate), ("ruhepuls", .restingHeartRate), ("rhr", .restingHeartRate),
         ("steps", .steps), ("schritte", .steps), ("vo2max", .vo2Max), ("vo2", .vo2Max), ("weight", .weight), ("gewicht", .weight),
         ("protein", .protein), ("eiweiß", .protein), ("calories", .calories), ("kalorien", .calories), ("sleep bank", .sleepBank),
-        ("sleep debt", .sleepBank), ("schlafkonto", .sleepBank), ("schlafschuld", .sleepBank), ("biological age", .biologicalAge),
+        ("sleep debt", .sleepBank), ("schlafkonto", .sleepBank), ("schlafschuld", .sleepBank), ("schlafrückstand", .sleepBank), ("biological age", .biologicalAge),
         ("biologisches alter", .biologicalAge), ("biologische alter", .biologicalAge), ("heart rate", .restingHeartRate), ("puls", .restingHeartRate),
     ]
 
@@ -158,9 +164,17 @@ public enum HeraAnswers {
     private static func lines(for intent: Intent, question: String, voice: HeraVoice) -> [BuddyLine] {
         func plain(_ symbol: String, _ text: String) -> BuddyLine { BuddyLine(symbol: symbol, text: text, why: []) }
         switch intent {
+        case .identity:
+            return [plain("sparkles", tr("I'm an assistant in this app, not a human being. I explain your numbers and suggest small steps. What you do with them is up to you.",
+                                         "Ich bin eine Assistentin in dieser App, kein Mensch. Ich erkläre deine Zahlen und schlage kleine Schritte vor. Was du daraus machst, entscheidest du."))]
+        case .correction:
+            // She can't change a value by herself, so she doesn't say that she did.
+            return [plain("pencil", tr("Thanks for telling me. My numbers come from Apple Health and from your entries. Correct it there, and I'll go by the new one.",
+                                       "Danke für den Hinweis. Meine Zahlen kommen aus Apple Health und aus deinen Einträgen. Stell es dort richtig, dann verwende ich die neue Angabe."))]
         case .privacy:
-            return [plain("lock.fill", tr("Your health data stays on your devices. Only if you turn on a cloud model yourself does a question leave with the facts it needs, and you can see exactly which ones.",
-                                          "Deine Gesundheitsdaten bleiben auf deinen Geräten. Nur wenn du selbst ein Cloud-Modell einschaltest, geht eine Frage mit den nötigen Fakten hinaus, und du siehst genau, welche."))]
+            return [plain("lock.fill", tr("Your health data stays on your devices. Only if you turn on Claude yourself does a question leave with the facts it needs, and you can see exactly which ones.",
+                                          "Deine Gesundheitsdaten bleiben auf deinen Geräten. Nur wenn du selbst Claude einschaltest, geht eine Frage mit den nötigen Fakten hinaus, und du siehst genau, welche.")),
+                    plain("slider.horizontal.3", tr("You can change or delete your entries at any time, and this chat too.", "Deine Einträge kannst du jederzeit ändern oder löschen, und diesen Chat auch."))]
         case .sick:
             var result = [plain("bed.double.fill", tr("If you feel unwell, trust that more than any number. Rest today and set the day to sick, then I'll pause your target.",
                                                       "Wenn du dich nicht gut fühlst, vertrau dem mehr als jeder Zahl. Ruh dich heute aus und stell den Tag auf krank, dann pausiere ich dein Ziel."))]
@@ -190,8 +204,8 @@ public enum HeraAnswers {
         case .score(let kind): return [voice.insight(about: kind)?.line ?? voice.missing(kind)]
         case .metric(let id): return [metric(id, voice)]
         case .hello:
-            return [plain("hand.wave.fill", voice.say(calm: tr("Hello. How can I help?", "Hallo. Wie kann ich helfen?"), direct: tr("Hello. What do you want to know?", "Hallo. Was willst du wissen?"),
-                                                      playful: tr("Hello! I've read your numbers. Ask away.", "Hallo! Ich habe deine Zahlen schon gelesen. Frag los.")))]
+            return [plain("hand.wave.fill", voice.say(calm: tr("Hello. How can I help?", "Hallo. Wie kann ich helfen?"), direct: tr("Hello. What would you like to know?", "Hallo. Was möchtest du wissen?"),
+                                                      playful: tr("Hello. Numbers are my thing. What would you like to know?", "Hallo. Zahlen sind mein Fach. Was möchtest du wissen?")))]
         }
     }
 

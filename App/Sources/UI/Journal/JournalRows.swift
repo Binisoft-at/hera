@@ -8,6 +8,8 @@ struct JournalQuestionRow: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private var isStacked: Bool { typeSize.isAccessibilitySize || row.factor.needsOwnLine }
+
     var body: some View {
         layout {
             VStack(alignment: .leading, spacing: 0) {
@@ -18,14 +20,16 @@ struct JournalQuestionRow: View {
             JournalAnswerControl(row: row) { value in
                 app.store.answer(row.factor, value, on: row.day)
             }
+            // Under the words, not under the symbol.
+            .padding(.leading, row.factor.needsOwnLine && !typeSize.isAccessibilitySize ? 38 : 0)
         }
         .frame(minHeight: 52)
         .contextMenu { JournalRowMenu(factor: row.factor) }
     }
 
-    /// Side by side, or below each other when the text is very large.
+    /// Side by side, or below each other when the text is very large or the control needs the room.
     private var layout: AnyLayout {
-        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: Space.small))
+        isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: Space.small))
     }
 
     private var title: some View {
@@ -91,7 +95,7 @@ struct JournalMeasuredRow: View {
     }
 
     private var layout: AnyLayout {
-        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: Space.small))
+        typeSize.isAccessibilitySize || (usesControl && row.factor.needsOwnLine) ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: Space.small))
     }
 
     /// Amounts and times get their full control once the person has taken over.

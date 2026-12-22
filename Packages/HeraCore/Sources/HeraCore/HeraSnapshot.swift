@@ -1,5 +1,6 @@
 import Foundation
 import HeraBase
+import HeraBuddy
 import HeraReadiness
 import HeraSleep
 
@@ -118,6 +119,8 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
     public var questionsDay: DayKey?
     public var plan: [PlanItem]
     public var bedtime: Date?
+    /// `presence` as text. nil in snapshots of older versions, and a word only a newer iPhone knows must not make everything else unreadable.
+    public var presenceRaw: String?
 
     public init(day: DayKey, updatedAt: Date, isGerman: Bool = false, scores: [Score] = [], strainTarget: ClosedRange<Double>? = nil,
                 headline: String = "", insight: String = "", energy: [CurvePoint] = [], questions: [Question] = [],
@@ -135,6 +138,12 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         self.questionsDay = questionsDay
         self.plan = plan
         self.bedtime = bedtime
+    }
+
+    /// How much of Hera the person wants to see. The watch has no setting of its own.
+    public var presence: BuddyPresence {
+        get { presenceRaw.flatMap(BuddyPresence.init(rawValue:)) ?? .compact }
+        set { presenceRaw = newValue.rawValue }
     }
 
     public func score(_ kind: ScoreKind) -> Score? { scores.first { $0.id == kind } }
@@ -177,7 +186,7 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
                 parts.append("\(question.id) \(question.title) \(numbers)")
             }
             parts += [snapshot.day.text, snapshot.questionsDay?.text ?? "", snapshot.headline, snapshot.insight]
-            parts += ["\(snapshot.isGerman)", "\(minute(snapshot.bedtime))"]
+            parts += ["\(snapshot.isGerman)", "\(minute(snapshot.bedtime))", snapshot.presence.rawValue]
             parts.append(snapshot.strainTarget.map { "\($0.lowerBound.rounded(.down))–\($0.upperBound.rounded(.down))" } ?? "")
             return parts
         }
@@ -195,6 +204,8 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         copy.questionsDay = nil
         copy.strainTarget = nil
         copy.bedtime = nil
+        // They show Hera only when there is no snapshot at all.
+        copy.presenceRaw = nil
         return copy
     }
 

@@ -31,7 +31,8 @@ struct RecoveryPanel: View {
                     info: tr("Hera compares each value with your own last 60 days, never with other people. A single night outside the band is normal.",
                              "Hera vergleicht jeden Wert mit deinen eigenen letzten 60 Tagen, nie mit anderen Menschen. Eine einzelne Nacht außerhalb des Bandes ist normal.")) {
             if shown.isEmpty {
-                Label(tr("No signals from this night. Wear your watch to bed.", "Keine Signale aus dieser Nacht. Trag deine Uhr im Bett."), systemImage: "applewatch")
+                Label(tr("No signals from this night. They come when you wear your watch to bed.",
+                         "Aus dieser Nacht gibt es keine Signale. Sie kommen, wenn du deine Uhr im Bett trägst."), systemImage: "applewatch")
                     .font(.subheadline)
                     .foregroundStyle(Palette.label)
             }
@@ -80,23 +81,21 @@ struct RecoveryPanel: View {
                 ForEach(CheckIn.Item.allCases) { item in
                     if let value = answers[item] { answerRow(item, value) }
                 }
-                if app.isToday { checkInButton(tr("Change", "Ändern")) }
+                if app.isToday { checkInButton(tr("Change your answers", "Angaben ändern")) }
             } else {
                 Text(tr("Your own feeling counts too. It takes ten seconds and always changes the score, even in the afternoon.",
                         "Auch dein Gefühl zählt. Es dauert zehn Sekunden und wirkt immer auf den Wert, auch am Nachmittag."))
                     .font(.subheadline)
                     .foregroundStyle(Palette.label)
                     .fixedSize(horizontal: false, vertical: true)
-                if app.isToday { checkInButton(tr("Check in", "Eintragen")) }
+                if app.isToday { checkInButton(tr("Enter how you feel", "Gefühl eintragen")) }
             }
         }
     }
 
     private func checkInButton(_ title: String) -> some View {
         Button(title) { app.open(.checkIn) }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .tint(Palette.accent)
+            .buttonStyle(.hera)
     }
 
     private func answerRow(_ item: CheckIn.Item, _ value: Int) -> some View {
@@ -107,7 +106,7 @@ struct RecoveryPanel: View {
             if value == CheckIn.scale.lowerBound || value == CheckIn.scale.upperBound {
                 Text(value == CheckIn.scale.lowerBound ? ends.low : ends.high).font(.footnote).foregroundStyle(Palette.label)
             }
-            HStack(spacing: 6) {
+            HStack(spacing: Space.small) {
                 ForEach(Array(CheckIn.scale), id: \.self) { step in
                     Circle().fill(step <= value ? ScoreKind.recovery.ink : Palette.track).frame(width: 11, height: 11)
                 }
@@ -145,18 +144,22 @@ struct SignalRow: View {
         let glance = app.health.glance(metric, on: day)
         Button { app.open(.metric(metric)) } label: {
             VStack(alignment: .leading, spacing: Space.small) {
-                HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-                    Image(systemName: metric.symbol).font(.subheadline).foregroundStyle(Palette.body).frame(width: symbolWidth).accessibilityHidden(true)
-                    Text(metric.title).font(.subheadline).foregroundStyle(Palette.body)
-                    Spacer(minLength: Space.small)
-                    Text(glance.valueText).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
-                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
+                MetricLine {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                        Image(systemName: metric.symbol).font(.subheadline).foregroundStyle(Palette.body).frame(width: symbolWidth).accessibilityHidden(true)
+                        Text(metric.title).font(.subheadline).foregroundStyle(Palette.body)
+                    }
+                } number: {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                        Text(glance.valueText).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
+                        OpensPage()
+                    }
                 }
                 // Without a usual range of its own the word next to it means something else, so the dot stays neutral.
                 if let rail = glance.range.rail { SignalRail(position: rail, tone: glance.status == nil ? .quiet : glance.range.tone(metric)) }
-                HStack {
+                MetricLine {
                     GlanceNote(glance: glance)
-                    Spacer(minLength: Space.small)
+                } number: {
                     if let usual = glance.usualText { Text(usual).monospacedDigit() }
                 }
                 .font(.caption)
@@ -180,7 +183,7 @@ struct SignalRail: View {
             let width = proxy.size.width
             ZStack(alignment: .leading) {
                 Capsule().fill(Palette.track)
-                Rectangle().fill(Palette.better.opacity(0.3)).frame(width: width / 3).offset(x: width / 3)
+                Rectangle().fill(Palette.better.opacity(0.45)).frame(width: width / 3).offset(x: width / 3)
                 Circle()
                     .strokeBorder(tone.color, lineWidth: 3)
                     .background(Circle().fill(Palette.card))

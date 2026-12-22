@@ -53,6 +53,8 @@ private struct PracticePage: View {
 
     var body: some View {
         MainPages()
+            // She is in the bubble above the page, and nobody sees two of her. What she says on the pages stays.
+            .environment(\.buddyPresence, .quiet)
             .modifier(TourGuide(steps: steps, snapshot: snapshot, startAt: startAt, onClose: onFinish))
     }
 
@@ -70,6 +72,7 @@ private struct PracticePage: View {
         case .create?: snapshot.isCreateOpen = true
         case .importData?: snapshot.isImportOpen = true
         case .buddy?: snapshot.isBuddyOpen = true
+        case .settings?: snapshot.isSettingsOpen = true
         default: break
         }
         return snapshot

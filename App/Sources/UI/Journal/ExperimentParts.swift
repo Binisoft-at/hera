@@ -129,13 +129,13 @@ struct ExperimentDayGrid: View {
     }
 
     private func square(_ day: ExperimentDay) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Space.small, style: .continuous)
         return ZStack {
             switch day.state {
             case .usual: shape.fill(Palette.track)
-            case .kept: shape.fill(Palette.accent)
-            case .broken, .unanswered: shape.strokeBorder(Palette.accent.opacity(0.7), lineWidth: 1.5)
-            case .ahead: shape.strokeBorder(day.isChanged ? Palette.accent.opacity(0.35) : Palette.track, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+            case .kept: shape.fill(Palette.info)
+            case .broken, .unanswered: shape.strokeBorder(Palette.info, lineWidth: 1.5)
+            case .ahead: shape.strokeBorder(day.isChanged ? Palette.info.opacity(0.7) : Palette.control, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
             }
             symbol(day.state)
         }
@@ -149,8 +149,8 @@ struct ExperimentDayGrid: View {
     @ViewBuilder private func symbol(_ state: ExperimentDay.State) -> some View {
         switch state {
         case .kept: Image(systemName: "checkmark").font(.caption2.weight(.bold)).foregroundStyle(Palette.card)
-        case .broken: Image(systemName: "xmark").font(.caption2.weight(.bold)).foregroundStyle(Palette.accent)
-        case .unanswered: Text(verbatim: "–").font(.caption.weight(.bold)).foregroundStyle(Palette.accent)
+        case .broken: Image(systemName: "xmark").font(.caption2.weight(.bold)).foregroundStyle(Palette.info)
+        case .unanswered: Text(verbatim: "–").font(.caption.weight(.bold)).foregroundStyle(Palette.info)
         case .usual, .ahead: EmptyView()
         }
     }
@@ -170,9 +170,9 @@ struct ExperimentDayGrid: View {
         let states = days.map(\.state)
         return LazyVGrid(columns: [GridItem(.adaptive(minimum: 128), alignment: .leading)], alignment: .leading, spacing: 4) {
             if states.contains(.usual) { legendItem("square.fill", Palette.track, tr("As usual", "Wie gewohnt")) }
-            if states.contains(.kept) { legendItem("checkmark.square.fill", Palette.accent, tr("Done", "Geschafft")) }
-            if states.contains(.broken) { legendItem("xmark.square", Palette.accent, tr("Not done", "Nicht geschafft")) }
-            if states.contains(.unanswered) { legendItem("minus.square", Palette.accent, tr("No answer", "Keine Antwort")) }
+            if states.contains(.kept) { legendItem("checkmark.square.fill", Palette.info, tr("Done", "Geschafft")) }
+            if states.contains(.broken) { legendItem("xmark.square", Palette.info, tr("Not done", "Nicht geschafft")) }
+            if states.contains(.unanswered) { legendItem("minus.square", Palette.info, tr("No answer", "Keine Antwort")) }
             if states.contains(.ahead) { legendItem("square.dashed", Palette.label, tr("Still ahead", "Kommt noch")) }
         }
         .font(.caption)
@@ -214,7 +214,7 @@ struct ExperimentPhaseBar: View {
             Capsule().fill(Palette.track)
             if share.begun > 0 {
                 Capsule()
-                    .fill(share.isChanged ? Palette.accent : Palette.axis)
+                    .fill(share.isChanged ? Palette.info : Palette.label.opacity(0.5))
                     .frame(width: max(6, width * CGFloat(share.begun) / CGFloat(max(1, share.days))))
             }
         }
@@ -237,7 +237,7 @@ struct ExperimentIdeaRow: View {
     var body: some View {
         let factor = app.store.factors[idea.factor]
         HStack(spacing: Space.medium) {
-            SymbolBadge(symbol: factor?.symbol ?? "flask", tint: factor?.group.rowTint ?? Palette.accent)
+            SymbolBadge(symbol: factor?.symbol ?? "flask", tint: factor?.group.rowTint ?? Palette.label)
             VStack(alignment: .leading, spacing: 2) {
                 Text(factor.map { ExperimentText.goal(idea.change.goal, $0) } ?? idea.question).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                 Text(tr("\(idea.outcome.title), 2 × \(idea.testDays) days", "\(idea.outcome.title), 2 × \(idea.testDays) Tage")).font(.caption).foregroundStyle(Palette.label)

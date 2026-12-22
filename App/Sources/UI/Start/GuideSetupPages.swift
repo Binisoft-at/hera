@@ -23,13 +23,14 @@ struct GuideSetupPage: View {
 
 struct GuideSetupPartPage: View {
     let id: String
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         if let part = SetupGuide.sections.first(where: { $0.id == id }) {
             HeraPage(spacing: Space.section) {
                 HeraCard {
                     HStack(alignment: .top, spacing: Space.medium) {
-                        SymbolBadge(symbol: part.symbol, size: 44)
+                        SymbolBadge(symbol: part.symbol, tint: Palette.info, size: 44)
                         GuideParagraph(title: tr("What you gain", "Was es dir bringt"), text: part.gain.text)
                     }
                 }
@@ -38,7 +39,12 @@ struct GuideSetupPartPage: View {
             .navigationTitle(part.title.text)
             .inlineNavigationTitle()
         } else {
-            HeraPage { EmptyHint(symbol: "sparkles", title: tr("This page is gone", "Diese Seite gibt es nicht mehr"), message: tr("Look for it in the guide.", "Such sie in der Anleitung.")) }
+            HeraPage {
+                EmptyHint(hera: .uncertain, symbol: "sparkles", title: tr("This page is gone", "Diese Seite gibt es nicht mehr"),
+                          message: tr("The guide shows everything that is there now.", "In der Anleitung steht alles, was es jetzt gibt."),
+                          actionTitle: tr("Open the guide", "Anleitung öffnen")) { app.open(.guide) }
+                    .padding(.top, Space.section)
+            }
         }
     }
 }

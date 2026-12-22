@@ -48,7 +48,14 @@ struct SectionTitle: View {
             }
         }
         .accessibilityAddTraits(.isHeader)
-        .padding(.horizontal, 4)
+    }
+}
+
+extension View {
+    /// A soft area in the colour of the words or the symbol on it. It always lies on the colour of a card, whatever is behind: mixed with
+    /// the page or with Hera's card, some of the colours would be too weak to read. On this mix the weakest one still has 4.55 : 1.
+    func softTint(_ tint: Color, in shape: some Shape) -> some View {
+        background(tint.opacity(0.12), in: shape).background(Palette.card, in: shape)
     }
 }
 
@@ -63,7 +70,7 @@ struct SymbolBadge: View {
             .font(.system(size: size * 0.46, weight: .semibold))
             .foregroundStyle(tint)
             .frame(width: size, height: size)
-            .background(tint.opacity(0.14), in: .rect(cornerRadius: size * 0.3, style: .continuous))
+            .softTint(tint, in: .rect(cornerRadius: size * 0.3, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -81,13 +88,14 @@ struct Pill: View {
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(tint)
-        .padding(.horizontal, 9)
+        .padding(.horizontal, Space.small)
         .padding(.vertical, 4)
-        .background(tint.opacity(0.13), in: .capsule)
+        .softTint(tint, in: .capsule)
     }
 }
 
-/// A row of choices that scrolls sideways. One is selected.
+/// A row of choices that scrolls sideways. One is selected. It has a margin of 16 of its own: with a negative padding of 16 its first chip
+/// lines up with the cards of the page.
 struct ChipRow<Item: Hashable>: View {
     let items: [Item]
     @Binding var selection: Item
@@ -97,7 +105,7 @@ struct ChipRow<Item: Hashable>: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
-                HStack(spacing: 7) {
+                HStack(spacing: Space.small) {
                     ForEach(items, id: \.self) { item in chip(item) }
                 }
                 .padding(.horizontal, Space.large)
@@ -114,16 +122,16 @@ struct ChipRow<Item: Hashable>: View {
         return Button {
             withAnimation(.snappy) { selection = item }
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 if let name = symbol?(item) { Image(systemName: name).imageScale(.small) }
                 Text(title(item))
             }
             .font(.subheadline.weight(isSelected ? .semibold : .regular))
             .foregroundStyle(isSelected ? Palette.card : Palette.body)
-            .padding(.horizontal, 13)
+            .padding(.horizontal, Space.medium)
             // Grows with large text; a fixed height would cut the letters.
-            .padding(.vertical, 5)
-            .frame(minHeight: 32)
+            .padding(.vertical, 4)
+            .frame(minHeight: 36)
             .background(isSelected ? AnyShapeStyle(Palette.text) : AnyShapeStyle(Palette.raised), in: .capsule)
             .frame(minHeight: 44)
             .contentShape(.rect)
@@ -145,7 +153,7 @@ struct ValueRow: View {
     var body: some View {
         HStack(spacing: Space.medium) {
             if let symbol { SymbolBadge(symbol: symbol, tint: tint, size: 28) }
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline).foregroundStyle(Palette.body)
                 if let note { Text(note).font(.caption).foregroundStyle(Palette.label) }
             }
@@ -180,7 +188,7 @@ struct DriverRow: View {
             }
             Spacer(minLength: Space.small)
             if isAvailable {
-                HStack(spacing: 3) {
+                HStack(spacing: 4) {
                     if plus != .onlyAdds { Image(systemName: arrow).imageScale(.small) }
                     Text(HeraFormat.signed(effect, decimals: abs(effect) < 1 && effect != 0 ? 1 : 0)).monospacedDigit()
                 }
@@ -218,22 +226,36 @@ struct EmptyHint: View {
     var hera: BuddyMood?
 
     @Environment(\.buddyPresence) private var presence
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: Space.medium) {
             if let hera, presence.showsFigure {
-                BuddyFigure(mood: hera, size: 96)
+                BuddyFigure(mood: hera, size: typeSize.isAccessibilitySize ? 64 : 96)
             } else {
-                Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(Palette.label)
+                Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(Palette.label).accessibilityHidden(true)
             }
-            Text(title).font(.headline).foregroundStyle(Palette.text)
-            Text(message).font(.subheadline).foregroundStyle(Palette.label).multilineTextAlignment(.center)
+            VStack(spacing: 4) {
+                Text(title).font(.headline).foregroundStyle(Palette.text)
+                Text(message).font(.subheadline).foregroundStyle(Palette.label)
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             if let actionTitle, let action {
-                Button(actionTitle, action: action).buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Palette.accent)
+                Button(actionTitle, action: action)
+                    .buttonStyle(.hera)
+                    .controlSize(.large)
             }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, Space.large)
+    }
+}
+
+extension EmptyHint {
+    /// For a page that is empty as a whole: Hera stands above the words. The symbol is there when she is switched to "Quiet".
+    init(hera: BuddyMood, symbol: String, title: String, message: String, actionTitle: String? = nil, action: (() -> Void)? = nil) {
+        self.init(symbol: symbol, title: title, message: message, actionTitle: actionTitle, action: action, hera: hera)
     }
 }
 

@@ -58,8 +58,8 @@ extension MetricGuide {
         .carbs,
         whatItIs: both("Starch and sugar from bread, rice, pasta, potatoes, fruit and sweets. They are your quickest fuel.",
                        "Stärke und Zucker aus Brot, Reis, Nudeln, Erdäpfeln, Obst und Süßem. Sie sind dein schnellster Treibstoff."),
-        whyItMatters: both("For hard training you need them. For health the source matters more than the amount: whole grains, vegetables, fruit and legumes are the good ones.",
-                           "Für hartes Training brauchst du sie. Für die Gesundheit zählt mehr, woher sie kommen: Vollkorn, Gemüse, Obst und Hülsenfrüchte sind die guten."),
+        whyItMatters: both("For hard training you need them. For health the source matters more than the amount: whole grains, vegetables, fruit and legumes fit best.",
+                           "Für hartes Training brauchst du sie. Für die Gesundheit zählt mehr, woher sie kommen: Vollkorn, Gemüse, Obst und Hülsenfrüchte passen am besten."),
         tipKind: .watch,
         howToImprove: [
             tip("leaf", "Choose the brown version", "Nimm die dunkle Variante",
@@ -70,7 +70,7 @@ extension MetricGuide {
                 "Eine Portion zwei Stunden davor und eine danach helfen an harten Tagen."),
             tip("moon.fill", "Evenings are allowed", "Am Abend erlaubt",
                 "Carbs in the evening don't make you gain weight. The day as a whole counts.",
-                "Kohlenhydrate am Abend machen nicht dick. Es zählt der ganze Tag."),
+                "Kohlenhydrate am Abend lassen dich nicht zunehmen. Es zählt der ganze Tag."),
         ],
         howFast: both("If you eat fewer, one to two kilos of water go within days. That is not fat.",
                       "Isst du weniger davon, gehen in ein paar Tagen ein bis zwei Kilo Wasser weg. Das ist kein Fett."),
@@ -324,7 +324,7 @@ extension MetricGuide {
                            "Über Wochen zeigt sie, wohin dein Gewicht geht. An einem einzelnen Tag sagt sie wenig."),
         tipKind: .watch,
         howToImprove: [
-            tip("scalemass", "The scale is the judge", "Die Waage entscheidet",
+            tip("scalemass", "The scale decides", "Die Waage entscheidet",
                 "If balance and weight don't match over four weeks, change your goal by about 150 kcal.",
                 "Passen Bilanz und Gewicht über vier Wochen nicht zusammen, ändere dein Ziel um ungefähr 150 kcal."),
             tip("tortoise", "Small steps", "Kleine Schritte",

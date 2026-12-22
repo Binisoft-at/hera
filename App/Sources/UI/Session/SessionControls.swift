@@ -18,7 +18,7 @@ struct SessionControls: View {
             }
             .frame(maxWidth: 520)
         }
-        .padding(.horizontal, Space.large)
+        .padding(.horizontal, Space.page)
         .padding(.vertical, Space.medium)
         .frame(maxWidth: .infinity)
         .animation(.snappy, value: waits)
@@ -91,10 +91,12 @@ struct SessionStepList: View {
             }
             .navigationTitle(tr("All steps", "Alle Schritte"))
             .inlineNavigationTitle()
+            .sheetTitleColour()
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("Done", "Fertig")) { dismiss() } } }
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 480)
+        .sheetEdgeColour()
         #else
         .presentationDetents([.medium, .large])
         #endif
@@ -104,7 +106,7 @@ struct SessionStepList: View {
         let isDone = model.run.completed.contains(step.index), isNow = step.index == model.run.index
         return HStack(spacing: Space.medium) {
             Image(systemName: isNow ? "play.circle.fill" : isDone ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(isNow ? Palette.accent : isDone ? Palette.better : Palette.axis)
+                .foregroundStyle(isNow ? Palette.info : isDone ? Palette.better : Palette.axis)
                 .accessibilityLabel(isNow ? tr("Now", "Jetzt") : isDone ? tr("Done", "Erledigt") : tr("Still to come", "Kommt noch"))
             SessionStepLine(item: model.item, step: step)
         }
@@ -158,11 +160,13 @@ struct SessionSoundPanel: View {
             .background(Palette.background.ignoresSafeArea())
             .navigationTitle(tr("Voice and sound", "Stimme und Klang"))
             .inlineNavigationTitle()
+            .sheetTitleColour()
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("Done", "Fertig")) { dismiss() } } }
             .onChange(of: voices.settings.soundVolume) { _, _ in model.volumesChanged() }
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 440)
+        .sheetEdgeColour()
         #else
         .presentationDetents([.medium, .large])
         #endif

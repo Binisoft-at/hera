@@ -1,8 +1,8 @@
 import SwiftUI
 import HeraCore
 
-/// Strain, Recovery and Sleep, always in this order, with Hera's insight below. Swiping sideways changes the day; the arrows
-/// next to the date do the same.
+/// Strain, Recovery and Sleep, always in this order and with nothing else on their card. Swiping sideways changes the day; the arrows next
+/// to the date do the same.
 struct RingsCard: View {
     /// nil while the day is being read.
     let record: DayRecord?
@@ -18,17 +18,12 @@ struct RingsCard: View {
 
     var body: some View {
         HeraCard(padding: 0) {
-            VStack(spacing: 0) {
-                rings
-                    .padding(.vertical, Space.large + 4)
-                    .offset(x: reduceMotion ? 0 : offset * 0.3)
-                    .contentShape(.rect)
-                    .simultaneousGesture(swipe)
-                if let note {
-                    Hairline().padding(.horizontal, Space.large)
-                    HomeInsight(note: note).id(note.id)
-                }
-            }
+            rings
+                .padding(.vertical, Space.page)
+                .offset(x: reduceMotion ? 0 : offset * 0.3)
+                .frame(maxWidth: .infinity)
+                .contentShape(.rect)
+                .simultaneousGesture(swipe)
         }
         .clipShape(.rect(cornerRadius: Space.corner, style: .continuous))
         .onGeometryChange(for: CGFloat.self) { proxy in proxy.size.width } action: { new in width = new }
@@ -63,7 +58,7 @@ struct RingsCard: View {
         Button { open(kind) } label: {
             VStack(spacing: Space.small) {
                 ring(kind)
-                VStack(spacing: 1) {
+                VStack(spacing: 2) {
                     Text(kind.title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).accessibilityHidden(true)
                     Text(word(kind)).font(.footnote).foregroundStyle(kind.ink).multilineTextAlignment(.center)
                 }
@@ -152,127 +147,4 @@ struct RingsCard: View {
     }
 
     private func isSideways(_ way: CGSize) -> Bool { abs(way.width) > abs(way.height) * 1.4 }
-
-    // MARK: Insight
-
-    private var note: HomeNote? {
-        guard let record, !app.store.layout.hidden.contains(.insight) else { return nil }
-        guard app.isToday else { return HomeNote(past: record) }
-        return app.buddy.briefing.map(HomeNote.init(message:))
-    }
-}
-
-/// What stands below the rings: Hera's thoughts for this part of the day, or how a past day went.
-struct HomeNote: Identifiable {
-    struct Line: Identifiable {
-        let id: Int
-        let symbol: String
-        let text: String
-    }
-
-    let id: String
-    let title: String
-    let lines: [Line]
-    var action: BuddyAction?
-    var mood: BuddyMood
-
-    init(message: BuddyMessage) {
-        id = message.id
-        title = message.title
-        lines = message.lines.enumerated().map { Line(id: $0.offset, symbol: $0.element.symbol, text: $0.element.text) }
-        action = message.action
-        mood = buddyMood(message: message)
-    }
-
-    /// A past day in up to three sentences. nil when nothing was recorded.
-    init?(past record: DayRecord) {
-        let kinds: [ScoreKind] = [.sleep, .recovery, .strain]
-        let cards = kinds.map { record.card($0) }.filter { $0.result.value != nil && !$0.summary.isEmpty }
-        guard !cards.isEmpty else { return nil }
-        id = "past-\(record.day.text)"
-        title = tr("How the day went", "So war der Tag")
-        lines = cards.enumerated().map { Line(id: $0.offset, symbol: $0.element.kind.symbol, text: $0.element.summary) }
-        action = nil
-        mood = .idle
-    }
-}
-
-/// Face, title and the first lines. Tap to read everything, act on it or ask back.
-private struct HomeInsight: View {
-    let note: HomeNote
-
-    @Environment(AppModel.self) private var app
-    @State private var isOpen = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.medium) {
-            Button { withAnimation(.snappy) { isOpen.toggle() } } label: { summary }
-                .buttonStyle(.plain)
-                .accessibilityHint(isOpen ? tr("Closes the insight", "Schließt den Einblick") : tr("Shows everything", "Zeigt alles"))
-            if isOpen { details.transition(.opacity) }
-        }
-        .padding(Space.large)
-        .sensoryFeedback(.selection, trigger: isOpen)
-    }
-
-    /// Whole sentences, never one that is cut off: the second only when both stay short.
-    private var firstLines: String {
-        let lines = note.lines.prefix(2).map(\.text)
-        guard let first = lines.first else { return "" }
-        let both = lines.joined(separator: " ")
-        return both.count <= 130 ? both : first
-    }
-
-    private var summary: some View {
-        HStack(alignment: .top, spacing: Space.medium) {
-            BuddyFigure(mood: note.mood, size: 40)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(note.title).font(.headline).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
-                if !isOpen {
-                    Text(firstLines)
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.body)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.down")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Palette.label)
-                .rotationEffect(.degrees(isOpen ? 180 : 0))
-                .frame(minHeight: 24)
-                .accessibilityHidden(true)
-        }
-        .contentShape(.rect)
-    }
-
-    @ViewBuilder private var details: some View {
-        VStack(alignment: .leading, spacing: Space.medium) {
-            ForEach(note.lines) { line in
-                HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
-                    Image(systemName: line.symbol).font(.subheadline).foregroundStyle(Palette.accent).frame(width: 24).accessibilityHidden(true)
-                    Text(line.text).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Space.small) { buttons }
-                VStack(alignment: .leading, spacing: Space.small) { buttons }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder private var buttons: some View {
-        if let action = note.action {
-            Button { app.buddy.perform(action) } label: { Text(action.title).fontWeight(.semibold).foregroundStyle(Palette.onAccent) }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .tint(Palette.accent)
-        }
-        Button(tr("Ask Hera", "Frag Hera"), systemImage: "bubble.left.and.text.bubble.right") { app.open(.buddy(question: nil)) }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .tint(Palette.accent)
-    }
 }

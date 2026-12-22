@@ -183,13 +183,13 @@ private struct MonthInput: View {
 
 /// After the hardest answers: kind words and a number to call. No diagnosis, no alarm.
 struct SupportCard: View {
+    var showsHera = true
+
+    @Environment(\.buddyPresence) private var presence
+
     var body: some View {
         HeraCard {
-            VStack(alignment: .leading, spacing: Space.medium) {
-                HStack(alignment: .top, spacing: Space.medium) {
-                    BuddyFigure(mood: .idle, size: 44)
-                    Text(BioTexts.support).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
-                }
+            BuddyCard(mood: .supportive, title: BioTexts.supportTitle, text: BioTexts.support) {
                 #if os(iOS)
                 if let url = URL(string: "tel:142") {
                     Link(destination: url) { Label(tr("Call 142", "142 anrufen"), systemImage: "phone.fill").font(.subheadline.weight(.semibold)).frame(minHeight: 44) }
@@ -198,5 +198,6 @@ struct SupportCard: View {
                 #endif
             }
         }
+        .environment(\.buddyPresence, showsHera ? presence : .quiet)
     }
 }

@@ -54,7 +54,7 @@ Sources:
 
 Not included, and why:
 
-- **Yesterday's Strain** It already shows in your pulse and HRV. Counting it again would punish training twice.
+- **Yesterday's Strain** It already shows in your pulse and HRV. Counting it again would take points off twice for the same training.
 - **Your sleep debt** It belongs to Energy. Recovery only looks at how the night went.
 - **Meditation** Studies found no reliable effect on resting HRV, so it gives no bonus.
 

@@ -8,6 +8,7 @@ struct BiomarkersView: View {
 
     var body: some View {
         BiomarkersPage(overview: app.labOverview())
+            .respectsReduceMotion()
             .navigationTitle(tr("Lab values", "Laborwerte"))
     }
 }
@@ -27,6 +28,7 @@ private struct BiomarkersPage: View {
     let overview: LabOverview
 
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("labs.alphabetical") private var isAlphabetical = false
     @State private var filter = LabFilter.measured
     @State private var search = ""
@@ -38,7 +40,7 @@ private struct BiomarkersPage: View {
                 LazyVStack(alignment: .leading, spacing: Space.medium) {
                     if isSearching { results } else { page(proxy) }
                 }
-                .padding(.horizontal, Space.large)
+                .padding(.horizontal, Space.page)
                 .padding(.bottom, Space.section)
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
@@ -81,7 +83,7 @@ private struct BiomarkersPage: View {
     }
 
     private func show(_ filter: LabFilter, _ proxy: ScrollViewProxy) {
-        withAnimation(.snappy) {
+        withAnimation(reduceMotion ? nil : .snappy) {
             self.filter = filter
             proxy.scrollTo("list", anchor: .top)
         }
@@ -117,8 +119,7 @@ private struct BiomarkersPage: View {
         }
         .padding(.top, Space.large)
         .id("list")
-        ChipRow(items: filters, selection: Binding { current } set: { filter = $0 }, title: { $0.title }, symbol: { $0.symbol })
-            .padding(.horizontal, -Space.large)
+        ChipRow(items: filters, selection: Binding { current } set: { filter = $0 }, title: { $0.title }, symbol: { $0.symbol }).toScreenEdge()
         if sections.isEmpty {
             HeraCard {
                 EmptyHint(symbol: "line.3.horizontal.decrease.circle", title: tr("Nothing here", "Hier ist nichts"),
@@ -131,8 +132,9 @@ private struct BiomarkersPage: View {
                 LabSectionHeader(title: section.title, symbol: section.symbol, count: section.items.count)
                 LabRows(items: section.items, favourites: favourites)
             }
-            .padding(.top, 6)
-            .padding(.trailing, showsIndex ? 14 : 0)
+            .padding(.top, Space.small)
+            // Room for the letters at the edge.
+            .padding(.trailing, showsIndex ? Space.medium : 0)
             .id(section.id)
         }
     }

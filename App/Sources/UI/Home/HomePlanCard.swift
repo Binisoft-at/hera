@@ -48,7 +48,8 @@ struct HomePlanCard: View {
                 }
                 ForEach(items) { item in
                     if item.id != items.first?.id { Hairline().padding(.leading, 60) }
-                    PlanRow(item: item).padding(.leading, 6).padding(.trailing, Space.large).padding(.vertical, 5)
+                    // The tick has a margin of its own, so the words start where the line above them does.
+                    PlanRow(item: item).padding(.leading, 4).padding(.trailing, Space.large).padding(.vertical, 4)
                 }
                 if agenda.items.count > Self.limit {
                     Hairline().padding(.leading, 60)
@@ -74,7 +75,7 @@ struct HomePlanCard: View {
         let names = agenda.days.filter(\.isPaused).compactMap { agenda.titles[$0.program] }
         if !names.isEmpty {
             let list = names.joined(separator: ", ")
-            Label(tr("Paused: \(list)", "Pausiert: \(list)"), systemImage: "pause.circle").font(.footnote).foregroundStyle(Palette.label).padding(.horizontal, 4)
+            Label(tr("Paused: \(list)", "Pausiert: \(list)"), systemImage: "pause.circle").font(.footnote).foregroundStyle(Palette.label)
         }
     }
 
@@ -107,7 +108,7 @@ struct MoreButton: View {
 
     var body: some View {
         Button { withAnimation(.snappy) { action() } } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 Text(isOpen ? tr("Show less", "Weniger zeigen") : tr("Show all", "Alle zeigen"))
                 Image(systemName: "chevron.down").imageScale(.small).rotationEffect(.degrees(isOpen ? 180 : 0))
             }

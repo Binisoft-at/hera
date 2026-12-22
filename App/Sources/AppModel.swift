@@ -158,7 +158,8 @@ final class AppModel {
         return progress.asked - progress.answered
     }
 
-    private func refreshMoment() {
+    /// Hera's moment, worked out once more. Also when only something the watch shows has changed, such as how much of her the person wants to see.
+    func refreshMoment() {
         guard let record = health.today else {
             moment = nil
             buddy.momentChanged()
@@ -180,7 +181,7 @@ final class AppModel {
         moment = new
         buddy.momentChanged()
         guard !isSandbox, !launch.isDemo else { return }
-        let snapshot = new.snapshot(persona: buddy.persona)
+        let snapshot = new.snapshot(persona: buddy.persona, presence: buddy.presence)
         #if os(iOS)
         WidgetBridge.publish(snapshot)
         watch.send(snapshot)

@@ -29,11 +29,12 @@ struct BioAgePanel: View {
                     EmptyHint(symbol: "hourglass", title: tr("No number yet", "Noch keine Zahl"),
                               message: tr("Wear your watch for two weeks and answer a few questions.", "Trag deine Uhr zwei Wochen lang und beantworte ein paar Fragen."),
                               actionTitle: app.health.isMirror ? nil : tr("Answer questions", "Fragen beantworten"),
-                              action: app.health.isMirror ? nil : { app.open(.questionnaire) })
+                              action: app.health.isMirror ? nil : { app.open(.questionnaire) }, hera: .uncertain)
                 }
             }
             BioAgeMethod()
         }
+        .respectsReduceMotion()
     }
 
     @ViewBuilder private func number(_ result: BioAgeResult) -> some View {
@@ -66,7 +67,7 @@ struct BioAgePanel: View {
                             .padding(.horizontal, Space.large)
                     }
                     ForEach(updates(from: data.from, to: data.to)) { item in
-                        NoteLine(symbol: "smallcircle.filled.circle", text: updateText(item), tint: Palette.accent).padding(.horizontal, Space.large)
+                        NoteLine(symbol: "smallcircle.filled.circle", text: updateText(item), tint: Palette.info).padding(.horizontal, Space.large)
                     }
                 }
                 .padding(.bottom, Space.large)
@@ -90,6 +91,7 @@ struct BioChangeSection: View {
     let before: BioAgeResult
 
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let changes = result.changes(since: before)
@@ -116,11 +118,12 @@ struct BioChangeSection: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(change.row.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                 Text(change.text(gramsPerDrink: app.store.person.gramsPerDrink)).font(.footnote).foregroundStyle(Palette.label)
+                if typeSize.isAccessibilitySize { YearsText(years: change.years) }
             }
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Space.small)
-            YearsText(years: change.years)
+            if !typeSize.isAccessibilitySize { YearsText(years: change.years) }
         }
         .frame(minHeight: 44)
         .contentShape(.rect)

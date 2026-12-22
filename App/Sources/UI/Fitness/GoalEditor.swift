@@ -125,17 +125,14 @@ struct GoalEditor: View {
                 app.store.setFinished(!stored.isFinished, plan: stored.id)
                 dismiss()
             }
-            .tint(Palette.accent)
+            .buttonStyle(.hera)
             Button(tr("Delete", "Löschen"), systemImage: "trash", role: .destructive) {
                 app.store.deletePlan(stored.id)
                 dismiss()
             }
-            .tint(Palette.danger)
+            .buttonStyle(.heraDelete)
             Spacer(minLength: 0)
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
         .font(.subheadline.weight(.medium))
         .padding(.top, Space.small)
     }
@@ -156,7 +153,7 @@ struct GoalEditor: View {
     private func save() {
         guard let draft, draft.isValid else { return }
         app.store.saveGoal(draft.plan(key: key))
-        app.store.tell(tr("Goal saved", "Ziel gespeichert"), symbol: "target")
+        app.store.tell(tr("Goal saved", "Ziel gesichert"), symbol: "target")
         dismiss()
     }
 }

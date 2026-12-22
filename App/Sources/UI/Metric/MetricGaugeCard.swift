@@ -26,8 +26,8 @@ struct MetricGauge: View {
     private static let gauge = HeraCore.TickGauge(ticks: 56)
 
     var body: some View {
-        VStack(spacing: 6) {
-            TickGaugeView(value: value, range: scale.range, color: { shade($0) }, gauge: Self.gauge)
+        VStack(spacing: Space.small) {
+            TickGaugeView(value: value, range: scale.range, color: { shade($0) }, marker: marker, gauge: Self.gauge)
             labels
         }
         .accessibilityElement(children: .ignore)
@@ -41,8 +41,11 @@ struct MetricGauge: View {
         let color = zone.tone.color(tint)
         // One colour for an amount: it gets stronger from zone to zone.
         guard zone.tone == .amount, scale.zones.count > 1 else { return color }
-        return color.opacity(0.45 + 0.55 * Double(zone.step) / Double(scale.zones.count - 1))
+        return color.opacity(0.6 + 0.4 * Double(zone.step) / Double(scale.zones.count - 1))
     }
+
+    /// The tick of the value has the full colour, also where the scale around it is still pale.
+    private var marker: Color? { value.flatMap { scale.zone(at: $0) }.map { $0.tone.color(tint) } }
 
     /// The middle of the raised tick, so the number stands exactly below it.
     private var place: Double? {
@@ -171,9 +174,9 @@ struct MetricGaugeCard: View {
         VStack(alignment: .leading, spacing: Space.medium) {
             ForEach(topic.words) { word in
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline) {
+                    MetricLine {
                         Text(word.word.text).font(.footnote.weight(.semibold)).foregroundStyle(Palette.text)
-                        Spacer(minLength: Space.small)
+                    } number: {
                         if let range = word.range { Text(range.text).font(.footnote).foregroundStyle(Palette.label).monospacedDigit() }
                     }
                     Text(word.meaning.text).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
@@ -187,11 +190,12 @@ struct MetricGaugeCard: View {
 /// "What the words mean": one quiet row at the end of a card that opens below itself.
 struct StatusWordsRow<Content: View>: View {
     @ViewBuilder var content: Content
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isOpen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
-            Button { withAnimation(.snappy) { isOpen.toggle() } } label: {
+            Button { withAnimation(reduceMotion ? nil : .snappy) { isOpen.toggle() } } label: {
                 HStack(spacing: Space.small) {
                     Text(tr("What the words mean", "Was die Wörter bedeuten")).font(.footnote.weight(.medium))
                     Spacer(minLength: 0)
@@ -203,8 +207,8 @@ struct StatusWordsRow<Content: View>: View {
             }
             .buttonStyle(.plain)
             // Easy to hit, but not taller than its line. The card's own edge is wider than the gap above, so a little more goes off below.
-            .padding(.top, -8)
-            .padding(.bottom, -12)
+            .padding(.top, -Space.small)
+            .padding(.bottom, -Space.medium)
             .accessibilityHint(isOpen ? tr("Hides them", "Blendet sie aus") : tr("Shows them", "Zeigt sie"))
             if isOpen { content.frame(maxWidth: .infinity, alignment: .leading) }
         }

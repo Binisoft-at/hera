@@ -65,16 +65,16 @@ struct SessionVoiceCard: View {
                 Button(tr("Cancel", "Abbrechen")) { model.useDeviceVoice() }.buttonStyle(.plain).font(.subheadline.weight(.medium)).foregroundStyle(Palette.accent).frame(minHeight: 44)
             }
         case .failed:
-            Button(tr("Try again", "Noch einmal versuchen"), systemImage: "arrow.clockwise") { model.buyVoice() }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Palette.accent)
+            Button(tr("Try again", "Noch einmal versuchen"), systemImage: "arrow.clockwise") { model.buyVoice() }.buttonStyle(.hera)
         case .silent, .device, .ready: EmptyView()
         }
     }
 
     @ViewBuilder private func choices(fits: Bool) -> some View {
-        Button { model.buyVoice() } label: { Label(tr("Create voice", "Stimme erstellen"), systemImage: "waveform").foregroundStyle(fits ? Palette.card : Palette.label) }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Palette.accent).disabled(!fits)
+        Button { model.buyVoice() } label: { Label(tr("Create voice", "Stimme erstellen"), systemImage: "waveform").foregroundStyle(fits ? Palette.onAccent : Palette.label) }
+            .buttonStyle(.heraMain).disabled(!fits)
         Button(tr("Use device voice", "Gerätestimme nehmen")) { model.useDeviceVoice() }
-            .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Palette.label)
+            .buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: Space.smallCorner)).tint(Palette.label)
     }
 
     private var symbol: String {

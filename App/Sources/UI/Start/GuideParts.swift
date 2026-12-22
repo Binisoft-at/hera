@@ -8,7 +8,7 @@ struct GuideParagraph: View {
     let text: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
             Text(text).font(.body).foregroundStyle(Palette.body).lineSpacing(3).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
         }
@@ -37,7 +37,7 @@ struct GuideTips: View {
     let title: String
     var detail: String?
     let tips: [GuideTip]
-    var tint: Color = Palette.accent
+    var tint: Color = Palette.info
     var isNumbered = false
 
     var body: some View {
@@ -56,12 +56,12 @@ struct GuideTips: View {
 
 struct GuideTipRow: View {
     let tip: GuideTip
-    var tint: Color = Palette.accent
+    var tint: Color = Palette.info
 
     var body: some View {
         HStack(alignment: .top, spacing: Space.medium) {
             SymbolBadge(symbol: tip.symbol, tint: tint, size: 36)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(tip.title.text).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                 Text(tip.text.text).font(.subheadline).foregroundStyle(Palette.body)
             }
@@ -122,7 +122,7 @@ struct GuideWords: View {
             VStack(alignment: .leading, spacing: Space.medium) {
                 ForEach(Array(words.enumerated()), id: \.offset) { index, word in
                     if index > 0 { Hairline() }
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 4) {
                         ViewThatFits(in: .horizontal) {
                             HStack(alignment: .firstTextBaseline) { name(word); Spacer(minLength: Space.small); range(word) }
                             VStack(alignment: .leading, spacing: 1) { name(word); range(word) }

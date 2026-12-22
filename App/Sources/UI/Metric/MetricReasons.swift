@@ -83,7 +83,7 @@ struct MetricReasonRow: View {
             Button { app.open(place) } label: {
                 HStack(spacing: Space.small) {
                     content
-                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
+                    OpensPage()
                 }
                 .contentShape(.rect)
             }
@@ -113,20 +113,8 @@ struct MetricReasonRow: View {
     private func graded(_ quality: Double) -> some View {
         HStack(alignment: .top, spacing: Space.medium) {
             SymbolBadge(symbol: symbol, tint: tint)
-            VStack(alignment: .leading, spacing: 5) {
-                // Side by side when both fit on one line, otherwise the value gets its own.
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline) {
-                        title.lineLimit(1)
-                        Spacer(minLength: Space.small)
-                        value.lineLimit(1)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        title
-                        value
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                }
+            VStack(alignment: .leading, spacing: Space.small) {
+                MetricLine { title } number: { value }
                 SegmentBar(share: quality / 100, tint: tint, segments: 16)
                 if !row.detail.isEmpty {
                     Text(row.detail.keepingTimes).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
@@ -262,9 +250,7 @@ struct MetricPatterns: View {
                     .foregroundStyle(Palette.label)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(tr("Open the journal", "Journal öffnen")) { app.show(.journal) }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .tint(Palette.accent)
+                    .buttonStyle(.hera)
             }
         }
     }

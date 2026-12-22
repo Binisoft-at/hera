@@ -32,6 +32,22 @@ struct SnapshotTests {
         #expect(moment.snapshot(persona: .hera()).questionsDay == moment.day - 1)
     }
 
+    @Test("How much of Hera is wanted travels to the watch, and nothing breaks without it")
+    func presence() throws {
+        let sample = HeraSnapshot.sample(now: now)
+        #expect(sample.presenceRaw == nil && sample.presence == .compact, "A snapshot of an older version")
+        var quiet = sample
+        quiet.presence = .quiet
+        #expect(HeraSnapshot(message: quiet.message)?.presence == .quiet)
+        #expect(!quiet.looksLike(sample), "Otherwise the watch would never hear of it")
+        #expect(quiet.forWidgets.looksLike(sample.forWidgets), "No widget has to be drawn again for it")
+        quiet.presence = .compact
+        #expect(quiet.looksLike(sample))
+        quiet.presenceRaw = "a word of a later version"
+        #expect(HeraSnapshot(message: quiet.message)?.presence == .compact)
+        #expect(MomentTests.moment().snapshot(persona: .hera(), presence: .full).presence == .full)
+    }
+
     @Test("Stays small enough for a WatchConnectivity message")
     func size() throws {
         #expect(try JSONEncoder().encode(HeraSnapshot.sample(now: now)).count < 30_000)

@@ -107,6 +107,7 @@ private struct BodyChooser: View {
             }
             .navigationTitle(tr("Your body", "Dein Körper"))
             .inlineNavigationTitle()
+            .sheetTitleColour()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(tr("Close", "Schließen"), systemImage: "xmark") { dismiss() }
@@ -115,6 +116,7 @@ private struct BodyChooser: View {
         }
         #if os(macOS)
         .frame(minWidth: 460, idealWidth: 520, minHeight: 520, idealHeight: 640)
+        .sheetEdgeColour()
         #endif
     }
 

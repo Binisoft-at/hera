@@ -5,6 +5,7 @@ import HeraCore
 /// Everything that can be set, in five groups: you, Hera, your data, the app, help.
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.buddyPresence) private var presence
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.standard
 
     var body: some View {
@@ -72,19 +73,28 @@ struct SettingsView: View {
     private var buddy: some View {
         Section {
             NavigationLink { BuddySettingsView() } label: {
-                HStack(spacing: Space.medium) {
-                    BuddyFigure(mood: .idle, size: 30)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: "Hera Buddy").foregroundStyle(Palette.text)
-                        Text(tr("Tone, messages, who answers, voice", "Ton, Nachrichten, wer antwortet, Stimme")).font(.footnote).foregroundStyle(Palette.label)
+                if presence.showsFigure {
+                    HStack(spacing: Space.medium) {
+                        // As wide as the symbols of the other rows, so that the words start at the same place.
+                        BuddyFigure(mood: .idle, size: 32).frame(width: 30)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(verbatim: "Hera Buddy").foregroundStyle(Palette.text)
+                            Text(aboutBuddy).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+                        }
                     }
+                    .frame(minHeight: 34)
+                    .accessibilityElement(children: .combine)
+                } else {
+                    SettingsLabel(title: "Hera Buddy", symbol: "bubble.left.and.text.bubble.right.fill", tint: Palette.label, note: aboutBuddy)
                 }
-                .frame(minHeight: 34)
-                .accessibilityElement(children: .combine)
             }
         } header: {
             Text(verbatim: "Hera")
         }
+    }
+
+    private var aboutBuddy: String {
+        tr("How much you see of her, tone, messages, who answers, voice", "Wie viel du von ihr siehst, Ton, Nachrichten, wer antwortet, Stimme")
     }
 
     // MARK: Data
@@ -158,7 +168,7 @@ struct SettingsView: View {
 
     private var about: some View {
         Section {
-            LabeledContent("Version", value: AppVersion.main.display)
+            SettingsValueRow(title: "Version", value: AppVersion.main.display)
         } header: {
             Text(tr("About Hera", "Über Hera"))
         } footer: {

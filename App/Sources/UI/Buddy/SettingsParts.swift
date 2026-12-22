@@ -22,6 +22,7 @@ struct SettingsForm<Content: View>: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background(Palette.background.ignoresSafeArea())
+        .settingsRoom()
         .environment(\.locale, HeraLanguage.locale)
         .navigationTitle(title)
         .inlineNavigationTitle()
@@ -37,6 +38,18 @@ struct SettingsForm<Content: View>: View {
                 .fontWeight(.semibold)
             }
         }
+        #endif
+    }
+}
+
+extension View {
+    /// Grouped rows start as far from the edge as Hera's cards, and their headings can be read as well as every other heading: the grey
+    /// of the system is too light on this background. The Mac has its own measures for both.
+    func settingsRoom() -> some View {
+        #if os(iOS)
+        contentMargins(.horizontal, Space.page, for: .scrollContent).headerProminence(.increased)
+        #else
+        self
         #endif
     }
 }
@@ -74,6 +87,20 @@ struct SettingsLabel: View {
         VStack(alignment: .leading, spacing: 1) {
             Text(title).foregroundStyle(Palette.text)
             if let note { Text(note).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+}
+
+/// A value that is only shown, in a grey that can be read on the card.
+struct SettingsValueRow: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        LabeledContent {
+            Text(value).monospacedDigit().foregroundStyle(Palette.label).multilineTextAlignment(.trailing)
+        } label: {
+            Text(title).foregroundStyle(Palette.text)
         }
     }
 }
@@ -167,8 +194,8 @@ struct SettingsNumberRow: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 3) {
-            HStack(spacing: 6) {
+        VStack(alignment: .trailing, spacing: 4) {
+            HStack(spacing: Space.small) {
                 Text(title).foregroundStyle(Palette.text).accessibilityHidden(true)
                 Spacer(minLength: Space.small)
                 field
@@ -194,7 +221,7 @@ struct SettingsNumberRow: View {
     private var showsUnit: Bool { !unit.isEmpty && (isFocused || !text.isEmpty || !placeholder.contains(where: \.isLetter)) }
 
     private var field: some View {
-        TextField(title, text: $text, prompt: Text(placeholder))
+        TextField(title, text: $text, prompt: Text(placeholder).foregroundStyle(Palette.axis))
             .labelsHidden()
             .textFieldStyle(.plain)
             .multilineTextAlignment(.trailing)
@@ -240,7 +267,7 @@ struct PersonForm<Content: View>: View {
     var body: some View {
         SettingsForm(title: title) {
             if app.health.isMirror {
-                Section { SettingsLabel(title: tr("Your iPhone keeps these. Change them there.", "Das verwaltet dein iPhone. Ändere es dort."), symbol: "iphone") }
+                Section { SettingsLabel(title: tr("Your iPhone keeps these. Change them there.", "Das verwaltet dein iPhone. Ändere es dort."), symbol: "iphone", tint: Palette.label) }
             }
             Group { content(person) }.disabled(app.health.isMirror)
         }

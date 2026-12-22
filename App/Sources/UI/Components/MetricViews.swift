@@ -47,7 +47,7 @@ struct MetricTile: View {
     var body: some View {
         let glance = app.health.glance(metric, on: app.day), hasLine = !showsRail && glance.hasLine
         Button { app.open(.metric(metric)) } label: {
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 // The name has the whole width: "Handgelenktemperatur" doesn't fit beside the rail.
                 Label(metric.title, systemImage: metric.symbol)
                     .font(.footnote.weight(.medium))
@@ -56,7 +56,7 @@ struct MetricTile: View {
                     .minimumScaleFactor(0.8)
                     .frame(minHeight: titleHeight)
                 HStack(alignment: .top, spacing: Space.small) {
-                    VStack(alignment: .leading, spacing: 5) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(glance.valueText)
                             .font(.title2.weight(.semibold))
                             .foregroundStyle(glance.value == nil ? Palette.label : Palette.text)
@@ -64,7 +64,7 @@ struct MetricTile: View {
                             .contentTransition(.numericText())
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: 4) {
                             GlanceNote(glance: glance)
                             if showsTrend, let trend = glance.trend { TrendNote(trend: trend) }
                         }
@@ -117,7 +117,7 @@ struct MetricRow: View {
                     Sparkline(values: glance.line, colors: metric.gradient, usual: metric.info.hasUsualRange ? glance.usual : nil, reference: metric.info.zero)
                 }
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, Space.small)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -194,7 +194,7 @@ struct TrendNote: View {
 
 private struct TightLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 4) {
             configuration.icon.imageScale(.small)
             configuration.title
         }
@@ -217,66 +217,6 @@ private struct MetricMenu: ViewModifier {
             Button(tr("Ask Hera about it", "Hera dazu fragen"), systemImage: "bubble.left.and.text.bubble.right") {
                 app.open(.buddy(question: tr("What does my \(metric.title) tell me?", "Was sagt mir mein Wert bei \(metric.title)?")))
             }
-        }
-    }
-}
-
-/// One line from Hera about the page, with her face. Tap it for the summary and questions.
-struct BuddyNote: View {
-    let screen: BuddyScreen
-
-    @Environment(AppModel.self) private var app
-    @State private var isOpen = false
-
-    var body: some View {
-        if let hint = app.buddy.hint(screen) {
-            VStack(alignment: .leading, spacing: 0) {
-                Button { withAnimation(.snappy) { isOpen.toggle() } } label: {
-                    HStack(alignment: .center, spacing: Space.medium) {
-                        BuddyFigure(mood: buddyMood(message: hint), size: 38)
-                        Text(hint.lines.first?.text ?? hint.title)
-                            .font(.subheadline)
-                            .foregroundStyle(Palette.body)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Palette.label).rotationEffect(.degrees(isOpen ? 180 : 0))
-                    }
-                    .padding(Space.medium)
-                    .contentShape(.rect)
-                }
-                .pressable()
-                .accessibilityHint(isOpen ? tr("Hides the summary", "Blendet die Zusammenfassung aus")
-                                   : tr("Shows a summary of this page", "Zeigt eine Zusammenfassung dieser Seite"))
-                // Outside the button, because it has buttons of its own.
-                if isOpen {
-                    VStack(alignment: .leading, spacing: Space.medium) { details(without: hint.lines.first?.text) }
-                        .padding([.horizontal, .bottom], Space.medium)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
-        }
-    }
-
-    /// The summary, without the sentence that already stands at the top.
-    @ViewBuilder private func details(without shown: String?) -> some View {
-        if let summary = app.buddy.summary(screen) {
-            ForEach(Array(summary.lines.filter { $0.text != shown }.enumerated()), id: \.offset) { _, line in
-                Label { Text(line.text).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: line.symbol).foregroundStyle(Palette.accent) }
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.body)
-            }
-            if let action = summary.action {
-                Button(action.title) { app.buddy.perform(action) }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Palette.accent)
-            }
-        }
-        ForEach(app.buddy.suggestions(screen), id: \.self) { question in
-            Button { app.open(.buddy(question: question)) } label: {
-                Label(question, systemImage: "bubble.left").font(.subheadline.weight(.medium)).foregroundStyle(Palette.accent)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
-            }
-            .buttonStyle(.plain)
         }
     }
 }

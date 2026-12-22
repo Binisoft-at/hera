@@ -40,7 +40,7 @@ struct ModePill: View {
 
     private func label(_ choice: DayModeChoice) -> some View {
         let isNormal = choice.mode == .normal
-        return HStack(spacing: 6) {
+        return HStack(spacing: Space.small) {
             Image(systemName: choice.mode.symbol).imageScale(.small)
             VStack(alignment: .leading, spacing: 0) {
                 Text(choice.mode.title)
@@ -52,9 +52,10 @@ struct ModePill: View {
         .font(.subheadline.weight(.medium))
         .foregroundStyle(isNormal ? Palette.body : Palette.info)
         .padding(.horizontal, Space.medium)
-        .padding(.vertical, 3)
-        .frame(minHeight: 34)
-        .background(isNormal ? Palette.raised : Palette.info.opacity(0.14), in: .capsule)
+        .padding(.vertical, 4)
+        .frame(minHeight: 36)
+        .background(isNormal ? Palette.raised : Palette.info.opacity(0.12), in: .capsule)
+        .background(Palette.card, in: .capsule)
         .frame(minHeight: 44)
         .contentShape(.rect)
     }
@@ -102,8 +103,6 @@ struct ModeQuestionCard: View {
 
     private func button(_ title: String, _ choice: DayModeChoice) -> some View {
         Button(title) { withAnimation(.snappy) { app.store.setMode(choice, on: app.day) } }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .tint(Palette.accent)
+            .buttonStyle(.hera)
     }
 }

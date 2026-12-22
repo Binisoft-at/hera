@@ -34,7 +34,7 @@ struct JournalSetupRow: View {
             Image(systemName: isFavourite ? "star.fill" : "star")
                 .foregroundStyle(isFavourite ? Palette.accent : Palette.label)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 40, height: 44)
+                .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

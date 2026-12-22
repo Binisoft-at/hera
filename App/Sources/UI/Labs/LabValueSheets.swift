@@ -23,19 +23,24 @@ struct LabEntrySheet: View {
         let draft = input.isComplete ? makeDraft() : nil
         NavigationStack {
             Form {
-                LabValueForm(input: $input, library: app.store.labLibrary, isValueFocused: $isValueFocused)
-                LabSampleFields(day: $day, lab: $lab, fasting: $fasting)
-                if let row = draft?.rows.first {
-                    LabPreview(result: row.result, day: DayKey(day), fasting: fasting)
-                    if let duplicate = row.duplicate { twin(duplicate) }
+                Group {
+                    LabValueForm(input: $input, library: app.store.labLibrary, isValueFocused: $isValueFocused)
+                    LabSampleFields(day: $day, lab: $lab, fasting: $fasting)
+                    if let row = draft?.rows.first {
+                        LabPreview(result: row.result, day: DayKey(day), fasting: fasting)
+                        if let duplicate = row.duplicate { twin(duplicate) }
+                    }
+                    if input.markerId != nil || !saved.isEmpty { next(draft) }
                 }
-                if input.markerId != nil || !saved.isEmpty { next(draft) }
+                .labRows()
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background(Palette.background)
+            .respectsReduceMotion()
             .navigationTitle(tr("Enter a value", "Wert eintragen"))
             .inlineNavigationTitle()
+            .sheetTitleColour()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(saved.isEmpty ? tr("Cancel", "Abbrechen") : tr("Done", "Fertig")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -48,6 +53,7 @@ struct LabEntrySheet: View {
             }
         }
         .sheetFrame(minWidth: 500, minHeight: 640)
+        .sheetEdgeColour()
         .onAppear(perform: prepare)
     }
 
@@ -107,7 +113,7 @@ struct LabEntrySheet: View {
         let reports = LabSaving.changes([draft], in: app.store.labReports)
         guard !reports.isEmpty, let result = draft.rows.first?.result else { return }
         let name = result.markerId.flatMap { app.store.labLibrary[$0]?.name } ?? result.printedName
-        app.store.saveReports(reports, message: tr("\(name) saved", "\(name) gespeichert"))
+        app.store.saveReports(reports, message: tr("\(name) saved", "\(name) gesichert"))
         withAnimation(.snappy) { saved.append(name) }
     }
 }
@@ -173,20 +179,7 @@ struct LabEditSheet: View {
         NavigationStack {
             Form {
                 if let stored, let input = Binding($input) {
-                    if !stored.printedName.isEmpty {
-                        Section { LabeledContent(tr("On the report", "Im Befund"), value: stored.printedName) }
-                    }
-                    LabValueForm(input: input, library: app.store.labLibrary, isValueFocused: $isValueFocused)
-                    if input.wrappedValue.isComplete {
-                        LabPreview(result: input.wrappedValue.result(app.labParser, replacing: stored), day: report?.day, fasting: report?.fasting)
-                    }
-                    Section {
-                        Button(tr("Delete this value", "Diesen Wert löschen"), systemImage: "trash", role: .destructive) {
-                            dismiss()
-                            app.store.removeResult(target.resultID, from: target.reportID)
-                        }
-                        .foregroundStyle(Palette.danger)
-                    }
+                    fields(stored, input).labRows()
                 } else {
                     ContentUnavailableView(tr("This value is gone", "Diesen Wert gibt es nicht mehr"), systemImage: "testtube.2")
                 }
@@ -196,13 +189,32 @@ struct LabEditSheet: View {
             .background(Palette.background)
             .navigationTitle(tr("Edit value", "Wert bearbeiten"))
             .inlineNavigationTitle()
+            .sheetTitleColour()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel", "Abbrechen")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button(tr("Save", "Sichern"), action: save).disabled(input?.isComplete != true) }
             }
         }
         .sheetFrame(minWidth: 500, minHeight: 640)
+        .sheetEdgeColour()
         .onAppear { if input == nil { input = stored.map { LabValueInput($0) } } }
+    }
+
+    @ViewBuilder private func fields(_ stored: LabResult, _ input: Binding<LabValueInput>) -> some View {
+        if !stored.printedName.isEmpty {
+            Section { LabeledContent(tr("On the report", "Im Befund"), value: stored.printedName) }
+        }
+        LabValueForm(input: input, library: app.store.labLibrary, isValueFocused: $isValueFocused)
+        if input.wrappedValue.isComplete {
+            LabPreview(result: input.wrappedValue.result(app.labParser, replacing: stored), day: report?.day, fasting: report?.fasting)
+        }
+        Section {
+            Button(tr("Delete this value", "Diesen Wert löschen"), systemImage: "trash", role: .destructive) {
+                dismiss()
+                app.store.removeResult(target.resultID, from: target.reportID)
+            }
+            .foregroundStyle(Palette.danger)
+        }
     }
 
     private func save() {

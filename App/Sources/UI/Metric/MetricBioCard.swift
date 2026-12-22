@@ -27,7 +27,9 @@ struct MetricBioCard: View {
                     }
                     MetricGauge(value: row.value, scale: scale.scale, tint: metric.tint, text: { scale.amount.text($0) },
                                 ends: { row.gaugeText($0, gramsPerDrink: scale.amount.gramsPerDrink) })
-                    ForEach(scale.lines) { line in lineView(line) }
+                    VStack(alignment: .leading, spacing: Space.small) {
+                        ForEach(scale.lines) { line in lineView(line) }
+                    }
                     MetricNote(comparison)
                 }
             }
@@ -43,9 +45,9 @@ struct MetricBioCard: View {
 
     private var headline: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline) {
+            MetricLine {
                 Text(row.text(gramsPerDrink: scale.amount.gramsPerDrink)).font(.headline).foregroundStyle(Palette.text)
-                Spacer(minLength: Space.small)
+            } number: {
                 if result.hasNumber {
                     if row.years == nil {
                         Text(row.item.status.title).font(.subheadline).foregroundStyle(Palette.label)
@@ -81,17 +83,14 @@ struct MetricBioCard: View {
         }
     }
 
+    /// Without a box of its own: the arrow and the word carry the colour, and the card stays one calm area.
     private func lineView(_ line: BioScale.Line) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+        MetricLine {
             Label(line.title, systemImage: symbol(line.tone)).foregroundStyle(line.tone.color(metric.tint))
-            Spacer(minLength: Space.medium)
-            Text(line.text).foregroundStyle(Palette.body).monospacedDigit().multilineTextAlignment(.trailing)
-                .fixedSize(horizontal: false, vertical: true)
+        } number: {
+            Text(line.text).foregroundStyle(Palette.body).monospacedDigit()
         }
         .font(.footnote.weight(.medium))
-        .padding(.horizontal, Space.medium)
-        .padding(.vertical, 9)
-        .background(line.tone.color(metric.tint).opacity(0.1), in: .rect(cornerRadius: 10, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

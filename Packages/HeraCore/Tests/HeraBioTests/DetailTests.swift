@@ -148,7 +148,7 @@ import HeraBase
             return [BioTexts.step(improvement), BioTexts.effect(improvement)]
         }
         texts += [BioStatus.needsBirthDay, .tooYoung, .pregnancy, .tooFewDays(have: 3, need: 14), .tooLittleData, .unavailable].compactMap(BioTexts.status)
-        texts += [BioTexts.meaning, BioTexts.limits, BioTexts.paceInfo, BioTexts.labVariation, BioTexts.differsFromOtherApps, BioTexts.support]
+        texts += [BioTexts.meaning, BioTexts.limits, BioTexts.paceInfo, BioTexts.labVariation, BioTexts.differsFromOtherApps, BioTexts.supportTitle, BioTexts.support]
         texts += [BioRejectedValue.Reason.otherUnit, .isRDWSD, .outOfRange].map {
             BioTexts.rejected(BioRejectedValue(marker: "x", value: 0.9, day: monday, reason: $0, likelyUnit: "mg/dL"), name: "Test")
         }
@@ -215,7 +215,7 @@ import HeraBase
         let steady = BioPace(value: 0.93, isSteady: true, slope: -0.07, standardError: 0.2, weeks: 26)
         #expect(BioTexts.pace(steady) == "1.0×" && BioTexts.paceMeaning(steady).hasPrefix("Steady"))
         let better = BioPace(value: -0.04, isSteady: false, slope: -1.04, standardError: 0.1, weeks: 26)
-        #expect(BioTexts.pace(better) == "0.0×" && BioTexts.paceMeaning(better) == "Your habits are getting better.")
+        #expect(BioTexts.pace(better) == "0.0×" && BioTexts.paceMeaning(better) == "Your habits are moving towards younger.")
         HeraLanguage.$forced.withValue(true) { #expect(BioTexts.pace(BioPace(value: 2.56, isSteady: false, slope: 1.56, standardError: 0.2, weeks: 26)) == "2,6×") }
     }
 

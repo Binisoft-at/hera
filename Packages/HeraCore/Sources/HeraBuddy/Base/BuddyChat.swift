@@ -16,14 +16,17 @@ public struct ChatMessage: Codable, Equatable, Identifiable, Sendable {
     public var brain: BrainKind?
     /// The facts behind the answer as they were then, for the chips under it.
     public var facts: [BuddyFact]
+    /// The name of the model behind the answer, as it was called then. nil for her own texts and for answers from before this was kept.
+    public var model: String?
 
-    public init(id: UUID = UUID(), role: Role, text: String, date: Date, brain: BrainKind? = nil, facts: [BuddyFact] = []) {
+    public init(id: UUID = UUID(), role: Role, text: String, date: Date, brain: BrainKind? = nil, facts: [BuddyFact] = [], model: String? = nil) {
         self.id = id
         self.role = role
         self.text = text
         self.date = date
         self.brain = brain
         self.facts = facts
+        self.model = model
     }
 }
 

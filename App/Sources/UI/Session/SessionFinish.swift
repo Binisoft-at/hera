@@ -1,18 +1,17 @@
 import SwiftUI
 import HeraCore
 
-/// The end: a small celebration, what was done, and that it is saved.
+/// The end: what was done, and that it is saved.
 struct SessionFinish: View {
     let model: SessionModel
     @Environment(\.dismiss) private var dismiss
-    @State private var isShown = false
 
     private var summary: SessionSummary { SessionSummary(model.run) }
 
     var body: some View {
         SessionPage(score: model.outcome == .tooLittle ? model.item.sessionScore : .recovery) {
             VStack(spacing: Space.large) {
-                SessionCelebration(isFull: model.outcome == .done, isQuiet: model.outcome == .tooLittle)
+                SessionRingOfEnd(model: model)
                 VStack(spacing: Space.small) {
                     Text(title).font(.largeTitle.weight(.semibold)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
                     Text(message).font(.body).foregroundStyle(Palette.body)
@@ -26,13 +25,11 @@ struct SessionFinish: View {
             saved
         }
         .safeAreaBar(edge: .bottom, spacing: 0) { buttons }
-        .opacity(isShown ? 1 : 0)
-        .onAppear { withAnimation(.smooth(duration: 0.6)) { isShown = true } }
     }
 
     private var title: String {
         switch model.outcome {
-        case .done: tr("Well done", "Geschafft")
+        case .done: tr("Finished", "Geschafft")
         case .partly: tr("A good part", "Ein guter Teil")
         case .tooLittle: tr("Maybe later", "Vielleicht später")
         }
@@ -89,7 +86,6 @@ struct SessionFinish: View {
             }
             if model.savedMindful { note(tr("Goes to Apple Health as mindful minutes", "Geht als Achtsamkeitsminuten an Apple Health"), symbol: "heart.fill") }
         }
-        .padding(.horizontal, 4)
     }
 
     private func note(_ text: String, symbol: String) -> some View {
@@ -98,9 +94,8 @@ struct SessionFinish: View {
 
     private var buttons: some View {
         VStack(spacing: Space.small) {
-            Button { dismiss() } label: { Text(tr("Done", "Fertig")).font(.headline).foregroundStyle(Palette.onAccent).frame(maxWidth: 420, minHeight: 36) }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
+            Button { dismiss() } label: { Text(tr("Done", "Fertig")).font(.headline).frame(maxWidth: 420, minHeight: 36) }
+                .buttonStyle(.heraMain)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
             if model.outcome != .done, !model.wasDone {
@@ -109,69 +104,59 @@ struct SessionFinish: View {
                     .controlSize(.large)
             }
         }
-        .padding(.horizontal, Space.large)
+        .padding(.horizontal, Space.page)
         .padding(.vertical, Space.medium)
         .frame(maxWidth: .infinity)
     }
 }
 
-/// Hera is happy, a ring closes around her, and a few sparks rise once. Nothing moves with Reduce Motion.
-private struct SessionCelebration: View {
-    let isFull: Bool
-    let isQuiet: Bool
+/// A ring closes once around Hera. She only celebrates when the session was finished; after a quiet one she rests. Without her the symbol of
+/// what was done stands in the ring.
+private struct SessionRingOfEnd: View {
+    let model: SessionModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.buddyPresence) private var presence
     @State private var share = 0.0
-    @State private var began = Date()
 
-    private static let length = 2.6
-    private static let kinds: [ScoreKind] = [.recovery, .energy, .strain]
+    private static let width: CGFloat = 172, line: CGFloat = 8
 
     var body: some View {
         ZStack {
-            if !isQuiet, !reduceMotion { sparks }
-            Circle().stroke(Palette.track, lineWidth: 8).frame(width: 148, height: 148)
+            Circle().inset(by: Self.line / 2).stroke(Palette.track, lineWidth: Self.line)
             Circle()
+                .inset(by: Self.line / 2)
                 .trim(from: 0, to: share)
-                .stroke(ScoreKind.recovery.ringGradient(filled: share), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .stroke(ScoreKind.recovery.ringGradient(filled: share), style: StrokeStyle(lineWidth: Self.line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .frame(width: 148, height: 148)
-            BuddyFigure(mood: isQuiet ? .resting : .celebrating, size: 96)
+            if presence.showsFigure {
+                BuddyFigure(mood: mood, size: 96)
+            } else {
+                Image(systemName: model.outcome == .done ? "checkmark" : model.item.symbol)
+                    .font(.system(size: 52, weight: .light))
+                    .foregroundStyle(model.outcome == .done ? Palette.better : Palette.body)
+            }
         }
-        .frame(width: 230, height: 200)
+        .frame(width: Self.width, height: Self.width)
         .onAppear { close() }
-        .onChange(of: isFull) { _, _ in close() }
+        .onChange(of: model.outcome) { _, _ in close() }
         .accessibilityHidden(true)
     }
 
-    private func close() {
-        let end: Double = isFull ? 1 : isQuiet ? 0.1 : 0.6
-        guard !reduceMotion else { share = end; return }
-        began = Date()
-        withAnimation(.spring(response: 1.1, dampingFraction: 0.85).delay(0.15)) { share = end }
-    }
-
-    private var sparks: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60)) { timeline in
-            let time = timeline.date.timeIntervalSince(began)
-            Canvas { context, size in
-                guard time < Self.length else { return }
-                for index in 0..<18 { draw(index, time: time, in: &context, size: size) }
-            }
+    private var mood: BuddyMood {
+        switch model.outcome {
+        case .done: isQuiet ? .resting : .celebrating
+        case .partly: .idle
+        case .tooLittle: .resting
         }
     }
 
-    /// Each spark flies outwards, slows down and fades.
-    private func draw(_ index: Int, time: Double, in context: inout GraphicsContext, size: CGSize) {
-        let delay = Double(index % 5) * 0.08
-        let progress = min(1, max(0, (time - delay) / (Self.length - 0.5)))
-        guard progress > 0, progress < 1 else { return }
-        let angle = Double(index) / 18 * 2 * .pi + Double(index % 3) * 0.2
-        let eased = 1 - pow(1 - progress, 3)
-        let distance = 70 + (34 + Double(index % 4) * 9) * eased
-        let x = size.width / 2 + CGFloat(cos(angle) * distance), y = size.height / 2 + CGFloat(sin(angle) * distance)
-        let radius = CGFloat(2.2 + Double(index % 3)) * CGFloat(1 - progress * 0.5)
-        let kind = Self.kinds[index % 3]
-        let dot = Path(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
-        context.fill(dot, with: .color(kind.gradient[1].opacity(1 - progress)))
+    /// Nobody wants to be cheered at right after a meditation or before falling asleep.
+    private var isQuiet: Bool { model.item.isMindful || [.stress, .sleep].contains(model.item.sessionScore) }
+
+    /// Whole when it counts as done, otherwise the part of the steps that was done.
+    private func close() {
+        let run = model.run
+        let end = model.outcome == .done ? 1 : Double(run.completed.count) / Double(max(1, run.steps.count))
+        withAnimation(reduceMotion ? nil : .smooth(duration: Motion.celebration)) { share = end }
     }
 }

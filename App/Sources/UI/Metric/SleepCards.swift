@@ -86,12 +86,12 @@ private struct SleepBankBars: View {
         // At least one hour, so that a few minutes don't look like much.
         let scale = Self.height / CGFloat(max(above + below, 60))
         let top = Self.height * CGFloat(above + below > 0 ? above / (above + below) : 0.5)
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: Space.small) {
-                HStack(spacing: 5) {
+                HStack(spacing: 4) {
                     ForEach(nights) { night in bar(night, scale, top: top) }
                 }
-                .background(alignment: .top) { Rectangle().fill(Palette.track).frame(height: 1).offset(y: top) }
+                .background(alignment: .top) { Rectangle().fill(Palette.axis).frame(height: 1).offset(y: top) }
                 VStack(alignment: .trailing, spacing: 0) {
                     if above > 0 { amount(above) }
                     Spacer(minLength: 0)
@@ -122,7 +122,8 @@ private struct SleepBankBars: View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: isMore ? 3 : 0, bottomLeadingRadius: isMore ? 0 : 3,
                                            bottomTrailingRadius: isMore ? 0 : 3, topTrailingRadius: isMore ? 3 : 0)
         return shape
-            .fill(isMore ? ScoreKind.sleep.gradient[0] : ScoreKind.sleep.gradient[1].opacity(0.6))
+            // One colour: up or down already says it.
+            .fill(ScoreKind.sleep.ink)
             .frame(maxWidth: 22)
             .frame(height: height)
             .offset(y: isMore ? top - height : top)
@@ -131,7 +132,7 @@ private struct SleepBankBars: View {
 
     private var spoken: String {
         let less = nights.filter { $0.balanceMinutes < 0 }.count
-        return tr("\(less) nights below, \(nights.count - less) at or above", "\(less) Nächte darunter, \(nights.count - less) darüber oder gleich")
+        return tr("Less than needed: \(less), enough or more: \(nights.count - less)", "Weniger als gebraucht: \(less), genug oder mehr: \(nights.count - less)")
     }
 }
 

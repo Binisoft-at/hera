@@ -12,6 +12,8 @@ final class WatchModel {
     static let shared = WatchModel()
 
     private(set) var snapshot: HeraSnapshot?
+    /// How much of Hera the person chose on the iPhone. Kept apart from the numbers, so that "quiet" still counts when those were deleted.
+    private(set) var presence: BuddyPresence = UserDefaults.standard.string(forKey: WatchModel.presenceKey).flatMap(BuddyPresence.init(rawValue:)) ?? .compact
     /// Pages read it, so one that stayed open overnight is drawn again in the morning.
     private(set) var today = DayKey(Date())
     /// Set by a tapped complication or a launch argument.
@@ -20,6 +22,7 @@ final class WatchModel {
     private let launch = LaunchOptions.current
     /// Tapped in this run and not yet part of a snapshot from the iPhone.
     private var sent: [WatchAction] = []
+    private static let presenceKey = "buddy.presence"
 
     /// What belongs to today. Yesterday's words and targets must not look like today's.
     var isCurrent: Bool { snapshot?.day == today }
@@ -27,8 +30,7 @@ final class WatchModel {
     func start() {
         HeraLanguage.load()
         if launch.isDemo {
-            take(.sample())
-            page = launch.screen.flatMap { WatchPage(rawValue: $0) } ?? .scores
+            openDemo()
             return
         }
         if let stored = Self.stored() { take(stored) }
@@ -38,6 +40,18 @@ final class WatchModel {
         WCSession.default.delegate = link
         WCSession.default.activate()
     }
+
+    /// The pictures CI takes: "energy" opens a page, "older:energy" shows it with yesterday's numbers, "empty" is the first start and
+    /// "breathed" the end of a breathing exercise.
+    private func openDemo() {
+        let parts = launch.screen?.split(separator: ":").map(String.init) ?? []
+        guard parts.first != "empty" else { return }
+        take(.sample(now: parts.first == "older" ? Date().addingTimeInterval(-86_400) : Date()))
+        page = parts.first == "breathed" ? .breathe : parts.last.flatMap(WatchPage.init(rawValue:)) ?? .scores
+    }
+
+    /// The end of an exercise can't be reached in a picture otherwise.
+    var showsDemoEnd: Bool { launch.isDemo && launch.screen == "breathed" }
 
     func followToday() {
         let day = DayKey(Date())
@@ -103,6 +117,10 @@ final class WatchModel {
         followToday()
         UserDefaults.standard.set((new.isGerman ? AppLanguage.german : .english).rawValue, forKey: AppLanguage.storageKey)
         HeraLanguage.load()
+        if presence != new.presence {
+            presence = new.presence
+            if !launch.isDemo { UserDefaults.standard.set(presence.rawValue, forKey: Self.presenceKey) }
+        }
         snapshot = new
     }
 

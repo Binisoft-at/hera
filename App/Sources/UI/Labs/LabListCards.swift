@@ -8,6 +8,8 @@ struct LabSummaryCard: View {
     let overview: LabOverview
     let showOutside: () -> Void
 
+    @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 52
+
     private var count: LabHistory.Count { overview.history.count }
     private var latest: LabReport? { overview.history.reports.last }
 
@@ -22,9 +24,7 @@ struct LabSummaryCard: View {
                         Label(tr("Show \(count.compared - count.inRange) outside", "\(count.compared - count.inRange) außerhalb ansehen"), systemImage: "arrow.up.arrow.down")
                             .frame(minHeight: 30)
                     }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .tint(Palette.worse)
+                    .buttonStyle(.hera)
                 }
             }
         }
@@ -34,7 +34,7 @@ struct LabSummaryCard: View {
         if count.compared > 0 {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(verbatim: "\(count.inRange)").font(.system(size: 52, weight: .semibold, design: .rounded)).foregroundStyle(Palette.text)
+                    Text(verbatim: "\(count.inRange)").font(.system(size: min(numberSize, 80), weight: .semibold, design: .rounded)).foregroundStyle(Palette.text)
                         .contentTransition(.numericText())
                     Text(tr("of \(count.compared)", "von \(count.compared)")).font(.title2.weight(.medium)).foregroundStyle(Palette.label)
                 }
@@ -91,32 +91,24 @@ struct LabWelcomeCard: View {
 
     var body: some View {
         HeraCard {
-            VStack(alignment: .leading, spacing: Space.large) {
-                HStack(spacing: Space.medium) {
-                    BuddyFigure(mood: .idle, size: 54)
-                    Text(tr("Give me a lab report and I'll explain every value.", "Gib mir einen Laborbefund, und ich erkläre dir jeden Wert."))
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(Palette.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            BuddyCard(mood: .idle, title: tr("Give me a lab report and I'll explain every value.", "Gib mir einen Laborbefund, und ich erkläre dir jeden Wert.")) {
                 VStack(alignment: .leading, spacing: Space.small) {
                     point("doc.text.viewfinder", tr("Photo, PDF or text. Hera reads the table and you check it.", "Foto, PDF oder Text. Hera liest die Tabelle, du prüfst sie."))
                     point("chart.xyaxis.line", tr("See how values change from test to test.", "Sieh, wie sich Werte von Abnahme zu Abnahme ändern."))
                     point("lock.fill", tr("Everything is read on your device. The image is not kept.", "Alles wird auf deinem Gerät gelesen. Das Bild wird nicht aufbewahrt."))
                 }
                 Button { app.open(.labScan) } label: {
-                    Label(tr("Read a report", "Befund einlesen"), systemImage: "doc.text.viewfinder").foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 34)
+                    Label(tr("Read a report", "Befund einlesen"), systemImage: "doc.text.viewfinder").frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .tint(Palette.accent)
+                .buttonStyle(.heraMain)
+                .padding(.top, 4)
             }
         }
     }
 
     private func point(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
-            Image(systemName: symbol).foregroundStyle(Palette.accent).frame(width: 22).accessibilityHidden(true)
+            Image(systemName: symbol).foregroundStyle(Palette.label).frame(width: 22).accessibilityHidden(true)
             Text(text).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
         }
         .font(.subheadline)
@@ -180,7 +172,7 @@ struct LabReportRowLabel: View {
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.label).accessibilityHidden(true)
         }
         .padding(.horizontal, Space.large)
-        .padding(.vertical, 10)
+        .padding(.vertical, Space.small)
         .frame(minHeight: 60)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
@@ -243,9 +235,9 @@ struct LabSuggestionsCard: View {
                 Spacer(minLength: 0)
             }
             .font(.footnote.weight(.medium))
-            .padding(.horizontal, 10)
+            .padding(.horizontal, Space.medium)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(Palette.raised, in: .rect(cornerRadius: 12, style: .continuous))
+            .background(Palette.raised, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
         }
         .pressable()
         .accessibilityHint(item.latest == nil ? tr("Not measured yet", "Noch nicht gemessen") : item.freshness.text ?? "")

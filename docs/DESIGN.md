@@ -33,6 +33,9 @@ surfaces. The coral of Hera's body is only in the pictures of her.
 `Space`: 8, 12, 16 inside a card, 20 from the edge of the screen to the cards (`page`), 32 between groups. Cards have corners of 24, small
 areas and buttons 16. No card in a card in a card. Glass only for what floats: the "Ask Hera" bar, the tab bar, the little messages.
 
+Buttons: `.buttonStyle(.heraMain)` for the one main button of a page and `.buttonStyle(.hera)` for the others. A soft area in the colour of the
+words on it is `softTint`: 12 % on the colour of a card, whatever lies behind, because that is where every tint can still be read.
+
 Text uses the system font and grows with the person's setting. Numbers have equal digits (`monospacedDigit`). Nothing that can be tapped is
 smaller than 44 points.
 
@@ -57,6 +60,10 @@ face up to 64 points, the whole figure above) and `BuddyCard`.
 | supportive | a sensitive topic, a value outside the range, an error | together with a cheerful text |
 
 - **One figure per page.** Where she has a card, no second one stands in the header, in the bar or in another card.
+- `buddySurface()` is the quiet area behind her. While one is on the screen, her little message brings a symbol instead of her face.
+- **Her card on Home can be put away for today.** Then it comes back when she can say something about the person's own numbers again, or by
+  hand in "Arrange Home".
+- **A model is no source.** Its answers are marked "Buddy-Einordnung"; behind every answer stands who wrote it and which values it rests on.
 - **She stands still.** A new pose fades over and she nods once. No breathing, no blinking, no heartbeat. With Reduce Motion she only changes.
 - **How much of her** (`BuddyPresence`, in the buddy settings): visible, small (the standard) or quiet. Quiet takes away the figure and every
   remark nobody asked for. "Ask Hera" and everything needed to use the app stays.
@@ -80,6 +87,18 @@ Warm, grown-up, concrete, short. German with "du". One sentence says what the nu
 - Two things after each other are not cause and effect.
 - "Saved" is only said after it was saved.
 - No diagnosis, no change of medicine, no promise, no score for a person.
+
+## Watch, complications, widgets and Mac
+
+- The watch is always black. Rows of a list stand on `card`, numbers and words on the black itself.
+- A face shows today's numbers, or the last ones it knows: paler, without yesterday's words and targets, and with "Stand: gestern, 21:40"
+  (`HeraSnapshot.lastResult`, `age`). Energy and stress are about this very moment, so nothing of them is left the next day. A ring without
+  room for the day shows a dash.
+- Where there is nothing, it says "Hera öffnen" and what then appears. Only there a widget may show Hera, as a still picture; a
+  complication never does.
+- On the watch she is only on a page with nothing else on it, and at the end of a breathing exercise. How much of her the person wants
+  travels with the snapshot.
+- On the Mac the window, its sheets and their edges have the colour of the page (`windowColour`, `sheetTitleColour`, `sheetEdgeColour`).
 
 ## Before a change is done
 

@@ -139,7 +139,7 @@ struct GapRow: View {
 
     private func content(symbol: String?) -> some View {
         HStack(spacing: Space.medium) {
-            SymbolBadge(symbol: gap.item.symbol, tint: gap.step.place == nil ? Palette.label : Palette.accent)
+            SymbolBadge(symbol: gap.item.symbol, tint: symbol == nil ? Palette.label : Palette.accent)
             VStack(alignment: .leading, spacing: 2) {
                 Text(gap.text).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                 Text(gap.gainText).font(.footnote).foregroundStyle(Palette.label)
@@ -156,7 +156,7 @@ struct GapRow: View {
 /// On the Mac nothing can be typed in, because the Mac shows a copy of the iPhone.
 struct MirrorHint: View {
     var body: some View {
-        EmptyHint(symbol: "iphone",
+        EmptyHint(hera: .explaining, symbol: "iphone",
                   title: tr("Please do this on your iPhone", "Bitte mach das auf deinem iPhone"),
                   message: tr("Your Mac shows a copy of your iPhone. What you enter there appears here by itself.",
                               "Dein Mac zeigt eine Kopie deines iPhones. Was du dort einträgst, erscheint hier von selbst."))
@@ -179,7 +179,8 @@ struct NoteLine: View {
     }
 }
 
-/// The one big button of a card or a step. The label takes the card colour, so it stays readable on the accent in light and dark.
+/// The one big button of a card or a step, with a verb and what it does. The words take `onAccent`: the system's white would be too weak on
+/// the light accent of the dark mode.
 struct PrimaryButton: View {
     let title: String
     var symbol: String?
@@ -192,12 +193,7 @@ struct PrimaryButton: View {
                 Text(title)
             }
             .font(.headline)
-            .foregroundStyle(Palette.onAccent)
-            .padding(.horizontal, Space.large)
-            .frame(minHeight: 36)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(Palette.accent)
+        .buttonStyle(.heraMain).controlSize(.large)
     }
 }

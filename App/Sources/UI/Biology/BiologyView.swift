@@ -17,6 +17,7 @@ struct BiologyView: View {
             LabSummary(labs: labs, rejected: result?.rejected ?? [])
             footer
         }
+        .respectsReduceMotion()
         .navigationTitle(tr("Biology", "Biologie"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) { menu(result).toolbarMenu() }
@@ -29,12 +30,11 @@ struct BiologyView: View {
 
     @ViewBuilder private func top(_ result: BioAgeResult?, _ labs: LabHistory) -> some View {
         VStack(alignment: .leading, spacing: Space.medium) {
-            // She would say the years that the card below leaves out.
-            if result?.isUrgent != true { BuddyNote(screen: .biology) }
             if app.health.phase == .starting {
                 BioPlaceholder()
             } else if let result {
-                if asksQuestions { QuestionnaireInvitation() }
+                // Not with a very high blood pressure: that is read first, and alone.
+                if asksQuestions, !result.isUrgent { QuestionnaireInvitation() }
                 age(result, labs)
             } else {
                 noResult
@@ -52,8 +52,10 @@ struct BiologyView: View {
         } else if result.hasNumber {
             hero(result)
             ConfidenceCard(result: result, labs: labs)
+            // One figure of Hera per page, and the number comes before her. While the invitation is there, she stands in it.
+            if !asksQuestions { BuddyNote(screen: .biology) }
         } else {
-            BioMissingCard(result: result)
+            BioMissingCard(result: result, showsHera: !asksQuestions)
             if !result.items.isEmpty { ConfidenceCard(result: result, labs: labs) }
         }
         if !dueQuestions.isEmpty, !app.health.isMirror { stillTrue }
@@ -148,7 +150,8 @@ struct BiologyView: View {
                 EmptyHint(symbol: "calendar",
                           title: tr("No number for this week yet", "Für diese Woche gibt es noch keine Zahl"),
                           message: tr("Your first Biological Age came later.", "Dein erstes biologisches Alter kam später."),
-                          actionTitle: tr("Show today", "Heute zeigen")) { app.day = DayKey(Date()) }
+                          actionTitle: tr("Show today", "Heute zeigen"),
+                          action: { app.day = DayKey(Date()) }, hera: .uncertain)
             }
         } else if app.health.isMirror {
             HeraCard {
@@ -156,7 +159,8 @@ struct BiologyView: View {
                           title: tr("Nothing from your iPhone yet", "Noch nichts von deinem iPhone"),
                           message: tr("Open Hera on your iPhone in the same Wi-Fi. Your results then come here by themselves.",
                                       "Öffne Hera auf deinem iPhone im selben WLAN. Deine Ergebnisse kommen dann von selbst hierher."),
-                          actionTitle: tr("Open settings", "Einstellungen öffnen")) { app.open(.settings) }
+                          actionTitle: tr("Open settings", "Einstellungen öffnen"),
+                          action: { app.open(.settings) }, hera: .uncertain)
             }
         } else {
             if asksQuestions { QuestionnaireInvitation() }
@@ -169,25 +173,26 @@ struct BiologyView: View {
             EmptyHint(symbol: "hourglass",
                       title: tr("No data yet", "Noch keine Daten"),
                       message: tr("Wear your watch for two weeks, day and night. Your first number comes by itself.",
-                                  "Trag deine Uhr zwei Wochen lang, Tag und Nacht. Deine erste Zahl kommt dann von selbst."))
+                                  "Trag deine Uhr zwei Wochen lang, Tag und Nacht. Deine erste Zahl kommt dann von selbst."),
+                      hera: .uncertain)
         }
     }
 
     private var allowHealth: some View {
         HeraCard {
             EmptyHint(symbol: "heart.text.square",
-                      title: tr("Hera needs your data", "Hera braucht deine Daten"),
-                      message: tr("Sleep, steps and pulse from Apple Health make up a large part of your Biological Age.",
-                                  "Schlaf, Schritte und Puls aus Apple Health machen einen großen Teil deines biologischen Alters aus."),
-                      actionTitle: tr("Allow Apple Health", "Apple Health erlauben")) { app.open(.welcome) }
+                      title: tr("Apple Health isn't connected yet", "Apple Health ist noch nicht verbunden"),
+                      message: tr("Sleep, steps and pulse make up a large part of your Biological Age. You can enter measurements and lab values without it.",
+                                  "Schlaf, Schritte und Puls machen einen großen Teil deines biologischen Alters aus. Messungen und Laborwerte kannst du auch ohne eintragen."),
+                      actionTitle: tr("Allow Apple Health", "Apple Health erlauben"),
+                      action: { app.open(.welcome) }, hera: asksQuestions ? nil : .uncertain)
         }
     }
 
     // MARK: Bottom and menu
 
     private var footer: some View {
-        Text(tr("Biological Age is an estimate for motivation, not a medical result.",
-                "Das biologische Alter ist eine Schätzung zur Motivation, kein medizinischer Befund."))
+        Text(BioAgeResult.whatItIs)
             .font(.footnote)
             .foregroundStyle(Palette.label)
             .frame(maxWidth: .infinity)
@@ -213,6 +218,12 @@ struct BiologyView: View {
 }
 
 extension BioAgeResult {
+    /// Said on the Biology page and in the questionnaire, in the same words.
+    static var whatItIs: String {
+        tr("Biological Age is an estimate from large studies, not a medical result.",
+           "Das biologische Alter ist eine Schätzung aus großen Studien, kein medizinischer Befund.")
+    }
+
     /// A very high blood pressure comes first; years would only distract from it.
     var isUrgent: Bool { notes.contains(.veryHighBloodPressure) }
 }
@@ -247,7 +258,7 @@ struct CalculatingNote: View {
             BuddyFigure(mood: .thinking, size: 64)
             Text(tr("Hera is calculating", "Hera rechnet")).font(.headline).foregroundStyle(Palette.text)
             if let progress {
-                ProgressView(value: min(max(progress, 0), 1)).tint(Palette.accent).frame(maxWidth: 220)
+                ProgressView(value: min(max(progress, 0), 1)).tint(Palette.info).frame(maxWidth: 220)
             } else {
                 ProgressView()
             }

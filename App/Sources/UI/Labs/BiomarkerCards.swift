@@ -1,7 +1,7 @@
 import SwiftUI
 import HeraCore
 
-// The text cards of a marker's page: trend, notes, what it is, how to improve it, what influences it.
+// The text cards of a marker's page: trend, notes, what it is, what one can do, what influences it.
 
 /// Three bands from left to right with a pin, and the range in words.
 struct LabBandBar: View {
@@ -135,7 +135,7 @@ struct BiomarkerEmptyCard: View {
         HeraCard {
             VStack(alignment: .leading, spacing: Space.medium) {
                 HStack(spacing: Space.medium) {
-                    SymbolBadge(symbol: marker.category.symbol, size: 44)
+                    SymbolBadge(symbol: marker.category.symbol, tint: Palette.label, size: 44)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(tr("No value yet", "Noch kein Wert")).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
                         Text(marker.category.title).font(.subheadline).foregroundStyle(Palette.label)
@@ -152,9 +152,7 @@ struct BiomarkerEmptyCard: View {
                     HStack(spacing: Space.small) { buttons }
                     VStack(alignment: .leading, spacing: Space.small) { buttons }
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .tint(Palette.accent)
+                .buttonStyle(.hera)
             }
         }
     }
@@ -194,7 +192,7 @@ struct BiomarkerTipsCard: View {
         if !marker.tips.isEmpty {
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.large) {
-                    Text(tr("How to improve it", "Was du tun kannst")).font(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
+                    Text(tr("What you can do", "Was du tun kannst")).font(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
                     ForEach(marker.tips) { tip in
                         HStack(alignment: .top, spacing: Space.medium) {
                             SymbolBadge(symbol: tip.symbol, tint: ScoreKind.recovery.ink, size: 36)

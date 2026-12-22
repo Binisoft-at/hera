@@ -79,18 +79,11 @@ struct ClaudeSettingsView: View {
     @ViewBuilder private var nextStep: some View {
         if hasUsableKey {
             Section {
-                Button { asksForConsent = true } label: {
-                    Text(tr("Look and agree", "Ansehen und zustimmen"))
-                        .font(.headline)
-                        .foregroundStyle(isTesting ? Palette.label : Palette.card)
-                        .frame(maxWidth: .infinity, minHeight: 30)
-                }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .tint(Palette.accent)
-                .disabled(isTesting)
-                .listRowInsets(EdgeInsets())
+                Button(tr("Look and agree", "Ansehen und zustimmen")) { asksForConsent = true }
+                    .buttonStyle(HeraButtonStyle(isMain: true, isWide: true))
+                    .controlSize(.large)
+                    .disabled(isTesting)
+                    .listRowInsets(EdgeInsets())
             } footer: {
                 SettingsFooter(needsNewConsent
                     ? tr("Claude is waiting, because you changed something. The next page shows what it would get now.",

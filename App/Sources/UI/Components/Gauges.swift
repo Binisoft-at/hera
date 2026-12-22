@@ -6,18 +6,21 @@ struct TickGaugeView: View {
     let value: Double?
     let range: ClosedRange<Double>
     var color: (Double) -> Color
+    /// The colour of the raised tick. nil: that of its place.
+    var marker: Color?
     var gauge = HeraCore.TickGauge(ticks: 56)
 
     var body: some View {
         Canvas { context, size in
-            let marker = value.flatMap { gauge.marker($0, range) }
+            let raised = value.flatMap { gauge.marker($0, range) }
             let pitch = size.width / CGFloat(gauge.ticks)
             let width = min(3.5, pitch * 0.62)
             for tick in 0..<gauge.ticks {
-                let height = CGFloat(gauge.height(tick: tick, marker: marker))
+                let height = CGFloat(gauge.height(tick: tick, marker: raised))
                 let x = CGFloat(tick) * pitch + (pitch - width) / 2
                 let rect = CGRect(x: x, y: (size.height - height) / 2, width: width, height: height)
-                let shade = color(gauge.value(tick: tick, range)).opacity(tick == marker ? 1 : 0.42)
+                let place = color(gauge.value(tick: tick, range))
+                let shade = tick == raised ? marker ?? place : place.opacity(0.6)
                 context.fill(Path(roundedRect: rect, cornerRadius: width / 2), with: .color(shade))
             }
         }
@@ -154,7 +157,7 @@ struct VitalRail: View {
             let height = proxy.size.height
             ZStack(alignment: .top) {
                 Capsule().fill(Palette.raised)
-                Rectangle().fill(Palette.better.opacity(0.28)).frame(height: height / 3).offset(y: height / 3)
+                Rectangle().fill(Palette.better.opacity(0.4)).frame(height: height / 3).offset(y: height / 3)
                 if let position {
                     Circle()
                         .strokeBorder(tone.color, lineWidth: 3)

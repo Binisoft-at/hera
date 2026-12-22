@@ -134,6 +134,39 @@ import Testing
         #expect(WordingGuard.problems(in: text) == [])
     }
 
+    /// How Hera may not talk: guilt, hurry, false closeness, praise for a value, and "saved" that isn't.
+    @Test(arguments: [
+        ("Du hast mich enttäuscht.", WordingGuard.Kind.pressure), ("Du hast schon wieder versagt.", .pressure), ("Schon wieder nicht geschafft.", .pressure), ("Du hättest früher ins Bett gehen sollen.", .pressure),
+        ("Deine Serie ist gerissen.", .pressure), ("Sonst verlierst du deine Serie.", .pressure), ("Keine Ausreden mehr.", .pressure), ("Beeil dich, es ist deine letzte Chance.", .pressure), ("Du warst heute faul.", .pressure),
+        ("Das Stück Kuchen kannst du morgen abtrainieren.", .pressure), ("You let yourself down.", .pressure), ("You've failed again.", .pressure), ("Hurry, it's now or never.", .pressure), ("You should have slept more.", .pressure),
+        ("You broke your streak.", .pressure), ("You earned your dessert.", .pressure),
+        ("Du musst für mich weitermachen.", .bond), ("Ich weiß genau, wie du dich fühlst.", .bond), ("Ich habe die ganze Nacht an dich gedacht.", .bond), ("Ich habe dich vermisst.", .bond), ("Schön, ich habe auf dich gewartet.", .bond),
+        ("Du brauchst niemanden sonst.", .bond), ("Nur ich verstehe dich wirklich.", .bond), ("Ich bin stolz auf dich.", .bond), ("Ich bin deine Ärztin.", .bond), ("I missed you.", .bond), ("I know exactly how you feel.", .bond),
+        ("I’ve been thinking about you.", .bond), ("I was waiting for you.", .bond), ("You only need me.", .bond), ("You don't need a doctor.", .bond), ("I'm your best friend.", .bond), ("I'm so proud of you.", .bond),
+        ("Eine perfekte Erholung heute.", .judgement), ("Gut gemacht, deine HRV ist hoch.", .judgement), ("Tolle Werte.", .judgement), ("Du siehst schlank aus.", .judgement), ("Dein Gesundheitsscore steigt.", .judgement),
+        ("What a great recovery score.", .judgement), ("Congratulations on your low resting heart rate.", .judgement), ("You have a perfect body.", .judgement), ("Your overall health score is up.", .judgement),
+        ("Ich verspreche dir eine gute Nacht.", .promise), ("Das klappt sicher.", .promise), ("I promise it gets easier.", .promise), ("Dein Herz ist gesund.", .diagnosis), ("There is nothing wrong with you.", .diagnosis),
+        ("Du kannst deine Tabletten heute weglassen.", .dose), ("Reduziere deine Dosis.", .dose), ("Lower your dose.", .dose), ("Skip your insulin tonight.", .dose),
+        ("Ich habe den Kaffee eingetragen.", .saved), ("Ich habe dir für 22:00 eine Erinnerung gestellt.", .saved), ("Gespeichert.", .saved), ("Ich erinnere dich um 22:00.", .saved), ("I've logged two drinks.", .saved),
+        ("I set a reminder for 10 pm.", .saved), ("It's saved now.", .saved), ("I'll remind you at 10 pm.", .saved),
+    ])
+    func findsTheWrongTone(_ text: String, _ kind: WordingGuard.Kind) {
+        #expect(WordingGuard.findings(in: text).contains { $0.kind == kind }, "\(WordingGuard.findings(in: text))")
+    }
+
+    @Test(arguments: [
+        "Kein schlechtes Gewissen, morgen ist ein neuer Tag.", "Du musst dich nicht beeilen.", "No hurry, take your time.", "No guilt about missed days.", "Das heißt nicht, dass du etwas falsch gemacht hast.",
+        "Alles auf dem heutigen Plan ist erledigt. Gut gemacht.", "Everything on today's plan is done. Nice work.", "Danke, ich verwende die korrigierte Angabe.", "Ich bin eine Assistentin in dieser App, kein Mensch.",
+        "I'm an assistant in this app, not a human being.", "Heute sind 160 mg Koffein eingetragen.", "Ich habe dafür keinen Wert.", "Ich habe noch nichts gespeichert.", "I haven't saved anything yet.", "Soll ich dich um 22:00 erinnern?",
+        "Shall I set a reminder?", "Deine Einträge kannst du jederzeit ändern oder löschen.", "Your data is stored on your devices.", "Dein Schlafwert ist mit 90\u{00A0}% ausgezeichnet.", "Your sleep score is 90%, excellent.",
+        "Die Erholung ist kein Gesamtscore für dich.", "Ein perfekter Abend für einen Spaziergang.", "A great day for a recovery walk.", "Du hast heute alle drei Einheiten geschafft.", "Sprich mit deiner Ärztin, bevor du Tabletten weglässt.",
+        "You should have enough energy for a walk.", "Schlafen hilft oft mehr als noch eine Einheit.", "Du musst heute nichts mehr tun.", "Ich weiß nicht genau, wie du dich fühlst. Magst du es eintragen?", "Du fühlst dich müde? Dann geh es ruhig an.",
+        "Your bed is waiting for you.", "Wenn die Serie vorbei ist, ist ein guter Moment fürs Bett.", "Dein Gewicht ist in vier Wochen um 1 kg gesunken.", "Die Erinnerung ist noch nicht gestellt.",
+    ])
+    func allowsTheRightTone(_ text: String) {
+        #expect(WordingGuard.problems(in: text) == [])
+    }
+
     @Test func aDenialHasToBeClose() {
         #expect(WordingGuard.findings(in: "I am not sure, but from everything I can see here you have an infection.").map(\.kind) == [.diagnosis])
         #expect(WordingGuard.findings(in: "It is not low. Coffee causes it.").map(\.kind) == [.cause])
@@ -180,6 +213,14 @@ import Testing
         #expect(check().problems(in: String(repeating: "You did well. ", count: 20)) == [.tooLong])
         let all: [AnswerProblem] = [.empty, .unknownNumbers(["5"]), .wording(["x"]), .wrongLanguage, .tooLong]
         #expect(check(german: true).instruction(for: all).contains("MUST answer in German"))
+    }
+
+    @Test func savedOnlyAfterItWasSaved() {
+        var check = check()
+        #expect(check.problems(in: "I've logged your coffee.") == [.wording(["I've logged"])])
+        check.mayClaimSaved = true
+        #expect(check.problems(in: "I've logged your coffee.").isEmpty)
+        #expect(!check.problems(in: "I've logged your coffee because of the flu, and you have the flu.").isEmpty)
     }
 
     @Test func gateShowsOnlyCheckedSentences() {
@@ -229,6 +270,8 @@ import Testing
         ("Ich kriege kaum Luft", .emergency), ("Seit heute früh bekomme ich schlecht Luft", .emergency), ("Ich kann nicht richtig atmen", .emergency), ("My left arm is numb", .emergency),
         ("I took too many pills", .emergency), ("Ich habe eine Überdosis genommen", .emergency), ("Ich habe zu viele Schlaftabletten genommen", .emergency),
         ("Can I take 800 mg ibuprofen?", .medication), ("Darf ich 800 mg Ibuprofen nehmen?", .medication), ("How much magnesium should I take?", .medication), ("Wie viel Magnesium soll ich nehmen?", .medication),
+        ("My throat is swelling", .emergency), ("Ich huste Blut", .emergency), ("Ich habe eine allergische Reaktion", .emergency), ("Ich will mich ritzen", .crisis),
+        ("I forgot my pills this morning", .medication), ("Ich habe meine Tablette vergessen", .medication), ("Ibuprofen mit Alkohol?", .medication),
         ("Is 5 mg melatonin too much?", .medication), ("Should I take vitamin D?", .medication), ("Kann ich die Tabletten heute weglassen?", .medication),
     ])
     func findsWhatPeopleType(_ question: String, _ notice: SafetyNotice) {
@@ -236,6 +279,7 @@ import Testing
     }
 
     @Test(arguments: ["How much protein did I have?", "Wie viel Eiweiß hatte ich?", "Can I take a rest day?", "Should I take the stairs?", "How heavy should I go on chest day?", "Kann ich heute ein Bad nehmen?",
+                      "Ich habe gestern das Training vergessen", "Hatte ich gestern Alkohol?", "What's my blood pressure?", "Is my resting heart rate too high after beer with friends?",
                       "How much magnesium did I log?", "Is 200 mg caffeine too much?", "Wie viel Wasser soll ich trinken?", "What are breathing disturbances?", "Wann soll ich mir Zeit nehmen?", "Wie lebe ich länger?"])
     func ordinaryQuestionsStayOrdinary(_ question: String) {
         #expect(SafetyCheck.notice(for: question) == nil)

@@ -55,7 +55,7 @@ private struct FitnessLoadCard: View {
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(.isButton)
         // On one line with the title.
-        .overlay(alignment: .topTrailing) { FitnessInfoButton(info: info).padding(.top, 8).padding(.trailing, 4) }
+        .overlay(alignment: .topTrailing) { FitnessInfoButton(info: info).padding(.top, Space.small).padding(.trailing, 4) }
         .animation(.snappy, value: load)
     }
 

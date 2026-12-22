@@ -165,7 +165,7 @@ public struct HeraMoment: Sendable {
 
     // MARK: Widgets and watch
 
-    public func snapshot(persona: BuddyPersona) -> HeraSnapshot {
+    public func snapshot(persona: BuddyPersona, presence: BuddyPresence = .compact) -> HeraSnapshot {
         let context = context(.home, persona: persona)
         let briefing = HeraInsights.briefing(context)
         let scores = ScoreKind.allCases.map { kind in
@@ -182,10 +182,12 @@ public struct HeraMoment: Sendable {
         let thin = past.enumerated().filter { $0.offset % 2 == 0 || $0.offset == past.count - 1 }.map(\.element)
         let curve = thin.map { HeraSnapshot.CurvePoint(date: $0.date, value: $0.value) }
             + (forecast?.curve.dropFirst().enumerated().filter { $0.offset % 2 == 1 }.map { HeraSnapshot.CurvePoint(date: $0.element.date, value: $0.element.value, isForecast: true) } ?? [])
-        return HeraSnapshot(day: day, updatedAt: now, isGerman: HeraLanguage.isGerman, scores: scores,
-                            strainTarget: record.target.isPaused ? nil : min(record.target.low, record.target.high)...max(record.target.low, record.target.high),
-                            headline: briefing.title, insight: briefing.lines.first?.text ?? "", energy: curve,
-                            questions: questions, questionsDay: questionsDay, plan: planItems, bedtime: bedtime?.lightsOut)
+        var snapshot = HeraSnapshot(day: day, updatedAt: now, isGerman: HeraLanguage.isGerman, scores: scores,
+                                    strainTarget: record.target.isPaused ? nil : min(record.target.low, record.target.high)...max(record.target.low, record.target.high),
+                                    headline: briefing.title, insight: briefing.lines.first?.text ?? "", energy: curve,
+                                    questions: questions, questionsDay: questionsDay, plan: planItems, bedtime: bedtime?.lightsOut)
+        snapshot.presence = presence
+        return snapshot
     }
 }
 

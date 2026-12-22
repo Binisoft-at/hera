@@ -6,6 +6,7 @@ struct MetricHistoryCard: View {
     let metric: MetricID
 
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("metric.range") private var range = ChartRange.month
     /// Last day of the chart. nil = today, so the page moves on after midnight.
     @State private var end: DayKey?
@@ -81,7 +82,7 @@ struct MetricHistoryCard: View {
 
     private func controls(_ series: MetricSeries, _ data: ChartData) -> some View {
         VStack(spacing: Space.small) {
-            Picker(tr("Time range", "Zeitraum"), selection: $range.animation(.snappy)) {
+            Picker(tr("Time range", "Zeitraum"), selection: $range.animation(reduceMotion ? nil : .snappy)) {
                 ForEach(ChartRange.allCases) { item in
                     Text(item.title).tag(item).accessibilityLabel(item.spokenTitle)
                 }
@@ -129,14 +130,14 @@ struct MetricHistoryCard: View {
     private func move(_ direction: Int) {
         guard let days = range.days else { return }
         let next = last + direction * days
-        withAnimation(.snappy) { end = next >= today ? nil : next }
+        withAnimation(reduceMotion ? nil : .snappy) { end = next >= today ? nil : next }
     }
 
     /// Keeps the chosen day inside the chart.
     private func show(_ day: DayKey, _ data: ChartData) {
         guard let days = range.days, day < data.from || day > data.to else { return }
         let next = day + days / 2
-        withAnimation(.snappy) { end = next >= today ? nil : next }
+        withAnimation(reduceMotion ? nil : .snappy) { end = next >= today ? nil : next }
     }
 
     // MARK: Words
@@ -144,11 +145,9 @@ struct MetricHistoryCard: View {
     @ViewBuilder private func jump(_ series: MetricSeries, _ data: ChartData) -> some View {
         if let latest = series.latest(on: data.from) {
             Button(tr("Go to the last value, \(HeraFormat.day(latest.day, withYear: true))", "Zum letzten Wert, \(HeraFormat.day(latest.day, withYear: true))")) {
-                withAnimation(.snappy) { end = latest.day }
+                withAnimation(reduceMotion ? nil : .snappy) { end = latest.day }
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .tint(Palette.accent)
+            .buttonStyle(.hera)
             .frame(maxWidth: .infinity)
         }
     }

@@ -42,7 +42,7 @@ struct FitnessDayStrip: View {
             .frame(height: height)
         }
         // The strip runs to the edges of the window, the page around it has a margin.
-        .padding(.horizontal, -Space.large)
+        .padding(.horizontal, -Space.page)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .sensoryFeedback(.selection, trigger: app.day)
     }
@@ -168,14 +168,13 @@ private struct FitnessDayCapsule: View {
     var body: some View {
         VStack(spacing: 5) {
             Text(HeraFormat.shortWeekday(day.weekday)).font(.caption2.weight(.medium)).foregroundStyle(isSelected ? Palette.card : Palette.label)
-            Text(verbatim: "\(day.dayOfMonth)").font(.headline).foregroundStyle(isSelected ? Palette.card : isAhead ? Palette.label : Palette.text)
+            Text(verbatim: "\(day.dayOfMonth)").font(.headline).foregroundStyle(isSelected ? Palette.card : isAhead || activity == .unknown ? Palette.label : Palette.text)
                 .monospacedDigit()
             symbol.frame(minHeight: 22)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(isSelected ? Palette.text : Palette.card, in: .capsule)
-        .overlay { if isToday, !isSelected { Capsule().strokeBorder(Palette.accent, lineWidth: 1.5) } }
-        .opacity(activity == .unknown && !isSelected && !isAhead ? 0.6 : 1)
+        .overlay { if isToday, !isSelected { Capsule().strokeBorder(Palette.text, lineWidth: 1.5) } }
         .contentShape(.capsule)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)

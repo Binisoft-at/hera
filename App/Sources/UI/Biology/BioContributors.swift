@@ -33,6 +33,8 @@ private struct BioGroupCard: View {
     @Binding var isOpen: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// With very large text the years stand below the name instead of next to it.
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let rows = result.rows(in: group)
@@ -63,9 +65,10 @@ private struct BioGroupCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(group.title).font(.headline).foregroundStyle(Palette.text)
                     Text(summary(rows)).font(.footnote).foregroundStyle(Palette.label)
+                    if typeSize.isAccessibilitySize { YearsText(years: result.years(of: group)) }
                 }
                 Spacer(minLength: Space.small)
-                YearsText(years: result.years(of: group))
+                if !typeSize.isAccessibilitySize { YearsText(years: result.years(of: group)) }
                 Image(systemName: "chevron.down")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Palette.label)
@@ -127,6 +130,7 @@ struct BioRowView: View {
     let result: BioAgeResult
 
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var curve: [BioCurvePoint] = []
 
     var body: some View {
@@ -135,9 +139,10 @@ struct BioRowView: View {
                 HStack(alignment: .firstTextBaseline, spacing: Space.small) {
                     Text(row.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                     Spacer(minLength: Space.small)
-                    YearsText(years: row.years, font: .subheadline)
+                    if !typeSize.isAccessibilitySize { YearsText(years: row.years, font: .subheadline) }
                     Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(Palette.label)
                 }
+                if typeSize.isAccessibilitySize { YearsText(years: row.years, font: .subheadline) }
                 if let gauge = row.gauge, row.value != nil { scale(gauge) }
                 Text(detail).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
             }
@@ -187,6 +192,7 @@ private struct BloodMarkerList: View {
     let labs: LabHistory
 
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -201,7 +207,7 @@ private struct BloodMarkerList: View {
     }
 
     private func line(_ marker: BioBloodSummary.Marker) -> some View {
-        let point = marker.isFilled ? nil : point(marker.marker)
+        let point = marker.isFilled ? nil : point(marker.marker), years = marker.isFilled ? nil : marker.years
         return Button { app.open(.contributor(page(marker.marker), among: blood.markers.map { page($0.marker) })) } label: {
             HStack(spacing: Space.medium) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -215,9 +221,10 @@ private struct BloodMarkerList: View {
                     } else {
                         Text(standIn(marker.marker)).font(.footnote).foregroundStyle(Palette.label)
                     }
+                    if typeSize.isAccessibilitySize { YearsText(years: years, font: .subheadline) }
                 }
                 Spacer(minLength: Space.small)
-                YearsText(years: marker.isFilled ? nil : marker.years, font: .subheadline)
+                if !typeSize.isAccessibilitySize { YearsText(years: years, font: .subheadline) }
                 if let point { LabBandMark(band: LabBand(point)) }
                 Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(Palette.label)
             }

@@ -18,14 +18,15 @@ extension ProgramItem {
     func score(of step: RunStep?) -> ScoreKind { isWorkout && step?.step.kind == .rest ? .recovery : sessionScore }
 }
 
-/// A soft light behind the page, so a session feels like a place of its own.
+/// A soft light behind the page, so a session feels like a place of its own. No stronger than this: the small words on it have to stay
+/// readable in light and dark.
 struct SessionBackdrop: View {
     let score: ScoreKind
 
     var body: some View {
         ZStack {
             Palette.background
-            RadialGradient(colors: [score.gradient[0].opacity(0.28), score.gradient[1].opacity(0.10), .clear], center: UnitPoint(x: 0.5, y: 0.36), startRadius: 10, endRadius: 420)
+            RadialGradient(colors: [score.gradient[0].opacity(0.16), score.gradient[1].opacity(0.06), .clear], center: UnitPoint(x: 0.5, y: 0.36), startRadius: 10, endRadius: 420)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
@@ -40,7 +41,7 @@ struct SessionPage<Content: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.large) { content }
-                .padding(.horizontal, Space.large)
+                .padding(.horizontal, Space.page)
                 .padding(.bottom, Space.section)
                 .frame(maxWidth: 620)
                 .frame(maxWidth: .infinity)

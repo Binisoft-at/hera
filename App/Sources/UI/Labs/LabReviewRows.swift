@@ -64,9 +64,7 @@ struct LabDraftHead: View {
 
     private func dayButton(_ title: String, _ day: DayKey) -> some View {
         Button { withAnimation(.snappy) { setDay(day) } } label: { Text(title).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8).frame(minHeight: 30) }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .tint(Palette.accent)
+            .buttonStyle(.hera)
     }
 
     private var laboratory: some View {
@@ -103,8 +101,7 @@ struct LabDraftHead: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), alignment: .leading)], alignment: .leading, spacing: Space.small) {
                 ForEach(draft.otherDays, id: \.self) { day in
                     Button { readDay(day) } label: { Label(HeraFormat.day(day, withYear: true), systemImage: "plus").font(.subheadline).lineLimit(1).minimumScaleFactor(0.8).frame(minHeight: 30) }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
+                        .buttonStyle(.hera)
                 }
             }
         }
@@ -132,12 +129,14 @@ struct LabDraftRowView: View {
                 Button(action: edit) { facts }.buttonStyle(.plain).disabled(isSame).accessibilityHint(tr("Edit this row", "Diese Zeile bearbeiten"))
                 if !isSame { actions }
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, Space.medium)
         }
         .padding(.leading, 6)
         .padding(.trailing, Space.large)
-        .opacity(row.isIncluded || row.group != .ready ? 1 : 0.55)
     }
+
+    /// Left out on purpose. Quieter words instead of a faded row, which would be too weak to read.
+    private var isLeftOut: Bool { !row.isIncluded && row.group == .ready }
 
     // MARK: Tick
 
@@ -184,11 +183,11 @@ struct LabDraftRowView: View {
     private var facts: some View {
         HStack(alignment: .top, spacing: Space.small) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(name).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
+                Text(name).font(.subheadline.weight(.medium)).foregroundStyle(isLeftOut ? Palette.label : Palette.text)
                 if let marker, !row.result.printedName.isEmpty, row.result.printedName != marker.name {
                     Text(tr("printed: \(row.result.printedName)", "gedruckt: \(row.result.printedName)")).font(.caption).foregroundStyle(Palette.label)
                 }
-                Text(value).font(.headline).foregroundStyle(row.canBeIncluded ? Palette.text : Palette.label).monospacedDigit()
+                Text(value).font(.headline).foregroundStyle(row.canBeIncluded && !isLeftOut ? Palette.text : Palette.label).monospacedDigit()
                 HStack(spacing: 6) {
                     Text(range).foregroundStyle(Palette.label).monospacedDigit()
                     if row.result.hasPrintedRange { LabStatusLabel(status: status) }
@@ -268,9 +267,7 @@ struct LabDraftRowView: View {
 
     private func small(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { Label(title, systemImage: symbol).font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8).frame(minHeight: 28) }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .tint(Palette.accent)
+            .buttonStyle(.hera)
     }
 }
 
@@ -289,32 +286,36 @@ struct LabRowSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let row, let input = Binding($input) {
-                    Section(tr("On the report", "Im Befund")) { original(row) }
-                    LabValueForm(input: input, library: app.store.labLibrary, suggestions: row.suggestions, isValueFocused: $isValueFocused)
-                    if input.wrappedValue.isComplete { LabPreview(result: input.wrappedValue.row(app.labParser, replacing: row).result, day: scan.draft?.day, fasting: scan.draft?.fasting) }
-                    Section {
-                        Button(tr("Leave this row out", "Diese Zeile weglassen"), systemImage: "minus.circle") {
-                            scan.changeRow(rowID, app.store.labReports) { $0.isIncluded = false }
-                            dismiss()
-                        }
-                    }
-                }
+                if let row, let input = Binding($input) { fields(row, input).labRows() }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background(Palette.background)
             .navigationTitle(tr("Correct the row", "Zeile ändern"))
             .inlineNavigationTitle()
+            .sheetTitleColour()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel", "Abbrechen")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button(tr("Done", "Fertig"), action: apply).disabled(input?.isComplete != true) }
             }
         }
         .sheetFrame(minWidth: 520, minHeight: 660)
+        .sheetEdgeColour()
         .onAppear {
             guard input == nil, let row else { return }
             input = LabValueInput(row.result, sign: scan.draft?.decimalSign)
+        }
+    }
+
+    @ViewBuilder private func fields(_ row: LabDraftRow, _ input: Binding<LabValueInput>) -> some View {
+        Section(tr("On the report", "Im Befund")) { original(row) }
+        LabValueForm(input: input, library: app.store.labLibrary, suggestions: row.suggestions, isValueFocused: $isValueFocused)
+        if input.wrappedValue.isComplete { LabPreview(result: input.wrappedValue.row(app.labParser, replacing: row).result, day: scan.draft?.day, fasting: scan.draft?.fasting) }
+        Section {
+            Button(tr("Leave this row out", "Diese Zeile weglassen"), systemImage: "minus.circle") {
+                scan.changeRow(rowID, app.store.labReports) { $0.isIncluded = false }
+                dismiss()
+            }
         }
     }
 
@@ -323,8 +324,8 @@ struct LabRowSheet: View {
             Image(decorative: picture, scale: 1)
                 .resizable()
                 .scaledToFit()
-                .clipShape(.rect(cornerRadius: 8, style: .continuous))
-                .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+                .clipShape(.rect(cornerRadius: Space.small, style: .continuous))
+                .listRowInsets(EdgeInsets(top: Space.small, leading: Space.small, bottom: Space.small, trailing: Space.small))
         }
         Text(row.sourceText).font(.footnote.monospaced()).foregroundStyle(Palette.body).textSelection(.enabled)
             .accessibilityLabel(tr("The line as it was read: \(row.sourceText)", "Die Zeile, wie sie gelesen wurde: \(row.sourceText)"))

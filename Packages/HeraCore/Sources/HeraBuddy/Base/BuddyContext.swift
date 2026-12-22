@@ -29,8 +29,8 @@ public enum BuddyTone: String, Codable, CaseIterable, Sendable, Identifiable {
     public var example: String {
         switch self {
         case .calm: tr("An easy evening would suit you.", "Ein ruhiger Abend würde dir guttun.")
-        case .direct: tr("Keep the evening easy.", "Abend ruhig halten.")
-        case .playful: tr("Tonight's sport: sofa.", "Sport heute Abend: Sofa.")
+        case .direct: tr("Keep the evening easy.", "Mach dir einen ruhigen Abend.")
+        case .playful: tr("The sofa has a free seat tonight.", "Am Sofa ist heute Abend ein Platz frei.")
         }
     }
 }

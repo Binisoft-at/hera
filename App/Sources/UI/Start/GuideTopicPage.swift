@@ -207,6 +207,7 @@ private struct GuideGlossaryPage: View {
 
 private struct GuideWordPage: View {
     let id: String
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         if let entry = GlossaryEntry.entry(id) {
@@ -224,7 +225,12 @@ private struct GuideWordPage: View {
             .navigationTitle(entry.term.text)
             .inlineNavigationTitle()
         } else {
-            HeraPage { EmptyHint(symbol: "character.book.closed", title: tr("This word is gone", "Diesen Begriff gibt es nicht mehr"), message: tr("Look for it in the glossary.", "Such ihn im Glossar.")) }
+            HeraPage {
+                EmptyHint(hera: .uncertain, symbol: "character.book.closed", title: tr("This word is gone", "Diesen Begriff gibt es nicht mehr"),
+                          message: tr("The glossary shows every word that is there now.", "Im Glossar stehen alle Begriffe, die es jetzt gibt."),
+                          actionTitle: tr("Open the glossary", "Glossar öffnen")) { app.open(.guideTopic(.glossary)) }
+                    .padding(.top, Space.section)
+            }
         }
     }
 }

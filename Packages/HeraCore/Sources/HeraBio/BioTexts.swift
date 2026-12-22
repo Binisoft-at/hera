@@ -85,8 +85,9 @@ public enum BioTexts {
 
     public static func paceMeaning(_ pace: BioPace) -> String {
         if pace.isSteady { return tr("Steady. Your habits are holding their level.", "Gleichmäßig. Deine Gewohnheiten halten ihr Niveau.") }
-        return pace.slope < 0 ? tr("Your habits are getting better.", "Deine Gewohnheiten werden besser.")
-            : tr("Your habits are slipping a little.", "Deine Gewohnheiten lassen ein wenig nach.")
+        // A direction, not a mark for the person.
+        return pace.slope < 0 ? tr("Your habits are moving towards younger.", "Deine Gewohnheiten bewegen sich Richtung jünger.")
+            : tr("Your habits are moving towards older.", "Deine Gewohnheiten bewegen sich Richtung älter.")
     }
 
     // MARK: Info sheet
@@ -118,10 +119,13 @@ public enum BioTexts {
            "Andere Apps zeigen andere Zahlen. Hera vergleicht dein Blut mit dem, was in deinem Alter typisch ist, rechnet Überschneidungen heraus und zeigt, wie sicher die Zahl ist.")
     }
 
+    /// Above `support`.
+    public static var supportTitle: String { tr("That sounds like a lot", "Das klingt nach viel") }
+
     /// Shown in a kind way after the hardest answers about stress, loneliness or support. No diagnosis.
     public static var support: String {
-        tr("That sounds like a lot. You don’t have to carry it alone. Talk to someone you trust or to your doctor. In Austria, 142 listens day and night, free of charge. In an emergency call 144.",
-           "Das klingt nach viel. Du musst das nicht allein tragen. Sprich mit jemandem, dem du vertraust, oder mit deiner Ärztin oder deinem Arzt. In Österreich hört dir unter 142 rund um die Uhr kostenlos jemand zu. Im Notfall ruf 144.")
+        tr("You don’t have to carry it alone. Talk to someone you trust or to your doctor. In Austria, 142 listens day and night, free of charge. In an emergency call 144.",
+           "Du musst das nicht allein tragen. Sprich mit jemandem, dem du vertraust, oder mit deiner Ärztin oder deinem Arzt. In Österreich hört dir unter 142 rund um die Uhr kostenlos jemand zu. Im Notfall ruf 144.")
     }
 
     // MARK: What helps

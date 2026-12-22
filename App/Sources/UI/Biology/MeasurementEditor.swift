@@ -25,6 +25,7 @@ struct MeasurementEditor: View {
             }
         }
         .background(Palette.background.ignoresSafeArea())
+        .respectsReduceMotion()
         .navigationTitle(kind?.title ?? tr("New measurement", "Neue Messung"))
         .inlineNavigationTitle()
         .onAppear {

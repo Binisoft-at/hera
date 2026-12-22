@@ -19,7 +19,8 @@ struct FactorEditor: View {
             } else {
                 HeraPage {
                     EmptyHint(symbol: "questionmark.circle", title: tr("This question is gone", "Diese Frage gibt es nicht mehr"),
-                              message: tr("It was deleted, perhaps on another device.", "Sie wurde gelöscht, vielleicht auf einem anderen Gerät."))
+                              message: tr("It was deleted, perhaps on another device.", "Sie wurde gelöscht, vielleicht auf einem anderen Gerät."),
+                              hera: .uncertain)
                         .padding(.top, Space.section)
                 }
                 .navigationTitle(tr("Question", "Frage"))
@@ -129,7 +130,7 @@ private struct FactorForm: View {
     @ViewBuilder private var amount: some View {
         TextField(tr("Unit", "Einheit"), text: $draft.unit, prompt: Text(tr("Cups", "Tassen")))
         ScrollView(.horizontal) {
-            HStack(spacing: 7) {
+            HStack(spacing: Space.small) {
                 ForEach(FactorDraft.units, id: \.self) { unit in unitChip(unit.plural.text) }
             }
         }
@@ -145,7 +146,7 @@ private struct FactorForm: View {
             Text(word)
                 .font(.subheadline.weight(isSelected ? .semibold : .regular))
                 .foregroundStyle(isSelected ? Palette.card : Palette.body)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, Space.medium)
                 .frame(minWidth: 44, minHeight: 32)
                 .background(isSelected ? Palette.text : Palette.raised, in: .capsule)
                 .frame(minHeight: 44)
@@ -198,9 +199,9 @@ private struct FactorForm: View {
         return Button { draft.symbol = name } label: {
             Image(systemName: name)
                 .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(isSelected ? Palette.card : Palette.body)
+                .foregroundStyle(isSelected ? Palette.onAccent : Palette.body)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(isSelected ? Palette.accent : Palette.raised, in: .rect(cornerRadius: 12, style: .continuous))
+                .background(isSelected ? Palette.accent : Palette.raised, in: .rect(cornerRadius: Space.medium, style: .continuous))
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

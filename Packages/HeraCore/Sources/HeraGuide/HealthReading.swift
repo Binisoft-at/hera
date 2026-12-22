@@ -32,8 +32,8 @@ public enum HealthReading {
 
     /// Shown right above the button that opens Apple's sheet.
     public static var beforeAsking: String {
-        tr("Tap Turn On All in the next step. If iOS asks for how long, choose all recorded data. With only 30 days Hera needs weeks to get to know you.",
-           "Tipp im nächsten Schritt auf „Alle aktivieren“. Fragt iOS nach dem Zeitraum, nimm alle aufgezeichneten Daten. Mit nur 30 Tagen braucht Hera Wochen, um dich kennenzulernen.")
+        tr("The easiest way is Turn On All in the next step. If iOS asks for how long, choose all recorded data. With only 30 days Hera needs weeks to get to know you.",
+           "Am einfachsten geht es im nächsten Schritt mit „Alle aktivieren“. Fragt iOS nach dem Zeitraum, nimm alle aufgezeichneten Daten. Mit nur 30 Tagen braucht Hera Wochen, um dich kennenzulernen.")
     }
 
     public static var changeLater: String {

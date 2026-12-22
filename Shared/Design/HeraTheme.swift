@@ -36,10 +36,10 @@ enum Palette {
     /// Only for errors and deleting.
     static let danger = Color(light: 0xAD2636, dark: 0xFFABB4)
 
-    /// Zones 0–5.
+    /// Zones 0–5. Bars and areas, never text: 3 : 1 on a card.
     static let zones: [Color] = [
-        Color(light: 0x8FA3B8, dark: 0x7F8FA3), Color(light: 0x4F8FD6, dark: 0x6BA8F0), Color(light: 0x2F9E6B, dark: 0x5FD39A),
-        Color(light: 0xD98A1F, dark: 0xF7B955), Color(light: 0xD9572B, dark: 0xFF8A5C), Color(light: 0xB42345, dark: 0xF2567A),
+        Color(light: 0x7D92A9, dark: 0x7F8FA3), Color(light: 0x4F8FD6, dark: 0x6BA8F0), Color(light: 0x2F9E6B, dark: 0x5FD39A),
+        Color(light: 0xC97C12, dark: 0xF7B955), Color(light: 0xD9572B, dark: 0xFF8A5C), Color(light: 0xB42345, dark: 0xF2567A),
     ]
 }
 

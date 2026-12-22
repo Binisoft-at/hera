@@ -193,7 +193,7 @@ private struct ImportFlow: ViewModifier {
                 case .text(let text): LabScanView(text: text)
                 }
             }
-            .alert(tr("That didn't work", "Das hat nicht geklappt"), isPresented: hasProblem) {
+            .alert(tr("That didn't work yet", "Das hat noch nicht geklappt"), isPresented: hasProblem) {
                 Button("OK", role: .cancel) {}
             } message: { Text(reader.problem ?? "") }
     }
@@ -224,7 +224,7 @@ private struct ImportReadingCover: View {
             Text(tr("I'm reading your file", "Ich lese deine Datei")).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
             ProgressView().controlSize(.regular)
             Text(tr("Everything stays on this device.", "Alles bleibt auf diesem Gerät.")).font(.footnote).foregroundStyle(Palette.label)
-            Button(tr("Cancel", "Abbrechen"), action: cancel).buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+            Button(tr("Cancel", "Abbrechen"), action: cancel).buttonStyle(.hera).controlSize(.large)
         }
         .multilineTextAlignment(.center)
         .padding(Space.section)

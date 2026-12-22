@@ -28,7 +28,6 @@ struct ProgramHeader: View {
             }
         }
         .padding(.top, Space.small)
-        .padding(.horizontal, 4)
     }
 }
 
@@ -53,11 +52,9 @@ struct ProgramStartCard: View {
                 }
                 .environment(\.locale, HeraLanguage.locale)
                 Button { app.store.start(stored.program, on: start) } label: {
-                    Label(buttonTitle, systemImage: "play.fill").font(.headline).foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 32)
+                    Label(buttonTitle, systemImage: "play.fill").font(.headline).frame(maxWidth: .infinity, minHeight: 32)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .tint(Palette.accent)
+                .buttonStyle(.heraMain)
                 .sensoryFeedback(.success, trigger: stored.isGoingOn) { _, isGoingOn in isGoingOn }
             }
         }
@@ -124,16 +121,14 @@ struct ProgramRunCard: View {
 
     private var resume: some View {
         Button { app.resumeProgram(stored) } label: {
-            Label(tr("Go on today", "Heute weitermachen"), systemImage: "play.fill").font(.headline).foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 32)
+            Label(tr("Go on today", "Heute weitermachen"), systemImage: "play.fill").font(.headline).frame(maxWidth: .infinity, minHeight: 32)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(Palette.accent)
+        .buttonStyle(.heraMain)
     }
 
     @ViewBuilder private func controls(today: DayKey) -> some View {
         if let start = stored.run?.start, start > today {
-            Button { app.store.start(stored.program, on: today) } label: { Label(tr("Begin today instead", "Schon heute beginnen"), systemImage: "play.fill").frame(maxWidth: .infinity, minHeight: 28) }
+            Button { app.store.start(stored.program, on: today) } label: { Label(tr("Begin today instead", "Schon heute beginnen"), systemImage: "play.fill").frame(maxWidth: .infinity, minHeight: 32) }
                 .modifier(ProgramSideButton())
         } else {
             ViewThatFits(in: .horizontal) {
@@ -149,14 +144,14 @@ struct ProgramRunCard: View {
             Button(tr("I am sick", "Ich bin krank"), systemImage: DayMode.sick.symbol) { app.pauseProgram(stored, reason: .sick) }
             Button(tr("I am travelling", "Ich bin unterwegs"), systemImage: DayMode.travel.symbol) { app.pauseProgram(stored, reason: .travel) }
         } label: {
-            Label(tr("Pause", "Pausieren"), systemImage: "pause.fill").frame(maxWidth: .infinity, minHeight: 28)
+            Label(tr("Pause", "Pausieren"), systemImage: "pause.fill").frame(maxWidth: .infinity, minHeight: 32)
         }
         .modifier(ProgramSideButton())
     }
 
     private var skipButton: some View {
         Button { app.skipProgramWeek(stored) } label: {
-            Label(tr("Week off", "Woche frei"), systemImage: "calendar.badge.minus").frame(maxWidth: .infinity, minHeight: 28)
+            Label(tr("Week off", "Woche frei"), systemImage: "calendar.badge.minus").frame(maxWidth: .infinity, minHeight: 32)
         }
         .modifier(ProgramSideButton())
     }
@@ -164,7 +159,7 @@ struct ProgramRunCard: View {
 
 private struct ProgramSideButton: ViewModifier {
     func body(content: Content) -> some View {
-        content.font(.subheadline.weight(.medium)).lineLimit(1).buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Palette.accent)
+        content.font(.subheadline.weight(.medium)).lineLimit(1).buttonStyle(.hera)
     }
 }
 
@@ -205,10 +200,10 @@ struct ProgramTodayCard: View {
             }
             .fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: "sparkles").foregroundStyle(Palette.accent)
+            Image(systemName: "sparkles").foregroundStyle(Palette.info)
         }
         .padding(.vertical, Space.small)
-        .padding(.leading, 10)
+        .padding(.leading, Space.medium)
         .accessibilityElement(children: .combine)
     }
 }

@@ -55,6 +55,9 @@ struct ConfidenceRow: View {
     let check: BioCheck
 
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// A quiet word at the end of the row. With very large text it stands below, like everything that needs something.
+    private var hasPillAtEnd: Bool { check.status.isCurrent && !typeSize.isAccessibilitySize }
 
     var body: some View {
         HStack(spacing: Space.small) {
@@ -82,13 +85,13 @@ struct ConfidenceRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                 Text(check.detail).font(.footnote).foregroundStyle(Palette.label)
-                if !check.status.isCurrent { pill.padding(.top, 2) }
+                if !hasPillAtEnd { pill.padding(.top, 2) }
                 if case .live(let help)? = check.step { Text(help).font(.footnote).foregroundStyle(Palette.body) }
             }
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Space.small)
-            if check.status.isCurrent { pill }
+            if hasPillAtEnd { pill }
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
@@ -135,6 +138,7 @@ struct ConfidenceRules: View {
             }
             .navigationTitle(tr("When a value is up to date", "Wann ein Wert aktuell ist"))
             .inlineNavigationTitle()
+            .sheetTitleColour()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(tr("Close", "Schließen"), systemImage: "xmark") { dismiss() }
@@ -143,6 +147,7 @@ struct ConfidenceRules: View {
         }
         #if os(macOS)
         .frame(minWidth: 520, idealWidth: 600, minHeight: 520, idealHeight: 680)
+        .sheetEdgeColour()
         #endif
     }
 

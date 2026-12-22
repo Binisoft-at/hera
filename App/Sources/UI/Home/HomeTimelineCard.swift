@@ -97,7 +97,7 @@ private struct TimelineRow: View {
                     .monospacedDigit()
                     .frame(minWidth: 42, alignment: .leading)
                 badge
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(event.title).font(.subheadline.weight(.medium)).foregroundStyle(event.isAhead ? Palette.label : Palette.text)
                     if let detail = event.detail { Text(detail).font(.footnote).foregroundStyle(Palette.label).lineLimit(2) }
                 }

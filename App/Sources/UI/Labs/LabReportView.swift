@@ -18,11 +18,12 @@ struct LabReportView: View {
                     HeraCard {
                         EmptyHint(symbol: "doc.text", title: tr("This report is gone", "Diesen Befund gibt es nicht mehr"),
                                   message: tr("It was deleted. The list shows what is left.", "Er wurde gelöscht. Die Liste zeigt, was noch da ist."),
-                                  actionTitle: tr("All lab values", "Alle Laborwerte")) { app.open(.biomarkers) }
+                                  actionTitle: tr("Show all lab values", "Alle Laborwerte zeigen"), action: { app.open(.biomarkers) }, hera: .uncertain)
                     }
                 }
             }
         }
+        .respectsReduceMotion()
         .navigationTitle(tr("Report", "Befund"))
         .inlineNavigationTitle()
     }
@@ -143,7 +144,7 @@ private struct LabReportPage: View {
                 }
             }
         }
-        .padding(.top, 10)
+        .padding(.top, Space.small)
     }
 
     private func row(_ point: LabPoint) -> some View {
@@ -183,7 +184,7 @@ private struct LabReportPage: View {
             Spacer(minLength: Space.small)
             LabBandMark(band: LabBand(point))
         }
-        .padding(.vertical, 9)
+        .padding(.vertical, Space.small)
         .frame(minHeight: 56)
         .contentShape(.rect)
     }
@@ -234,7 +235,7 @@ struct LabHeadSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                LabSampleFields(day: $day, lab: $lab, fasting: $fasting)
+                LabSampleFields(day: $day, lab: $lab, fasting: $fasting).labRows()
                 Section {
                 } footer: {
                     Text(tr("Write the laboratory the same way each time. Hera compares values only within one laboratory.",
@@ -246,12 +247,14 @@ struct LabHeadSheet: View {
             .background(Palette.background)
             .navigationTitle(tr("Edit report", "Befund bearbeiten"))
             .inlineNavigationTitle()
+            .sheetTitleColour()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel", "Abbrechen")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button(tr("Save", "Sichern"), action: save) }
             }
         }
         .sheetFrame(minWidth: 460, minHeight: 360)
+        .sheetEdgeColour()
         #if os(iOS)
         .presentationDetents([.medium, .large])
         #endif

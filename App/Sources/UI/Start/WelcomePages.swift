@@ -5,12 +5,13 @@ import HeraCore
 
 // The single pages of the first minutes.
 
-/// Who Hera is, in three sentences. All of it fits above the button, so nobody has to find out that the page scrolls.
+/// Who Hera is and what she isn't. The only place where she is this large. All of it fits above the button, so nobody has to find out that
+/// the page scrolls.
 struct WelcomeHello: View {
     var body: some View {
-        WelcomePage(mood: .idle, faceSize: 168, spacing: Space.large, title: tr("Hello, I'm Hera", "Hallo, ich bin Hera"),
-                    text: tr("I read what your watch and iPhone measure, and tell you calmly what it means for your day.",
-                             "Ich lese, was Uhr und iPhone messen, und sage dir in Ruhe, was es für deinen Tag heißt.")) {
+        WelcomePage(mood: .idle, figureHeight: 168, spacing: Space.large, title: tr("Hello, I'm Hera", "Hallo, ich bin Hera"),
+                    text: tr("I read what your watch and iPhone measure, and tell you calmly what it means for your day. I'm an assistant, not a doctor.",
+                             "Ich lese, was Uhr und iPhone messen, und sage dir in Ruhe, was es für deinen Tag heißt. Ich bin eine Assistentin und keine Ärztin.")) {
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.large) {
                     row("person.fill", tr("I compare you with yourself", "Ich vergleiche dich mit dir selbst"),
@@ -21,13 +22,11 @@ struct WelcomeHello: View {
                         tr("Everything is calculated on your device. There is no Hera server.", "Alles wird auf deinem Gerät berechnet. Es gibt keinen Hera-Server."))
                 }
             }
-            Text(tr("I'm not a medical device and don't replace a doctor.", "Ich bin kein Medizinprodukt und ersetze keine Ärztin und keinen Arzt."))
-                .font(.footnote).foregroundStyle(Palette.label).multilineTextAlignment(.center)
         }
     }
 
     private func row(_ symbol: String, _ title: String, _ text: String) -> some View {
-        StartRow(symbol: symbol, title: title, detail: text, trailing: nil).padding(.vertical, -Space.small)
+        StartRow(symbol: symbol, tint: Palette.info, title: title, detail: text, trailing: nil).padding(.vertical, -Space.small)
     }
 }
 
@@ -36,7 +35,9 @@ struct WelcomeHealth: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        WelcomePage(title: HealthReading.title, text: HealthReading.intro) {
+        WelcomePage(mood: hasProblem ? .supportive : .explaining, title: tr("What I read and why", "Was ich lese und warum"),
+                    text: tr("From sleep, pulse and movement I work out your values. You decide for each kind what I may read. Journal, programs and lab values work without it.",
+                             "Aus Schlaf, Puls und Bewegung rechne ich deine Werte aus. Du entscheidest für jede Art, was ich lesen darf. Journal, Programme und Laborwerte gehen auch ohne.")) {
             VStack(spacing: Space.section) {
                 state
                 GuideReadingGroups()
@@ -51,6 +52,14 @@ struct WelcomeHealth: View {
         }
     }
 
+    private var hasProblem: Bool {
+        #if os(iOS)
+        return app.health.sync?.problems.isEmpty == false
+        #else
+        return false
+        #endif
+    }
+
     @ViewBuilder private var state: some View {
         if app.health.isDemo {
             note("sparkles", tr("This is the demo with a made-up person. Nothing is asked here.", "Das ist die Demo mit einer erfundenen Person. Hier wird nichts gefragt."))
@@ -63,17 +72,17 @@ struct WelcomeHealth: View {
             } else {
                 note("hand.tap", HealthReading.beforeAsking)
                 if let problem = app.health.sync?.problems.first {
-                    note("exclamationmark.circle", tr("That didn't work yet: \(problem) Please try again.", "Das hat noch nicht geklappt: \(problem) Versuch es bitte noch einmal."))
+                    note("exclamationmark.circle", tr("That didn't work yet: \(problem) Please try again.", "Das hat noch nicht geklappt: \(problem) Versuch es bitte noch einmal."), Palette.worse)
                 }
             }
             #endif
         }
     }
 
-    private func note(_ symbol: String, _ text: String) -> some View {
+    private func note(_ symbol: String, _ text: String, _ tint: Color = Palette.info) -> some View {
         HeraCard {
             HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
-                Image(systemName: symbol).foregroundStyle(Palette.accent).accessibilityHidden(true)
+                Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
                 StartText(text)
             }
         }
@@ -89,8 +98,8 @@ struct WelcomeNotifications: View {
 
     var body: some View {
         WelcomePage(mood: permission == .authorized ? .encouraging : .idle, title: tr("I only speak up when you ask me to", "Ich melde mich nur, wenn du willst"),
-                    text: tr("“Remind me of my magnesium at nine in the evening.” You tell me, I remember. There are no other notifications.",
-                             "„Erinnere mich um neun am Abend an mein Magnesium.“ Du sagst es mir, ich denke daran. Andere Mitteilungen gibt es nicht.")) {
+                    text: tr("“Remind me of my magnesium at nine in the evening.” You tell me, I remember. There are no other notifications, and everything else works without them.",
+                             "„Erinnere mich um neun am Abend an mein Magnesium.“ Du sagst es mir, ich denke daran. Andere Mitteilungen gibt es nicht, und alles andere geht auch ohne.")) {
             HeraCard { content.frame(maxWidth: .infinity) }
         }
         .task(id: scenePhase) { await look() }
@@ -111,7 +120,7 @@ struct WelcomeNotifications: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(Palette.accent)
+                .buttonStyle(.hera).controlSize(.large)
                 .disabled(isAsking)
             case .denied?:
                 StartRow(symbol: "bell.slash", tint: Palette.label, title: tr("Switched off", "Ausgeschaltet"),
@@ -168,7 +177,7 @@ struct WelcomePerson: View {
                                          detail: tr("George, Nina, Serena and the others tell me more about your days.", "George, Nina, Serena und die anderen erzählen mir mehr über deine Tage."))
                             }
                             Hairline().padding(.leading, 64)
-                            StartRow(symbol: "bubble.left.and.text.bubble.right.fill", tint: ScoreKind.stress.ink, title: tr("Talk freely with Claude", "Frei reden mit Claude"),
+                            StartRow(symbol: "bubble.left.and.text.bubble.right.fill", tint: Palette.label, title: tr("Talk freely with Claude", "Frei reden mit Claude"),
                                      detail: tr("I answer without the internet. If you want longer conversations, connect Claude in the settings. You decide what is sent.",
                                                 "Ich antworte ohne Internet. Für längere Gespräche verbindest du in den Einstellungen Claude. Du bestimmst, was gesendet wird."), trailing: nil)
                         }

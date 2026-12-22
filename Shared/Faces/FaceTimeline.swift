@@ -30,7 +30,7 @@ struct FaceEntry: TimelineEntry {
     let snapshot: HeraSnapshot?
     var kind: ScoreKind = .recovery
 
-    /// Energy follows its curve; everything else is what the iPhone last sent. After midnight nothing is left of yesterday.
+    /// Today's number. Energy follows its curve; everything else is what the iPhone last sent. After midnight nothing is left of yesterday.
     func result(_ kind: ScoreKind) -> ScoreResult {
         guard let snapshot else { return .missing(kind, .nothingRecorded, engine: "none") }
         var result = snapshot.result(kind, at: date)
@@ -38,9 +38,28 @@ struct FaceEntry: TimelineEntry {
         return result
     }
 
+    /// Today's number, or the last one Hera knows. Only for a face with room for `age`.
+    func lastResult(_ kind: ScoreKind) -> ScoreResult { isCurrent ? result(kind) : snapshot?.lastResult(kind, at: date) ?? result(kind) }
+
     func word(_ kind: ScoreKind) -> String { snapshot?.word(kind, at: date) ?? "" }
 
     var isCurrent: Bool { snapshot?.isCurrent(at: date) ?? false }
+
+    /// What a face with these scores has to say.
+    enum Content: Equatable {
+        case today
+        /// Numbers from an earlier day, and from when they are.
+        case older(age: String)
+        /// Before the first start, after midnight when only energy or stress is shown, or when the health data were deleted.
+        case nothing
+    }
+
+    func content(_ kinds: [ScoreKind]) -> Content {
+        guard let snapshot else { return .nothing }
+        if isCurrent { return .today }
+        guard let age = snapshot.age(at: date), kinds.contains(where: { lastResult($0).state.hasNumber }) else { return .nothing }
+        return .older(age: age)
+    }
 
     /// Now, every half hour while energy changes, and midnight.
     static func timeline(_ snapshot: HeraSnapshot?, _ kind: ScoreKind, now: Date = Date()) -> Timeline<FaceEntry> {

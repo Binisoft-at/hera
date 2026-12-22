@@ -130,7 +130,7 @@ struct HealthSettingsView: View {
             }
             if let progress = sync.historyProgress {
                 ProgressView(value: progress)
-                    .tint(Palette.accent)
+                    .tint(Palette.text)
                     .accessibilityLabel(tr("Reading your past", "Liest deine Vergangenheit"))
                 Text(tr("Today is ready already. Keep Hera open and it goes faster.", "Heute ist schon fertig. Lass Hera offen, dann geht es schneller."))
                     .font(.footnote)
@@ -142,10 +142,10 @@ struct HealthSettingsView: View {
     private func history(_ sync: HealthSync) -> some View {
         Section {
             if let day = sync.firstDay {
-                LabeledContent(tr("First day in Apple Health", "Erster Tag in Apple Health"), value: HeraFormat.day(day, withYear: true))
+                SettingsValueRow(title: tr("First day in Apple Health", "Erster Tag in Apple Health"), value: HeraFormat.day(day, withYear: true))
             }
             if let day = sync.oldestRead {
-                LabeledContent(tr("Hera has read back to", "Hera hat gelesen bis"), value: HeraFormat.day(day, withYear: true))
+                SettingsValueRow(title: tr("Hera has read back to", "Hera hat gelesen bis"), value: HeraFormat.day(day, withYear: true))
             }
             Button { asksToStartOver = true } label: { Label(tr("Read everything again", "Alles neu lesen"), systemImage: "arrow.counterclockwise") }
                 .disabled(isBusy(sync))
@@ -184,7 +184,7 @@ struct HealthSettingsView: View {
                     .disabled(app.health.isCalculating)
                 if app.health.isCalculating {
                     if let progress = app.health.progress {
-                        ProgressView(value: progress).tint(Palette.accent).accessibilityLabel(tr("Calculating", "Rechnet"))
+                        ProgressView(value: progress).tint(Palette.text).accessibilityLabel(tr("Calculating", "Rechnet"))
                     } else {
                         HStack(spacing: Space.medium) {
                             ProgressView().controlSize(.small)

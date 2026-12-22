@@ -133,7 +133,7 @@ struct JournalCheckInCard: View {
             CheckInSymbol(item: item, step: step)
                 .foregroundStyle(isSelected ? Palette.card : Palette.label)
                 .frame(width: 40, height: 36)
-                .background(isSelected ? item.tint : .clear, in: .rect(cornerRadius: 12, style: .continuous))
+                .background(isSelected ? item.tint : .clear, in: .rect(cornerRadius: Space.medium, style: .continuous))
                 .frame(width: 45, height: 46)
                 .contentShape(.rect)
         }

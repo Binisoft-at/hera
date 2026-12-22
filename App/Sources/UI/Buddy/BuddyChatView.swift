@@ -16,6 +16,7 @@ struct BuddyChatView: View {
     @State private var isAtEnd = true
     @State private var page: ChatPage?
     @State private var asksToClear = false
+    @State private var isTyping = false
 
     private static let end = "end"
 
@@ -30,7 +31,7 @@ struct BuddyChatView: View {
                 .onChange(of: app.buddy.proposal?.id) { _, _ in scrollToEnd(proxy) }
                 .onChange(of: app.buddy.draft) { _, _ in if isAtEnd { proxy.scrollTo(Self.end, anchor: .bottom) } }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { ChatInputBar(text: $input) { ask($0) } onOpen: { page = $0 } }
+        .safeAreaInset(edge: .bottom, spacing: 0) { ChatInputBar(text: $input, isTyping: $isTyping) { ask($0) } onOpen: { page = $0 } }
         .background(Palette.background.ignoresSafeArea())
         .navigationTitle("Hera")
         .inlineNavigationTitle()
@@ -40,6 +41,7 @@ struct BuddyChatView: View {
             case .buddySettings: BuddySettingsView()
             case .claude: ClaudeSettingsView()
             case .sentData: SentDataView()
+            case .source(let id): if let message = messages.first(where: { $0.id == id }) { ChatSourceView(message: message) }
             }
         }
         .confirmationDialog(tr("Clear the chat?", "Chat leeren?"), isPresented: $asksToClear, titleVisibility: .visible) {
@@ -59,17 +61,17 @@ struct BuddyChatView: View {
         ScrollView {
             LazyVStack(spacing: Space.medium) {
                 if isLoaded {
-                    if messages.isEmpty, !app.buddy.isWorking { ChatGreeting { ask($0) } }
+                    if messages.isEmpty, !app.buddy.isWorking { ChatGreeting(isTyping: isTyping) { ask($0) } }
                     ForEach(rows) { row in
                         if let day = row.newDay { dayLine(day) }
-                        ChatMessageRow(message: row.message, question: row.question, isRecent: row.isRecent) { page = $0 }
+                        ChatMessageRow(message: row.message, question: row.question, isRecent: row.isRecent, onRephrase: row.isLastQuestion ? { rephrase(row.message.text) } : nil) { page = $0 }
                     }
                     if app.buddy.isWorking, app.buddy.proposal == nil { ChatDraft() }
                     if let proposal = app.buddy.proposal { ProposalCard(proposal: proposal).id(proposal.id) }
                 }
                 Color.clear.frame(height: 1).id(Self.end)
             }
-            .padding(.horizontal, Space.large)
+            .padding(.horizontal, Space.page)
             .padding(.top, Space.medium)
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
@@ -92,20 +94,22 @@ struct BuddyChatView: View {
         let message: ChatMessage
         let question: String?
         let isRecent: Bool
+        /// This one can still be asked in other words.
+        let isLastQuestion: Bool
         /// Set for the first message of a day.
         let newDay: DayKey?
         var id: UUID { message.id }
     }
 
     private var rows: [Row] {
-        let all = messages
+        let all = messages, last = app.buddy.isWorking ? nil : all.last { $0.role == .person }?.id
         var result: [Row] = []
         var question: String?
         var lastDay: DayKey?
         for (index, message) in all.enumerated() {
             if message.role == .person { question = message.text }
             let day = DayKey(message.date)
-            result.append(Row(message: message, question: question, isRecent: index >= all.count - 2, newDay: day == lastDay ? nil : day))
+            result.append(Row(message: message, question: question, isRecent: index >= all.count - 2, isLastQuestion: message.id == last, newDay: day == lastDay ? nil : day))
             lastDay = day
         }
         return result
@@ -139,17 +143,6 @@ struct BuddyChatView: View {
     // MARK: Toolbar
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        #if os(iOS)
-        ToolbarItem(placement: .principal) {
-            HStack(spacing: Space.small) {
-                // The greeting shows her large already.
-                if !messages.isEmpty { BuddyFigure(mood: app.buddy.mood, size: 30) }
-                Text(verbatim: "Hera").font(.headline).foregroundStyle(Palette.text)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-        }
-        #endif
         ToolbarItem(placement: .primaryAction) {
             Menu {
                 Button(tr("Buddy settings", "Buddy-Einstellungen"), systemImage: "slider.horizontal.3") { page = .buddySettings }
@@ -177,6 +170,12 @@ struct BuddyChatView: View {
         guard !app.buddy.isWorking else { return }
         app.buddy.ask(text)
         input = ""
+    }
+
+    /// Back into the field with it, to ask it in other words. The first question and its answer stay where they are.
+    private func rephrase(_ question: String) {
+        input = question
+        isTyping = true
     }
 
     private func prepare() async {

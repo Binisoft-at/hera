@@ -28,7 +28,9 @@ struct StressPanel: View {
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 DayBars(bars: bars, domain: domain)
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel(tr("Stress through the day", "Stress durch den Tag"))
+                    .accessibilityValue(spoken)
                 legend
                 Hairline()
                 MetricFacts(facts: facts)
@@ -50,16 +52,27 @@ struct StressPanel: View {
 
     private func bar(_ bin: StressBin) -> DayBars.Bar? {
         guard let value = bin.value else { return nil }
-        let color = bin.kind == .asleep ? ScoreKind.sleep.gradient[0].opacity(0.75) : tint(value)
+        let color = bin.kind == .asleep ? Self.asleep : tint(value)
         return DayBars.Bar(start: bin.start, minutes: bin.end.timeIntervalSince(bin.start) / 60, value: value, color: color)
     }
 
+    /// One colour in three strengths. The palest still has 3 : 1 on the card, in light and in dark, and the strongest is the clearest in both.
+    private static let low = ScoreKind.stress.ink.mix(with: Palette.card, by: 0.3)
+    private static let medium = ScoreKind.stress.ink
+    private static let high = ScoreKind.stress.ink.mix(with: Palette.text, by: 0.6)
+    private static let asleep = ScoreKind.sleep.ink.mix(with: Palette.card, by: 0.3)
+
     private func tint(_ value: Double) -> Color {
         switch LevelBand(value) {
-        case .low: ScoreKind.stress.gradient[0].opacity(0.55)
-        case .medium: ScoreKind.stress.gradient[0]
-        case .high: ScoreKind.stress.gradient[1]
+        case .low: Self.low
+        case .medium: Self.medium
+        case .high: Self.high
         }
+    }
+
+    private var spoken: String {
+        let lines = facts.map { fact in [fact.title + " " + fact.value, fact.detail].compactMap { $0 }.joined(separator: " ") }
+        return lines.joined(separator: ", ")
     }
 
     private var legend: some View {
@@ -73,14 +86,14 @@ struct StressPanel: View {
     }
 
     @ViewBuilder private var marks: some View {
-        mark(StressBin.Kind.asleep.title, ScoreKind.sleep.gradient[0].opacity(0.75))
-        mark(tr("Low", "Niedrig"), ScoreKind.stress.gradient[0].opacity(0.55))
-        mark(tr("Medium", "Mittel"), ScoreKind.stress.gradient[0])
-        mark(tr("High", "Hoch"), ScoreKind.stress.gradient[1])
+        mark(StressBin.Kind.asleep.title, Self.asleep)
+        mark(tr("Low", "Niedrig"), Self.low)
+        mark(tr("Medium", "Mittel"), Self.medium)
+        mark(tr("High", "Hoch"), Self.high)
     }
 
     private func mark(_ title: String, _ color: Color) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 9, height: 9)
             Text(title)
         }
@@ -112,12 +125,14 @@ struct StressPanel: View {
 
     private func row(_ metric: MetricID, _ title: String, _ value: Double) -> some View {
         Button { app.open(.metric(metric)) } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
+            VStack(alignment: .leading, spacing: Space.small) {
+                MetricLine {
                     Text(title).font(.subheadline).foregroundStyle(Palette.body)
-                    Spacer(minLength: Space.small)
-                    Text(metric.text(value)).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
-                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
+                } number: {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                        Text(metric.text(value)).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
+                        OpensPage()
+                    }
                 }
                 MetricAmountBar(value: value, end: 100, tint: metric == .sleepStress ? ScoreKind.sleep.ink : ScoreKind.stress.ink, height: 9)
             }
@@ -134,18 +149,18 @@ struct StressPanel: View {
         let total = stress.lowMinutes + stress.mediumMinutes + stress.highMinutes
         if total > 0 {
             MetricPanel(tr("Time at each level", "Zeit pro Stufe")) {
-                level(tr("Low", "Niedrig"), stress.lowMinutes, total, ScoreKind.stress.gradient[0].opacity(0.55))
-                level(tr("Medium", "Mittel"), stress.mediumMinutes, total, ScoreKind.stress.gradient[0])
-                level(tr("High", "Hoch"), stress.highMinutes, total, ScoreKind.stress.gradient[1])
+                level(tr("Low", "Niedrig"), stress.lowMinutes, total, Self.low)
+                level(tr("Medium", "Mittel"), stress.mediumMinutes, total, Self.medium)
+                level(tr("High", "Hoch"), stress.highMinutes, total, Self.high)
             }
         }
     }
 
     private func level(_ title: String, _ minutes: Int, _ total: Int, _ color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack {
+        VStack(alignment: .leading, spacing: Space.small) {
+            MetricLine {
                 Text(title).foregroundStyle(Palette.body)
-                Spacer()
+            } number: {
                 Text(HeraFormat.duration(minutes: Double(minutes))).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
             }
             .font(.subheadline)

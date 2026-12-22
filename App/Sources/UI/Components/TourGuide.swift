@@ -14,6 +14,10 @@ struct TourGuide: ViewModifier {
     @State private var latest: HeraTourSnapshot?
     @State private var isFolded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// With the room around the label a finger gets 44 points. A pointer needs less.
+    private static let labelHeight: CGFloat? = PlatformInfo.isMac ? nil : 30
 
     func body(content: Content) -> some View {
         VStack(spacing: 0) {
@@ -33,40 +37,71 @@ struct TourGuide: ViewModifier {
             VStack(alignment: .leading, spacing: Space.small) {
                 header(progress, step)
                 if !isFolded {
-                    Text(step.instructions)
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.body)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if typeSize.isAccessibilitySize {
+                        // The page below has to stay usable, so the long words scroll instead of pushing it away.
+                        ScrollView { instructions(step) }.frame(maxHeight: 180).scrollBounceBehavior(.basedOnSize)
+                    } else {
+                        instructions(step)
+                    }
                     buttons(progress)
                 }
             }
-            .padding(Space.medium)
+            .padding(.horizontal, Space.large)
+            .padding(.vertical, Space.medium)
             .frame(maxWidth: 560)
             .background(Palette.card, in: .rect(cornerRadius: Space.corner, style: .continuous))
-            .padding(.horizontal, Space.medium)
-            .padding(.vertical, 6)
+            .padding(.horizontal, Space.page)
+            .padding(.vertical, Space.small)
             .sensoryFeedback(.success, trigger: progress.isMet) { _, new in new }
             .animation(reduceMotion ? nil : .snappy, value: progress.index)
         }
     }
 
-    private func header(_ progress: TourProgress<HeraTourSnapshot>, _ step: TourStep<HeraTourSnapshot>) -> some View {
-        HStack(spacing: Space.medium) {
-            BuddyFigure(mood: progress.isMet ? .celebrating : .explaining, size: 42)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(progress.isMet ? tr("Nice, that's it", "Super, genau so") : step.title).font(.headline).foregroundStyle(Palette.text)
-                Text(tr("Step \(progress.index + 1) of \(progress.steps.count)", "Schritt \(progress.index + 1) von \(progress.steps.count)"))
-                    .font(.caption)
-                    .foregroundStyle(Palette.label)
+    private func instructions(_ step: TourStep<HeraTourSnapshot>) -> some View {
+        Text(step.instructions)
+            .font(.subheadline)
+            .foregroundStyle(Palette.body)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func header(_ progress: TourProgress<HeraTourSnapshot>, _ step: TourStep<HeraTourSnapshot>) -> some View {
+        if typeSize.isAccessibilitySize {
+            HStack(spacing: 0) {
+                BuddyFigure(mood: mood(progress), size: 48)
+                Spacer(minLength: 0)
+                icons
             }
-            Spacer(minLength: 0)
-            HStack(spacing: 0) { icons }
+            words(progress, step)
+        } else {
+            HStack(spacing: Space.medium) {
+                BuddyFigure(mood: mood(progress), size: 48)
+                words(progress, step)
+                Spacer(minLength: 0)
+                HStack(spacing: 0) { icons }
+            }
         }
+    }
+
+    private func words(_ progress: TourProgress<HeraTourSnapshot>, _ step: TourStep<HeraTourSnapshot>) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(progress.isMet ? tr("That's it", "Genau so") : step.title).font(.headline).foregroundStyle(Palette.text)
+            Text(tr("Step \(progress.index + 1) of \(progress.steps.count)", "Schritt \(progress.index + 1) von \(progress.steps.count)"))
+                .font(.caption)
+                .foregroundStyle(Palette.label)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func mood(_ progress: TourProgress<HeraTourSnapshot>) -> BuddyMood {
+        if progress.isLast { return .celebrating }
+        if progress.isMet { return .encouraging }
+        return progress.isFirst ? .idle : .explaining
     }
 
     @ViewBuilder private var icons: some View {
         icon(isFolded ? "chevron.down" : "chevron.up", isFolded ? tr("Show the task", "Aufgabe zeigen") : tr("Hide the task", "Aufgabe ausblenden")) {
-            withAnimation(.snappy) { isFolded.toggle() }
+            withAnimation(reduceMotion ? nil : .snappy) { isFolded.toggle() }
         }
         icon("xmark", tr("End the tour", "Tour beenden"), action: onClose)
     }
@@ -80,19 +115,44 @@ struct TourGuide: ViewModifier {
     }
 
     private func buttons(_ progress: TourProgress<HeraTourSnapshot>) -> some View {
-        HStack(spacing: Space.medium) {
-            ProgressView(value: Double(progress.index + 1), total: Double(max(progress.steps.count, 1))).tint(Palette.accent)
-                .accessibilityHidden(true)
-            if !progress.isFirst {
-                Button(tr("Back", "Zurück")) { goBack() }.buttonStyle(.borderless).tint(Palette.body)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.medium) {
+                bar(progress).frame(minWidth: 48, idealWidth: 48, maxWidth: .infinity)
+                back(progress)
+                main(progress)
             }
-            if progress.primaryIsProminent {
-                Button { advance() } label: { Text(title(progress)).fontWeight(.semibold).foregroundStyle(Palette.onAccent) }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Palette.accent)
-            } else {
-                // Skipping is fine, but doing the step is the main path.
-                Button(title(progress)) { advance() }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Palette.accent)
+            VStack(spacing: Space.small) {
+                bar(progress)
+                HStack(spacing: Space.medium) {
+                    back(progress)
+                    Spacer(minLength: 0)
+                    main(progress)
+                }
             }
+        }
+    }
+
+    private func bar(_ progress: TourProgress<HeraTourSnapshot>) -> some View {
+        ProgressView(value: Double(progress.index + 1), total: Double(max(progress.steps.count, 1)))
+            .tint(Palette.label)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func back(_ progress: TourProgress<HeraTourSnapshot>) -> some View {
+        if !progress.isFirst {
+            Button { goBack() } label: { Text(tr("Back", "Zurück")).frame(minHeight: 44).contentShape(.rect) }
+                .buttonStyle(.borderless).tint(Palette.body)
+        }
+    }
+
+    @ViewBuilder private func main(_ progress: TourProgress<HeraTourSnapshot>) -> some View {
+        if progress.primaryIsProminent {
+            Button { advance() } label: { Text(title(progress)).fontWeight(.semibold).frame(minHeight: Self.labelHeight) }
+                .buttonStyle(.heraMain)
+        } else {
+            // Skipping is fine, but doing the step is the main path.
+            Button { advance() } label: { Text(title(progress)).frame(minHeight: Self.labelHeight) }
+                .buttonStyle(.hera)
         }
     }
 
@@ -105,9 +165,9 @@ struct TourGuide: ViewModifier {
     private func observe(_ new: HeraTourSnapshot) {
         latest = new
         guard var current = progress, current.observe(new) else { return }
-        withAnimation(.snappy) { progress = current }
+        withAnimation(reduceMotion ? nil : .snappy) { progress = current }
         let index = current.index
-        // A moment for "Super, genau so", then on by itself.
+        // A moment for "Genau so", then on by itself.
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.6))
             if progress?.index == index, progress?.isMet == true { advance() }
@@ -116,12 +176,12 @@ struct TourGuide: ViewModifier {
 
     private func advance() {
         guard var current = progress else { return }
-        if current.next(at: latest ?? snapshot) { withAnimation(.snappy) { progress = current } } else { onClose() }
+        if current.next(at: latest ?? snapshot) { withAnimation(reduceMotion ? nil : .snappy) { progress = current } } else { onClose() }
     }
 
     private func goBack() {
         guard var current = progress else { return }
         current.back(at: latest ?? snapshot)
-        withAnimation(.snappy) { progress = current }
+        withAnimation(reduceMotion ? nil : .snappy) { progress = current }
     }
 }

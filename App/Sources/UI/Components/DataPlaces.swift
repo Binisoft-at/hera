@@ -63,11 +63,15 @@ struct DataPlacesView: View {
             VStack(alignment: .leading, spacing: Space.medium) {
                 SectionTitle(tr("On this device", "Auf diesem Gerät"))
                 HeraCard {
-                    ValueRow(title: "iCloud", value: app.sync.stateText, symbol: "icloud.fill", tint: Palette.info)
-                    if let problem = app.sync.problemText { Text(problem).font(.footnote).foregroundStyle(Palette.worse) }
-                    if let span = app.health.span {
-                        ValueRow(title: tr("Health history", "Gesundheitsverlauf"), value: tr("\(span.upperBound - span.lowerBound + 1) days", "\(span.upperBound - span.lowerBound + 1) Tage"),
-                                 symbol: "calendar", tint: ScoreKind.recovery.ink)
+                    VStack(alignment: .leading, spacing: Space.small) {
+                        ValueRow(title: "iCloud", value: app.sync.stateText, symbol: "icloud.fill", tint: Palette.info)
+                        if let problem = app.sync.problemText {
+                            Text(problem).font(.footnote).foregroundStyle(Palette.worse).fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let span = app.health.span {
+                            ValueRow(title: tr("Health history", "Gesundheitsverlauf"), value: tr("\(span.upperBound - span.lowerBound + 1) days", "\(span.upperBound - span.lowerBound + 1) Tage"),
+                                     symbol: "calendar", tint: ScoreKind.recovery.ink)
+                        }
                     }
                 }
             }
@@ -83,8 +87,8 @@ struct DataPlacesView: View {
                 VStack(alignment: .leading, spacing: Space.large) {
                     ForEach(facts) { fact in
                         HStack(alignment: .top, spacing: Space.medium) {
-                            SymbolBadge(symbol: fact.id)
-                            VStack(alignment: .leading, spacing: 3) {
+                            SymbolBadge(symbol: fact.id, tint: Palette.label)
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text(fact.title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                                 Text(fact.text).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
                             }

@@ -36,7 +36,7 @@ public enum BuddyUrgency: Int, Codable, Comparable, CaseIterable, Sendable {
     public static func < (a: BuddyUrgency, b: BuddyUrgency) -> Bool { a.rawValue < b.rawValue }
 }
 
-/// How a line is meant. Praise and concern need a fact; the tests enforce it.
+/// How a line is meant. Praise and concern need a fact, and praise is only for something the person did, never for a value; the tests enforce it.
 public enum BuddyFeeling: String, Codable, CaseIterable, Sendable {
     case neutral, praise, concern, missing
 }

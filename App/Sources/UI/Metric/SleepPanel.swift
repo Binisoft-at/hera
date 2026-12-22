@@ -64,7 +64,7 @@ private struct NightCard: View {
 
     var body: some View {
         MetricPanel(tr("The night", "Die Nacht"), detail: source) {
-            HypnogramChart(parts: night.spans.map { HypnogramChart.Part(start: $0.start, end: $0.end, stage: $0.stage) }, timeZone: night.timeZone)
+            HypnogramChart(parts: night.spans.map { HypnogramChart.Part(start: $0.start, end: $0.end, stage: $0.stage) }, timeZone: night.timeZone, amounts: amounts)
             Hairline()
             MetricFacts(facts: [
                 MetricFact(title: tr("Fell asleep", "Eingeschlafen"), value: time(night.fellAsleep), metric: .bedtime),
@@ -75,6 +75,13 @@ private struct NightCard: View {
     }
 
     private func time(_ date: Date) -> String { ClockTime(date, timeZone: night.timeZone).text }
+
+    /// "Awake 14m, REM 2h 3m, Core 3h 47m, Deep 1h 22m"
+    private var amounts: String {
+        var parts: [(SleepStageKind, Double)] = [(.awake, night.awakeMinutes)]
+        if let stages = night.stages { parts += [(.rem, stages.remMinutes), (.core, stages.coreMinutes), (.deep, stages.deepMinutes)] }
+        return parts.map { $0.0.title + " " + HeraFormat.duration(minutes: $0.1) }.joined(separator: ", ")
+    }
 
     private var source: String? {
         guard let name = night.sourceName else { return tr("From your own times", "Aus deinen eigenen Zeiten") }
@@ -92,12 +99,13 @@ private struct SleepAmountCard: View {
 
     var body: some View {
         MetricPanel(tr("Asleep and needed", "Geschlafen und gebraucht"), info: SleepAbout.need) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.small) {
                 Text(HeraFormat.duration(minutes: night.asleepMinutes))
                     .font(.title2.weight(.semibold)).fontDesign(.rounded).foregroundStyle(Palette.text).monospacedDigit()
                 Text(tr("of \(HeraFormat.duration(minutes: need))", "von \(HeraFormat.duration(minutes: need))")).font(.subheadline).foregroundStyle(Palette.label)
                 Spacer(minLength: 0)
             }
+            .accessibilityElement(children: .combine)
             MetricAmountBar(value: night.asleepMinutes, end: max(need, night.asleepMinutes), tint: ScoreKind.sleep.ink)
             MetricNote(sentence)
             Hairline()
@@ -127,9 +135,9 @@ private struct SleepNeedRows: View {
         VStack(alignment: .leading, spacing: explains ? Space.medium : Space.small) {
             ForEach(need.parts) { part in
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack {
+                    MetricLine {
                         Text(part.kind.title).foregroundStyle(Palette.body)
-                        Spacer(minLength: Space.small)
+                    } number: {
                         Text(amount(part)).fontWeight(.medium).foregroundStyle(Palette.text).monospacedDigit()
                     }
                     .font(.subheadline)
@@ -206,20 +214,24 @@ struct SleepStagesCard: View {
     private func row(_ stage: SleepStageKind, _ metric: MetricID, _ minutes: Double, _ stages: SleepStages) -> some View {
         let share = stages.share(of: stage) ?? 0, healthy = stages.healthyRange(of: stage), isOpen = openMetric == metric
         return Button { app.open(.metric(metric)) } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
-                    Circle().fill(HypnogramChart.color(stage)).frame(width: 9, height: 9)
-                    Text(stage.title).foregroundStyle(Palette.body)
-                    Spacer(minLength: Space.small)
-                    Text(HeraFormat.duration(minutes: minutes)).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
-                    Text(percent(share)).foregroundStyle(Palette.label).monospacedDigit()
-                    if !isOpen { Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true) }
+            VStack(alignment: .leading, spacing: Space.small) {
+                MetricLine {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                        Circle().fill(HypnogramChart.color(stage)).frame(width: 9, height: 9)
+                        Text(stage.title).foregroundStyle(Palette.body)
+                    }
+                } number: {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                        Text(HeraFormat.duration(minutes: minutes)).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
+                        Text(percent(share)).foregroundStyle(Palette.label).monospacedDigit()
+                        if !isOpen { OpensPage() }
+                    }
                 }
                 .font(.subheadline)
                 MetricAmountBar(value: share, end: 80, tint: HypnogramChart.color(stage), target: healthy, height: 9)
-                HStack {
+                MetricLine {
                     if let healthy { Text(tr("Healthy: \(span(healthy))", "Gesund: \(span(healthy))")) }
-                    Spacer(minLength: Space.small)
+                } number: {
                     // The same number as on the stage's own page.
                     if let usual = app.health.glance(metric, on: night.day).usualText { Text(usual) }
                 }

@@ -35,7 +35,7 @@ struct ClaudeConsentView: View {
     private var question: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
             HStack(spacing: Space.medium) {
-                BuddyFigure(mood: .explaining, size: 52)
+                BuddyFigure(mood: .explaining, size: 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(HeraCloud.consentTitle()).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
                     Text(tr("Model: \(model.name)", "Modell: \(model.name)")).font(.footnote).foregroundStyle(Palette.label)
@@ -67,7 +67,7 @@ struct ClaudeConsentView: View {
 
     private func row(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
-            Image(systemName: symbol).foregroundStyle(Palette.accent).frame(width: 24).accessibilityHidden(true)
+            Image(systemName: symbol).foregroundStyle(Palette.label).frame(width: 24).accessibilityHidden(true)
             Text(text).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
         }
         .font(.subheadline)
@@ -75,24 +75,18 @@ struct ClaudeConsentView: View {
 
     private var buttons: some View {
         VStack(spacing: 0) {
-            Button { agree() } label: {
-                Text(tr("Allow", "Erlauben"))
-                    .font(.headline)
-                    .foregroundStyle(canAgree ? Palette.card : Palette.label)
-                    .frame(maxWidth: 420, minHeight: 36)
-            }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .tint(Palette.accent)
-            .disabled(!canAgree)
+            Button(tr("Let Claude answer", "Claude antworten lassen")) { agree() }
+                .buttonStyle(HeraButtonStyle(isMain: true, isWide: true))
+                .controlSize(.large)
+                .frame(maxWidth: 420)
+                .disabled(!canAgree)
             Button { decline() } label: {
                 Text(tr("Not now", "Nicht jetzt")).font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(.plain)
             .foregroundStyle(Palette.accent)
         }
-        .padding(.horizontal, Space.large)
+        .padding(.horizontal, Space.page)
         .padding(.top, Space.medium)
         .frame(maxWidth: .infinity)
     }
@@ -136,7 +130,7 @@ struct ClaudeModelSection: View {
 
     private func row(_ model: ClaudeModel) -> some View {
         HStack(spacing: Space.medium) {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(model.name).foregroundStyle(Palette.text)
                 Text(model.summary.text).font(.footnote).foregroundStyle(Palette.label)
                 Text(price(model)).font(.footnote.weight(.medium)).foregroundStyle(Palette.body).monospacedDigit()
@@ -145,7 +139,7 @@ struct ClaudeModelSection: View {
             Spacer(minLength: Space.small)
             Image(systemName: isChosen(model) ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
-                .foregroundStyle(isChosen(model) ? Palette.accent : Palette.track)
+                .foregroundStyle(isChosen(model) ? Palette.accent : Palette.control)
                 .accessibilityHidden(true)
         }
         .contentShape(.rect)

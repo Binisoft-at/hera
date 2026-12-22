@@ -89,6 +89,17 @@ struct LabValueForm: View {
     }
 }
 
+extension View {
+    /// The rows of a form stand on the colour of the cards, also in dark mode. The Mac draws its own boxes.
+    @ViewBuilder func labRows() -> some View {
+        #if os(iOS)
+        listRowBackground(Palette.card)
+        #else
+        self
+        #endif
+    }
+}
+
 private extension View {
     /// Values can be "<0,5" or "negativ", so it isn't a plain number keyboard.
     func labText() -> some View {
@@ -145,20 +156,25 @@ struct LabMarkerPicker: View {
 
     var body: some View {
         List {
-            if search.isEmpty {
-                Section {
-                    Button { pick(nil) } label: { row(tr("Not in the list", "Nicht in der Liste"), tr("Kept as printed", "Bleibt wie gedruckt"), isSelected: selected == nil) }
+            Group {
+                if search.isEmpty {
+                    Section {
+                        Button { pick(nil) } label: { row(tr("Not in the list", "Nicht in der Liste"), tr("Kept as printed", "Bleibt wie gedruckt"), isSelected: selected == nil) }
+                    }
+                    ForEach(LabCategory.allCases) { category in
+                        let markers = library.alphabetical(includingBody: false).filter { $0.category == category }
+                        if !markers.isEmpty { Section(category.title) { ForEach(markers) { marker in choice(marker) } } }
+                    }
+                } else {
+                    let found = library.search(search, includingBody: false)
+                    if found.isEmpty { ContentUnavailableView.search(text: search) }
+                    ForEach(found) { marker in choice(marker) }
                 }
-                ForEach(LabCategory.allCases) { category in
-                    let markers = library.alphabetical(includingBody: false).filter { $0.category == category }
-                    if !markers.isEmpty { Section(category.title) { ForEach(markers) { marker in choice(marker) } } }
-                }
-            } else {
-                let found = library.search(search, includingBody: false)
-                if found.isEmpty { ContentUnavailableView.search(text: search) }
-                ForEach(found) { marker in choice(marker) }
             }
+            .labRows()
         }
+        .scrollContentBackground(.hidden)
+        .background(Palette.background)
         .buttonStyle(.plain)
         .searchable(text: $search, prompt: tr("German or English name", "Deutscher oder englischer Name"))
         .navigationTitle(tr("Choose a marker", "Marker wählen"))

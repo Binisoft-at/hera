@@ -19,4 +19,22 @@ extension View {
         self
         #endif
     }
+
+    /// The window itself has the colour of the page, also behind its title.
+    @ViewBuilder func windowColour() -> some View {
+        #if os(macOS)
+        containerBackground(Palette.background, for: .window)
+        #else
+        self
+        #endif
+    }
+
+    /// For a sheet that a page opens by itself, outside of its `NavigationStack`: the strip around its buttons has the colour of the page too.
+    @ViewBuilder func sheetEdgeColour() -> some View {
+        #if os(macOS)
+        presentationBackground(Palette.background)
+        #else
+        self
+        #endif
+    }
 }

@@ -50,4 +50,22 @@ struct SnapshotFacesTests {
         snapshot.scores = [.init(result: .missing(.recovery, .nothingRecorded, engine: "none"), word: "Hoch")]
         #expect(snapshot.word(.recovery, at: noon).isEmpty && snapshot.word(.sleep, at: noon).isEmpty)
     }
+    @Test("Older numbers stay readable, and always say from when they are")
+    func older() {
+        var snapshot = HeraSnapshot.sample(now: noon)
+        #expect(snapshot.age(at: noon) == nil && snapshot.lastResult(.recovery, at: noon) == snapshot.result(.recovery, at: noon))
+        let next = noon + 86_400
+        #expect(snapshot.age(at: next) == tr("yesterday, 12:00", "gestern, 12:00") && snapshot.age(at: next, withTime: false) == tr("yesterday", "gestern"))
+        #expect(snapshot.lastResult(.recovery, at: next).rounded == 68 && snapshot.result(.recovery, at: next).value == nil)
+        #expect(snapshot.lastResult(.energy, at: next).value == nil && snapshot.lastResult(.stress, at: next).value == nil, "These are about this very moment")
+        #expect(snapshot.age(at: noon + 3 * 86_400) == HeraFormat.weekday(snapshot.day.weekday) + ", 12:00")
+        #expect(snapshot.age(at: noon + 9 * 86_400) == HeraFormat.day(snapshot.day))
+        // Written after midnight, before the first numbers of the new day.
+        snapshot.updatedAt = noon + 13 * 3_600
+        #expect(snapshot.age(at: next) == tr("yesterday", "gestern"))
+        // West over the date line the day of the numbers hasn't begun yet.
+        #expect(snapshot.age(at: noon - 86_400) == nil && snapshot.lastResult(.recovery, at: noon - 86_400).value == nil)
+        snapshot.scores = []
+        #expect(snapshot.lastResult(.recovery, at: next).value == nil)
+    }
 }

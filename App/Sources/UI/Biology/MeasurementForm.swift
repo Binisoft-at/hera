@@ -208,7 +208,7 @@ struct MeasurementForm: View {
         let entries = zip(kind.fields, values).compactMap { field, value in value.map { MeasurementEntry(metric: field.metric, day: day, value: field.kept($0)) } }
         let undo = store.write(entries)
         store.save(.scores(from: day))
-        app.store.tell(tr("\(kind.title) saved", "\(kind.title) gespeichert"), symbol: kind.symbol) {
+        app.store.tell(tr("\(kind.title) saved", "\(kind.title) gesichert"), symbol: kind.symbol) {
             undo()
             store.save(.scores(from: day))
         }

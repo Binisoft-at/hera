@@ -98,7 +98,7 @@ private struct ImportProgramPage: View {
     }
 
     private func row(_ item: ProgramItem, trailing: String?) -> some View {
-        StartRow(symbol: item.symbol, title: item.title.isEmpty ? item.kind.title : item.title, detail: ImportWords.when(item, in: program), trailing: trailing)
+        StartRow(symbol: item.symbol, tint: trailing == nil ? Palette.label : Palette.accent, title: item.title.isEmpty ? item.kind.title : item.title, detail: ImportWords.when(item, in: program), trailing: trailing)
     }
 
     private var targets: some View {
@@ -144,7 +144,7 @@ private struct ImportSessionPage: View {
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.medium) {
                     if !session.text.isEmpty { StartText(session.text) }
-                    if let activity = session.activity { ValueRow(title: tr("Kind", "Art"), value: activity.title, symbol: session.symbol, tint: Palette.accent) }
+                    if let activity = session.activity { ValueRow(title: tr("Kind", "Art"), value: activity.title, symbol: session.symbol) }
                     if let seconds = session.plannedSeconds { ValueRow(title: tr("Length", "Dauer"), value: PlanDuration.about(seconds)) }
                     if let intensity = session.intensity { ValueRow(title: tr("Intensity", "Intensität"), value: intensity.title) }
                     if !session.amount.isEmpty { ValueRow(title: tr("Amount, as written in the file", "Menge, wie in der Datei"), value: session.amount) }
@@ -215,7 +215,7 @@ private struct ImportSpoken: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-            Image(systemName: "waveform").font(.footnote).foregroundStyle(Palette.accent).accessibilityLabel(tr("Spoken", "Gesprochen"))
+            Image(systemName: "waveform").font(.footnote).foregroundStyle(Palette.label).accessibilityLabel(tr("Spoken", "Gesprochen"))
             Text(text).font(.subheadline).italic().foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
         }
     }

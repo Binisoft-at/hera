@@ -216,7 +216,7 @@ private struct AccountVoicePage: View {
         Form {
             Group {
                 if fitting.isEmpty {
-                    EmptyHint(symbol: "person.wave.2", title: tr("No voice here yet", "Hier ist noch keine Stimme"),
+                    EmptyHint(hera: .uncertain, symbol: "person.wave.2", title: tr("No voice here yet", "Hier ist noch keine Stimme"),
                               message: tr("Add one to your voices at ElevenLabs, then open this page again.", "Füge bei ElevenLabs eine zu deinen Stimmen hinzu und öffne diese Seite dann noch einmal."))
                 } else {
                     Section { ForEach(fitting) { voice in row(voice) } } footer: {

@@ -50,7 +50,7 @@ struct SessionCounter: View {
         HStack(spacing: Space.small) {
             if let planned = model.step?.step.count { Pill(text: tr("Plan \(planned)", "Plan \(planned)"), symbol: "target", tint: Palette.body) }
             if let last = model.lastAnswer { Pill(text: tr("Last time \(last)", "Letztes Mal \(last)"), symbol: "clock.arrow.circlepath", tint: Palette.body) }
-            if let intensity = model.step?.step.intensity { Pill(text: intensity.title, symbol: intensity.isHard ? "flame.fill" : "heart.fill", tint: model.item.sessionScore.ink) }
+            if let intensity = model.step?.step.intensity { Pill(text: intensity.title, symbol: intensity.isHard ? "flame.fill" : "heart.fill", tint: Palette.body) }
         }
     }
 }
@@ -95,7 +95,7 @@ struct SessionMeasure: View {
                 Label(tr("Hera can't read this number.", "Diese Zahl kann Hera nicht lesen."), systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(Palette.worse)
             } else if let last {
                 Button(tr("Last time \(metric.text(last))", "Zuletzt \(metric.text(last))")) { text = SessionDisplay.typed(last, for: metric) }
-                    .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Palette.label)
+                    .buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: Space.smallCorner)).tint(Palette.body)
             }
         }
         .onAppear { if let value = model.value { text = SessionDisplay.typed(value, for: metric) } }
@@ -174,7 +174,7 @@ struct SessionQuestion: View {
             .foregroundStyle(Palette.text)
             .padding(.horizontal, isScale ? 4 : Space.large)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(isChosen ? AnyShapeStyle(tint.gradient[0].opacity(0.35)) : AnyShapeStyle(Palette.card), in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
+            .background(isChosen ? AnyShapeStyle(tint.gradient[0].opacity(0.2)) : AnyShapeStyle(Palette.card), in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
             .overlay {
                 if isChosen { RoundedRectangle(cornerRadius: Space.smallCorner, style: .continuous).strokeBorder(tint.ink, lineWidth: 1.5) }
             }

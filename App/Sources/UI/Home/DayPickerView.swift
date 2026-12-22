@@ -74,7 +74,7 @@ private struct MonthPager: View {
             arrow("chevron.left", tr("Previous month", "Voriger Monat"), by: -1)
             arrow("chevron.right", tr("Next month", "Nächster Monat"), by: 1)
         }
-        .padding(.horizontal, Space.large)
+        .padding(.horizontal, Space.page)
         .animation(.snappy, value: shown)
     }
 
@@ -102,7 +102,7 @@ private struct MonthPager: View {
                 Text(HeraFormat.shortWeekday(weekday)).font(.caption.weight(.medium)).foregroundStyle(Palette.label).frame(maxWidth: .infinity)
             }
         }
-        .padding(.horizontal, Space.medium)
+        .padding(.horizontal, Space.page)
         .accessibilityHidden(true)
     }
 
@@ -111,7 +111,7 @@ private struct MonthPager: View {
             LazyHStack(alignment: .top, spacing: 0) {
                 ForEach(months, id: \.month) { month in
                     MonthPage(grid: month, choose: choose)
-                        .padding(.horizontal, Space.medium)
+                        .padding(.horizontal, Space.page)
                         .containerRelativeFrame(.horizontal)
                 }
             }
@@ -137,7 +137,7 @@ private struct MonthPager: View {
         .font(.caption)
         .lineLimit(1)
         .minimumScaleFactor(0.7)
-        .padding(.horizontal, Space.large)
+        .padding(.horizontal, Space.page)
         .padding(.top, 4)
         .accessibilityHidden(true)
     }

@@ -109,7 +109,7 @@ struct FitnessTotalLine: View {
             context.stroke(path(total.current), with: .linearGradient(gradient, startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)),
                            style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
             let end = place(total.current.count - 1, total.total, count: total.current.count, top: top, size: size, inset: inset)
-            let color = colors.last ?? Palette.accent
+            let color = colors.last ?? Palette.label
             context.fill(circle(end, 5), with: .color(color.opacity(0.28)))
             context.fill(circle(end, 3), with: .color(color))
         }

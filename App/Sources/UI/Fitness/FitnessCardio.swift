@@ -36,7 +36,6 @@ struct FitnessCardioSection: View {
             .labelsHidden()
             .frame(maxWidth: 210)
         }
-        .padding(.horizontal, 4)
     }
 
     // MARK: Zones

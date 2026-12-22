@@ -15,9 +15,9 @@ struct ImportNothingFound: View {
                 VStack(alignment: .leading, spacing: Space.medium) {
                     StartText(tr("This looks like the text of a lab report. Hera can read it value by value.", "Das sieht nach dem Text eines Laborbefunds aus. Hera kann ihn Wert für Wert lesen."))
                     NavigationLink { LabScanView(text: text) } label: {
-                        Label(tr("Read it as a report", "Als Befund einlesen"), systemImage: "testtube.2").foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity)
+                        Label(tr("Read it as a report", "Als Befund einlesen"), systemImage: "testtube.2").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large).tint(Palette.accent)
+                    .buttonStyle(.heraMain).controlSize(.large)
                 }
             }
         } else {
@@ -114,7 +114,7 @@ private struct ImportProblemRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
             Image(systemName: symbol).foregroundStyle(tint).accessibilityLabel(word)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 if !problem.place.isEmpty { Text(problem.place).font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.label) }
                 Text(problem.text).font(.subheadline).foregroundStyle(Palette.text)
                 if !problem.fix.isEmpty { Text(problem.fix).font(.footnote).foregroundStyle(Palette.body) }

@@ -14,6 +14,8 @@ struct HypnogramChart: View {
     let parts: [Part]
     /// Where the night was slept.
     var timeZone = TimeZone.current
+    /// How long each stage was, for VoiceOver. It comes with the night, so it is the same number as in the rows below.
+    var amounts: String?
 
     /// Height of a small line of text, so the rows grow with it.
     @ScaledMetric(relativeTo: .caption2) private var textHeight: CGFloat = 16
@@ -21,11 +23,12 @@ struct HypnogramChart: View {
     private static let barHeight: CGFloat = 22
     private var laneHeight: CGFloat { max(31, textHeight) }
 
+    /// Every colour has at least 3 : 1 on a card, in light and in dark. Being awake is no kind of sleep and nothing bad: it stays grey.
     static func color(_ stage: SleepStageKind) -> Color {
         switch stage {
-        case .awake: ScoreKind.strain.gradient[0]
-        case .rem: ScoreKind.stress.gradient[0]
-        case .core, .unspecified: ScoreKind.sleep.gradient[0]
+        case .awake: Palette.control
+        case .rem: ScoreKind.stress.gradient[1]
+        case .core, .unspecified: ScoreKind.sleep.gradient[0].mix(with: ScoreKind.sleep.ink, by: 0.4)
         case .deep: ScoreKind.sleep.gradient[1]
         case .inBed: Palette.track
         }
@@ -52,7 +55,7 @@ struct HypnogramChart: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(tr("Sleep stages through the night", "Schlafphasen in der Nacht"))
-            .accessibilityValue(tr("From \(time(from)) to \(time(to))", "Von \(time(from)) bis \(time(to))"))
+            .accessibilityValue([tr("From \(time(from)) to \(time(to))", "Von \(time(from)) bis \(time(to))"), amounts].compactMap { $0 }.joined(separator: ". "))
         }
     }
 

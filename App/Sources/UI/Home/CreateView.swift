@@ -73,9 +73,9 @@ struct CreateView: View {
 
     private var ask: some View {
         Button { app.open(.buddy(question: nil)) } label: {
-            HeraCard(padding: Space.medium) {
+            HeraCard {
                 HStack(spacing: Space.medium) {
-                    BuddyFigure(mood: .listening, size: 44)
+                    SymbolBadge(symbol: "bubble.left.and.text.bubble.right", size: 40)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(tr("Ask Hera", "Frag Hera")).font(.headline).foregroundStyle(Palette.text)
                         Text(tr("About your numbers, or what to do next", "Zu deinen Werten oder was jetzt guttut")).font(.footnote).foregroundStyle(Palette.label)
@@ -110,7 +110,7 @@ struct CreateView: View {
 
     private func section(_ title: String, _ entries: [Entry]) -> some View {
         VStack(alignment: .leading, spacing: Space.small) {
-            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Palette.label).padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
+            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Palette.label).accessibilityAddTraits(.isHeader)
             HeraCard(padding: 0) {
                 VStack(spacing: 0) {
                     ForEach(entries) { entry in
@@ -126,7 +126,7 @@ struct CreateView: View {
         Button { open(entry) } label: {
             HStack(spacing: Space.medium) {
                 SymbolBadge(symbol: entry.symbol, tint: entry.tint)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title).font(.body).foregroundStyle(Palette.text)
                     Text(entry.text).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
                 }
@@ -247,7 +247,7 @@ struct StartSessionView: View {
         Button { app.open(.session(choice.start)) } label: {
             HStack(spacing: Space.medium) {
                 SymbolBadge(symbol: choice.item.symbol, tint: choice.item.isCalm ? ScoreKind.stress.ink : ScoreKind.strain.ink)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(choice.item.title).font(.body).foregroundStyle(Palette.text)
                     if let text = detail(choice.item) { Text(text).font(.footnote).foregroundStyle(Palette.label).lineLimit(2) }
                 }

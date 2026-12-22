@@ -197,7 +197,7 @@ struct BiomarkerTestsCard: View {
                 .frame(width: 20)
                 .accessibilityLabel(point.status?.word ?? LabWording.noRange)
         }
-        .padding(.vertical, 9)
+        .padding(.vertical, Space.small)
         .frame(minHeight: 54)
         .contentShape(.rect)
     }

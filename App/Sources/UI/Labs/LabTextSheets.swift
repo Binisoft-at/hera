@@ -4,10 +4,11 @@ import HeraCore
 
 /// Text from a patient portal, an e-mail or a table.
 struct LabTextSheet: View {
+    /// Belongs to the page behind, so the text is still there when it couldn't be read.
+    @Binding var text: String
     let read: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var text = ""
 
     var body: some View {
         NavigationStack {
@@ -17,10 +18,12 @@ struct LabTextSheet: View {
                 LabTextBox(text: $text, example: tr("Calcium 2.40 mmol/l 2.20 - 2.55\nSodium 140 mmol/l 136 - 145", "Calcium 2,40 mmol/l 2,20 - 2,55\nNatrium 140 mmol/l 136 - 145"))
                 LabPrivacyLine()
             }
-            .padding(Space.large)
+            .padding(.horizontal, Space.page)
+            .padding(.vertical, Space.large)
             .background(Palette.background.ignoresSafeArea())
             .navigationTitle(tr("Paste text", "Text einfügen"))
             .inlineNavigationTitle()
+            .sheetTitleColour()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel", "Abbrechen")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -33,6 +36,7 @@ struct LabTextSheet: View {
             }
         }
         .sheetFrame(minWidth: 520, minHeight: 460)
+        .sheetEdgeColour()
     }
 }
 
@@ -62,6 +66,8 @@ private struct LabTextBox: View {
             }
             .buttonBorderShape(.capsule)
             .tint(Palette.accent)
+            // The system writes white on this button. The light accent of the dark mode would be too weak behind it.
+            .environment(\.colorScheme, .light)
         }
     }
 }
@@ -69,10 +75,10 @@ private struct LabTextBox: View {
 /// Another AI turns the report into a table that Hera can read. The person carries the text there and back.
 struct LabPromptSheet: View {
     let prompt: String
+    @Binding var answer: String
     let read: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var answer = ""
     @State private var isCopied = false
     @State private var showsPrompt = false
 
@@ -92,13 +98,16 @@ struct LabPromptSheet: View {
                     Text(tr("Got a file instead? Choose it on the page before.", "Hast du eine Datei bekommen? Wähl sie auf der Seite davor."))
                         .font(.footnote).foregroundStyle(Palette.label)
                 }
-                .padding(Space.large)
+                .padding(.horizontal, Space.page)
+                .padding(.vertical, Space.large)
                 .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
             }
             .background(Palette.background.ignoresSafeArea())
+            .respectsReduceMotion()
             .navigationTitle(tr("With another AI", "Mit einer anderen KI"))
             .inlineNavigationTitle()
+            .sheetTitleColour()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel", "Abbrechen")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -111,6 +120,7 @@ struct LabPromptSheet: View {
             }
         }
         .sheetFrame(minWidth: 560, minHeight: 640)
+        .sheetEdgeColour()
     }
 
     private var copyPart: some View {
@@ -121,21 +131,18 @@ struct LabPromptSheet: View {
                     withAnimation(.snappy) { isCopied = true }
                 } label: {
                     Label(isCopied ? tr("Copied", "Kopiert") : tr("Copy", "Kopieren"), systemImage: isCopied ? "checkmark" : "doc.on.doc")
-                        .foregroundStyle(Palette.onAccent)
                         .contentTransition(.symbolEffect(.replace))
                         .frame(minHeight: 30)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Palette.accent)
-                ShareLink(item: prompt) { Label(tr("Share", "Teilen"), systemImage: "square.and.arrow.up").frame(minHeight: 30) }.buttonStyle(.bordered)
+                .buttonStyle(.heraMain)
+                ShareLink(item: prompt) { Label(tr("Share", "Teilen"), systemImage: "square.and.arrow.up").frame(minHeight: 30) }.buttonStyle(.hera)
             }
-            .buttonBorderShape(.capsule)
             .sensoryFeedback(.success, trigger: isCopied)
             DisclosureGroup(tr("Show the instruction", "Anleitung zeigen"), isExpanded: $showsPrompt) {
                 Text(prompt).font(.caption.monospaced()).foregroundStyle(Palette.body).textSelection(.enabled)
                     .padding(Space.medium)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Palette.raised, in: .rect(cornerRadius: 12, style: .continuous))
+                    .background(Palette.raised, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
             }
             .font(.subheadline)
             .tint(Palette.accent)

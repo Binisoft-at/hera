@@ -66,6 +66,7 @@ private struct BioReasonRow: View {
 
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.small) {
@@ -83,9 +84,10 @@ private struct BioReasonRow: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.small) {
                 Text(row.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text).multilineTextAlignment(.leading)
                 Spacer(minLength: Space.small)
-                YearsText(years: row.years)
+                if !typeSize.isAccessibilitySize { YearsText(years: row.years) }
                 Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Palette.label).rotationEffect(.degrees(isOpen ? 180 : 0))
             }
+            if typeSize.isAccessibilitySize { YearsText(years: row.years) }
             YearsBar(years: row.years ?? 0, widest: widest)
         }
         .frame(minHeight: 44)
@@ -169,12 +171,18 @@ struct BioReasonDetail: View {
     @ViewBuilder private func sources(_ sources: [BioSource]) -> some View {
         if !sources.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                Text(GuideHeading.sources.title).font(.footnote.weight(.semibold)).foregroundStyle(Palette.body)
+                Text(GuideHeading.sources.title).font(.footnote.weight(.semibold)).foregroundStyle(Palette.body).accessibilityAddTraits(.isHeader)
                 ForEach(sources) { source in
                     if let url = source.url {
-                        Link(destination: url) { Text(source.title).multilineTextAlignment(.leading) }.tint(Palette.info)
+                        Link(destination: url) {
+                            Label(source.title, systemImage: "arrow.up.right.square")
+                                .foregroundStyle(Palette.accent)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(.rect)
+                        }
                     } else {
-                        Text(source.title).foregroundStyle(Palette.label)
+                        Text(source.title).foregroundStyle(Palette.label).padding(.vertical, 4)
                     }
                 }
             }

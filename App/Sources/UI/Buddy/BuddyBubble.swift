@@ -8,7 +8,7 @@ import AppKit
 #endif
 
 extension View {
-    /// Little messages from Hera that slide in above the tab bar. She decides when (`OverlayPolicy`); this only shows them.
+    /// Little messages from Hera that fade in above the tab bar. She decides when (`OverlayPolicy`); this only shows them.
     func buddyOverlay() -> some View { modifier(BuddyOverlay()) }
 }
 
@@ -28,7 +28,7 @@ private struct BuddyOverlay: ViewModifier {
                 if let message = app.buddy.bubble {
                     BuddyBubble(message: message)
                         .frame(maxWidth: maxWidth)
-                        .padding(.horizontal, Space.medium)
+                        .padding(.horizontal, Space.page)
                         .padding(.bottom, distance)
                         .transition(entrance)
                         .id(message.id)
@@ -44,7 +44,8 @@ private struct BuddyOverlay: ViewModifier {
     private static let typingEnds = NSText.didEndEditingNotification
     #endif
 
-    private var entrance: AnyTransition { reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity) }
+    /// She comes up from a little below. A message that shoots in from the edge of the screen would startle.
+    private var entrance: AnyTransition { reduceMotion ? .opacity : .offset(y: Space.large).combined(with: .opacity) }
 
     #if os(macOS)
     private var alignment: Alignment { .bottomTrailing }
@@ -53,12 +54,13 @@ private struct BuddyOverlay: ViewModifier {
     #else
     private var alignment: Alignment { .bottom }
     private var maxWidth: CGFloat { 520 }
+    private static let aboveBars: CGFloat = 118
 
     /// Just above the bar. While its place isn't known, high enough for the bar and the tab bar together.
     private var distance: CGFloat {
-        guard let top = AskBarSpot.shared.top else { return 118 }
+        guard let top = AskBarSpot.shared.top else { return Self.aboveBars }
         let gap = bottom - top
-        return gap > 0 && gap < 260 ? gap + Space.small : 118
+        return gap > 0 && gap < 260 ? gap + Space.small : Self.aboveBars
     }
     #endif
 }
@@ -74,18 +76,18 @@ private struct BuddyBubble: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Space.medium) {
-            BuddyFigure(mood: buddyMood(message: message), size: 42)
-            VStack(alignment: .leading, spacing: 3) {
+            face
+            VStack(alignment: .leading, spacing: 4) {
                 texts
                 if let action { button(action) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             closeButton
         }
-        .padding(.leading, 14)
-        .padding(.vertical, 12)
+        .padding(.leading, Space.large)
+        .padding(.vertical, Space.medium)
         .padding(.trailing, 4)
-        .glassEffect(.regular, in: .rect(cornerRadius: 26))
+        .glassEffect(.regular, in: .rect(cornerRadius: Space.corner))
         .offset(y: pull)
         .opacity(pull > 0 ? max(0.4, 1 - pull / 240) : 1)
         .gesture(swipe)
@@ -94,12 +96,21 @@ private struct BuddyBubble: View {
         .task { await stayForAWhile() }
     }
 
+    /// Her face, or the symbol of the topic when she already stands on the page below.
+    @ViewBuilder private var face: some View {
+        if app.buddy.standsOnPage {
+            SymbolBadge(symbol: message.symbol, tint: Palette.label, size: 40)
+        } else {
+            BuddyFigure(mood: buddyMood(message: message), size: 48)
+        }
+    }
+
     private var texts: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(message.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+            Text(message.title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
             Text(message.body)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.body)
                 .lineLimit(showsAll ? nil : 5)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -126,7 +137,7 @@ private struct BuddyBubble: View {
         Button { app.buddy.closeBubble() } label: {
             Image(systemName: "xmark")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.label)
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }

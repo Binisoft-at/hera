@@ -67,7 +67,7 @@ extension JournalGroup {
         case .evening: ScoreKind.sleep.ink
         case .recovery: ScoreKind.recovery.ink
         case .mind: ScoreKind.stress.ink
-        case .health, .intimacy, .custom: Palette.accent
+        case .health, .intimacy, .custom: Palette.info
         }
     }
 }

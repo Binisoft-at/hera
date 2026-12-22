@@ -206,7 +206,7 @@ private struct NewReminderView: View {
     var body: some View {
         SettingsForm(title: tr("New reminder", "Neue Erinnerung")) {
             Section {
-                TextField(tr("What about?", "Woran?"), text: $text, prompt: Text(tr("For example: stretch for ten minutes", "Zum Beispiel: zehn Minuten dehnen")), axis: .vertical)
+                TextField(tr("What about?", "Woran?"), text: $text, prompt: Text(tr("For example: stretch for ten minutes", "Zum Beispiel: zehn Minuten dehnen")).foregroundStyle(Palette.axis), axis: .vertical)
                     .labelsHidden()
                     .lineLimit(1...3)
                 ClockRow(title: tr("Time", "Uhrzeit"), time: $time)

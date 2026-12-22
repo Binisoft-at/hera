@@ -127,6 +127,13 @@ public struct ClaudeConversation: Equatable, Sendable {
         }.joined(separator: "\n")
     }
 
+    /// A change was carried out here. Before that, "I've saved it" can't be true.
+    public var hasConfirmedChange: Bool {
+        messages.contains { message in
+            (message["content"]?.array ?? []).contains { $0["type"]?.string == "tool_result" && $0["is_error"] != true && $0["content"]?.string == ToolResult.doneText }
+        }
+    }
+
     public var estimatedTokens: Int {
         HeraBuddy.estimatedTokens(system) + tools.reduce(0) { $0 + HeraBuddy.estimatedTokens($1.description + $1.schema.text()) }
             + messages.reduce(0) { $0 + HeraBuddy.estimatedTokens($1.text()) }

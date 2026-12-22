@@ -163,7 +163,7 @@ struct InsightWeekCard: View {
             HStack(spacing: Space.medium) {
                 HStack(spacing: 4) {
                     ForEach(0..<7, id: \.self) { index in
-                        Capsule().fill(index < week.answeredDays ? Palette.accent : Palette.track).frame(width: 14, height: 6)
+                        Capsule().fill(index < week.answeredDays ? Palette.better : Palette.track).frame(width: 14, height: 6)
                     }
                 }
                 .accessibilityHidden(true)
@@ -244,7 +244,7 @@ struct InsightAlmostReady: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(factor.title.text).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                 // Something is still missing in every row here, so no bar looks finished.
-                SegmentBar(share: min(result.readiness, 0.9), tint: Palette.accent).frame(maxWidth: 220)
+                SegmentBar(share: min(result.readiness, 0.9), tint: Palette.info).frame(maxWidth: 220)
                 Text(result.missingText).font(.caption).foregroundStyle(Palette.label)
             }
             .fixedSize(horizontal: false, vertical: true)

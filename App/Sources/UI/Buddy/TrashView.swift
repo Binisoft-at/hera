@@ -11,7 +11,7 @@ struct TrashView: View {
         SettingsForm(title: tr("Trash", "Papierkorb")) {
             if entries.isEmpty {
                 Section {
-                    EmptyHint(symbol: "trash", title: tr("The trash is empty", "Der Papierkorb ist leer"),
+                    EmptyHint(hera: .idle, symbol: "trash", title: tr("The trash is empty", "Der Papierkorb ist leer"),
                               message: tr("Deleted programs, goals, own questions, lab reports and measurements wait here for 30\u{00A0}days.",
                                           "Gelöschte Programme, Ziele, eigene Fragen, Laborbefunde und Messwerte warten hier 30\u{00A0}Tage lang."))
                 }
@@ -49,9 +49,7 @@ struct TrashView: View {
                 entries = app.store.trash()
             }
             .labelStyle(.iconOnly)
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .tint(Palette.accent)
+            .buttonStyle(.hera)
             .frame(minWidth: 44, minHeight: 44)
             .accessibilityLabel(tr("Restore \(entry.title)", "\(entry.title) wiederherstellen"))
         }

@@ -33,3 +33,14 @@ public enum BuddyPresence: String, Codable, CaseIterable, Identifiable, Sendable
         }
     }
 }
+
+/// "Not today" for her card on Home. Only the day is kept, never what she said.
+public struct PutAway: Codable, Equatable, Sendable {
+    public var day: DayKey
+
+    public init(day: DayKey) { self.day = day }
+
+    /// Away for the rest of that day. After it the card comes back as soon as she can say something about the person's own numbers or plan;
+    /// a general tip alone is nothing new.
+    public func hides(_ message: BuddyMessage, on today: DayKey) -> Bool { today <= day || message.why.isEmpty }
+}

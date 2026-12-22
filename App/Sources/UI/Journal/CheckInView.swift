@@ -5,6 +5,7 @@ import HeraCore
 /// The morning check-in: three calm questions one after another, then the day's Recovery appears.
 struct CheckInView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Index of the question. Behind the last one comes the result.
@@ -31,14 +32,15 @@ struct CheckInView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, Space.large)
+            .padding(.horizontal, Space.page)
             .padding(.vertical, Space.medium)
-            .frame(maxWidth: 520)
+            .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(Palette.background.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom) { if Self.items.indices.contains(position) { controls } }
+        // A bar, not an inset: what scrolls behind it fades out instead of running through the buttons.
+        .safeAreaBar(edge: .bottom, spacing: 0) { if Self.items.indices.contains(position) { controls } else { doneButton } }
         .navigationTitle(title)
         .inlineNavigationTitle()
     }
@@ -48,10 +50,10 @@ struct CheckInView: View {
     }
 
     private var progress: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.small) {
             ForEach(Self.items.indices, id: \.self) { index in
                 Capsule()
-                    .fill(index <= position ? Palette.accent : Palette.track)
+                    .fill(index <= position ? Palette.text : Palette.track)
                     .frame(width: index == position ? 26 : 10, height: 6)
             }
         }
@@ -79,8 +81,20 @@ struct CheckInView: View {
         .font(.body.weight(.medium))
         .buttonStyle(.plain)
         .foregroundStyle(Palette.label)
-        .padding(.horizontal, Space.section)
+        .padding(.horizontal, Space.page)
         .padding(.bottom, Space.small)
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var doneButton: some View {
+        Button { dismiss() } label: {
+            Text(tr("Done", "Fertig")).font(.headline).frame(maxWidth: .infinity, minHeight: 36)
+        }
+        .buttonStyle(.heraMain).controlSize(.large)
+        .keyboardShortcut(.defaultAction)
+        .padding(.horizontal, Space.page)
+        .padding(.vertical, Space.medium)
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
     }
@@ -201,32 +215,38 @@ private struct CheckInButtonLook: ViewModifier {
     func body(content: Content) -> some View {
         content
             .foregroundStyle(isSelected ? Palette.card : tint)
-            .background(isSelected ? tint : Palette.card, in: .rect(cornerRadius: Space.corner, style: .continuous))
+            .background(isSelected ? tint : Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
             .animation(.snappy(duration: 0.2), value: isSelected)
     }
 }
 
-/// Hera thinks for a moment, then the Recovery number appears.
+/// While the new number is being calculated Hera thinks. Then the number stands first, and she says what happened to the answers.
 private struct CheckInResult: View {
     let day: DayKey
 
     @Environment(AppModel.self) private var app
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.buddyPresence) private var presence
+    @State private var isWaiting = false
     @State private var isReady = false
+
+    /// Somebody who skipped every question has saved nothing.
+    private var hasAnswers: Bool { app.store.notes[day]?.checkIn.mean != nil }
 
     var body: some View {
         VStack(spacing: Space.large) {
-            if isReady { result } else { thinking }
+            if isReady { result } else { calculating.opacity(isWaiting ? 1 : 0) }
         }
         .frame(maxWidth: .infinity)
-        .sensoryFeedback(.success, trigger: isReady)
+        .sensoryFeedback(.success, trigger: isReady) { _, new in new && hasAnswers }
         .task { await wait() }
     }
 
     /// The answers have just been saved. The new number takes a moment, on an older iPhone a few seconds.
     private func wait() async {
-        try? await Task.sleep(for: .milliseconds(900))
+        guard hasAnswers, app.health.isCalculating else { isReady = true; return }
+        isWaiting = true
+        // Not shorter, or she would only flash up.
+        try? await Task.sleep(for: .milliseconds(500))
         for _ in 0..<60 where app.health.isCalculating {
             try? await Task.sleep(for: .milliseconds(200))
         }
@@ -234,9 +254,9 @@ private struct CheckInResult: View {
         withAnimation(.snappy) { isReady = true }
     }
 
-    private var thinking: some View {
+    private var calculating: some View {
         VStack(spacing: Space.large) {
-            BuddyFigure(mood: .thinking, size: 104)
+            if presence.showsFigure { BuddyFigure(mood: .thinking, size: 96) } else { ProgressView().frame(height: 96) }
             Text(tr("One moment, Hera is adding it up", "Einen Moment, Hera zählt zusammen"))
                 .font(.headline)
                 .foregroundStyle(Palette.label)
@@ -249,12 +269,8 @@ private struct CheckInResult: View {
     @ViewBuilder private var result: some View {
         if let record = app.health.record(day), record.recovery.score.state.hasNumber {
             let card = record.card(.recovery)
-            ZStack {
-                if !reduceMotion { HeartBurst() }
-                ScoreRing(score: card.result, size: 176, lineWidth: 16)
-            }
-            .padding(.top, Space.small)
-            VStack(spacing: 6) {
+            ScoreRing(score: card.result, size: 176, lineWidth: 16).padding(.top, Space.small)
+            VStack(spacing: Space.small) {
                 Text(card.word.isEmpty ? card.kind.title : card.word)
                     .font(.title2.weight(.bold))
                     .foregroundStyle(Palette.text)
@@ -266,37 +282,38 @@ private struct CheckInResult: View {
             }
             .multilineTextAlignment(.center)
             if let part = share(of: card) { Pill(text: part, symbol: "hand.tap", tint: Palette.info) }
-            buttons(hasNumber: true)
+            Button(tr("What it is made of", "Woraus sie besteht")) { app.open(.metric(.recovery)) }
+                .font(.subheadline.weight(.medium))
+                .buttonStyle(.plain)
+                .foregroundStyle(Palette.accent)
+                .frame(minHeight: 44)
+            // No celebration here: next to the number it would look like praise for it.
+            HeraCard { BuddyCard(mood: hasAnswers ? .explaining : .idle, title: title, text: hasAnswers ? saved : skipped) }
         } else {
-            BuddyFigure(mood: .celebrating, size: 112).padding(.top, Space.small)
-            VStack(spacing: 6) {
-                Text(tr("Thanks, that is noted", "Danke, ist notiert")).font(.title2.weight(.bold)).foregroundStyle(Palette.text)
-                Text(reason).font(.body).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+            Group {
+                if presence.showsFigure {
+                    BuddyFigure(mood: hasAnswers ? .celebrating : .idle, size: 96)
+                } else {
+                    Image(systemName: hasAnswers ? "checkmark.circle" : "sun.horizon")
+                        .font(.system(size: 52, weight: .light))
+                        .foregroundStyle(hasAnswers ? Palette.better : Palette.label)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.top, Space.large)
+            VStack(spacing: Space.small) {
+                Text(title).font(.title2.weight(.bold)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
+                Text(hasAnswers ? reason : skipped).font(.body).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
             }
             .multilineTextAlignment(.center)
-            buttons(hasNumber: false)
         }
     }
 
-    private func buttons(hasNumber: Bool) -> some View {
-        VStack(spacing: 4) {
-            Button { dismiss() } label: {
-                Text(tr("Done", "Fertig")).font(.headline).foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 36)
-            }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .tint(Palette.accent)
-            if hasNumber {
-                Button(tr("What it is made of", "Woraus sie besteht")) { app.open(.metric(.recovery)) }
-                    .font(.subheadline.weight(.medium))
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Palette.accent)
-                    .frame(minHeight: 44)
-            }
-        }
-        .padding(.top, Space.small)
-    }
+    // MARK: Words
+
+    private var title: String { hasAnswers ? tr("Your answers are saved", "Deine Antworten sind gesichert") : tr("Nothing entered", "Nichts eingetragen") }
+    private var saved: String { tr("They also count for your patterns in the journal.", "Sie zählen auch für deine Muster im Journal.") }
+    private var skipped: String { tr("That's fine. You can answer the questions in the journal at any time.", "Das ist in Ordnung. Du kannst die Fragen jederzeit im Journal beantworten.") }
 
     /// "Your check-in: +2 points". Nothing when it changed less than a point.
     private func share(of card: ScoreCard) -> String? {
@@ -314,33 +331,5 @@ private struct CheckInResult: View {
         }
         return tr("There is no Recovery for this day, but your answers count for your patterns.",
                   "Für diesen Tag gibt es keine Erholung, aber deine Antworten zählen für deine Muster.")
-    }
-}
-
-/// A few hearts fly out once.
-private struct HeartBurst: View {
-    @State private var isOut = false
-
-    private static let count = 12
-
-    var body: some View {
-        ZStack {
-            ForEach(0..<Self.count, id: \.self) { index in heart(index) }
-        }
-        .onAppear { withAnimation(.easeOut(duration: 1.3)) { isOut = true } }
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
-    }
-
-    private func heart(_ index: Int) -> some View {
-        let angle = Double(index) / Double(Self.count) * 2 * Double.pi
-        let distance: Double = isOut ? (index.isMultiple(of: 2) ? 150 : 122) : 60
-        let colors = ScoreKind.recovery.gradient
-        return HeartShape()
-            .fill(index.isMultiple(of: 3) ? Palette.accent : colors[index % colors.count])
-            .frame(width: index.isMultiple(of: 2) ? 15 : 10, height: index.isMultiple(of: 2) ? 14 : 9)
-            .scaleEffect(isOut ? 1 : 0.3)
-            .opacity(isOut ? 0 : 1)
-            .offset(x: CGFloat(cos(angle) * distance), y: CGFloat(sin(angle) * distance))
     }
 }

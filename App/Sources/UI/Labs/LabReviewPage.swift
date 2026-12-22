@@ -43,12 +43,11 @@ struct LabReviewPage: View {
 
     /// Files that couldn't be read, so nobody believes everything is here.
     private var unread: some View {
-        HeraCard {
-            HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.worse).accessibilityHidden(true)
-                Text(tr("Not read: \(scan.unread.joined(separator: ", ")). Try again on its own.", "Nicht gelesen: \(scan.unread.joined(separator: ", ")). Versuch es noch einmal einzeln."))
-                    .font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
-            }
+        let names = scan.unread.joined(separator: ", ")
+        return HeraCard {
+            BuddyCard(mood: .supportive, title: tr("I couldn't read everything", "Ich konnte nicht alles lesen"),
+                      text: tr("Not read: \(names). Everything else is here. Try the missing one again on its own.",
+                               "Nicht gelesen: \(names). Alles andere steht hier. Versuch das Fehlende noch einmal einzeln."))
         }
     }
 
@@ -57,7 +56,7 @@ struct LabReviewPage: View {
             guard scan.drafts.indices.contains(position) else { return "" }
             return scan.drafts[position].day.map { HeraFormat.day($0, withYear: true) } ?? tr("Without a day", "Ohne Tag")
         })
-        .padding(.horizontal, -Space.large)
+        .toScreenEdge()
     }
 
     /// The same calm banner as on the lab page, so that an important value isn't seen only after saving.
@@ -128,14 +127,11 @@ struct LabReviewPage: View {
             Button(action: save) {
                 Text(scan.newCount == 1 ? tr("Save 1 value", "1 Wert sichern") : tr("Save \(scan.newCount) values", "\(scan.newCount) Werte sichern"))
                     .font(.headline)
-                    .foregroundStyle(scan.canSave ? Palette.card : Palette.label)
+                    .foregroundStyle(scan.canSave ? Palette.onAccent : Palette.label)
                     .contentTransition(.numericText())
                     .frame(maxWidth: .infinity, minHeight: 36)
             }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .tint(Palette.accent)
+            .buttonStyle(.heraMain).controlSize(.large)
             .disabled(!scan.canSave)
             if let reason { Text(reason).font(.footnote).foregroundStyle(Palette.label).multilineTextAlignment(.center) }
             Button(tr("Start again", "Neu beginnen")) { isAskingReset = true }

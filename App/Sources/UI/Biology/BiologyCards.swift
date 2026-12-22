@@ -7,23 +7,27 @@ struct ConfidenceCard: View {
     let labs: LabHistory
 
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let level = result.confidenceLevel
         let checks = result.checks(labDays: labs.sampleDays, on: DayKey(Date()))
+        let isLarge = typeSize.isAccessibilitySize
         Button { app.open(.confidence) } label: {
             HStack(spacing: Space.medium) {
-                SymbolBadge(symbol: "checkmark.seal.fill", tint: level.tint, size: 40)
+                // With very large text the words need the whole width.
+                if !isLarge { SymbolBadge(symbol: "checkmark.seal.fill", tint: level.tint, size: 40) }
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(tr("Confidence", "Sicherheit")).font(.subheadline).foregroundStyle(Palette.label)
-                        Text(level.title).font(.subheadline.weight(.semibold)).foregroundStyle(level.tint)
+                    if isLarge { percent }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) { title(level) }
+                        VStack(alignment: .leading, spacing: 2) { title(level) }
                     }
                     ConfidenceBar(confidence: result.confidence, tint: level.tint)
                     Text(checks.text).font(.footnote).foregroundStyle(Palette.label)
                 }
                 Spacer(minLength: Space.small)
-                Text(ConfidenceBar.percent(result.confidence)).font(.title3.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
+                if !isLarge { percent }
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.label)
             }
             .padding(Space.large)
@@ -33,6 +37,15 @@ struct ConfidenceCard: View {
         .pressable()
         .accessibilityElement(children: .combine)
         .accessibilityHint(tr("Shows what is up to date and what is missing", "Zeigt, was aktuell ist und was fehlt"))
+    }
+
+    @ViewBuilder private func title(_ level: BioConfidenceLevel) -> some View {
+        Text(tr("Confidence", "Sicherheit")).font(.subheadline).foregroundStyle(Palette.label)
+        Text(level.title).font(.subheadline.weight(.semibold)).foregroundStyle(level.tint)
+    }
+
+    private var percent: some View {
+        Text(ConfidenceBar.percent(result.confidence)).font(.title3.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
     }
 }
 
@@ -138,7 +151,7 @@ struct PaceCard: View {
             let need = BioPace.minimumWeeks, have = min(weeks, need)
             Text(tr("After \(need) weeks you see here where your habits are moving.", "Nach \(need) Wochen siehst du hier, wohin sich deine Gewohnheiten bewegen."))
                 .font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
-            ProgressView(value: Double(have), total: Double(need)).tint(Palette.accent)
+            ProgressView(value: Double(have), total: Double(need)).tint(Palette.info)
             Text(tr("\(have) of \(need) weeks", "\(have) von \(need) Wochen")).font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
         }
     }

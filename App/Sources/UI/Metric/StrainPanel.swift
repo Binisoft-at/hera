@@ -2,6 +2,12 @@ import SwiftUI
 import Charts
 import HeraCore
 
+/// The two parts of strain, in every picture of them. Orange and grey blue can also be told apart without seeing red and green.
+private enum LoadColor {
+    static let heart = ScoreKind.strain.ink
+    static let muscles = Palette.control
+}
+
 /// Strain: how the day built up, where it should end, and what it was made of.
 struct StrainPanel: View {
     let record: DayRecord
@@ -35,15 +41,15 @@ struct StrainPanel: View {
                 let heart = CGFloat(strain.cardioPoints / total)
                 GeometryReader { proxy in
                     HStack(spacing: 3) {
-                        Capsule().fill(ScoreKind.strain.gradient[0]).frame(width: max(6, (proxy.size.width - 3) * heart))
-                        Capsule().fill(ScoreKind.strain.gradient[1].opacity(0.55))
+                        Capsule().fill(LoadColor.heart).frame(width: max(6, (proxy.size.width - 3) * heart))
+                        Capsule().fill(LoadColor.muscles)
                     }
                 }
                 .frame(height: 12)
                 .accessibilityHidden(true)
                 HStack(alignment: .top, spacing: Space.large) {
-                    share(tr("Heart", "Herz"), "heart.fill", strain.cardioPoints, total, .cardioPoints)
-                    share(tr("Muscles", "Muskeln"), "dumbbell.fill", strain.muscularPoints, total, .muscularPoints)
+                    share(tr("Heart", "Herz"), "heart.fill", LoadColor.heart, strain.cardioPoints, total, .cardioPoints)
+                    share(tr("Muscles", "Muskeln"), "dumbbell.fill", LoadColor.muscles, strain.muscularPoints, total, .muscularPoints)
                 }
                 if let sets = strain.hardSets, sets > 0 {
                     Hairline()
@@ -58,11 +64,14 @@ struct StrainPanel: View {
         return tr("\(text) lifted", "\(text) bewegt")
     }
 
-    private func share(_ title: String, _ symbol: String, _ points: Double, _ total: Double, _ metric: MetricID) -> some View {
+    private func share(_ title: String, _ symbol: String, _ color: Color, _ points: Double, _ total: Double, _ metric: MetricID) -> some View {
         Button { app.open(.metric(metric)) } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Label(title, systemImage: symbol).font(.footnote).foregroundStyle(Palette.label)
-                Text(HeraFormat.number(points)).font(.title3.weight(.semibold)).fontDesign(.rounded).foregroundStyle(Palette.text).monospacedDigit()
+                Label { Text(title).foregroundStyle(Palette.label) } icon: { Image(systemName: symbol).foregroundStyle(color) }.font(.footnote)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(HeraFormat.number(points)).font(.title3.weight(.semibold)).fontDesign(.rounded).foregroundStyle(Palette.text).monospacedDigit()
+                    OpensPage()
+                }
                 let percent = HeraFormat.number(100 * points / total)
                 Text(tr("\(percent)% of the points", "\(percent)\u{00A0}% der Punkte")).font(.caption).foregroundStyle(Palette.label)
             }
@@ -121,9 +130,9 @@ struct WorkoutRow: View {
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: Space.small)
                 if let part {
-                    Text("+" + HeraFormat.number(part.share)).font(.subheadline.weight(.semibold)).foregroundStyle(ScoreKind.strain.ink).monospacedDigit()
+                    Text("+" + HeraFormat.number(part.share)).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
                 }
-                Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
+                OpensPage()
             }
             .frame(minHeight: 44)
             .contentShape(.rect)
@@ -186,7 +195,7 @@ private struct StrainCurveCard: View {
         return Chart {
             RectangleMark(xStart: .value("From", start), xEnd: .value("To", end),
                           yStart: .value("Low", record.target.low), yEnd: .value("High", record.target.high))
-                .foregroundStyle(tint.opacity(record.target.isPaused ? 0.05 : 0.13))
+                .foregroundStyle(tint.opacity(record.target.isPaused ? 0.08 : 0.2))
             ForEach(steps) { step in
                 LineMark(x: .value("Time", step.date), y: .value("Strain", step.value))
                     .foregroundStyle(tint)
@@ -202,6 +211,7 @@ private struct StrainCurveCard: View {
         .chartXAxis { hours }
         .chartYAxis { percent }
         .frame(height: 180)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Strain through the day", "Belastung durch den Tag"))
         .accessibilityValue(MetricID.strain.text(strain.score.value) + ", " + targetText)
     }
@@ -232,29 +242,35 @@ struct LoadWeeksCard: View {
     private struct Week: Identifiable {
         let index: Int
         let last: DayKey
-        let cardio: Double
-        let muscular: Double
+        /// nil without data. That is a gap and not a week without load.
+        let cardio: Double?
+        let muscular: Double?
         var id: Int { index }
-        var isEmpty: Bool { cardio + muscular <= 0 }
+        var isKnown: Bool { cardio != nil || muscular != nil }
+        var total: Double { (cardio ?? 0) + (muscular ?? 0) }
     }
 
     private var weeks: [Week] {
         let cardio = app.health[.cardioLoad], muscular = app.health[.muscularLoad]
         return (0..<8).map { index in
             let day = app.day - (7 - index) * 7
-            return Week(index: index, last: day, cardio: cardio[day] ?? 0, muscular: muscular[day] ?? 0)
+            return Week(index: index, last: day, cardio: cardio[day], muscular: muscular[day])
         }
     }
 
     var body: some View {
         let weeks = weeks
-        if weeks.contains(where: { !$0.isEmpty }) {
+        if weeks.contains(where: { $0.total > 0 }) {
             MetricPanel(tr("The last weeks", "Die letzten Wochen"), detail: tr("Load points in 7 days", "Belastungspunkte in 7 Tagen"),
                         info: LoadInfo.cardioLoad.text + "\n\n" + LoadInfo.muscularLoad.text) {
                 chart(weeks)
                 HStack(spacing: Space.large) {
-                    legend(tr("Heart", "Herz"), ScoreKind.strain.gradient[0])
-                    legend(tr("Muscles", "Muskeln"), ScoreKind.strain.gradient[1].opacity(0.55))
+                    legend(tr("Heart", "Herz"), LoadColor.heart)
+                    legend(tr("Muscles", "Muskeln"), LoadColor.muscles)
+                }
+                // Only when it is true for every week without a bar.
+                if weeks.contains(where: { !$0.isKnown }), !weeks.contains(where: { $0.isKnown && $0.total <= 0 }) {
+                    MetricNote(tr("There are no data for a week without a bar.", "Für eine Woche ohne Balken gibt es keine Daten."))
                 }
                 if let record = app.health.records[app.day] {
                     Hairline()
@@ -267,10 +283,10 @@ struct LoadWeeksCard: View {
 
     private func chart(_ weeks: [Week]) -> some View {
         Chart(weeks) { week in
-            BarMark(x: .value("Week", name(week)), y: .value("Heart", week.cardio), width: .ratio(0.62))
-                .foregroundStyle(ScoreKind.strain.gradient[0].opacity(week.index == 7 ? 1 : 0.6))
-            BarMark(x: .value("Week", name(week)), y: .value("Muscles", week.muscular), width: .ratio(0.62))
-                .foregroundStyle(ScoreKind.strain.gradient[1].opacity(week.index == 7 ? 0.55 : 0.3))
+            BarMark(x: .value("Week", name(week)), y: .value("Heart", week.cardio ?? 0), width: .ratio(0.62))
+                .foregroundStyle(LoadColor.heart.opacity(week.index == 7 ? 1 : 0.8))
+            BarMark(x: .value("Week", name(week)), y: .value("Muscles", week.muscular ?? 0), width: .ratio(0.62))
+                .foregroundStyle(LoadColor.muscles.opacity(week.index == 7 ? 1 : 0.8))
         }
         .chartXAxis {
             AxisMarks { value in
@@ -288,14 +304,32 @@ struct LoadWeeksCard: View {
             }
         }
         .frame(height: 150)
+        // Eight dates have to fit below the bars.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Load of the last eight weeks", "Belastung der letzten acht Wochen"))
+        .accessibilityValue(spoken(weeks))
+    }
+
+    private func spoken(_ weeks: [Week]) -> String {
+        var parts: [String] = []
+        if let last = weeks.last, last.isKnown {
+            let heart = MetricID.cardioLoad.text(last.cardio), muscles = MetricID.muscularLoad.text(last.muscular)
+            parts.append(tr("Last 7 days: heart \(heart), muscles \(muscles)", "Letzte 7 Tage: Herz \(heart), Muskeln \(muscles)"))
+        }
+        let earlier = weeks.dropLast().filter(\.isKnown).map(\.total)
+        if let low = earlier.min(), let high = earlier.max() {
+            let from = HeraFormat.number(low), to = HeraFormat.number(high)
+            parts.append(tr("in the weeks before together from \(from) to \(to)", "in den Wochen davor zusammen von \(from) bis \(to)"))
+        }
+        return parts.joined(separator: ", ")
     }
 
     /// The last day of the week, "12.6."
     private func name(_ week: Week) -> String { "\(week.last.dayOfMonth).\(week.last.month)." }
 
     private func legend(_ title: String, _ color: Color) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.small) {
             Circle().fill(color).frame(width: 9, height: 9)
             Text(title).font(.caption).foregroundStyle(Palette.label)
         }

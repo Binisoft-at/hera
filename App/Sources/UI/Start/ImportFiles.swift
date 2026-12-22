@@ -16,9 +16,9 @@ struct ImportExamplePage: View {
                          "Eine Hera-Datei ist eine Tabelle mit einer Sache pro Zeile. Die Spalte „type“ sagt, was es ist. Spalten, die du nicht brauchst, bleiben leer oder fehlen ganz."))
             VStack(spacing: Space.medium) {
                 Button { reader.read(example, store: app.store, name: tr("Example file", "Beispieldatei")) } label: {
-                    Label(tr("Try the import", "Import ausprobieren"), systemImage: "play.fill").foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity)
+                    Label(tr("Try the import", "Import ausprobieren"), systemImage: "play.fill").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large).tint(Palette.accent)
+                .buttonStyle(.heraMain).controlSize(.large)
                 StartCopyButton(title: tr("Copy the example", "Beispiel kopieren")) { example }
                 Text(tr("Nothing is saved before you tap Import.", "Gespeichert wird erst, wenn du auf „Importieren“ tippst.")).font(.footnote).foregroundStyle(Palette.label)
             }
@@ -73,9 +73,10 @@ struct ImportExportPage: View {
                         StartList(items: parts) { HeraExportRow(file: $0) }
                     }
                 } else {
-                    EmptyHint(symbol: "tray", title: tr("Nothing to take along yet", "Noch nichts zum Mitnehmen"),
+                    EmptyHint(hera: .encouraging, symbol: "tray", title: tr("Nothing to take along yet", "Noch nichts zum Mitnehmen"),
                               message: tr("Your journal, programs, measurements and lab values appear here once you have entered something.",
-                                          "Journal, Programme, Messwerte und Laborwerte stehen hier, sobald du etwas eingetragen hast."))
+                                          "Journal, Programme, Messwerte und Laborwerte stehen hier, sobald du etwas eingetragen hast."),
+                              actionTitle: tr("Open today's journal", "Heutiges Journal öffnen")) { app.openTodaysJournal() }
                 }
             } else {
                 ProgressView(tr("Making the files", "Dateien werden erstellt")).frame(maxWidth: .infinity).padding(.vertical, Space.section)

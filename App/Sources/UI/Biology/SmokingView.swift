@@ -26,11 +26,13 @@ struct SmokingView: View {
                 HeraCard {
                     EmptyHint(symbol: BioItemID.smoking.symbol, title: tr("No number yet", "Noch keine Zahl"),
                               message: tr("As soon as Hera can estimate your Biological Age, you see here what smoking does to it.",
-                                          "Sobald Hera dein biologisches Alter schätzen kann, siehst du hier, was Rauchen daran ändert."))
+                                          "Sobald Hera dein biologisches Alter schätzen kann, siehst du hier, was Rauchen daran ändert."),
+                              hera: .uncertain)
                 }
             }
             MetricFooter()
         }
+        .respectsReduceMotion()
         .navigationTitle(BioItemID.smoking.title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -42,11 +44,11 @@ struct SmokingView: View {
             SectionTitle(tr("What helps with stopping", "Was beim Aufhören hilft"))
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.large) {
-                    ForEach(SmokingGuide.tips) { tip in MetricTipRow(tip: tip, tint: Palette.accent) }
+                    ForEach(SmokingGuide.tips) { tip in MetricTipRow(tip: tip, tint: Palette.label) }
                 }
             }
             HeraCard {
-                MetricParagraph(title: GuideHeading.goodToKnow.title, text: SmokingGuide.goodToKnow.text, symbol: "lightbulb", tint: Palette.accent)
+                MetricParagraph(title: GuideHeading.goodToKnow.title, text: SmokingGuide.goodToKnow.text, symbol: "lightbulb", tint: Palette.label)
             }
         }
     }

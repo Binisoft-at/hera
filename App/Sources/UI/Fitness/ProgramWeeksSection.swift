@@ -18,6 +18,7 @@ struct ProgramWeeksSection: View {
                 if !program.phases.isEmpty { phases }
                 if weeks.count > 1 {
                     ChipRow(items: weeks.map(\.number), selection: $selection, title: { (number: Int) -> String in tr("Week \(number)", "Woche \(number)") })
+                        .scrollClipDisabled()
                         .padding(.horizontal, -Space.large)
                 }
                 if let week = weeks.first(where: { $0.number == selection }) ?? weeks.first { content(week) }
@@ -30,7 +31,7 @@ struct ProgramWeeksSection: View {
 
     private var phases: some View {
         HeraCard {
-            VStack(alignment: .leading, spacing: Space.medium) {
+            VStack(alignment: .leading, spacing: 4) {
                 ForEach(program.phases) { phase in
                     let isCurrent = phase.weeks.contains(selection)
                     Button { selection = phase.weeks.ranges.first?.lowerBound ?? 1 } label: {
@@ -46,7 +47,7 @@ struct ProgramWeeksSection: View {
                             }
                             .multilineTextAlignment(.leading)
                         }
-                        .frame(minHeight: 32)
+                        .frame(minHeight: 44)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
@@ -103,7 +104,6 @@ struct ProgramWeeksSection: View {
                 }
                 if !note.text.isEmpty { Text(note.text).font(.subheadline).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true) }
             }
-            .padding(.horizontal, 4)
             .accessibilityElement(children: .combine)
         }
     }
@@ -207,7 +207,7 @@ private struct ProgramRowBody: View {
 
     private var line: some View {
         HStack(spacing: Space.medium) {
-            SymbolBadge(symbol: item.symbol, tint: isAway ? Palette.label : Palette.accent)
+            SymbolBadge(symbol: item.symbol, tint: isAway ? Palette.label : item.sessionScore.ink)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title).font(.subheadline.weight(.medium)).foregroundStyle(isAway ? Palette.label : Palette.text).strikethrough(isAway)
                 if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(Palette.label) }
@@ -233,7 +233,7 @@ private struct ProgramRowBody: View {
             if item.text.isEmpty, item.steps.isEmpty, item.note.isEmpty { Text(item.schedule.dayText).foregroundStyle(Palette.label) }
             if item.kind == .session {
                 Button(tr("Open the session", "Einheit öffnen"), systemImage: "play.fill") { app.open(.session(.item(item))) }
-                    .font(.subheadline.weight(.medium)).buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Palette.accent)
+                    .font(.subheadline.weight(.medium)).buttonStyle(.hera)
             }
         }
         .font(.subheadline)

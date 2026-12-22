@@ -6,8 +6,13 @@ import HeraCore
 struct WelcomeMac: View {
     @Environment(AppModel.self) private var app
 
+    private var mood: BuddyMood {
+        if case .failed? = app.macLink?.state { return .supportive }
+        return app.macLink?.lastTransfer == nil ? .explaining : .encouraging
+    }
+
     var body: some View {
-        WelcomePage(mood: app.macLink?.lastTransfer == nil ? .explaining : .encouraging, title: tr("Connect your iPhone", "Verbinde dein iPhone"),
+        WelcomePage(mood: mood, title: tr("Connect your iPhone", "Verbinde dein iPhone"),
                     text: tr("Apple Health lives on your iPhone. Hera there reads and calculates, and sends everything to this Mac.",
                              "Apple Health gibt es auf dem iPhone. Hera liest und rechnet dort und schickt dir alles auf diesen Mac.")) {
             VStack(spacing: Space.section) {
@@ -53,7 +58,7 @@ struct WelcomeLinkState: View {
                 }
                 .accessibilityElement(children: .combine)
                 if !link.isOn {
-                    Button { link.setOn(true) } label: { Text(tr("Switch on", "Einschalten")).frame(maxWidth: .infinity) }.linkButton()
+                    Button { link.setOn(true) } label: { Text(tr("Switch on the link", "Verbindung einschalten")).frame(maxWidth: .infinity) }.linkButton()
                 } else if case .failed = link.state {
                     Button {
                         link.stop()
@@ -64,7 +69,7 @@ struct WelcomeLinkState: View {
             .animation(.snappy, value: link.state)
             .sensoryFeedback(.success, trigger: link.lastTransfer)
         } else {
-            StartRow(symbol: "sparkles", title: tr("Not needed in the demo", "In der Demo nicht nötig"), detail: tr("The made-up data is here already.", "Die erfundenen Daten sind schon da."), trailing: nil)
+            StartRow(symbol: "sparkles", tint: Palette.label, title: tr("Not needed in the demo", "In der Demo nicht nötig"), detail: tr("The made-up data is here already.", "Die erfundenen Daten sind schon da."), trailing: nil)
         }
     }
 
@@ -133,7 +138,7 @@ private struct WelcomeLinkCode: View {
                 .padding(.top, Space.medium)
             } label: {
                 Text(tr("The devices don't find each other", "Die Geräte finden sich nicht")).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                    .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
             .tint(Palette.accent)
         }
@@ -154,5 +159,5 @@ private struct WelcomeLinkCode: View {
 }
 
 private extension View {
-    func linkButton() -> some View { buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(Palette.accent) }
+    func linkButton() -> some View { buttonStyle(.hera).controlSize(.large) }
 }

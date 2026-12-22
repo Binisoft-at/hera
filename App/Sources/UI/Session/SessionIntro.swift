@@ -50,10 +50,10 @@ struct SessionIntro: View {
         }
     }
 
-    /// In the colour of the text: the paler grey of other pills gets lost on the light behind the page.
+    /// In the colour of the text: the paler grey and the colour of the score get lost on the light behind the page.
     @ViewBuilder private var pills: some View {
         if let seconds = item.plannedSeconds { Pill(text: PlanDuration.about(seconds), symbol: "clock", tint: Palette.body) }
-        if let intensity = item.intensity { Pill(text: intensity.title, symbol: intensity.isHard ? "flame.fill" : "heart.fill", tint: item.sessionScore.ink) }
+        if let intensity = item.intensity { Pill(text: intensity.title, symbol: intensity.isHard ? "flame.fill" : "heart.fill", tint: Palette.body) }
         if let program = model.program { Pill(text: program.title, symbol: "list.bullet.clipboard", tint: Palette.body) }
     }
 
@@ -161,12 +161,10 @@ struct SessionIntro: View {
                     Text(startTitle)
                 }
                 .font(.headline)
-                .foregroundStyle(Palette.onAccent)
                 .frame(maxWidth: 420, minHeight: 36)
             }
             // Solid: glass over a list of steps lets their words through.
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
+            .buttonStyle(.heraMain)
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
             if model.open != nil {
@@ -174,7 +172,7 @@ struct SessionIntro: View {
             }
         }
         .disabled(model.isStarting)
-        .padding(.horizontal, Space.large)
+        .padding(.horizontal, Space.page)
         .padding(.vertical, Space.medium)
         .frame(maxWidth: .infinity)
     }

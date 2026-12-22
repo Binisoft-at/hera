@@ -7,31 +7,45 @@ struct MetricGuideSections: View {
 
     var body: some View {
         let guide = MetricGuide.guide(for: metric)
-        VStack(alignment: .leading, spacing: Space.medium) {
-            // Without the name: it stands at the top of the page, and most names need an article in German.
-            SectionTitle(metric == .biologicalAge ? tr("About Biological Age", "Über das biologische Alter") : tr("In short", "Kurz erklärt"))
-            HeraCard {
-                VStack(alignment: .leading, spacing: Space.large) {
-                    MetricParagraph(title: GuideHeading.whatItIs.title, text: guide.whatItIs.text)
-                    MetricParagraph(title: GuideHeading.whyItMatters.title, text: guide.whyItMatters.text)
-                }
-            }
-            if !guide.howToImprove.isEmpty {
-                SectionTitle(guide.tipKind.title).padding(.top, Space.small)
+        VStack(alignment: .leading, spacing: Space.section) {
+            VStack(alignment: .leading, spacing: Space.medium) {
+                // Without the name: it stands at the top of the page, and most names need an article in German.
+                SectionTitle(metric == .biologicalAge ? tr("About Biological Age", "Über das biologische Alter") : tr("In short", "Kurz erklärt"))
                 HeraCard {
                     VStack(alignment: .leading, spacing: Space.large) {
-                        ForEach(guide.howToImprove) { tip in MetricTipRow(tip: tip, tint: metric.tint) }
+                        MetricParagraph(title: GuideHeading.whatItIs.title, text: guide.whatItIs.text)
+                        MetricParagraph(title: GuideHeading.whyItMatters.title, text: guide.whyItMatters.text)
                     }
                 }
+                if guide.howToImprove.isEmpty { more(guide) }
             }
-            HeraCard {
-                VStack(alignment: .leading, spacing: Space.large) {
-                    MetricParagraph(title: GuideHeading.howFast.title, text: guide.howFast.text, symbol: "clock.arrow.circlepath", tint: metric.tint)
-                    MetricParagraph(title: GuideHeading.goodToKnow.title, text: guide.goodToKnow.text, symbol: "lightbulb", tint: metric.tint)
+            if !guide.howToImprove.isEmpty {
+                VStack(alignment: .leading, spacing: Space.medium) {
+                    SectionTitle(guide.tipKind.title)
+                    HeraCard {
+                        VStack(alignment: .leading, spacing: Space.large) {
+                            ForEach(guide.howToImprove) { tip in MetricTipRow(tip: tip, tint: metric.symbolTint) }
+                        }
+                    }
+                    more(guide)
                 }
             }
         }
     }
+
+    private func more(_ guide: MetricGuide) -> some View {
+        HeraCard {
+            VStack(alignment: .leading, spacing: Space.large) {
+                MetricParagraph(title: GuideHeading.howFast.title, text: guide.howFast.text, symbol: "clock.arrow.circlepath", tint: metric.symbolTint)
+                MetricParagraph(title: GuideHeading.goodToKnow.title, text: guide.goodToKnow.text, symbol: "lightbulb", tint: metric.symbolTint)
+            }
+        }
+    }
+}
+
+extension MetricID {
+    /// For symbols that only stand next to a text. A metric without a colour of its own has the accent, and that means "tap here".
+    var symbolTint: Color { scoreKind == nil && info.group == .scores ? Palette.label : tint }
 }
 
 /// A small heading with a paragraph.
@@ -42,8 +56,8 @@ struct MetricParagraph: View {
     var tint: Color = Palette.label
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: Space.small) {
                 if let symbol { Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true) }
                 Text(title).foregroundStyle(Palette.text)
             }
@@ -92,6 +106,7 @@ struct MetricMethod: View {
     let metric: MetricID
 
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isOpen = false
 
     private var score: ScoreGuide? { ScoreGuide.guide(for: metric) }
@@ -128,11 +143,11 @@ struct MetricMethod: View {
     }
 
     private var toggle: some View {
-        Button { withAnimation(.snappy) { isOpen.toggle() } } label: {
+        Button { withAnimation(reduceMotion ? nil : .snappy) { isOpen.toggle() } } label: {
             HStack {
                 Text(isOpen ? tr("Show less", "Weniger zeigen") : tr("Show every step", "Jeden Schritt zeigen"))
                 Spacer()
-                Image(systemName: "chevron.down").rotationEffect(.degrees(isOpen ? 180 : 0))
+                Image(systemName: "chevron.down").rotationEffect(.degrees(isOpen ? 180 : 0)).accessibilityHidden(true)
             }
             .font(.subheadline.weight(.medium))
             .foregroundStyle(Palette.accent)
@@ -153,7 +168,7 @@ private struct MetricMethodDetails: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.large) {
             ForEach(Array(guide.steps.enumerated()), id: \.element.id) { index, step in
-                MetricTipRow(tip: step, tint: metric.tint, number: index + 1)
+                MetricTipRow(tip: step, tint: metric.symbolTint, number: index + 1)
             }
             Hairline()
             heading(tr("The parts", "Die Teile"))
@@ -181,12 +196,14 @@ private struct MetricMethodDetails: View {
 
     private func partRow(_ part: ScorePart) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(part.title.text).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                if let weight = part.weight {
-                    Text(tr("\(weight)%", "\(weight)\u{00A0}%")).font(.caption.weight(.semibold)).foregroundStyle(metric.tint)
+            MetricLine {
+                HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                    Text(part.title.text).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
+                    if let weight = part.weight {
+                        Text(tr("\(weight)%", "\(weight)\u{00A0}%")).font(.caption.weight(.semibold)).foregroundStyle(Palette.label)
+                    }
                 }
-                Spacer(minLength: Space.small)
+            } number: {
                 if let value = value(part) { Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit() }
             }
             Text(part.text.text).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
@@ -212,9 +229,9 @@ private struct MetricMethodDetails: View {
     private func certainty(_ card: ScoreCard) -> some View {
         let missing = card.rows.filter { !$0.isAvailable }.map(\.title)
         return VStack(alignment: .leading, spacing: 3) {
-            HStack {
+            MetricLine {
                 Text(tr("How sure this number is", "Wie sicher diese Zahl ist")).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                Spacer(minLength: Space.small)
+            } number: {
                 Text(card.result.confidence.title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
             }
             if !missing.isEmpty {

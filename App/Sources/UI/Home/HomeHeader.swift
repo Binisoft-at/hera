@@ -88,7 +88,7 @@ private struct DayArrows: View {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(days > 0 && app.isToday ? Palette.track : Palette.body)
-                .frame(width: 34, height: 34)
+                .frame(width: 36, height: 36)
                 .background(Palette.raised, in: .circle)
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
@@ -107,7 +107,7 @@ struct HomeStatus: View {
         if let status {
             HStack(alignment: .center, spacing: Space.medium) {
                 Image(systemName: status.symbol).font(.title3).foregroundStyle(Palette.info).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(status.title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                     Text(status.text).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
                     if let share = status.share {
@@ -116,8 +116,8 @@ struct HomeStatus: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(Space.medium)
-            .background(Palette.info.opacity(0.10), in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
+            .padding(Space.large)
+            .softTint(Palette.info, in: .rect(cornerRadius: Space.corner, style: .continuous))
             .accessibilityElement(children: .combine)
             .transition(.opacity)
         }
@@ -166,9 +166,7 @@ struct HomeChangedScores: View {
                     }
                     Text(notice.text).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
                     Button(tr("Got it", "Verstanden")) { withAnimation(.snappy) { app.health.hasSeenChangedScores() } }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .tint(Palette.accent)
+                        .buttonStyle(.hera)
                 }
             }
             .transition(.opacity)
@@ -193,9 +191,9 @@ struct CheckInCard: View {
                     Spacer(minLength: Space.small)
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Palette.label)
                 }
-                .padding(Space.medium)
+                .padding(Space.large)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
+                .background(Palette.card, in: .rect(cornerRadius: Space.corner, style: .continuous))
             }
             .pressable()
             .transition(.opacity)
@@ -238,13 +236,9 @@ struct HomeAlerts: View {
                 // On an earlier day the button speaks about that day alone.
                 app.store.setMode(DayModeChoice(other, onlyThisDay: record.day != DayKey(Date())), on: record.day)
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .tint(Palette.accent)
+            .buttonStyle(.hera)
         }
         Button(tr("See the signals", "Werte ansehen"), systemImage: "waveform.path.ecg") { app.open(.metric(.recovery)) }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .tint(Palette.accent)
+            .buttonStyle(.hera)
     }
 }

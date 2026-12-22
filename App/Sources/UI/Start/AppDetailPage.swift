@@ -39,7 +39,7 @@ struct AppDetailPage: View {
             VStack(alignment: .leading, spacing: Space.large) {
                 HStack(spacing: Space.medium) {
                     SymbolBadge(symbol: sibling.symbol, tint: sibling.tint, size: 52)
-                    VStack(alignment: .leading, spacing: 5) {
+                    VStack(alignment: .leading, spacing: 4) {
                         if !app.health.isMirror { AppStatusPill(row: row) }
                         Text(state(row)).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
                     }
@@ -49,8 +49,8 @@ struct AppDetailPage: View {
                 if let url = sibling.url {
                     Button {
                         openURL(url) { isOpen in if !isOpen { isMissing = true } }
-                    } label: { Label(tr("Open \(sibling.name)", "\(sibling.name) öffnen"), systemImage: "arrow.up.forward.app").foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large).tint(Palette.accent)
+                    } label: { Label(tr("Open \(sibling.name)", "\(sibling.name) öffnen"), systemImage: "arrow.up.forward.app").frame(maxWidth: .infinity) }
+                        .buttonStyle(.heraMain).controlSize(.large)
                 }
             }
         }

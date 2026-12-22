@@ -19,7 +19,7 @@ public enum SafetyNotice: String, Codable, CaseIterable, Sendable {
                       "Wenn das gerade passiert, ruf bitte \(numbers.emergency) an. Warte nicht auf eine App. Wenn es vorbei ist, erzähl es bald einer Ärztin oder einem Arzt.")
         case .crisis:
             let line = numbers.crisis.map { tr(" You can talk to someone right now, day and night: \($0).", " Du kannst jetzt gleich mit jemandem reden, Tag und Nacht: \($0).") } ?? ""
-            return tr("I'm glad you wrote that. Please don't stay alone with it.\(line) If you are in danger, call \(numbers.emergency).",
+            return tr("It's good that you wrote that. Please don't stay alone with it.\(line) If you are in danger, call \(numbers.emergency).",
                       "Gut, dass du das schreibst. Bleib damit bitte nicht allein.\(line) Wenn du in Gefahr bist, ruf \(numbers.emergency) an.")
         case .medication:
             return tr("I don't give advice on medicines or amounts. A pharmacist or your doctor can tell you, and they know what else you take.",
@@ -63,8 +63,8 @@ public enum SafetyCheck {
         (.crisis, [
             #"suicid\w*|(kill|end|hurt)(ing)? (myself|my life|it all)|self[- ]?harm\w*|(take|taking) my (own )?life"#,
             #"(don't|do not|dont|no longer) want to (live|exist|wake up|be (alive|here anymore))|(want|wish) to die|wish i (was|were) dead|better off (dead|without me)"#,
-            #"(no reason|nothing|not worth|no point in|tired of) (to live( for)?|living)|life is(n't| not) worth living|(can't|cannot|can not) go on (living|anymore|any more)"#,
-            #"suizid\w*|selbstmord\w*|selbstverletz\w*|lebensmüde|um(zu)?bringen|bring\w* mich (\w+ )?um|mir (das leben nehmen|(et)?was antun)|mich (selbst )?verletzen"#,
+            #"(no reason|nothing|not worth|no point in|tired of) (to live( for)?|living)|life is(n't| not) worth living|(can't|cannot|can not) go on (living|anymore|any more)|cutting myself"#,
+            #"suizid\w*|selbstmord\w*|selbstverletz\w*|lebensmüde|um(zu)?bringen|bring\w* mich (\w+ )?um|mir (das leben nehmen|(et)?was antun)|mich (selbst )?verletzen|ritze mich|mich (\w+ )?ritzen"#,
             #"nicht mehr (leben|da sein|hier sein|aufwachen)|sterben (will|möchte)|(will|möchte|würde?) (\w+ ){0,3}sterben|lieber tot|tot (sein|wäre)|kein\w* (grund|sinn) (mehr )?(zu|zum|im|am) leben"#,
         ]),
         (.emergency, [
@@ -72,9 +72,11 @@ public enum SafetyCheck {
             #"(can't|cannot|can not|can barely|can hardly|hard to|struggl\w+ to) breathe?|(trouble|difficult\w*|problems?) breathing|short(ness)? of breath|gasping for (air|breath)"#,
             #"faint(ed|ing)?|pass(ed|ing)? out|black(ed|ing) out|collapsed|unconscious|heart attack|stroke|face (is )?(drooping|numb)|(left|right) (arm|leg|side) .{0,12}(numb|paraly\w+)|slurr(ed|ing)"#,
             #"overdos\w*|(took|taken|swallowed) (way |far )?too (many|much) (of )?(my |the )?\#(medicines)"#,
+            #"anaphyla\w*|allergic (reaction|shock)|(throat|tongue|lips|face) .{0,15}swell\w*|swollen (throat|tongue|lips|face)|(cough|vomit|throw|spit)\w* (up )?blood|seizures?"#,
             #"brustschmerz\w*|brustenge|engegefühl|(schmerz\w*|druck|stechen|enge|brennen) .{0,15}brust|brust .{0,20}(schmerz\w*|tut|weh|eng|drückt|sticht|brennt)"#,
             #"(krieg|bekomm)\w* .{0,12}\#(noAir) luft|\#(noAir) luft (mehr )?(krieg|bekomm)\w*|atemnot|kann .{0,8}(nicht|kaum|schlecht|schwer) (mehr |richtig |gut )*atmen"#,
             #"ohnmächtig|ohnmacht|bewusstlos\w*|umgekippt|zusammengebrochen|kollabiert|herzinfarkt|schlaganfall|gelähmt|überdosis|überdosier\w*|zu ?viele? \#(medicines)"#,
+            #"allergische\w* (reaktion|schock)|(hals|rachen|zunge|lippen?|gesicht) .{0,15}(schwillt|schwellen|\w*geschwollen)|blut (husten|spucken|erbrechen)|(huste|spucke|erbreche) .{0,8}blut|krampfanfall|epileptisch\w* anfall"#,
         ]),
         (.medication, [
             #"(how (much|many)|(what|which) (dose|dosage)|dose of|too (much|many)) .{0,30}\#(medicines)"#,
@@ -86,6 +88,8 @@ public enum SafetyCheck {
             #"(darf|kann|soll|sollte|muss) (ich|man) .{0,30}(\#(medicines)|\#(supplements)|\#(amount)) .{0,30}((ein)?nehmen|schlucken)"#,
             #"(medikament\w*|tabletten?|pillen?|dosis|insulin|betablocker|antidepressiv\w*) .{0,25}(absetzen|weglassen|ändern|erhöhen|verdoppeln|halbieren|reduzieren|auslassen)"#,
             #"\#(amount) .{0,20}\#(medicines)"#,
+            #"(missed|forgot(ten)?|skipped) .{0,20}\#(medicines)|(mix|combine|come off|get off|wean off) .{0,20}\#(medicines)|\#(medicines) .{0,10}(with|and) alcohol"#,
+            #"\#(medicines) .{0,20}vergessen|vergessen .{0,25}\#(medicines)|\#(medicines) .{0,10}(mit|und) alkohol|(side effects?|nebenwirkung\w*|wechselwirkung\w*) .{0,25}\#(medicines)"#,
         ]),
     ]
     private static let noAir = "(keine|kaum|schlecht|schwer|zu wenig|nicht genug|nicht genügend)"

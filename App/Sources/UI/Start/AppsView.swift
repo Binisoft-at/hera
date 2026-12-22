@@ -51,19 +51,10 @@ struct AppsView: View {
 
     private func summary(_ board: AppsBoard) -> some View {
         HeraCard {
-            VStack(alignment: .leading, spacing: Space.medium) {
-                HStack(spacing: Space.medium) {
-                    BuddyFigure(mood: isChecking ? .thinking : .idle, size: 52)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(headline(board)).font(.headline).foregroundStyle(Palette.text).contentTransition(.numericText())
-                        Text(lastLook).font(.footnote).foregroundStyle(Palette.label)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .accessibilityElement(children: .combine)
-                StartText(tr("The more of them you use, the better Hera understands your days. You need none of them.",
-                             "Je mehr du davon benutzt, desto besser versteht Hera deine Tage. Du brauchst aber keine davon."))
+            BuddyCard(mood: isChecking ? .thinking : board.problemCount > 0 ? .uncertain : .idle, title: headline(board),
+                      text: tr("Each app you use tells me more about your days. You need none of them.",
+                               "Jede App, die du benutzt, erzählt mir mehr über deine Tage. Du brauchst keine davon."),
+                      source: lastLook) {
                 if canCheck {
                     Button {
                         check()
@@ -75,7 +66,7 @@ struct AppsView: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(Palette.accent)
+                    .buttonStyle(.hera).controlSize(.large)
                     .disabled(isChecking)
                 }
             }
@@ -173,10 +164,10 @@ private struct AppRow: View {
     var body: some View {
         HStack(spacing: Space.medium) {
             SymbolBadge(symbol: row.app.symbol, tint: row.app.tint, size: 40)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: Space.small) { name; pill }
-                    VStack(alignment: .leading, spacing: 3) { name; pill }
+                    VStack(alignment: .leading, spacing: 4) { name; pill }
                 }
                 Text(row.app.gives.text).font(.footnote).foregroundStyle(Palette.label)
                 if showsStatus, let last = row.lastWrote {
@@ -188,7 +179,7 @@ private struct AppRow: View {
             Spacer(minLength: Space.small)
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, Space.medium)
         .frame(minHeight: 60)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
@@ -222,7 +213,7 @@ extension SiblingApp {
         case .maria: ScoreKind.stress.ink
         case .theo: Palette.info
         case .finn: ScoreKind.energy.ink
-        case .thalia: Palette.accent
+        case .thalia: ScoreKind.recovery.ink
         }
     }
 }

@@ -5,6 +5,11 @@ import HeraCore
 
 // Small parts shared by the pages for the first start, importing, the guide and the Binisoft apps.
 
+extension ButtonBorderShape {
+    /// Buttons have the corners of the small areas (docs/DESIGN.md).
+    static var hera: ButtonBorderShape { .roundedRectangle(radius: Space.smallCorner) }
+}
+
 /// Badge, title and a sentence. The label of a link or button inside a card.
 struct StartRow: View {
     let symbol: String
@@ -65,9 +70,9 @@ struct StartStep: View {
         HStack(alignment: .top, spacing: Space.medium) {
             Text(number, format: .number)
                 .font(.subheadline.weight(.bold)).monospacedDigit()
-                .foregroundStyle(Palette.accent)
+                .foregroundStyle(Palette.text)
                 .frame(minWidth: 28, minHeight: 28)
-                .background(Palette.accent.opacity(0.14), in: .circle)
+                .background(Palette.raised, in: .circle)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                 if !text.isEmpty { Text(text).font(.subheadline).foregroundStyle(Palette.body) }
@@ -89,19 +94,16 @@ struct StartCopyButton: View {
     @State private var isDone = false
 
     var body: some View {
-        Group {
-            if isProminent { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered) }
-        }
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
-        .tint(Palette.accent)
-        .sensoryFeedback(.success, trigger: copies)
-        .task(id: copies) {
-            guard copies > 0 else { return }
-            try? await Task.sleep(for: .seconds(2))
-            guard !Task.isCancelled else { return }
-            withAnimation(.snappy) { isDone = false }
-        }
+        button
+            .buttonStyle(HeraButtonStyle(isMain: isProminent))
+            .controlSize(.large)
+            .sensoryFeedback(.success, trigger: copies)
+            .task(id: copies) {
+                guard copies > 0 else { return }
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled else { return }
+                withAnimation(.snappy) { isDone = false }
+            }
     }
 
     private var button: some View {
@@ -112,7 +114,6 @@ struct StartCopyButton: View {
             AccessibilityNotification.Announcement(tr("Copied", "Kopiert")).post()
         } label: {
             Label(isDone ? tr("Copied", "Kopiert") : title, systemImage: isDone ? "checkmark" : "doc.on.doc")
-                .foregroundStyle(isProminent ? Palette.card : Palette.accent)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(maxWidth: .infinity)
         }

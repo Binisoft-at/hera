@@ -79,7 +79,7 @@ struct ProgramDetailView: View {
         HeraPage {
             EmptyHint(symbol: "flag", title: tr("This program is no longer here", "Dieses Programm gibt es nicht mehr"),
                       message: tr("It was deleted. You can start another one any time.", "Es wurde gelöscht. Du kannst jederzeit ein anderes beginnen."),
-                      actionTitle: tr("Back", "Zurück")) { dismiss() }
+                      actionTitle: tr("Back", "Zurück"), action: { dismiss() }, hera: .uncertain)
                 .padding(.top, Space.section)
         }
         .navigationTitle(tr("Program", "Programm"))

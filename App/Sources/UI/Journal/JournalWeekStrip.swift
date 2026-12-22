@@ -17,7 +17,7 @@ struct JournalWeekStrip: View {
             // Both weeks are there while they change, so they lie on top of each other.
             ZStack { days.id(week).transition(slide) }
         }
-        .padding(.horizontal, Space.large)
+        .padding(.horizontal, Space.page)
         .frame(maxWidth: 760)
         .padding(.bottom, Space.small)
         .frame(maxWidth: .infinity)
@@ -86,7 +86,7 @@ struct JournalWeekStrip: View {
             VStack(spacing: 5) {
                 Text(day == today ? tr("Today", "Heute") : HeraFormat.shortWeekday(day.weekday))
                     .font(.caption2.weight(day == today ? .semibold : .regular))
-                    .foregroundStyle(day == today ? Palette.accent : Palette.label)
+                    .foregroundStyle(day == today ? Palette.text : Palette.label)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(verbatim: "\(day.dayOfMonth)")
@@ -144,12 +144,12 @@ struct JournalProgressRing: View {
     var body: some View {
         ZStack {
             if progress.isComplete {
-                Circle().fill(Palette.accent)
+                Circle().fill(Palette.better)
                 Image(systemName: "checkmark").font(.system(size: size * 0.45, weight: .bold)).foregroundStyle(Palette.card)
             } else {
                 Circle().inset(by: 1.5).stroke(Palette.track, lineWidth: 3)
                 Circle().inset(by: 1.5).trim(from: 0, to: progress.share)
-                    .stroke(Palette.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .stroke(Palette.better, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
         }

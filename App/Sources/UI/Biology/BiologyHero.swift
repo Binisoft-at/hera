@@ -97,41 +97,35 @@ private struct TrailingIconLabelStyle: LabelStyle {
     }
 }
 
-/// Shown instead of a number: the reason in one sentence, and exactly what is missing.
+/// Shown instead of a number: the reason in one sentence, and exactly what is missing. Hera is unsure here, because something is.
 struct BioMissingCard: View {
     let result: BioAgeResult
+    /// false where Hera already stands in another card of the page. The words then take the whole width, as with "Quiet".
+    var showsHera = true
 
     @Environment(AppModel.self) private var app
+    @Environment(\.buddyPresence) private var presence
 
     var body: some View {
         HeraCard {
-            VStack(alignment: .leading, spacing: Space.large) {
-                HStack(alignment: .top, spacing: Space.medium) {
-                    SymbolBadge(symbol: "hourglass", size: 40)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(tr("Your number is on its way", "Deine Zahl entsteht noch")).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
-                        if let reason = BioTexts.status(result.status) {
-                            Text(reason).font(.subheadline).foregroundStyle(Palette.body)
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                }
+            BuddyCard(mood: .uncertain, title: tr("Your number is on its way", "Deine Zahl entsteht noch"), text: BioTexts.status(result.status)) {
                 progress
                 steps
             }
         }
+        .environment(\.buddyPresence, showsHera ? presence : .quiet)
     }
 
     @ViewBuilder private var progress: some View {
         switch result.status {
         case .tooFewDays(let have, let need):
             VStack(alignment: .leading, spacing: 6) {
-                ProgressView(value: Double(min(have, need)), total: Double(max(need, 1))).tint(Palette.accent)
+                ProgressView(value: Double(min(have, need)), total: Double(max(need, 1))).tint(Palette.info)
                 Text(tr("\(have) of \(need) days", "\(have) von \(need) Tagen")).font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
             }
         case .tooLittleData:
             VStack(alignment: .leading, spacing: 6) {
-                ProgressView(value: min(result.confidence, BioAgeEngine.minimumConfidence), total: BioAgeEngine.minimumConfidence).tint(Palette.accent)
+                ProgressView(value: min(result.confidence, BioAgeEngine.minimumConfidence), total: BioAgeEngine.minimumConfidence).tint(Palette.info)
                 Text(tr("Confidence \(HeraFormat.number(result.confidence))%, needed are \(HeraFormat.number(BioAgeEngine.minimumConfidence))%",
                         "Sicherheit \(HeraFormat.number(result.confidence))\u{00A0}%, nötig sind \(HeraFormat.number(BioAgeEngine.minimumConfidence))\u{00A0}%"))
                     .font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
@@ -143,7 +137,7 @@ struct BioMissingCard: View {
     @ViewBuilder private var steps: some View {
         if result.status == .needsBirthDay, !app.health.isMirror {
             Button(tr("Add my birthday", "Geburtstag eintragen"), systemImage: "birthday.cake") { app.open(.questionnaire) }
-                .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Palette.accent)
+                .buttonStyle(.hera)
         } else if !result.gaps.isEmpty {
             VStack(alignment: .leading, spacing: Space.small) {
                 Text(tr("This helps most", "Das hilft am meisten")).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.body)
@@ -159,23 +153,17 @@ struct QuestionnaireInvitation: View {
 
     var body: some View {
         HeraCard {
-            VStack(spacing: Space.medium) {
-                BuddyFigure(mood: .encouraging, size: 72)
-                Text(tr("Tell Hera a little about you", "Erzähl Hera ein wenig von dir")).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
-                Text(tr("Sleep, steps and pulse come from your watch. Food, smoking or stress only you know. Four minutes, and you can skip everything.",
-                        "Schlaf, Schritte und Puls kennt deine Uhr. Essen, Rauchen oder Stress kennst nur du. Vier Minuten, und du kannst alles überspringen."))
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.body)
-                PrimaryButton(title: tr("Let's start", "Los geht's")) { app.open(.questionnaire) }
+            BuddyCard(mood: .encouraging, title: tr("Tell Hera a little about you", "Erzähl Hera ein wenig von dir"),
+                      text: tr("Sleep, steps and pulse come from your watch. Food, smoking or stress only you know. Four minutes, and you can skip everything.",
+                               "Schlaf, Schritte und Puls kennt deine Uhr. Essen, Rauchen oder Stress kennst nur du. Vier Minuten, und du kannst alles überspringen.")) {
+                PrimaryButton(title: tr("Answer the questions", "Fragen beantworten")) { app.open(.questionnaire) }
+                    .frame(maxWidth: .infinity)
             }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, Space.small)
         }
     }
 }
 
-/// A very high blood pressure is shown alone, without years, until a normal reading follows.
+/// A very high blood pressure is shown alone, without years and without Hera, until a normal reading follows.
 struct UrgentPressureCard: View {
     @Environment(AppModel.self) private var app
 
@@ -188,7 +176,7 @@ struct UrgentPressureCard: View {
                 Text(BioNote.veryHighBloodPressure.text).font(.body).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
                 if !app.health.isMirror {
                     Button(tr("Measure again", "Noch einmal messen"), systemImage: "plus") { app.open(.newMeasurement(.systolic)) }
-                        .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Palette.accent)
+                        .buttonStyle(.hera)
                 }
             }
         }

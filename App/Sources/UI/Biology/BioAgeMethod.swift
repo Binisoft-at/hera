@@ -39,7 +39,7 @@ struct BioAgeMethod: View {
 
     private func tip(_ tip: GuideTip, number: Int?) -> some View {
         HStack(alignment: .top, spacing: Space.medium) {
-            SymbolBadge(symbol: tip.symbol, tint: number == nil ? Palette.label : Palette.accent)
+            SymbolBadge(symbol: tip.symbol, tint: Palette.label)
             VStack(alignment: .leading, spacing: 2) {
                 Text(number.map { "\($0). \(tip.title.text)" } ?? tip.title.text).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                 WholeText { Text(tip.text.text).font(.subheadline).foregroundStyle(Palette.body) }

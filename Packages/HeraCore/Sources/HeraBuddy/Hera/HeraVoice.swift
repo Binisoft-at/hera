@@ -18,6 +18,7 @@ struct HeraInsight {
 
 /// All of Hera's sentences. Every number in them comes from a fact; the tests check each text against its facts.
 /// Runs inside `context.speak`, so `tr` answers in the context's language.
+/// `.praise` is only for something the person did, such as a finished plan. Never for a value, however good it is.
 struct HeraVoice {
     let context: BuddyContext
 
@@ -152,11 +153,10 @@ struct HeraVoice {
             return HeraInsight(topic: .lastNight, rank: rank, title: tr("Last night", "Letzte Nacht"), line: missing(.sleep), screens: [.home, .sleep])
         }
         let duration = asleep.map { tr("You slept \($0.valueText).", "Du hast \($0.valueText) geschlafen.") }
-        var verdict: String?, feeling = BuddyFeeling.neutral
+        var verdict: String?
         if let score, let value = score.number {
             let word = ScoreWord(.sleep, value)?.text ?? ""
             verdict = tr("Your sleep score is \(score.valueText), \(word).", ScoreWord.german("Dein Schlafwert", score.valueText, word))
-            if value.rounded() >= 85 { feeling = .praise }
             if value.rounded() < 50 { verdict = join(verdict, tr("One night says little.", "Eine Nacht sagt wenig.")) }
         }
         var comparison: String?
@@ -167,7 +167,7 @@ struct HeraVoice {
         }
         return HeraInsight(topic: .lastNight, rank: rank, title: tr("Last night", "Letzte Nacht"),
                            line: BuddyLine(symbol: "moon.fill", text: join(duration, comparison, verdict), why: [asleep?.id, score?.id].compactMap { $0 },
-                                           feeling: feeling, action: .openScreen(.sleep)),
+                                           action: .openScreen(.sleep)),
                            hint: verdict.map { join(duration, $0) } ?? duration, screens: [.home, .sleep])
     }
 
@@ -178,10 +178,9 @@ struct HeraVoice {
         let isDebt = hours < 0
         let text = isDebt ? tr("Your sleep bank is \(amount) behind. A few earlier evenings bring it back.",
                                "Auf deinem Schlafkonto fehlen \(amount). Ein paar frühere Abende gleichen das aus.")
-            : tr("Your sleep bank is \(amount) ahead. A nice cushion.", "Dein Schlafkonto liegt \(amount) im Plus. Ein schönes Polster.")
+            : tr("Your sleep bank is \(amount) ahead. There's nothing to catch up on.", "Dein Schlafkonto liegt \(amount) im Plus. Nachholen musst du gerade nichts.")
         return HeraInsight(topic: .sleepBank, rank: hours < -5 ? 57 : hours < -2 ? 47 : 28, title: tr("Sleep bank", "Schlafkonto"),
-                           line: BuddyLine(symbol: MetricID.sleepBank.symbol, text: text, why: [bank.id], feeling: isDebt ? .neutral : .praise,
-                                           action: .openMetric(.sleepBank)),
+                           line: BuddyLine(symbol: MetricID.sleepBank.symbol, text: text, why: [bank.id], action: .openMetric(.sleepBank)),
                            screens: hours < -2 ? [.sleep, .energy, .home] : [.sleep, .energy])
     }
 
@@ -195,8 +194,8 @@ struct HeraVoice {
         if isLate {
             main = say(calm: tr("It's past your bedtime of \(bed.valueText). The rest can wait until tomorrow.",
                                 "Deine Schlafenszeit um \(bed.valueText) ist vorbei. Der Rest kann bis morgen warten."),
-                       direct: tr("Bedtime was \(bed.valueText). Go to sleep.", "Schlafenszeit war \(bed.valueText). Geh schlafen."),
-                       playful: tr("\(bed.valueText) has passed. Even I'm yawning.", "\(bed.valueText) ist vorbei. Sogar ich gähne schon."))
+                       direct: tr("Bedtime was \(bed.valueText). Time for bed.", "Schlafenszeit war \(bed.valueText). Zeit fürs Bett."),
+                       playful: tr("\(bed.valueText) has passed. The pillow is ready when you are.", "\(bed.valueText) ist vorbei. Der Polster ist bereit, wenn du es bist."))
         } else if let limit {
             why.append(limit.id)
             main = tr("Lights out at \(bed.valueText). It won't cover your full need tonight, but it's a good step.",
@@ -271,11 +270,9 @@ struct HeraVoice {
         let isResting = isEasyDay
         // In the evening nobody needs to hear what today could have been.
         let isOver = part == .evening || part == .night
-        var feeling = BuddyFeeling.neutral
         let short: String, advice: String?
         switch ScoreBand(value) {
         case .high:
-            feeling = .praise
             short = tr("Recovery is \(fact.valueText), high.", "Deine Erholung ist mit \(fact.valueText) hoch.")
             advice = isOver ? nil : say(calm: tr("Your body looks ready for more today.", "Dein Körper wirkt heute bereit für mehr."),
                                         direct: tr("A hard session fits today.", "Eine harte Einheit passt heute."),
@@ -293,20 +290,22 @@ struct HeraVoice {
         let caution = caution(.recovery), drivers = drivers(.recovery)
         return HeraInsight(topic: .recovery, rank: rank, title: ScoreKind.recovery.title,
                            line: BuddyLine(symbol: ScoreKind.recovery.symbol, text: join(short, isResting ? nil : advice, drivers?.text, caution?.text),
-                                           why: [fact.id] + (drivers?.why ?? []) + (caution?.why ?? []), feeling: feeling, action: .openScreen(.recovery)),
+                                           why: [fact.id] + (drivers?.why ?? []) + (caution?.why ?? []), action: .openScreen(.recovery)),
                            hint: join(short, isResting ? nil : advice), screens: screens)
     }
 
     var strain: HeraInsight? {
         let screens: [BuddyScreen] = [.strain, .home, .fitness, .programs]
         let rank = part == .morning ? 70 : 60
-        let now = known(.strain), isOver = part == .evening || part == .night
+        let now = known(.strain)
+        // Before getting up and right after midnight it is night as well, but the new day hasn't begun.
+        let isOver = part == .evening || part == .night && now?.number?.rounded() != 0
         // A target without a value is only useful while there is time left for it.
         let target = isEasyDay || isOver && now == nil ? nil : known(HeraFactID.strainTarget)
         guard target != nil || now != nil else {
             return HeraInsight(topic: .strain, rank: rank, title: ScoreKind.strain.title, line: missing(.strain), screens: [.strain, .fitness])
         }
-        var text: String, feeling = BuddyFeeling.neutral
+        let text: String
         if let target, let low = target.low, let high = target.high, let range = target.rangeText {
             if let now, let value = now.number, part != .morning || value.rounded() >= low.rounded() {
                 if value.rounded() < low.rounded() {
@@ -314,9 +313,8 @@ struct HeraVoice {
                         ? tr("Strain is \(now.valueText) today, below the target of \(range). That's fine too.", "Deine Belastung ist heute \(now.valueText), unter dem Ziel von \(range). Auch das ist in Ordnung.")
                         : tr("Strain is \(now.valueText) so far, today's target is \(range).", "Deine Belastung ist bisher \(now.valueText), das Ziel heute ist \(range).") + " "
                         + say(calm: tr("Room to move, and less is fine too.", "Da ist noch Platz, weniger ist auch in Ordnung."), direct: tr("Room to move.", "Da ist noch Platz."),
-                              playful: tr("Room to move, and the sofa won't tell on you.", "Da ist noch Platz, und das Sofa verrät dich nicht."))
+                              playful: tr("Room to move, and the sofa is an option too.", "Da ist noch Platz, und das Sofa ist auch eine Möglichkeit."))
                 } else if value.rounded() <= high.rounded() {
-                    feeling = .praise
                     text = tr("Strain is \(now.valueText), right on today's target of \(range).", "Deine Belastung ist \(now.valueText), genau im heutigen Ziel von \(range).")
                 } else {
                     text = tr("Strain is \(now.valueText), above today's target of \(range). Keep the rest of the day easy.",
@@ -333,7 +331,7 @@ struct HeraVoice {
         let showsNow = now.map { text.contains($0.valueText) } ?? false
         return HeraInsight(topic: .strain, rank: rank, title: ScoreKind.strain.title,
                            line: BuddyLine(symbol: ScoreKind.strain.symbol, text: text, why: [showsNow ? now?.id : nil, target?.id].compactMap { $0 },
-                                           feeling: feeling, action: .openScreen(.strain)),
+                                           action: .openScreen(.strain)),
                            screens: screens)
     }
 
@@ -376,15 +374,13 @@ struct HeraVoice {
 
     var food: HeraInsight? {
         let score = known(.nutrition)
-        var parts: [String] = [], why: [String] = [], feeling = BuddyFeeling.neutral
+        var parts: [String] = [], why: [String] = []
         if let score, let value = score.number, let word = ScoreWord(.nutrition, value)?.text {
             parts.append(tr("Nutrition is \(score.valueText) so far, \(word).", "Deine Ernährung steht bisher bei \(score.valueText), \(word)."))
             why.append(score.id)
         }
         if let protein = known(.protein), let value = protein.number, let goal = known(HeraFactID.goal(.protein)), let aim = goal.number {
-            let isReached = value >= aim
-            if isReached { feeling = .praise }
-            parts.append(isReached ? tr("Protein goal reached: \(protein.valueText).", "Eiweißziel erreicht: \(protein.valueText).")
+            parts.append(value >= aim ? tr("Protein goal reached: \(protein.valueText).", "Eiweißziel erreicht: \(protein.valueText).")
                          : tr("Protein: \(protein.valueText) of \(goal.valueText).", "Eiweiß: \(protein.valueText) von \(goal.valueText)."))
             why += [protein.id, goal.id]
         } else if let calories = known(.calories) {
@@ -392,7 +388,7 @@ struct HeraVoice {
             why.append(calories.id)
         }
         let line = parts.isEmpty ? missing(.nutrition)
-            : BuddyLine(symbol: ScoreKind.nutrition.symbol, text: parts.joined(separator: " "), why: why, feeling: feeling, action: .openScreen(.nutrition))
+            : BuddyLine(symbol: ScoreKind.nutrition.symbol, text: parts.joined(separator: " "), why: why, action: .openScreen(.nutrition))
         return HeraInsight(topic: .food, rank: 41, title: ScoreKind.nutrition.title, line: line,
                            screens: parts.isEmpty ? [.nutrition] : [.nutrition, .home])
     }
@@ -402,10 +398,12 @@ struct HeraVoice {
         let text = switch count {
         case 0: tr("Your journal is complete for today. Thank you.", "Dein Journal ist für heute vollständig. Danke.")
         case 1: tr("1 journal question is still open.", "1 Frage im Journal ist noch offen.")
-        default: tr("\(open.valueText) journal questions are still open. It takes a moment.", "\(open.valueText) Fragen im Journal sind noch offen. Das dauert nur einen Moment.")
+        default: tr("\(open.valueText) journal questions are still open.", "\(open.valueText) Fragen im Journal sind noch offen.")
         }
         return HeraInsight(topic: .journal, rank: part == .evening && count > 0 ? 46 : 24, title: "Journal",
-                           line: BuddyLine(symbol: "book.fill", text: text, why: [open.id], feeling: count == 0 ? .praise : .neutral, action: .openScreen(.journal)),
+                           line: BuddyLine(symbol: "book.fill", text: count > 1 ? join(text, tr("It takes a moment.", "Das dauert nur einen Moment.")) : text, why: [open.id],
+                                           feeling: count == 0 ? .praise : .neutral, action: .openScreen(.journal)),
+                           hint: text,
                            screens: part == .evening && count > 0 ? [.journal, .home] : [.journal])
     }
 
@@ -480,11 +478,6 @@ struct HeraVoice {
         let weeks = context.facts.filter { $0.id.hasSuffix(".week") && $0.typical != nil }
         guard let fact = weeks.max(by: { size($0) < size($1) }), size(fact) >= 0.25, let metric = fact.metric,
               let now = fact.number, let before = fact.typical, fact.valueText != fact.text(of: before) else { return nil }
-        let isBetter = switch metric.info.direction {
-        case .higherIsBetter: now > before
-        case .lowerIsBetter: now < before
-        case .neutral: false
-        }
         let screens: [BuddyScreen] = switch metric.info.group {
         case .activity, .load, .fitness: [.fitness, .strain]
         case .sleep: [.sleep]
@@ -497,7 +490,7 @@ struct HeraVoice {
                            line: BuddyLine(symbol: "chart.line.uptrend.xyaxis",
                                            text: tr("\(metric.title) over the last 7 days: \(fact.valueText) on average. The week before: \(fact.text(of: before)).",
                                                     "\(metric.title) in den letzten 7 Tagen: \(fact.valueText) im Schnitt. In der Woche davor: \(fact.text(of: before))."),
-                                           why: [fact.id], feeling: isBetter ? .praise : .neutral, action: .openMetric(metric)), screens: screens)
+                                           why: [fact.id], action: .openMetric(metric)), screens: screens)
     }
 
     // MARK: Fitness, Biological Age, labs
@@ -511,8 +504,7 @@ struct HeraVoice {
                                     "\(metric.title): \(fact.valueText), über deinem Bereich von \(range). Ein paar leichtere Tage passen jetzt gut.")
                 : tr("\(metric.title) is \(fact.valueText), inside your range of \(range).", "\(metric.title): \(fact.valueText), in deinem Bereich von \(range).")
             return HeraInsight(topic: .fitness, rank: 64, title: tr("Training load", "Trainingsbelastung"),
-                               line: BuddyLine(symbol: metric.symbol, text: text, why: [fact.id], feeling: value >= low && value <= high ? .praise : .neutral,
-                                               action: .openMetric(metric)), screens: [.fitness])
+                               line: BuddyLine(symbol: metric.symbol, text: text, why: [fact.id], action: .openMetric(metric)), screens: [.fitness])
         }
         guard let fact = known(.vo2Max) else { return nil }
         return HeraInsight(topic: .fitness, rank: 44, title: MetricID.vo2Max.title,
@@ -528,13 +520,12 @@ struct HeraVoice {
                                                why: [MetricID.biologicalAge.rawValue], feeling: .missing, action: .openScreen(.biology)), screens: [.biology])
         }
         let gap = known(HeraFactID.ageGap)
-        var comparison: String?, feeling = BuddyFeeling.neutral
+        var comparison: String?
         if let years = gap?.number {
             let amount = HeraFormat.number(abs(years))
             if abs(years) < 1.5 {
                 comparison = tr("That's close to your age.", "Das liegt nahe an deinem Alter.")
             } else if years < 0 {
-                feeling = .praise
                 comparison = tr("That's about \(amount) years younger than you are.", "Das sind etwa \(amount) Jahre weniger als dein Alter.")
             } else {
                 comparison = tr("That's about \(amount) years more than your age. Small steps count here.", "Das sind etwa \(amount) Jahre mehr als dein Alter. Hier zählen kleine Schritte.")
@@ -545,7 +536,7 @@ struct HeraVoice {
         return HeraInsight(topic: .biologicalAge, rank: 66, title: MetricID.biologicalAge.title,
                            line: BuddyLine(symbol: MetricID.biologicalAge.symbol,
                                            text: join(main, comparison, tr("It's an estimate for motivation, not a medical result.", "Es ist eine Schätzung zur Motivation, kein medizinischer Befund.")),
-                                           why: [fact.id, gap?.id].compactMap { $0 }, feeling: feeling, action: .openScreen(.biology)),
+                                           why: [fact.id, gap?.id].compactMap { $0 }, action: .openScreen(.biology)),
                            hint: join(main, comparison), screens: [.biology])
     }
 

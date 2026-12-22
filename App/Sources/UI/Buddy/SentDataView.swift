@@ -24,7 +24,7 @@ struct SentDataView: View {
 
     private var ask: some View {
         Section {
-            TextField(tr("Your question", "Deine Frage"), text: $question, prompt: Text(tr("Try a question", "Probier eine Frage aus")), axis: .vertical)
+            TextField(tr("Your question", "Deine Frage"), text: $question, prompt: Text(tr("Try a question", "Probier eine Frage aus")).foregroundStyle(Palette.axis), axis: .vertical)
                 .labelsHidden()
                 .lineLimit(1...4)
         } footer: {

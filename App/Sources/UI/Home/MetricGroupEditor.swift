@@ -34,6 +34,8 @@ struct MetricGroupEditor: View {
         .scrollContentBackground(.hidden)
         .background(Palette.background.ignoresSafeArea())
         #if os(iOS)
+        .contentMargins(.horizontal, Space.page, for: .scrollContent)
+        .headerProminence(.increased)
         .environment(\.editMode, .constant(.active))
         #endif
         .navigationTitle(isNew ? tr("New group", "Neue Gruppe") : tr("Edit group", "Gruppe bearbeiten"))
@@ -52,7 +54,7 @@ struct MetricGroupEditor: View {
     private var naming: some View {
         Section {
             HStack(spacing: Space.medium) {
-                SymbolBadge(symbol: draft.symbol, size: 40)
+                SymbolBadge(symbol: draft.symbol, tint: Palette.label, size: 40)
                 TextField(tr("Name", "Name"), text: $draft.title, prompt: Text(tr("For example: Morning", "Zum Beispiel: Morgen")))
                     .labelsHidden()
                     .font(.title3.weight(.semibold))
@@ -81,9 +83,9 @@ struct MetricGroupEditor: View {
         return Button { withAnimation(.snappy) { draft.symbol = name } } label: {
             Image(systemName: name)
                 .font(.body.weight(.semibold))
-                .foregroundStyle(isChosen ? Palette.card : Palette.body)
+                .foregroundStyle(isChosen ? Palette.onAccent : Palette.body)
                 .frame(width: 44, height: 44)
-                .background(isChosen ? Palette.accent : Palette.raised, in: .rect(cornerRadius: 12, style: .continuous))
+                .background(isChosen ? Palette.accent : Palette.raised, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
                 .contentShape(.rect)
         }
         .buttonStyle(.borderless)
@@ -110,7 +112,7 @@ struct MetricGroupEditor: View {
         } header: {
             Text(tr("Metrics", "Messwerte"))
         } footer: {
-            if draft.metrics.isEmpty { Text(tr("A group needs a name and at least one metric.", "Eine Gruppe braucht einen Namen und mindestens einen Messwert.")) }
+            if draft.metrics.isEmpty { SettingsFooter(tr("A group needs a name and at least one metric.", "Eine Gruppe braucht einen Namen und mindestens einen Messwert.")) }
         }
         .listRowBackground(Palette.card)
     }
@@ -121,7 +123,7 @@ struct MetricGroupEditor: View {
                 .buttonStyle(.borderless)
                 .foregroundStyle(Palette.danger)
         } footer: {
-            Text(tr("The metrics themselves stay.", "Die Messwerte selbst bleiben erhalten."))
+            SettingsFooter(tr("The metrics themselves stay.", "Die Messwerte selbst bleiben erhalten."))
         }
         .listRowBackground(Palette.card)
     }
@@ -179,6 +181,10 @@ struct MetricPicker: View {
         .scrollContentBackground(.hidden)
         .background(Palette.background.ignoresSafeArea())
         .overlay { if isWithoutResult { nothing } }
+        #if os(iOS)
+        .contentMargins(.horizontal, Space.page, for: .scrollContent)
+        .headerProminence(.increased)
+        #endif
         .searchable(text: $search, prompt: Text(tr("Search metrics", "Messwerte suchen")))
         .navigationTitle(title)
         .inlineNavigationTitle()
@@ -204,7 +210,7 @@ struct MetricPicker: View {
         } label: {
             HStack(spacing: Space.medium) {
                 SymbolBadge(symbol: metric.symbol, tint: hasData ? metric.tint : Palette.label)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(metric.title).foregroundStyle(Palette.text)
                     if !hasData { Text(tr("No data yet", "Noch keine Daten")).font(.footnote).foregroundStyle(Palette.label) }
                 }

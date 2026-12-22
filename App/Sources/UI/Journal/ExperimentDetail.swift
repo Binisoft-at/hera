@@ -17,7 +17,7 @@ struct ExperimentDetail: View {
     private var isRunning: Bool { experiment.isRunning(on: today) }
 
     var body: some View {
-        HeraPage(spacing: Space.large) {
+        HeraPage(spacing: Space.section) {
             header.padding(.top, Space.medium)
             if isRunning, !item.stored.isFinished { todayCard }
             if let outlook {
@@ -38,7 +38,7 @@ struct ExperimentDetail: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Space.small) {
             HStack(spacing: Space.small) {
-                Pill(text: ExperimentText.status(experiment, today: today), symbol: isRunning ? "flask.fill" : "flag.checkered", tint: isRunning ? Palette.accent : Palette.label)
+                Pill(text: ExperimentText.status(experiment, today: today), symbol: isRunning ? "flask.fill" : "flag.checkered", tint: isRunning ? Palette.info : Palette.label)
                 if item.stored.isFinished { Pill(text: tr("Filed", "Abgelegt"), symbol: "archivebox") }
             }
             Text(item.stored.content.question)
@@ -51,7 +51,6 @@ struct ExperimentDetail: View {
                 Text(item.stored.content.text).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 4)
     }
 
     // MARK: Today

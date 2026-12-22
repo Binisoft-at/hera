@@ -32,11 +32,12 @@ struct QuestionnaireView: View {
     var body: some View {
         VStack(spacing: 0) {
             if case .block(let index) = page {
-                QuestionProgress(step: index, count: flow.blocks.count).padding(.horizontal, Space.large).padding(.vertical, Space.small)
+                QuestionProgress(step: index, count: flow.blocks.count).padding(.horizontal, Space.page).padding(.vertical, Space.small)
             }
             content
         }
         .background(Palette.background.ignoresSafeArea())
+        .respectsReduceMotion()
         .navigationTitle(title)
         .inlineNavigationTitle()
         .onAppear(perform: load)
@@ -66,7 +67,8 @@ struct QuestionnaireView: View {
         } else if flow.blocks.isEmpty {
             HeraPage {
                 HeraCard {
-                    EmptyHint(symbol: "exclamationmark.triangle", title: tr("The questions are missing", "Die Fragen fehlen"), message: BioTexts.status(.unavailable) ?? "")
+                    EmptyHint(symbol: "exclamationmark.triangle", title: tr("The questions are missing", "Die Fragen fehlen"),
+                              message: BioTexts.status(.unavailable) ?? "", hera: .supportive)
                 }
             }
         } else {
@@ -94,7 +96,10 @@ struct QuestionnaireView: View {
                              isDue: due.contains(question.id), isPrefilled: isPrefilled(question.id), focus: $focus)
                     .transition(.opacity)
             }
-            if block.id == "mind", answers.needsKindWords { SupportCard().transition(.opacity) }
+            if block.id == "mind", answers.needsKindWords {
+                // Next to the questions she only stands here, and not while the keyboard is up.
+                SupportCard(showsHera: focus == nil).transition(.opacity)
+            }
             if block.id == "person", answers.birthDay == nil {
                 NoteLine(symbol: "info.circle", text: tr("Without your birthday Hera can't calculate a Biological Age.", "Ohne deinen Geburtstag kann Hera kein biologisches Alter berechnen."))
                     .padding(.horizontal, 4)
@@ -125,7 +130,7 @@ struct QuestionnaireView: View {
         }
         .controlSize(.large)
         .frame(maxWidth: 560)
-        .padding(.horizontal, Space.large)
+        .padding(.horizontal, Space.page)
         .padding(.vertical, Space.small)
         .animation(.snappy, value: isAnswered)
     }
@@ -133,7 +138,7 @@ struct QuestionnaireView: View {
     private func nextWord(isAnswered: Bool, isDue: Bool, isLast: Bool) -> String {
         if !isAnswered { return tr("Skip", "Überspringen") }
         if isDue { return tr("Still true", "Stimmt noch") }
-        return isLast ? tr("Finish", "Abschließen") : tr("Next", "Weiter")
+        return isLast ? tr("Save my answers", "Antworten sichern") : tr("Next", "Weiter")
     }
 
     private var turn: AnyTransition { reduceMotion ? .opacity : .push(from: isForward ? .trailing : .leading) }
@@ -221,7 +226,7 @@ private struct QuestionProgress: View {
     var body: some View {
         HStack(spacing: 4) {
             ForEach(0..<max(count, 1), id: \.self) { index in
-                Capsule().fill(index <= step ? Palette.accent : Palette.track).frame(height: 4)
+                Capsule().fill(index <= step ? Palette.info : Palette.track).frame(height: 4)
             }
         }
         .frame(maxWidth: 560)

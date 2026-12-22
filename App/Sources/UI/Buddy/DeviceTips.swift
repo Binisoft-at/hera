@@ -72,6 +72,6 @@ struct DeviceTipsView: View {
     }
 
     private func tip(_ symbol: String, _ title: String, _ text: String) -> some View {
-        SettingsLabel(title: title, symbol: symbol, tint: ScoreKind.strain.ink, note: text)
+        SettingsLabel(title: title, symbol: symbol, tint: Palette.info, note: text)
     }
 }

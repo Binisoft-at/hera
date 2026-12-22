@@ -10,7 +10,6 @@ struct BiomarkerChart: View {
     /// The newest test of all. Its level gets a line, so that it can be compared with the earlier ones and the range.
     let newest: UUID?
     @State private var touched: Date?
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.small) {
@@ -155,14 +154,13 @@ struct BiomarkerChart: View {
     /// The value without its unit, which stands next to the large number above.
     private func number(_ dot: LabChart.Dot) -> String { dot.text.split(separator: "\u{00A0}").first.map { String($0) } ?? dot.text }
 
-    /// Glows a little in the dark. Hollow when the laboratory only gave a limit.
+    /// The newest one is a little larger. Hollow when the laboratory only gave a limit.
     private func symbol(_ dot: LabChart.Dot) -> some View {
         let isLast = dot.id == chart.dots.last?.id
         return Circle()
             .fill(dot.isLimit ? Palette.card : dot.tone.tint)
             .overlay { Circle().strokeBorder(dot.isLimit ? dot.tone.tint : Palette.card, lineWidth: 2) }
             .frame(width: isLast ? 15 : 12, height: isLast ? 15 : 12)
-            .shadow(color: dot.tone.tint.opacity(scheme == .dark && isLast ? 0.8 : 0), radius: 7)
     }
 
     private func cursor(_ dot: LabChart.Dot) -> some ChartContent {

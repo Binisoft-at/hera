@@ -19,7 +19,7 @@ struct ProgramsView: View {
         .navigationTitle(tr("Programs", "Programme"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button(tr("Import", "Importieren"), systemImage: "square.and.arrow.down") { app.open(.importData(.choose)) }
+                Button(tr("Import program", "Programm importieren"), systemImage: "square.and.arrow.down") { app.open(.importData(.choose)) }
             }
         }
         .animation(.snappy, value: app.store.programs)
@@ -71,6 +71,7 @@ struct ProgramsView: View {
             SectionTitle(tr("Library", "Bibliothek"))
             ChipRow(items: categories, selection: $category, title: { (item: ProgramCategory?) -> String in item?.title ?? tr("All", "Alle") },
                     symbol: { (item: ProgramCategory?) -> String? in item?.symbol })
+                .scrollClipDisabled()
                 .padding(.horizontal, -Space.large)
             let shown = idle.filter { $0.isBuiltIn && fits($0) }
             if !shown.isEmpty { grid(shown) }
@@ -217,7 +218,7 @@ private struct ProgramMakerSection: View {
     private func row(_ title: String, _ detail: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: Space.medium) {
-                SymbolBadge(symbol: symbol)
+                SymbolBadge(symbol: symbol, tint: Palette.info)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
                     Text(detail).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)

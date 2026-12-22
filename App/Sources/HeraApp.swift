@@ -61,12 +61,14 @@ struct HeraApp: App {
         #if os(macOS)
         Settings {
             NavigationStack { SettingsView() }
+                .scrollEdgeEffectStyle(.soft, for: .top)
+                .windowColour()
                 .environment(app)
                 .environment(\.buddyPresence, app.buddy.presence)
                 .modelContainer(app.container)
                 .tint(Palette.accent)
                 .appearanceFromSettings()
-                .frame(minWidth: 560, minHeight: 640)
+                .frame(minWidth: 560, idealWidth: 640, minHeight: 560, idealHeight: 720)
         }
         #endif
     }

@@ -139,7 +139,7 @@ private struct ProgramWeekBars: View {
     private var columns: some View {
         VStack(alignment: .leading, spacing: Space.small) {
             ScrollView(.horizontal) {
-                HStack(alignment: .bottom, spacing: Space.small) {
+                HStack(alignment: .bottom, spacing: 0) {
                     ForEach(1...count, id: \.self) { number in column(number) }
                 }
             }
@@ -167,7 +167,7 @@ private struct ProgramWeekBars: View {
                 .frame(width: 18, height: 72)
                 Text(verbatim: "\(number)").font(.caption2.weight(isChosen ? .bold : .regular)).foregroundStyle(isChosen ? Palette.text : Palette.label)
             }
-            .frame(minWidth: 30, minHeight: 44)
+            .frame(minWidth: 44, minHeight: 44)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -207,7 +207,7 @@ struct ProgramChangesSection: View {
 
     private func row(_ item: PlannedItem) -> some View {
         HStack(alignment: .top, spacing: Space.medium) {
-            SymbolBadge(symbol: symbol(item))
+            SymbolBadge(symbol: symbol(item), tint: Palette.info)
             VStack(alignment: .leading, spacing: 3) {
                 Text(HeraFormat.relativeDay(item.day, today: DayKey(Date()))).font(.caption).foregroundStyle(Palette.label)
                 if let reason = item.reason { Text(reason).font(.subheadline).foregroundStyle(Palette.text) }

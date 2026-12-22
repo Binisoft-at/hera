@@ -26,7 +26,7 @@ struct BiomarkerDetailView: View {
                 HeraCard {
                     EmptyHint(symbol: "testtube.2", title: tr("Hera doesn't know this value", "Diesen Wert kennt Hera nicht"),
                               message: tr("Search the list for another name.", "Such in der Liste nach einem anderen Namen."),
-                              actionTitle: tr("Open the list", "Liste öffnen")) { app.open(.biomarkers) }
+                              actionTitle: tr("Open the list", "Liste öffnen"), action: { app.open(.biomarkers) }, hera: .uncertain)
                 }
             }
             .navigationTitle(tr("Lab value", "Laborwert"))
@@ -55,6 +55,7 @@ private struct BiomarkerPage: View {
         ScrollViewReader { proxy in
             page.toolbar { actions(proxy) }
         }
+        .respectsReduceMotion()
         .navigationTitle(marker.name)
         .sheet(isPresented: $isAdding) { LabEntrySheet(markerID: marker.id).environment(app).tint(Palette.accent) }
         .sheet(item: $edited) { target in LabEditSheet(target: target).environment(app).tint(Palette.accent) }
@@ -98,7 +99,7 @@ private struct BiomarkerPage: View {
         if measured.count > 1 {
             ChipRow(items: measured.map(\.id), selection: Binding { marker.id } set: { choose($0) },
                     title: { history.engine.library[$0]?.name ?? $0 }, symbol: { symbol(of: $0) })
-                .padding(.horizontal, -Space.large)
+                .toScreenEdge()
         }
     }
 
@@ -206,6 +207,7 @@ private struct BiomarkerHead: View {
     let today: DayKey
 
     @Environment(AppModel.self) private var app
+    @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 50
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.small) {
@@ -213,7 +215,7 @@ private struct BiomarkerHead: View {
                 HStack(alignment: .top) {
                     number
                     Spacer(minLength: Space.medium)
-                    words(.trailing).padding(.top, 10)
+                    words(.trailing).padding(.top, Space.medium)
                 }
                 VStack(alignment: .leading, spacing: Space.small) { number; words(.leading) }
             }
@@ -228,7 +230,7 @@ private struct BiomarkerHead: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(headline.value)
-                    .font(.system(size: 50, weight: .semibold, design: .rounded))
+                    .font(.system(size: min(numberSize, 80), weight: .semibold, design: .rounded))
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
                     .contentTransition(.numericText())

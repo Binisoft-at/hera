@@ -36,13 +36,14 @@ struct NutritionPanel: View {
         if let eaten = food.calories {
             let target = food.calorieTarget
             MetricPanel(MetricID.calories.title, detail: food.isOver ? nil : tr("So far today", "Heute bisher")) {
-                HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.small) {
                     Text(MetricID.calories.text(eaten)).font(.title2.weight(.semibold)).fontDesign(.rounded).foregroundStyle(Palette.text).monospacedDigit()
                     if let target {
                         Text(tr("of \(MetricID.calories.text(target))", "von \(MetricID.calories.text(target))")).font(.subheadline).foregroundStyle(Palette.label)
                     }
                     Spacer(minLength: 0)
                 }
+                .accessibilityElement(children: .combine)
                 if let target {
                     MetricAmountBar(value: eaten, end: max(target * 1.25, eaten), tint: ScoreKind.nutrition.ink, target: (target * 0.95)...(target * 1.05))
                     MetricNote(left(eaten, target))
@@ -99,9 +100,9 @@ struct NutritionPanel: View {
                 .accessibilityElement()
                 .accessibilityLabel(MetricID.water.title)
                 .accessibilityValue(food.waterText)
-            HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 0) {
                 MetricNote(tr("Water comes from Nina or another app in Apple Health.", "Wasser kommt aus Nina oder einer anderen App in Apple Health."))
-                Button(tr("History", "Verlauf")) { app.open(.metric(.water)) }.buttonStyle(.borderless).tint(Palette.accent)
+                Button(tr("See history", "Verlauf ansehen")) { app.open(.metric(.water)) }.buttonStyle(.borderless).tint(Palette.accent).frame(minHeight: 44)
             }
         }
     }
@@ -115,9 +116,9 @@ private struct MacroCard: View {
     var body: some View {
         if macros.protein != nil || macros.carbs != nil || macros.fat != nil {
             MetricPanel(tr("Protein, carbs and fat", "Eiweiß, Kohlenhydrate und Fett"), info: NutritionAbout.macroBalance) {
-                row(.protein, macros.protein, macros.proteinTarget, macros.shares?.protein, Palette.zones[1])
-                row(.carbs, macros.carbs, macros.carbsTarget, macros.shares?.carbs, Palette.zones[3])
-                row(.fat, macros.fat, macros.fatTarget, macros.shares?.fat, Palette.zones[4])
+                row(.protein, macros.protein, macros.proteinTarget, macros.shares?.protein)
+                row(.carbs, macros.carbs, macros.carbsTarget, macros.shares?.carbs)
+                row(.fat, macros.fat, macros.fatTarget, macros.shares?.fat)
                 if let balance = macros.balance {
                     Hairline()
                     MetricLink(metric: .macroBalance, value: MetricID.macroBalance.text(balance))
@@ -126,19 +127,23 @@ private struct MacroCard: View {
         }
     }
 
-    @ViewBuilder private func row(_ metric: MetricID, _ eaten: Double?, _ target: Double?, _ share: Double?, _ tint: Color) -> some View {
+    @ViewBuilder private func row(_ metric: MetricID, _ eaten: Double?, _ target: Double?, _ share: Double?) -> some View {
         if let eaten {
             Button { app.open(.metric(metric)) } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(metric.title).foregroundStyle(Palette.body)
-                        if let share { Text(percent(share)).font(.caption).foregroundStyle(Palette.label) }
-                        Spacer(minLength: Space.small)
-                        Text(amount(metric, eaten, target)).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
-                        Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Space.small) {
+                    MetricLine {
+                        HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                            Text(metric.title).foregroundStyle(Palette.body)
+                            if let share { Text(percent(share)).font(.caption).foregroundStyle(Palette.label) }
+                        }
+                    } number: {
+                        HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                            Text(amount(metric, eaten, target)).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
+                            OpensPage()
+                        }
                     }
                     .font(.subheadline)
-                    MetricAmountBar(value: eaten, end: max(target ?? eaten, eaten), tint: tint, height: 9)
+                    MetricAmountBar(value: eaten, end: max(target ?? eaten, eaten), tint: metric.foodColor, height: 9)
                 }
                 .frame(minHeight: 44)
                 .contentShape(.rect)
@@ -198,8 +203,10 @@ struct CaffeineCard: View {
         let line = app.store.person.caffeine.curve(doses, from: start, to: end)
         let top = max(line.map(\.value).max() ?? 0, 60) * 1.15
         let points = line.map { DayCurve.Point(date: $0.start, value: $0.value, isForecast: $0.start > now) }
-        return DayCurve(points: points, colors: MetricID.caffeine.gradient, domain: start...end, range: 0...top)
+        return DayCurve(points: points, colors: [MetricID.caffeine.tint], domain: start...end, range: 0...top)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(tr("Caffeine in your body through the day", "Koffein in deinem Körper durch den Tag"))
+            .accessibilityValue(facts.map { $0.title + " " + $0.value }.joined(separator: ", "))
     }
 
     private var facts: [MetricFact] {

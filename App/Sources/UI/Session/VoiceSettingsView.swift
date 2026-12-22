@@ -102,7 +102,7 @@ struct VoiceSettingsView: View {
 struct VoiceRow: View {
     let title: String
     let symbol: String
-    var tint: Color = Palette.accent
+    var tint: Color = Palette.info
     var value: String?
     var note: String?
 
@@ -168,7 +168,7 @@ private struct DeviceVoicePage: View {
         Form {
             Group {
                 if installed.isEmpty {
-                    EmptyHint(symbol: "speaker.slash", title: tr("No voice installed", "Keine Stimme installiert"),
+                    EmptyHint(hera: .explaining, symbol: "speaker.slash", title: tr("No voice installed", "Keine Stimme installiert"),
                               message: tr("Your device then uses its own standard voice.", "Dein Gerät nimmt dann seine eigene Standardstimme."))
                 } else {
                     Section { row(nil) }

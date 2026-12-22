@@ -23,7 +23,7 @@ struct ImportPastePage: View {
                         isWriting = false
                     }
                 }
-                .buttonBorderShape(.capsule)
+                .buttonBorderShape(.hera)
                 .tint(Palette.accent)
                 Spacer(minLength: 0)
                 if !isEmpty {
@@ -38,7 +38,7 @@ struct ImportPastePage: View {
             }
             .frame(minHeight: 44)
         }
-        .padding(.horizontal, Space.large)
+        .padding(.horizontal, Space.page)
         .padding(.bottom, Space.large)
         .frame(maxWidth: 760)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -70,7 +70,7 @@ struct ImportPastePage: View {
             .overlay(alignment: .topLeading) {
                 if text.isEmpty {
                     Text(tr("Paste here", "Hier einfügen")).font(.callout.monospaced()).foregroundStyle(Palette.axis)
-                        .padding(.horizontal, Space.large).padding(.vertical, 20)
+                        .padding(.horizontal, Space.large).padding(.vertical, Space.page)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }

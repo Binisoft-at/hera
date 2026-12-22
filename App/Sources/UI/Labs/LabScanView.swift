@@ -24,6 +24,7 @@ struct LabScanView: View {
             }
         }
         .background(Palette.background.ignoresSafeArea())
+        .respectsReduceMotion()
         .navigationTitle(scan.step == .review ? tr("Check the values", "Werte prüfen") : tr("Read a report", "Befund einlesen"))
         .inlineNavigationTitle()
         .alert(scan.lockedName.map { tr("“\($0)” has a password", "„\($0)“ hat ein Passwort") } ?? tr("This PDF has a password", "Dieses PDF hat ein Passwort"), isPresented: $scan.isAskingPassword) {
@@ -45,7 +46,10 @@ struct LabScanView: View {
         .task {
             guard !isStarted else { return }
             isStarted = true
-            if !files.isEmpty { await LabInput.take(files, into: scan, app) } else if let text { scan.read(text: text, context: app.labContext) }
+            if !files.isEmpty { await LabInput.take(files, into: scan, app) } else if let text {
+                scan.pastedText = text
+                scan.read(text: text, context: app.labContext)
+            }
         }
     }
 }
@@ -65,19 +69,23 @@ private struct LabReadingPage: View {
     let cancel: () -> Void
 
     var body: some View {
-        VStack(spacing: Space.large) {
-            Spacer()
-            BuddyFigure(mood: .thinking, size: 110)
-            Text(tr("I'm reading your report", "Ich lese deinen Befund")).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
-            ProgressView(value: progress).tint(Palette.accent).frame(maxWidth: 260)
-                .accessibilityLabel(tr("Reading", "Wird gelesen"))
-            LabPrivacyLine()
-            Spacer()
-            Button(tr("Cancel", "Abbrechen"), action: cancel).buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+        HeraPage {
+            VStack(spacing: Space.large) {
+                BuddyFigure(mood: .thinking, size: 112)
+                Text(tr("I'm reading your report", "Ich lese deinen Befund")).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
+                ProgressView(value: progress).tint(Palette.info).frame(maxWidth: 260)
+                    .accessibilityLabel(tr("Reading", "Wird gelesen"))
+                LabPrivacyLine()
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.top, Space.section * 2)
         }
-        .multilineTextAlignment(.center)
-        .padding(Space.section)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .bottom) {
+            Button(tr("Stop reading", "Einlesen abbrechen"), action: cancel)
+                .buttonStyle(.hera).controlSize(.large)
+                .padding(.vertical, Space.large)
+        }
     }
 }
 
@@ -98,7 +106,7 @@ struct LabPrivacyLine: View {
 
 /// The ways in.
 private struct LabSourcePage: View {
-    let scan: LabScan
+    @Bindable var scan: LabScan
 
     @Environment(AppModel.self) private var app
     @State private var isChoosingFile = false
@@ -114,8 +122,8 @@ private struct LabSourcePage: View {
 
     var body: some View {
         HeraPage(spacing: Space.large) {
-            hero
-            if let problem = scan.problem, !scan.isAskingPassword { problemCard(problem) }
+            // One figure of Hera: either she says what to do, or she says what went wrong.
+            if let problem = scan.problem, !scan.isAskingPassword { trouble(problem) } else { hero }
             HeraCard(padding: 0) {
                 VStack(spacing: 0) {
                     #if os(iOS)
@@ -146,8 +154,11 @@ private struct LabSourcePage: View {
             guard case .success(let urls) = result, !urls.isEmpty else { return }
             Task { await LabInput.take(urls, into: scan, app) }
         }
-        .sheet(isPresented: $isTyping) { LabTextSheet { scan.read(text: $0, context: app.labContext) }.tint(Palette.accent) }
-        .sheet(isPresented: $isAskingAI) { LabPromptSheet(prompt: LabCSV.prompt(library: app.store.labLibrary)) { scan.read(text: $0, context: app.labContext) }.tint(Palette.accent) }
+        .sheet(isPresented: $isTyping) { LabTextSheet(text: $scan.pastedText) { scan.read(text: $0, context: app.labContext) }.tint(Palette.accent) }
+        .sheet(isPresented: $isAskingAI) {
+            LabPromptSheet(prompt: LabCSV.prompt(library: app.store.labLibrary), answer: $scan.pastedAnswer) { scan.read(text: $0, context: app.labContext) }
+                .tint(Palette.accent)
+        }
         .sheet(isPresented: $isEntering) { LabEntrySheet(markerID: nil).environment(app).tint(Palette.accent) }
         #if os(iOS)
         .fullScreenCover(isPresented: $isShowingCamera, onDismiss: readTaken) {
@@ -179,13 +190,18 @@ private struct LabSourcePage: View {
         .padding(.top, Space.large)
     }
 
-    private func problemCard(_ text: String) -> some View {
-        HeraCard {
-            HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.worse).accessibilityHidden(true)
-                Text(text).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+    /// What went wrong with a way out, and that nothing is lost by it.
+    private func trouble(_ problem: String) -> some View {
+        let isTextKept = !scan.pastedText.isEmpty || !scan.pastedAnswer.isEmpty
+        let kept = isTextKept ? tr("Your saved values are unchanged, and your pasted text is still there.", "Deine gesicherten Werte sind unverändert, und dein eingefügter Text ist noch da.")
+            : tr("Your saved values are unchanged.", "Deine gesicherten Werte sind unverändert.")
+        return HeraCard {
+            BuddyCard(mood: .supportive, title: tr("That didn't work", "Das hat nicht geklappt"), text: problem) {
+                NoteLine(symbol: "checkmark.circle", text: kept)
+                LabPrivacyLine()
             }
         }
+        .padding(.top, Space.small)
         .transition(.opacity)
     }
 
@@ -198,7 +214,7 @@ private struct LabSourcePage: View {
             .padding(.horizontal, 4)
     }
 
-    private var divider: some View { Hairline().padding(.leading, 64).padding(.trailing, Space.large) }
+    private var divider: some View { Hairline().padding(.leading, Space.large + 36 + Space.medium).padding(.trailing, Space.large) }
 
     private func way(_ symbol: String, _ title: String, _ detail: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { LabWayLabel(symbol: symbol, title: title, detail: detail) }.buttonStyle(.plain)
@@ -248,7 +264,7 @@ private struct LabWayLabel: View {
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.label).accessibilityHidden(true)
         }
         .padding(.horizontal, Space.large)
-        .padding(.vertical, 12)
+        .padding(.vertical, Space.medium)
         .frame(minHeight: 64)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)

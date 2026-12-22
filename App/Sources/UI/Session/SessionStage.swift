@@ -22,17 +22,17 @@ struct SessionStage: View {
                     Spacer(minLength: Space.small)
                     SessionNextUp(model: model) { showsSteps = true }
                 }
-                .padding(.horizontal, Space.large)
+                .padding(.horizontal, Space.page)
                 .padding(.vertical, Space.medium)
                 .frame(maxWidth: 620)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height)
-                .animation(.smooth(duration: 0.45), value: model.stepChanges)
+                .animation(.smooth(duration: Motion.gesture), value: model.stepChanges)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { SessionControls(model: model) }
-        .background { SessionBackdrop(score: model.item.score(of: model.step)).animation(.smooth(duration: 1), value: model.stepChanges) }
+        .background { SessionBackdrop(score: model.item.score(of: model.step)).animation(.smooth(duration: Motion.celebration), value: model.stepChanges) }
         .toolbar { ToolbarItem(placement: .primaryAction) { menu } }
         .sheet(isPresented: $showsSound) { SessionSoundPanel(model: model) }
         .sheet(isPresented: $showsSteps) { SessionStepList(model: model) }
@@ -144,7 +144,7 @@ private struct SessionWords: View {
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .animation(.smooth(duration: 0.35), value: model.caption)
+        .animation(.smooth(duration: Motion.standard), value: model.caption)
     }
 }
 
@@ -165,7 +165,7 @@ private struct SessionNextUp: View {
                 if let amount = model.run.following?.amountText { Text(amount).font(.subheadline).foregroundStyle(Palette.label).multilineTextAlignment(.trailing) }
             }
             .padding(.horizontal, Space.large)
-            .padding(.vertical, 10)
+            .padding(.vertical, Space.small)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
         }

@@ -21,6 +21,7 @@ struct MetricPanel<Content: View>: View {
     var info: String?
     @ViewBuilder var content: Content
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsInfo = false
 
     init(_ title: String, detail: String? = nil, info: String? = nil, @ViewBuilder content: () -> Content) {
@@ -35,13 +36,15 @@ struct MetricPanel<Content: View>: View {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 SectionTitle(title, detail: detail)
                 if info != nil {
-                    Button { withAnimation(.snappy) { showsInfo.toggle() } } label: {
+                    Button { withAnimation(reduceMotion ? nil : .snappy) { showsInfo.toggle() } } label: {
                         Image(systemName: showsInfo ? "info.circle.fill" : "info.circle")
                             .foregroundStyle(Palette.label)
-                            .frame(width: 44, height: 32)
+                            .frame(width: 44, height: 44)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    // Easy to hit, but not higher than the title beside it.
+                    .padding(.vertical, -10)
                     .accessibilityLabel(showsInfo ? tr("Hide explanation", "Erklärung ausblenden") : tr("Explain \(title)", "\(title) erklären"))
                 }
             }
@@ -77,6 +80,35 @@ struct MetricNote: View {
     }
 }
 
+/// A name and its number on one line. With large text the number goes below the name instead of squeezing it.
+struct MetricLine<Name: View, Number: View>: View {
+    @ViewBuilder var name: Name
+    @ViewBuilder var number: Number
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                name.lineLimit(1)
+                Spacer(minLength: Space.small)
+                number.lineLimit(1)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                name
+                number
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// The small arrow at the end of everything that opens a page.
+struct OpensPage: View {
+    var body: some View {
+        Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
+    }
+}
+
 /// One number with its name below. Used side by side.
 struct MetricFact: Identifiable {
     let title: String
@@ -91,9 +123,11 @@ struct MetricFacts: View {
     let facts: [MetricFact]
     var minimumWidth: CGFloat = 92
     @Environment(AppModel.self) private var app
+    /// The columns get wider with the text, so there are fewer of them and no number is cut off.
+    @ScaledMetric(relativeTo: .title3) private var growth: CGFloat = 1
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumWidth), spacing: Space.medium, alignment: .topLeading)],
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: min(minimumWidth * max(growth, 1), 240)), spacing: Space.medium, alignment: .topLeading)],
                   alignment: .leading, spacing: Space.large) {
             ForEach(facts) { fact in
                 if let metric = fact.metric {
@@ -107,13 +141,16 @@ struct MetricFacts: View {
 
     private func cell(_ fact: MetricFact) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(fact.value)
-                .font(.title3.weight(.semibold))
-                .fontDesign(.rounded)
-                .foregroundStyle(Palette.text)
-                .monospacedDigit()
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(fact.value)
+                    .font(.title3.weight(.semibold))
+                    .fontDesign(.rounded)
+                    .foregroundStyle(Palette.text)
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                if fact.metric != nil { OpensPage() }
+            }
             Text(fact.title).font(.caption).foregroundStyle(Palette.label)
             if let detail = fact.detail { Text(detail).font(.caption).foregroundStyle(Palette.label) }
         }
@@ -141,7 +178,7 @@ struct MetricLink: View {
             Button { app.open(.metric(metric)) } label: {
                 HStack(spacing: Space.small) {
                     row
-                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Palette.axis).accessibilityHidden(true)
+                    OpensPage()
                 }
                 .frame(minHeight: 44)
                 .contentShape(.rect)
@@ -168,7 +205,7 @@ struct MetricAmountBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Palette.track)
                 if let target { band(target, width) }
-                Capsule().fill(tint.gradient).frame(width: value > 0 ? max(height, width * share(value)) : 0)
+                Capsule().fill(tint).frame(width: value > 0 ? max(height, width * share(value)) : 0)
                 // The ends of the target stay visible on top of the amount.
                 if let target {
                     edge(share(target.lowerBound), width)
@@ -183,11 +220,11 @@ struct MetricAmountBar: View {
 
     private func band(_ target: ClosedRange<Double>, _ width: CGFloat) -> some View {
         let from = share(target.lowerBound), to = share(target.upperBound)
-        return Rectangle().fill(tint.opacity(0.28)).frame(width: max(0, width * (to - from))).offset(x: width * from)
+        return Rectangle().fill(tint.opacity(0.4)).frame(width: max(0, width * (to - from))).offset(x: width * from)
     }
 
     private func edge(_ place: CGFloat, _ width: CGFloat) -> some View {
-        Rectangle().fill(Palette.text.opacity(0.55)).frame(width: 1.5).offset(x: min(width * place, max(0, width - 1.5)))
+        Rectangle().fill(Palette.text.opacity(0.7)).frame(width: 1.5).offset(x: min(width * place, max(0, width - 1.5)))
     }
 
     private func share(_ amount: Double) -> CGFloat {
@@ -200,10 +237,8 @@ struct MetricAmountBar: View {
 struct MetricScorePanel: View {
     let kind: ScoreKind
     let record: DayRecord
-    @Environment(AppModel.self) private var app
 
     var body: some View {
-        if app.isToday { BuddyNote(screen: .of(kind)) }
         switch kind {
         case .strain: StrainPanel(record: record)
         case .recovery: RecoveryPanel(record: record)

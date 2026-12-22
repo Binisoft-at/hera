@@ -5,20 +5,26 @@ import HeraCore
 /// The journal of a day: how you are, what you did, what Hera saw, and what is planned.
 struct JournalView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.buddyPresence) private var presence
+    @State private var isWriting = false
 
     var body: some View {
         let day = app.day, page = app.journalDay(day)
-        HeraPage(spacing: Space.large) {
-            BuddyNote(screen: .journal)
-            if app.isToday, app.journalToday < day { JournalEveningCard(day: app.journalToday) }
-            JournalDayHeader(page: page)
-            JournalCheckInCard(day: day)
+        HeraPage(spacing: Space.section) {
+            VStack(alignment: .leading, spacing: Space.large) {
+                BuddyNote(screen: .journal).environment(\.buddyPresence, isWriting ? .quiet : presence)
+                if app.isToday, app.journalToday < day { JournalEveningCard(day: app.journalToday) }
+                JournalDayHeader(page: page)
+                JournalCheckInCard(day: day)
+            }
             JournalExperimentCards(day: day)
             JournalQuestions(page: page)
             JournalAutomaticSection(page: page)
             JournalPlanSection(day: day)
-            JournalNoteCard(day: day).id(day)
-            chooseButton
+            VStack(spacing: Space.medium) {
+                JournalNoteCard(day: day, isOpen: $isWriting).id(day)
+                chooseButton
+            }
         }
         .contentMargins(.top, Space.medium, for: .scrollContent)
         .scrollDismissesKeyboard(.interactively)
@@ -65,10 +71,7 @@ private struct JournalEveningCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Button(tr("Open \(evening)", "\(evening) öffnen")) { withAnimation(.snappy) { app.day = day } }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .tint(Palette.info)
-                    .frame(minHeight: 44)
+                    .buttonStyle(.hera)
             }
         }
     }
@@ -100,7 +103,6 @@ private struct JournalDayHeader: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 4)
     }
 
     private var title: String {
@@ -125,8 +127,13 @@ private struct JournalQuestions: View {
                           actionTitle: tr("Choose questions", "Fragen auswählen")) { app.open(.journalSetup) }
             }
         } else {
-            copying
-            section(.daytime, page.daytime, detail: nil)
+            // An empty group would still leave its gap.
+            if !page.daytime.isEmpty || !page.copied.isEmpty || page.copyable > 0 {
+                VStack(alignment: .leading, spacing: Space.large) {
+                    copying
+                    section(.daytime, page.daytime, detail: nil)
+                }
+            }
             section(.nighttime, page.nighttime, detail: night)
         }
     }
@@ -161,10 +168,7 @@ private struct JournalQuestions: View {
                     Button(copied.count == 1 ? tr("Confirm", "Bestätigen") : tr("Confirm all", "Alle bestätigen")) {
                         withAnimation(.snappy) { app.store.confirm(copied) }
                     }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .tint(Palette.info)
-                    .frame(minHeight: 44)
+                    .buttonStyle(.hera)
                 }
             }
         }

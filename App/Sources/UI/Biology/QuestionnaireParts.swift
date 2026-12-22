@@ -9,30 +9,34 @@ struct QuestionnaireStart: View {
     let start: () -> Void
 
     private var isComplete: Bool { states.allSatisfy(\.isDone) }
+    /// Nothing is open, but some answers are more than half a year old.
+    private var isOnlyOld: Bool { !isComplete && states.allSatisfy { $0.answered == $0.total } }
 
     var body: some View {
         HeraPage(spacing: Space.large) {
             if isFirstTime { welcome } else { overview }
             topics
-            Text(tr("Biological Age is an estimate for motivation, not a medical result.",
-                    "Das biologische Alter ist eine Schätzung zur Motivation, kein medizinischer Befund."))
-                .font(.footnote).foregroundStyle(Palette.label).padding(.horizontal, 4)
+            Text(BioAgeResult.whatItIs).font(.footnote).foregroundStyle(Palette.label).padding(.horizontal, 4)
         }
         .safeAreaInset(edge: .bottom) { if isFirstTime || !isComplete { bar } }
     }
 
     private var bar: some View {
         Button(action: start) {
-            Text(isFirstTime ? tr("Let's start", "Los geht's") : tr("Continue", "Weitermachen"))
-                .font(.headline).foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 30)
+            Text(startTitle).font(.headline).foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 30)
         }
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .tint(Palette.accent)
         .frame(maxWidth: 560)
-        .padding(.horizontal, Space.large)
+        .padding(.horizontal, Space.page)
         .padding(.vertical, Space.small)
+    }
+
+    private var startTitle: String {
+        if isFirstTime { return tr("Answer the questions", "Fragen beantworten") }
+        return isOnlyOld ? tr("Check my answers", "Antworten prüfen") : tr("Answer open questions", "Offene Fragen beantworten")
     }
 
     private var welcome: some View {
@@ -54,7 +58,7 @@ struct QuestionnaireStart: View {
 
     private func point(_ symbol: String, _ title: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: Space.medium) {
-            SymbolBadge(symbol: symbol)
+            SymbolBadge(symbol: symbol, tint: Palette.label)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
                 Text(text).font(.footnote).foregroundStyle(Palette.label)
@@ -66,18 +70,18 @@ struct QuestionnaireStart: View {
     }
 
     private var overview: some View {
-        HStack(spacing: Space.medium) {
-            BuddyFigure(mood: isComplete ? .celebrating : .idle, size: 56)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(isComplete ? tr("Everything is answered", "Alles ist beantwortet") : tr("Good to see you again", "Schön, dass du wieder da bist"))
-                    .font(.headline).foregroundStyle(Palette.text)
-                Text(isComplete ? tr("Tap a topic to change something.", "Tippe auf ein Thema, wenn sich etwas geändert hat.") : tr("A few questions are still open.", "Ein paar Fragen sind noch offen."))
-                    .font(.subheadline).foregroundStyle(Palette.label)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.top, Space.medium)
-        .accessibilityElement(children: .combine)
+        HeraCard { BuddyCard(title: overviewTitle, text: overviewText) }.padding(.top, Space.medium)
+    }
+
+    private var overviewTitle: String {
+        if isComplete { return tr("Everything is answered", "Alles ist beantwortet") }
+        return isOnlyOld ? tr("Still true?", "Stimmt das noch?") : tr("A few questions are still open", "Ein paar Fragen sind noch offen")
+    }
+
+    private var overviewText: String {
+        if isComplete { return tr("Tap a topic to change something.", "Tippe auf ein Thema, wenn sich etwas geändert hat.") }
+        return isOnlyOld ? tr("Some answers are more than half a year old.", "Ein paar Antworten sind älter als ein halbes Jahr.")
+            : tr("Your answers make the number surer. You can always skip.", "Deine Antworten machen die Zahl sicherer. Überspringen geht jederzeit.")
     }
 
     private var topics: some View {
@@ -124,7 +128,8 @@ struct QuestionnaireStart: View {
     }
 }
 
-/// The closing moment: Hera thinks for a second, then the number, and what would make it surer.
+/// The closing moment: Hera thinks while the number is calculated, then the number, her word that the answers are saved, and what would
+/// make the number surer.
 struct QuestionnaireResult: View {
     let done: () -> Void
 
@@ -134,13 +139,23 @@ struct QuestionnaireResult: View {
 
     private var isReady: Bool { hasWaited && app.health.phase == .ready && !app.health.isCalculating }
 
+    private var hasAnswered: Bool { app.store.person.answers.hasOwnAnswers }
+
+    /// Her joy is about the finished questions, never about the number. After the hardest answers she is simply there.
+    private var mood: BuddyMood {
+        if !hasAnswered { return .idle }
+        return app.store.person.answers.needsKindWords ? .supportive : .celebrating
+    }
+
+    private var isUrgent: Bool { app.health.currentBioAge?.isUrgent == true }
+
     var body: some View {
         HeraPage(spacing: Space.large) {
             if isReady { answer } else { HeraCard { CalculatingNote(progress: app.health.progress) }.padding(.top, Space.section) }
         }
         .animation(.snappy, value: isReady)
         .safeAreaInset(edge: .bottom) { bar }
-        .sensoryFeedback(.success, trigger: isReady) { _, new in new }
+        .sensoryFeedback(.success, trigger: isReady) { _, new in new && mood == .celebrating && !isUrgent }
         .task {
             try? await Task.sleep(for: .seconds(1.4))
             hasWaited = true
@@ -156,7 +171,7 @@ struct QuestionnaireResult: View {
         .controlSize(.large)
         .tint(Palette.accent)
         .frame(maxWidth: 560)
-        .padding(.horizontal, Space.large)
+        .padding(.horizontal, Space.page)
         .padding(.vertical, Space.small)
     }
 
@@ -164,6 +179,7 @@ struct QuestionnaireResult: View {
         if let result = app.health.currentBioAge {
             if result.isUrgent {
                 UrgentPressureCard()
+                NoteLine(symbol: "checkmark.circle", text: savedTitle + ".").padding(.horizontal, 4)
             } else if result.hasNumber {
                 HeraCard {
                     VStack(spacing: Space.large) {
@@ -174,16 +190,29 @@ struct QuestionnaireResult: View {
                 }
                 .transition(.opacity)
                 Text(BioTexts.meaning).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+                saved(tr("You can change them whenever something is different.", "Du kannst sie ändern, wann immer sich etwas ändert."))
                 if !result.gaps.isEmpty { surer(result) }
             } else {
-                BioMissingCard(result: result).transition(.opacity)
+                saved(nil)
+                BioMissingCard(result: result, showsHera: false).transition(.opacity)
             }
         } else {
-            HeraCard {
-                EmptyHint(symbol: "checkmark.circle", title: tr("Your answers are saved", "Deine Antworten sind gespeichert"),
-                          message: tr("Your first number comes as soon as your watch has some days of data.", "Deine erste Zahl kommt, sobald deine Uhr ein paar Tage Daten hat."))
-            }
+            saved(tr("Your first number comes as soon as your watch has some days of data.", "Deine erste Zahl kommt, sobald deine Uhr ein paar Tage Daten hat."))
         }
+    }
+
+    private var savedTitle: String {
+        hasAnswered ? tr("Your answers are saved", "Deine Antworten sind gesichert") : tr("You skipped the questions", "Du hast die Fragen übersprungen")
+    }
+
+    /// The one figure of this page.
+    private func saved(_ text: String?) -> some View {
+        HeraCard {
+            BuddyCard(mood: mood, title: savedTitle,
+                      text: hasAnswered ? text : tr("That's fine, a missing answer never counts against you. You find them again in Biology.",
+                                                    "Das ist in Ordnung, eine fehlende Antwort zählt nie gegen dich. Du findest sie wieder unter Biologie."))
+        }
+        .transition(.opacity)
     }
 
     private func surer(_ result: BioAgeResult) -> some View {

@@ -49,9 +49,13 @@ struct TrendChart: View {
             let low = metric.text(range.lowerBound, withUnit: false), high = metric.text(range.upperBound, withUnit: false)
             return tr("\(HeraFormat.day(point.day)), usual \(low) to \(high)", "\(HeraFormat.day(point.day)), üblich \(low) bis \(high)")
         }
-        let end = min(point.day + (data.bucketDays - 1), data.to)
-        return tr("\(HeraFormat.day(point.day)) – \(HeraFormat.day(end)), \(point.days) days with data",
-                  "\(HeraFormat.day(point.day)) – \(HeraFormat.day(end)), \(point.days) Tage mit Daten")
+        return tr("\(period(point)), \(point.days) days with data", "\(period(point)), \(point.days) Tage mit Daten")
+    }
+
+    /// "12 June", or "9 June – 15 June" when a point stands for more than one day.
+    private func period(_ point: ChartPoint) -> String {
+        guard data.bucketDays > 1 else { return HeraFormat.day(point.day) }
+        return HeraFormat.day(point.day) + " – " + HeraFormat.day(min(point.day + (data.bucketDays - 1), data.to))
     }
 
     private var chart: some View {
@@ -72,7 +76,18 @@ struct TrendChart: View {
         .chartXSelection(value: $touched)
         .sensoryFeedback(.selection, trigger: selected?.id)
         .frame(height: 230)
-        .accessibilityLabel(tr("\(metric.title), history", "\(metric.title), Verlauf"))
+        .accessibilityLabel(spoken)
+    }
+
+    /// The picture in one sentence, before VoiceOver goes through the single points.
+    private var spoken: String {
+        let name = tr("\(metric.title), history", "\(metric.title), Verlauf")
+        let values = data.points.map(\.value)
+        guard let low = values.min(), let high = values.max() else { return name + ". " + tr("No data in this time.", "Keine Daten in dieser Zeit.") }
+        let days = tr("\(HeraFormat.day(data.from)) to \(HeraFormat.day(data.to))", "\(HeraFormat.day(data.from)) bis \(HeraFormat.day(data.to))")
+        let range = tr("Between \(metric.text(low)) and \(metric.text(high))", "Zwischen \(metric.text(low)) und \(metric.text(high))")
+        let average = data.average.map { tr(", average \(metric.text($0))", ", im Schnitt \(metric.text($0))") } ?? ""
+        return name + ", " + days + ". " + range + average + "."
     }
 
     private var axis: ClosedRange<Double> { (data.axis.first ?? 0)...(data.axis.last ?? 1) }
@@ -81,14 +96,16 @@ struct TrendChart: View {
         usual.clipped(to: axis).filter { $0.day >= data.from && $0.day <= data.to }
     }
 
-    private var lineStyle: LinearGradient { LinearGradient(colors: metric.gradient, startPoint: .leading, endPoint: .trailing) }
+    /// One colour from the first day to the last: a line that gets paler towards the past would seem to say something about it, and its
+    /// pale end is hard to see on a white card. A metric without a colour of its own is drawn like text, never in the colour for tapping.
+    private var ink: Color { metric.scoreKind == nil && metric.info.group == .scores ? Palette.text : metric.tint }
 
     private func moment(_ point: ChartPoint) -> Date { point.day.start().addingTimeInterval(Double(data.bucketDays) * 43_200) }
 
     private func usualArea(_ point: UsualBand.Point) -> some ChartContent {
         AreaMark(x: .value("Day", bandMoment(point.day)), yStart: .value("Low", point.low), yEnd: .value("High", point.high),
                  series: .value("Usual", point.segment))
-            .foregroundStyle(Palette.better.opacity(0.13))
+            .foregroundStyle(Palette.better.opacity(0.18))
             .interpolationMethod(.monotone)
             // One stop per day would stand between VoiceOver and the values.
             .accessibilityHidden(true)
@@ -108,32 +125,38 @@ struct TrendChart: View {
 
     private func line(_ point: ChartPoint) -> some ChartContent {
         LineMark(x: .value("Day", moment(point)), y: .value(metric.title, point.value), series: .value("Part", point.segment))
-            .foregroundStyle(lineStyle)
+            .foregroundStyle(ink)
             .lineStyle(StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
             .interpolationMethod(.monotone)
+            // The points say the same, one by one.
+            .accessibilityHidden(true)
     }
 
     private func dot(_ point: ChartPoint) -> some ChartContent {
         PointMark(x: .value("Day", moment(point)), y: .value(metric.title, point.value))
             .symbol {
                 Circle()
-                    .strokeBorder(metric.gradient.last ?? Palette.accent, lineWidth: 1.8)
+                    .strokeBorder(ink, lineWidth: 1.8)
                     .background(Circle().fill(Palette.card))
                     .frame(width: 7, height: 7)
                     .opacity(data.points.count > 40 ? 0 : 1)
             }
+            .accessibilityLabel(period(point))
+            .accessibilityValue(metric.text(point.value))
     }
 
     private func averageLine(_ value: Double) -> some ChartContent {
         RuleMark(y: .value("Average", value))
-            .foregroundStyle(Palette.axis.opacity(0.7))
+            .foregroundStyle(Palette.axis)
             .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 4]))
+            .accessibilityHidden(true)
     }
 
     private func cursor(_ point: ChartPoint) -> some ChartContent {
         RuleMark(x: .value("Day", moment(point)))
             .foregroundStyle(Palette.axis)
             .lineStyle(StrokeStyle(lineWidth: 1))
+            .accessibilityHidden(true)
     }
 
     private var yAxis: some AxisContent {
@@ -266,26 +289,54 @@ struct ZoneBars: View {
     let minutes: [Double]
     let names: [String]
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Both columns grow with the text. With very large text the bar gets a line of its own.
+    @ScaledMetric(relativeTo: .caption) private var nameWidth: CGFloat = 112
+    @ScaledMetric(relativeTo: .caption) private var amountWidth: CGFloat = 56
+
     var body: some View {
         let most = max(minutes.max() ?? 0, 1)
-        VStack(spacing: 9) {
+        VStack(spacing: Space.small) {
             ForEach(Array(minutes.enumerated().reversed()), id: \.offset) { index, value in
-                HStack(spacing: Space.small) {
-                    Text(index < names.count ? names[index] : "").font(.caption).foregroundStyle(Palette.label)
-                        .frame(width: 112, alignment: .leading).lineLimit(1).minimumScaleFactor(0.8)
-                    GeometryReader { proxy in
-                        // A zone without a single minute has no bar.
-                        if value >= 0.5 {
-                            Capsule().fill(Palette.zones[min(index, Palette.zones.count - 1)])
-                                .frame(width: max(4, proxy.size.width * value / most))
+                Group {
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: Space.small) {
+                                name(index)
+                                Spacer(minLength: 0)
+                                amount(value)
+                            }
+                            bar(index, value, most)
+                        }
+                    } else {
+                        HStack(spacing: Space.small) {
+                            name(index).frame(width: nameWidth, alignment: .leading)
+                            bar(index, value, most)
+                            amount(value).frame(width: amountWidth, alignment: .trailing)
                         }
                     }
-                    .frame(height: 9)
-                    Text(HeraFormat.duration(minutes: value)).font(.caption.weight(.semibold)).foregroundStyle(Palette.body)
-                        .monospacedDigit().frame(width: 56, alignment: .trailing)
                 }
                 .accessibilityElement(children: .combine)
             }
         }
+    }
+
+    private func name(_ index: Int) -> some View {
+        Text(index < names.count ? names[index] : "").font(.caption).foregroundStyle(Palette.label).lineLimit(1).minimumScaleFactor(0.8)
+    }
+
+    private func amount(_ value: Double) -> some View {
+        Text(HeraFormat.duration(minutes: value)).font(.caption.weight(.semibold)).foregroundStyle(Palette.body).monospacedDigit().lineLimit(1)
+    }
+
+    private func bar(_ index: Int, _ value: Double, _ most: Double) -> some View {
+        GeometryReader { proxy in
+            // A zone without a single minute has no bar.
+            if value >= 0.5 {
+                Capsule().fill(Palette.zones[min(index, Palette.zones.count - 1)])
+                    .frame(width: max(4, proxy.size.width * value / most))
+            }
+        }
+        .frame(height: 9)
     }
 }
