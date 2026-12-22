@@ -97,13 +97,13 @@ public extension MetricID {
 
     /// "62 bpm", "7h 32m", "23:14".
     func text(_ value: Double?, withUnit: Bool = true) -> String {
-        guard let value, value.isFinite else { return "–" }
+        guard let value, value.isFinite, abs(value) < 1e12 else { return "–" }
         let number: String
         switch info.format {
         case .number(let decimals): number = HeraFormat.number(value, decimals: decimals)
         case .signed(let decimals): number = HeraFormat.signed(value, decimals: decimals)
         case .duration: return HeraFormat.duration(minutes: value)
-        case .clock: return ClockTime(minutes: Int(value.rounded())).text
+        case .clock: return ClockTime(minutes: Int(value.rounded().truncatingRemainder(dividingBy: 1_440))).text
         }
         let unit = info.unit.text
         guard withUnit, !unit.isEmpty else { return number }

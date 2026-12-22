@@ -33,7 +33,7 @@ public enum AppLanguage: String, CaseIterable, Codable, Sendable, Identifiable {
 public enum HeraLanguage {
     nonisolated(unsafe) private static var setting = false
 
-    /// Only for tests: `HeraLanguage.$forced.withValue(true) { … }` runs a block in German without
+    /// For tests, and for answers in the language of a question: `HeraLanguage.$forced.withValue(true) { … }` runs a block in German without
     /// touching tests that run at the same time.
     @TaskLocal public static var forced: Bool?
 

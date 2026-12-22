@@ -27,7 +27,7 @@ public enum HeraFormat {
 
     /// "7h 32m", "45m", "−1h 5m".
     public static func duration(minutes: Double) -> String {
-        guard minutes.isFinite else { return "–" }
+        guard minutes.isFinite, abs(minutes) < 1e9 else { return "–" }
         let total = Int(abs(minutes).rounded())
         let sign = minutes < 0 && total > 0 ? "−" : ""
         let hours = total / 60, rest = total % 60
