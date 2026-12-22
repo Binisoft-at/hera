@@ -477,7 +477,7 @@ struct HeraVoice {
         }
         let weeks = context.facts.filter { $0.id.hasSuffix(".week") && $0.typical != nil }
         guard let fact = weeks.max(by: { size($0) < size($1) }), size(fact) >= 0.25, let metric = fact.metric,
-              let now = fact.number, let before = fact.typical, fact.valueText != fact.text(of: before) else { return nil }
+              fact.number != nil, let before = fact.typical, fact.valueText != fact.text(of: before) else { return nil }
         let screens: [BuddyScreen] = switch metric.info.group {
         case .activity, .load, .fitness: [.fitness, .strain]
         case .sleep: [.sleep]
