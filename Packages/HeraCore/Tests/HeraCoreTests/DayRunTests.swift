@@ -135,4 +135,155 @@ struct DayRunTests {
         #expect(result[0].record.isEmpty, "\(result[0].record.values)")
         for kind in ScoreKind.allCases { #expect(result[0].record.result(kind).value == nil) }
     }
+
+    // MARK: Time zones
+
+    static func zone(_ name: String) -> TimeZone { TimeZone(identifier: name)! }
+
+    static func records(_ days: [HealthDay], _ range: ClosedRange<DayKey>, context: DayContext) -> [DayKey: DayRecord] {
+        var run = DayRun(range: range, slim: days.map(\.slim), context: context)
+        return Dictionary(uniqueKeysWithValues: run.calculate(to: range.upperBound, from: days).map { ($0.record.day, $0.record) })
+    }
+
+    /// The same days as Apple Health gives them for other borders between the days.
+    static func read(_ spans: DaySpans, from all: [HealthDay]) -> [HealthDay] {
+        var days = Dictionary(uniqueKeysWithValues: spans.spans.map {
+            ($0.day, HealthDay(day: $0.day, timeZoneID: $0.timeZone.identifier, minuteCount: $0.minuteCount))
+        })
+        for old in all {
+            for minute in 0..<old.minuteCount {
+                let date = old.start.addingTimeInterval(Double(minute) * 60)
+                guard let day = spans.day(of: date), let at = days[day]?.minute(of: date) else { continue }
+                days[day]?.heartRate[at] = old.heartRate[minute]
+                days[day]?.motion[at] = old.motion[minute]
+                days[day]?.steps[at] = old.steps[minute]
+                days[day]?.effort[at] = old.effort[minute]
+            }
+            for item in old.sleep { if let day = spans.day(of: item.start) { days[day]?.sleep.append(item) } }
+            for item in old.workouts { if let day = spans.day(of: item.start) { days[day]?.workouts.append(item) } }
+            for item in old.hrv { if let day = spans.day(of: item.date) { days[day]?.hrv.append(item) } }
+            for item in old.respiratoryRate { if let day = spans.day(of: item.start) { days[day]?.respiratoryRate.append(item) } }
+            for item in old.oxygen { if let day = spans.day(of: item.start) { days[day]?.oxygen.append(item) } }
+            for item in old.wristTemperature { if let day = spans.day(of: item.start) { days[day]?.wristTemperature.append(item) } }
+            days[old.day]?.restingHeartRate = old.restingHeartRate
+        }
+        return days.values.sorted { $0.day < $1.day }
+    }
+
+    /// Everything is calculated again while the person is far away: at home it was night all the same.
+    @Test(arguments: ["America/Los_Angeles", "America/New_York", "Asia/Tokyo", "Asia/Kathmandu"])
+    func thePastStaysTheSameFromFarAway(_ name: String) {
+        var context = Self.context
+        let range = Self.today - 60...Self.today - 1
+        let home = Self.records(Self.demo.days, range, context: context)
+        context.timeZone = Self.zone(name)
+        let away = Self.records(Self.demo.days, range, context: context)
+        for day in DayKey.range(Self.today - 60, Self.today - 5) {
+            #expect(away[day]?.night == home[day]?.night, "\(day.text)")
+            #expect(away[day]?.naps == home[day]?.naps, "\(day.text)")
+            #expect(away[day]?.recovery == home[day]?.recovery, "\(day.text)")
+            #expect(away[day]?.stress == home[day]?.stress, "\(day.text)")
+            #expect(away[day]?.strain == home[day]?.strain, "\(day.text)")
+        }
+    }
+
+    /// After landing the newest days are read again. The ones at home stay what they were, and nothing is lost or counts twice.
+    @Test(arguments: ["America/New_York", "Asia/Tokyo"])
+    func aFlightKeepsTheLastDaysAtHome(_ name: String) throws {
+        let there = Self.zone(name), landed = Self.today - 10
+        let known = Dictionary(uniqueKeysWithValues: DayKey.range(landed - 5, landed - 1).map { ($0, Self.zone) })
+        let spans = DaySpans(from: landed - 2, to: landed, known: known, today: landed, current: there)
+        let archive = Self.demo.days.filter { $0.day < landed - 2 } + Self.read(spans, from: Self.demo.days)
+        var context = Self.context
+        context.now = landed.start(in: there).addingTimeInterval(20 * 3_600)
+        let range = landed - 40...landed
+        let home = Self.records(Self.demo.days.filter { $0.day <= landed }, range, context: context)
+        context.timeZone = there
+        let away = Self.records(archive, range, context: context)
+        for day in DayKey.range(landed - 10, landed - 1) {
+            let a = try #require(away[day]), b = try #require(home[day])
+            #expect(a.night == b.night && a.naps == b.naps, "\(day.text)")
+            #expect(a.recovery == b.recovery, "\(day.text)")
+            if day < landed - 1 { #expect(a.strain == b.strain, "\(day.text)") }
+        }
+        // The day of the flight has at least all that happened at home.
+        let last = (try #require(away[landed - 1]), try #require(home[landed - 1]))
+        #expect(try #require(last.0.strain.loadPoints) >= #require(last.1.strain.loadPoints) - 1e-9)
+
+        let workouts = away.values.flatMap { $0.strain.parts.compactMap(\.workoutID) }
+        #expect(workouts.count == Set(workouts).count)
+        let end = try #require(spans.interval).end
+        func steps(_ days: [HealthDay]) -> Double {
+            days.reduce(0) { sum, day in
+                sum + (0..<day.minuteCount).reduce(0) { $0 + (day.start.addingTimeInterval(Double($1) * 60) < end ? day.steps[$1] ?? 0 : 0) }
+            }
+        }
+        #expect(steps(archive) == steps(Self.demo.days))
+    }
+
+    // MARK: What one day hands to the next
+
+    /// The highest pulse of the first six weeks counts on after them, not only from the next first of the month on.
+    @Test func theMaximumStaysWhenTheSetupEnds() throws {
+        var days = Self.demo.days
+        let index = try #require(days.firstIndex { $0.day == Self.today - 8 }), start = days[index].start.addingTimeInterval(17 * 3_600)
+        days[index].workouts.append(WorkoutRecord(kind: .running, start: start, end: start.addingTimeInterval(2_400), effort: 10, peakHeartRate: 199))
+        var context = Self.context
+        // The setup ends in the middle of the month.
+        context.startedOn = Self.today - 47
+        let result = Self.records(days, Self.today - 10...Self.today, context: context)
+        let before = try #require(result[context.setupEnd - 1]).strain.anchors.maximum
+        #expect(before.source == .observed)
+        for day in DayKey.range(context.setupEnd, Self.today) {
+            #expect(try #require(result[day]).strain.anchors.maximum.bpm == before.bpm, "\(day.text)")
+        }
+    }
+
+    @Test func aMorningWithoutHRVLeavesItToTheDay() throws {
+        var days = Self.demo.days
+        let day = Self.today - 1, night = try #require(Self.all.first { $0.record.day == day }?.record.night)
+        for index in days.indices {
+            for hour in 8..<22 {
+                days[index].hrv.append(HRVSample(kind: .beatRMSSD, date: days[index].start.addingTimeInterval(Double(hour) * 3_600), milliseconds: 45))
+            }
+            days[index].hrv.removeAll { $0.date >= night.fellAsleep && $0.date <= night.wokeUp }
+        }
+        let result = try #require(Self.records(days, Self.today - 40...Self.today, context: Self.context)[day])
+        #expect(result.recovery.hrvKind == nil)
+        #expect(result.stress.reference?.hrvKind != nil)
+    }
+
+    /// The pulse of the half hour after a session is still training, also when only George knows it.
+    @Test func afterASessionOnlyGeorgeKnowsThePulseMaySettle() throws {
+        let session = try #require(Self.demo.strength.last { $0.start < Self.now.addingTimeInterval(-86_400) })
+        let day = DayKey(session.start, timeZone: Self.zone)
+        var days = Self.demo.days
+        let index = try #require(days.firstIndex { $0.day == day })
+        days[index].workouts.removeAll { $0.start < session.end && $0.end > session.start }
+        let result = try #require(Self.records(days, Self.today - 60...Self.today, context: Self.context)[day])
+        let after = result.stress.bins.filter { $0.start >= session.end && $0.start < session.end.addingTimeInterval(15 * 60) }
+        #expect(!after.isEmpty && after.allSatisfy { $0.kind == .activity })
+        // Every list shows it, with the points it brought, and the journal doesn't call it a day off.
+        let workout = try #require(result.workouts.first { $0.georgeSessionID == session.id })
+        #expect(workout.start == session.start && workout.kind.isStrength)
+        #expect(result.strain.parts.contains { $0.workoutID == workout.id && $0.points > 0 })
+        #expect(result.journal.first { $0.factorID == "restDay" }?.value == .no)
+    }
+
+    /// Two recordings of one session are one training, and the ratio of a week only counts where it means something.
+    @Test func memoriesHoldWhatCounts() throws {
+        for item in Self.all {
+            let isHigh = [.high, .overreaching].contains(item.record.cardioLoad.status)
+            #expect(item.memory.loadRatio == (isHigh ? item.record.cardioLoad.ratio : nil))
+        }
+        let session = try #require(Self.demo.strength.last { $0.start < Self.now.addingTimeInterval(-86_400) })
+        let day = DayKey(session.start, timeZone: Self.zone)
+        var days = Self.demo.days
+        let index = try #require(days.firstIndex { $0.day == day }), middle = session.start.addingTimeInterval(session.end.timeIntervalSince(session.start) / 2)
+        days[index].workouts.removeAll { $0.start < session.end && $0.end > session.start }
+        days[index].workouts += [WorkoutRecord(kind: .strength, start: session.start, end: middle.addingTimeInterval(-60)),
+                                 WorkoutRecord(kind: .strength, start: middle, end: session.end)]
+        var run = DayRun(range: day...day, slim: days.map(\.slim), context: Self.context)
+        #expect(run.calculate(to: day, from: days).last?.memory.strengthSessions == 1)
+    }
 }

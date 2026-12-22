@@ -51,7 +51,7 @@ public struct RecoveryDay: Codable, Equatable, Sendable {
     public var score: ScoreResult
     /// 0…1, the number behind `score.confidence`.
     public var certainty: Double
-    /// The way of measuring HRV that was compared. Stress uses the same one.
+    /// The way of measuring HRV that was compared. nil without a reading in the night.
     public var hrvKind: HRVKind?
     public var hrvReadings: Int
     /// 0.2…1: how much the HRV of this night can be trusted.
@@ -74,6 +74,8 @@ public struct RecoveryDay: Codable, Equatable, Sendable {
     }
 
     public var band: LevelBand? { score.value.map(LevelBand.init) }
+    /// The check-in this score was calculated with, as the mean of its answers.
+    public var checkIn: Double? { score.drivers.first { $0.id == RecoveryDriver.checkIn.rawValue }?.value }
 }
 
 /// Recovery: how last night compares with the person's own normal. One number each morning.
@@ -147,7 +149,17 @@ public enum RecoveryEngine {
 
     /// The way of measuring HRV to compare on a day: the best one with 14 nights behind it, else the one with the most.
     public static func hrvKind(for day: DayKey, nights: [DayKey: NightSignals]) -> HRVKind? {
-        guard let available = nights[day]?.hrv.map(\.kind), !available.isEmpty else { return nil }
+        hrvKind(before: day, nights: nights, among: nights[day]?.hrv.map(\.kind) ?? [])
+    }
+
+    /// The same for the hours awake: a night without a reading, or without the watch, doesn't take HRV away from the day.
+    public static func daytimeHRVKind(for day: DayKey, nights: [DayKey: NightSignals]) -> HRVKind? {
+        hrvKind(for: day, nights: nights) ?? hrvKind(before: day, nights: nights, among: HRVKind.allCases.filter { kind in
+            nights.contains { $0.key < day && $0.value.hrv(kind) != nil }
+        })
+    }
+
+    private static func hrvKind(before day: DayKey, nights: [DayKey: NightSignals], among available: [HRVKind]) -> HRVKind? {
         let past = DayKey.range(day - ReadinessConstants.Baseline.windowDays, day - 1).compactMap { nights[$0] }
         let ranked = HRVKind.allCases.filter(available.contains).map { kind in
             (kind: kind, nights: past.lazy.filter { $0.hrv(kind) != nil }.count)
@@ -205,7 +217,7 @@ public enum RecoveryEngine {
     }
 }
 
-/// Last night's Sleep score next to the person's own nights.
+/// Last night's Sleep score next to a normal good night of the person.
 struct SleepInput {
     var score: Double
     var center: Double
@@ -217,12 +229,13 @@ struct SleepInput {
         self.spread = spread
     }
 
-    /// The center moves from the general one to the person's own as nights come in, so an ordinary night stays neutral.
+    /// The center moves from the general one up to the person's own as nights come in, so an ordinary night of a good sleeper
+    /// stays neutral. It never moves down.
     init(score: Double, before day: DayKey, history: [DayKey: Double]) {
         typealias C = ReadinessConstants.Recovery
         let baseline = PersonalBaseline.before(day, priorSD: nil) { history[$0] }
         let n = Double(baseline?.count ?? 0), prior = ReadinessConstants.Baseline.priorNights
-        self.init(score: score, center: (prior * C.sleepCenter + n * (baseline?.median ?? 0)) / (prior + n),
+        self.init(score: score, center: (prior * C.sleepCenter + n * max(baseline?.median ?? 0, C.sleepCenter)) / (prior + n),
                   spread: max(C.sleepSpread, baseline?.sd ?? 0))
     }
 }

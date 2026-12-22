@@ -272,4 +272,41 @@ struct StressTests {
         let empty = StressEngine.day(day, window: DayWindow(start: .distantPast, end: .distantPast), sources: [], asleep: [], hrvKind: nil, history: [:])
         #expect(empty.bins.isEmpty && empty.score.value == nil && empty.line.isEmpty)
     }
+
+    // MARK: What counts as still
+
+    @Test func slowWalkingIsNoStress() {
+        var setup = Setup(day)
+        // 10:00–11:00: 90 steps in five minutes, too few for Strain, and a pulse of 96. No mark from the watch.
+        for minute in 600..<660 {
+            setup.sources[1].health.steps[minute] = 18
+            if minute % 5 == 0 { setup.sources[1].health.heartRate[minute] = 96 }
+        }
+        setup.sources[1].health.hrv = [HRVSample(kind: .sdnn, date: Sample.date(day, "10:20"), milliseconds: 15)]
+        var bins = setup.bins(.sdnn)
+        #expect(["10:00", "10:15", "10:30", "10:45"].allSatisfy { bin(bins, $0)?.kind == .noData && bin(bins, $0)?.hrv == nil })
+        #expect(bin(bins, "09:45")?.heartRate == 68 && bin(bins, "09:45")?.hrv == nil)
+        // Five minutes after the last step the pulse counts again: the readings at 11:00 and 11:05 don't, the one at 11:10 does.
+        #expect(bin(bins, "11:00")?.kind == .still && bin(bins, "11:00")?.heartRate == 68)
+        // The watch says "still": it knows better than the steps, which may be the phone's.
+        for minute in 600..<660 { setup.sources[1].health.motion[minute] = 0 }
+        bins = setup.bins(.sdnn)
+        #expect(bin(bins, "10:15")?.kind == .still && bin(bins, "10:15")?.heartRate == 96 && isClose(bin(bins, "10:15")?.hrv, 15, 1e-9))
+        for minute in 600..<660 { setup.sources[1].health.motion[minute] = 1 }
+        #expect(bin(setup.bins(), "10:15")?.kind == .noData)
+    }
+
+    @Test func workoutsTheHealthDataDoesNotKnowAreActiveToo() {
+        var setup = Setup(day)
+        let session = DateInterval(start: Sample.date(day, "17:20"), end: Sample.date(day, "17:50"))
+        setup.sources[1].training = [session]
+        let kinds = ["17:00", "17:15", "17:30", "17:45", "18:00", "18:15"].map { bin(setup.bins(), $0)?.kind }
+        #expect(kinds == [.still, .activity, .activity, .activity, .activity, .still])
+    }
+
+    @Test func wrongReadingsAreNoStress() {
+        var setup = Setup(day)
+        for minute in 600..<630 { setup.sources[1].health.heartRate[minute] = minute % 2 == 0 ? 235 : 28 }
+        #expect(bin(setup.bins(), "10:00")?.kind == .noData && bin(setup.bins(), "10:15")?.kind == .noData)
+    }
 }

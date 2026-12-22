@@ -36,7 +36,7 @@ def recovery(days, d):
         e['hrv'] = .6 * sw / (math.sqrt(k) * hrv[1].s); n.append(hrv[1].n)
     if now.get('sleep') is not None:
         old = past('sleep', d - 60, d)
-        center = (14 * 80 + (len(old) * st.median(old) if old else 0)) / (14 + len(old))
+        center = (14 * 80 + (len(old) * max(80, st.median(old)) if old else 0)) / (14 + len(old))
         spread = max(8.5, 1.4826 * st.median([abs(v - st.median(old)) for v in old]) if old else 0)
         g['sleep'] = clip((now['sleep'] - center) / spread, -3, 2); w['sleep'] = .25; e['sleep'] = .45
     if len(g) < 2 or not ('hr' in g or 'hrv' in g): return None

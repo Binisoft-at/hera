@@ -30,6 +30,7 @@ struct LoadTests {
     @Test func E10_more() {
         check(summary(history + scaled(1.2)), 360, 303.1, 1.188, .productive)
         check(summary(history + scaled(1.6)), 480, 303.1, 1.583, .high)
+        #expect(near(summary(history + scaled(1.6)).highRatio, 1.583, 0.001))
         let tired: [Double?] = Array(repeating: 60, count: 25) + [42, 42, 42]
         check(summary(history + scaled(1.6), recovery: tired), 480, 303.1, 1.583, .overreaching)
         #expect(summary(history + scaled(1.6), recovery: Array(repeating: 60, count: 27) + [30]).status == .high, "one bad night is no trend")
@@ -48,6 +49,8 @@ struct LoadTests {
     @Test func E10_tinyBaseAndGaps() {
         let tiny: [Double?] = Array(repeating: [0, 5, 10, 0, 5, 10, 5], count: 5).flatMap { $0 } + [20, 10, 25, 10, 20, 10, 15]
         check(summary(tiny), 110, 35.5, 1.833, .productive)
+        #expect(summary(tiny).highRatio == nil, "a comeback is no overload")
+        #expect(summary(week + scaled(2)).highRatio == nil, "too early to tell")
         check(summary(history.dropLast(3) + [nil, nil, 45]), 315, 303.1, 1.039, .maintaining)
         #expect(summary(week + week).status == .calibrating && summary(week + week).historyDays == 13)
         #expect(summary(history.dropLast(5) + [nil, nil, nil, nil, nil]).status == .noData)

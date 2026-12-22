@@ -22,11 +22,11 @@ struct DayCalculatorTests {
         let demo = DemoHealth(count: 70, now: Self.now, timeZone: Self.zone)
         let inputs = Self.inputs(demo)
         let whole = MemoryDayStore(days: demo.days), calculator = DayCalculator(store: whole)
-        #expect(try await calculator.needsFullRun(inputs))
+        #expect(try await calculator.fullRunReason(inputs) == .first)
         let full = try await calculator.run(from: nil, inputs: inputs)
         #expect(full.isFull && full.records.count == DayCalculator.keptRecords)
         #expect(full.records.last?.day == Self.today)
-        #expect(try await !calculator.needsFullRun(inputs))
+        #expect(try await calculator.fullRunReason(inputs) == nil)
 
         let part = try await calculator.run(from: Self.today - 2, inputs: inputs)
         #expect(part.records.count == 3)
@@ -51,6 +51,40 @@ struct DayCalculatorTests {
         #expect(try #require(corrected.records.last?.recovery.score.value) < before)
     }
 
+    @Test("A coffee in the evening leaves the morning alone")
+    func eveningEntry() async throws {
+        let demo = DemoHealth(count: 40, now: Self.now, timeZone: Self.zone)
+        var inputs = Self.inputs(demo)
+        inputs.checkIns[Self.today] = CheckIn(energy: 3, body: 4, mood: 4)
+        let store = MemoryDayStore(days: demo.days), calculator = DayCalculator(store: store)
+        let before = try #require(try await calculator.run(from: nil, inputs: inputs).records.last?.recovery)
+        // The watch delivers more of the night in the afternoon, then a coffee is entered.
+        var day = try #require(demo.days.last)
+        for hour in 2...5 { day.hrv.append(HRVSample(kind: .beatRMSSD, date: day.start.addingTimeInterval(Double(hour) * 3_600), milliseconds: 18)) }
+        await store.add([day])
+        inputs.answers = [JournalAnswer(day: Self.today, factorID: "caffeine", value: .amount(1), changedAt: Self.now)]
+        #expect(try await calculator.run(from: Self.today - 3, inputs: inputs, corrects: true).records.last?.recovery == before)
+        inputs.checkIns[Self.today] = nil
+        #expect(try await calculator.run(from: Self.today - 3, inputs: inputs, corrects: true).records.last?.recovery != before)
+    }
+
+    @Test("Earlier scores never change without a word")
+    func reasons() async throws {
+        let demo = DemoHealth(count: 30, now: Self.now, timeZone: Self.zone)
+        var inputs = Self.inputs(demo)
+        let store = MemoryDayStore(days: demo.days), calculator = DayCalculator(store: store)
+        _ = try await calculator.run(from: nil, inputs: inputs)
+        inputs.person.startedOn = Self.today - 43
+        #expect(try await calculator.fullRunReason(inputs) == .settled)
+        _ = try await calculator.run(from: nil, inputs: inputs)
+        #expect(try await calculator.fullRunReason(inputs) == nil)
+        let last = try #require(try await store.records(from: Self.today, to: Self.today).first)
+        let memory = try #require(try await store.memories(from: Self.today, to: Self.today).first)
+        await store.store([DayResult(record: last, memory: memory)], engines: "day.v0")
+        #expect(try await calculator.fullRunReason(inputs) == .update)
+        #expect(FullRunReason.first.notice == nil && FullRunReason.update.notice != nil && FullRunReason.settled.notice != nil)
+    }
+
     @Test("Drinks from the journal explain the night and reach the chart in grams")
     func alcohol() async throws {
         let demo = DemoHealth(count: 40, now: Self.now, timeZone: Self.zone)
@@ -66,7 +100,7 @@ struct DayCalculatorTests {
     func empty() async throws {
         let inputs = CalculationInputs(person: Person(startedOn: Self.today), now: Self.now, timeZone: Self.zone)
         let calculator = DayCalculator(store: MemoryDayStore())
-        #expect(try await !calculator.needsFullRun(inputs))
+        #expect(try await calculator.fullRunReason(inputs) == nil)
         let result = try await calculator.run(from: nil, inputs: inputs)
         #expect(result.records.map(\.day) == [Self.today])
         #expect(ScoreKind.allCases.allSatisfy { result.records[0].result($0).value == nil })

@@ -186,6 +186,30 @@ struct HomeStatus: View {
     }
 }
 
+/// Earlier scores never change without a word. Stays until it was read.
+struct HomeChangedScores: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        if app.health.progress == nil, let notice = app.health.changedScores?.notice {
+            HeraCard {
+                VStack(alignment: .leading, spacing: Space.medium) {
+                    HStack(spacing: Space.medium) {
+                        SymbolBadge(symbol: "sparkles", tint: Palette.info, size: 36)
+                        Text(notice.title).font(.headline).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text(notice.text).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+                    Button(tr("Got it", "Verstanden")) { withAnimation(.snappy) { app.health.hasSeenChangedScores() } }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .tint(Palette.accent)
+                }
+            }
+            .transition(.opacity)
+        }
+    }
+}
+
 /// Three quick questions, until they are answered.
 struct CheckInCard: View {
     @Environment(AppModel.self) private var app

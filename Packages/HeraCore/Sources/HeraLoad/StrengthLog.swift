@@ -69,7 +69,7 @@ public struct StrengthLog: Sendable {
             if let known = unique[session.id], known.sets.count >= session.sets.count { continue }
             unique[session.id] = session
         }
-        self.sessions = unique.values.sorted { ($0.start, $0.id.uuidString) < ($1.start, $1.id.uuidString) }
+        self.sessions = Self.withoutCopies(unique.values.sorted(by: Self.isEarlier))
 
         var rated: [RatedSet] = []
         var bests: [String: [(date: Date, value: Double)]] = [:]
@@ -91,6 +91,28 @@ public struct StrengthLog: Sendable {
             }
         }
         sets = rated.sorted { $0.date < $1.date }
+    }
+
+    private static func isEarlier(_ a: StrengthSession, _ b: StrengthSession) -> Bool {
+        (a.start, a.id.uuidString) < (b.start, b.id.uuidString)
+    }
+
+    /// Two sources can also give the same training two ids. Nobody trains twice at once, so of two sessions that cover at
+    /// least half of each other only the fuller one stays. `sorted` by start.
+    private static func withoutCopies(_ sorted: [StrengthSession]) -> [StrengthSession] {
+        var kept: [StrengthSession] = []
+        for session in sorted {
+            let since = session.start.addingTimeInterval(-longestSession)
+            guard let twin = kept.indices.reversed().prefix(while: { kept[$0].start >= since }).first(where: {
+                let known = kept[$0], common = min(known.end, session.end).timeIntervalSince(max(known.start, session.start))
+                return common > 0 && 2 * common >= max(known.end.timeIntervalSince(known.start), session.end.timeIntervalSince(session.start))
+            }) else {
+                kept.append(session)
+                continue
+            }
+            if session.sets.count > kept[twin].sets.count { kept[twin] = session }
+        }
+        return kept.sorted(by: isEarlier)
     }
 
     /// The set's own time, kept inside the session. Without one the sets are spread evenly over the session.

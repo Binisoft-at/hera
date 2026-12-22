@@ -53,6 +53,10 @@ public struct LoadSummary: Codable, Equatable, Sendable {
         usualWeek.map { LoadEngine.lowRatio * $0...LoadEngine.highRatio * $0 }
     }
 
+    /// `ratio`, only where the engine itself calls the week high. A comeback on a small base, the first weeks and sick days
+    /// have a ratio as well, but it means nothing.
+    public var highRatio: Double? { status == .high || status == .overreaching ? ratio : nil }
+
     /// Right end of the gauge.
     public var scaleEnd: Double? {
         guard let week, let usualWeek else { return nil }

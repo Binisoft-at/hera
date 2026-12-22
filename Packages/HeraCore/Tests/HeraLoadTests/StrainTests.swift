@@ -365,6 +365,22 @@ struct StrainTests {
         #expect(near(Make.strain(day).cardioPoints, alone.cardioPoints, 1e-9))
     }
 
+    /// After a flight to the east a day begins on the calendar while the evening before is still going on.
+    @Test func theEveningBeforeAFlightEastCountsOnce() throws {
+        let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        var before = Make.empty(Make.day - 1, zone: Make.vienna), day = Make.empty(zone: tokyo)
+        let evening = before.start.addingTimeInterval(18 * 3_600)
+        before.pulse(140, from: 1_080, minutes: 40, moving: true)
+        before.workouts = [WorkoutRecord(kind: .running, start: evening, end: evening.addingTimeInterval(2_400))]
+        day.pulse(60, from: 600, minutes: 600)
+        let gym = StrengthSession(title: "Push", start: evening.addingTimeInterval(3_000), end: evening.addingTimeInterval(6_000),
+                                  sets: Array(repeating: .init(exercise: "Bench", rir: 2, muscles: [.init(.chest, 1)]), count: 12))
+        #expect(Make.strain(before, sessions: [gym]).parts.count == 3)
+        let result = Make.strain(day, previous: before, sessions: [gym])
+        #expect(result.parts.map(\.isEveryday) == [true] && result.loadPoints == 0 && result.workoutMinutes == 0)
+        #expect(StrainEngine.workoutTimes(day, previous: before, strength: StrengthLog([gym])).isEmpty)
+    }
+
     @Test func pausesAreOutsideTheWorkout() {
         var day = Make.empty()
         day.pulse(110, from: 600, minutes: 60, moving: false)

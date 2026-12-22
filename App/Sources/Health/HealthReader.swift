@@ -8,6 +8,10 @@ import HeraCore
 struct HealthReader: Sendable {
     let store: HKHealthStore
     var timeZone: TimeZone = .current
+    /// The days being read and where each of them begins and ends.
+    private var spans: DaySpans?
+
+    init(store: HKHealthStore) { self.store = store }
 
     /// Metadata George puts on his workouts.
     private enum George {
@@ -19,20 +23,26 @@ struct HealthReader: Sendable {
     // MARK: A stretch of days
 
     /// All days from `first` to `last`. A type that can't be read leaves its fields empty and is named in `failed`.
-    func read(_ first: DayKey, _ last: DayKey) async -> (days: [HealthDay], failed: [String]) {
-        let keys = DayKey.range(first, last)
-        guard !keys.isEmpty else { return ([], []) }
-        var days = Dictionary(uniqueKeysWithValues: keys.map {
-            ($0, HealthDay(day: $0, timeZoneID: timeZone.identifier, minuteCount: $0.minuteCount(in: timeZone)))
+    /// `known`: time zones of days that were read before, one day on each side included. They stay as they were.
+    func read(_ first: DayKey, _ last: DayKey, known: [DayKey: TimeZone]) async -> (days: [HealthDay], failed: [String]) {
+        var reader = self
+        let spans = DaySpans(from: first, to: last, known: known, today: DayKey(Date(), timeZone: timeZone), current: timeZone)
+        reader.spans = spans
+        return await reader.read(spans)
+    }
+
+    private func read(_ spans: DaySpans) async -> (days: [HealthDay], failed: [String]) {
+        guard let span = spans.interval else { return ([], []) }
+        var days = Dictionary(uniqueKeysWithValues: spans.spans.map {
+            ($0.day, HealthDay(day: $0.day, timeZoneID: $0.timeZone.identifier, minuteCount: $0.minuteCount))
         })
-        let span = DateInterval(start: first.start(in: timeZone), end: last.end(in: timeZone))
         var failed: [String] = []
 
         func attempt(_ name: String, _ work: () async throws -> Void) async {
             do { try await work() } catch { failed.append("\(name): \(error.localizedDescription)") }
         }
 
-        await attempt("totals") { try await readTotals(span, into: &days) }
+        await attempt("totals") { try await readTotals(span, spans, into: &days) }
         await attempt("heart rate") { try await readMinutes(span, into: &days) }
         await attempt("sleep") { try await readSleep(span, into: &days) }
         await attempt("night values") { try await readNightValues(span, into: &days) }
@@ -41,8 +51,8 @@ struct HealthReader: Sendable {
         await attempt("daylight") { try await readDaylight(span, into: &days) }
         await attempt("glucose") { try await readGlucose(span, into: &days) }
         let now = Date()
-        return (keys.compactMap { key in
-            var day = days[key]
+        return (spans.spans.compactMap { span in
+            var day = days[span.day]
             day?.readAt = now
             return day
         }, failed)
@@ -52,13 +62,13 @@ struct HealthReader: Sendable {
         HKQuery.predicateForSamples(withStart: span.start, end: span.end, options: .strictStartDate)
     }
 
-    private func key(_ date: Date) -> DayKey { DayKey(date, timeZone: timeZone) }
+    private func key(_ date: Date) -> DayKey { spans?.day(of: date) ?? DayKey(date, timeZone: timeZone) }
 
     // MARK: Day totals
 
-    private func readTotals(_ span: DateInterval, into days: inout [DayKey: HealthDay]) async throws {
+    private func readTotals(_ span: DateInterval, _ spans: DaySpans, into days: inout [DayKey: HealthDay]) async throws {
         for item in HealthTypes.daily {
-            for statistics in try await collection(item.type, item.options, span, every: DateComponents(day: 1)) {
+            for statistics in try await daily(item.type, item.options, spans) {
                 let quantity: HKQuantity? = if item.options.contains(.cumulativeSum) {
                     statistics.sumQuantity()
                 } else if item.options.contains(.mostRecent) {
@@ -70,7 +80,7 @@ struct HealthReader: Sendable {
                 days[key(statistics.startDate)]?.totals[item.metric] = value * item.scale
             }
         }
-        for statistics in try await collection(HKQuantityType(.restingHeartRate), .mostRecent, span, every: DateComponents(day: 1)) {
+        for statistics in try await daily(HKQuantityType(.restingHeartRate), .mostRecent, spans) {
             guard let value = statistics.mostRecentQuantity()?.doubleValue(for: HealthTypes.bpm) else { continue }
             days[key(statistics.startDate)]?.restingHeartRate = value
             days[key(statistics.startDate)]?.totals[.restingHeartRate] = value
@@ -78,6 +88,17 @@ struct HealthReader: Sendable {
         for sample in try await categories(.appleStandHour, span) where sample.value == HKCategoryValueAppleStandHour.stood.rawValue {
             days[key(sample.startDate)]?.totals[.standHours, default: 0] += 1
         }
+    }
+
+    /// One value per day. Days of another length, around a flight or a clock change, are asked for on their own.
+    private func daily(_ type: HKQuantityType, _ options: HKStatisticsOptions, _ spans: DaySpans) async throws -> [HKStatistics] {
+        var result: [HKStatistics] = []
+        for stretch in spans.evenStretches {
+            // A sample that reaches over the border also gives a part of the day outside, which the next stretch knows better.
+            result += try await collection(type, options, stretch.interval, every: DateComponents(minute: stretch.minutesPerDay))
+                .filter { $0.startDate >= stretch.interval.start && $0.startDate < stretch.interval.end }
+        }
+        return result
     }
 
     // MARK: Minute by minute
@@ -152,9 +173,9 @@ struct HealthReader: Sendable {
         }
         for sample in try await quantities(HKQuantityType(.environmentalAudioExposure), span) {
             // Only the night matters, and a day of noise samples would be large.
-            let hour = ClockTime(sample.startDate, timeZone: timeZone).minutes / 60
+            let day = key(sample.startDate), hour = ClockTime(sample.startDate, timeZone: days[day]?.timeZone ?? timeZone).minutes / 60
             guard hour >= 20 || hour < 11 else { continue }
-            days[key(sample.startDate)]?.sound.append(timed(sample, .decibelAWeightedSoundPressureLevel()))
+            days[day]?.sound.append(timed(sample, .decibelAWeightedSoundPressureLevel()))
         }
     }
 
@@ -259,7 +280,7 @@ struct HealthReader: Sendable {
             byDay[key(sample.startDate), default: []].append(timed(sample, HealthTypes.glucose))
         }
         for (day, samples) in byDay {
-            let summary = Glucose.day(day, samples: samples, wokeUp: nil, firstFood: nil, now: Date(), timeZone: timeZone)
+            let summary = Glucose.day(day, samples: samples, wokeUp: nil, firstFood: nil, now: Date(), timeZone: days[day]?.timeZone ?? timeZone)
             for (metric, value) in summary.metrics { days[day]?.totals[metric] = value }
         }
     }

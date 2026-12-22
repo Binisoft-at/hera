@@ -128,9 +128,9 @@ public enum RecoveryNote: String, Codable, CaseIterable, Sendable {
         case .weekLower:
             tr("Over the last seven days it was lower than usual. The week counts 40%.",
                "In den letzten sieben Tagen war der Wert niedriger als üblich. Die Woche zählt 40\u{00A0}%.")
-        case .sleepBetter: tr("Better than your usual night.", "Besser als deine übliche Nacht.")
-        case .sleepUsual: tr("About like your usual night.", "Etwa wie deine übliche Nacht.")
-        case .sleepWorse: tr("Below your usual night.", "Schwächer als deine übliche Nacht.")
+        case .sleepBetter: tr("Better than a normal good night.", "Besser als eine normale gute Nacht.")
+        case .sleepUsual: tr("About like a normal good night.", "Etwa wie eine normale gute Nacht.")
+        case .sleepWorse: tr("Below a normal good night.", "Schwächer als eine normale gute Nacht.")
         case .sleepMissing:
             tr("No Sleep score for last night. The other parts count more instead.",
                "Für letzte Nacht gibt es keinen Schlafwert. Dafür zählen die anderen Teile mehr.")
@@ -225,8 +225,9 @@ public extension RecoveryDay {
                 }
                 return metric.text(value)
             }
-            return DriverExplanation(id: driver.id, title: id.title, value: driver.value.map(text),
-                                     typical: driver.typical.map { usually(text($0)) },
+            // Sleep is compared with a good night, which isn't the usual one for somebody who sleeps too little.
+            let typical = driver.typical.map(text).map { id == .sleep ? tr("good night \($0)", "gute Nacht \($0)") : usually($0) }
+            return DriverExplanation(id: driver.id, title: id.title, value: driver.value.map(text), typical: typical,
                                      detail: notes(for: driver).map(\.text).joined(separator: " "))
         }
     }

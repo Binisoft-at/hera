@@ -52,6 +52,89 @@ struct DayTests {
     }
 }
 
+@Suite("Days around a flight")
+struct DaySpanTests {
+    let vienna = TimeZone(identifier: "Europe/Vienna")!, today = DayKey("2026-12-10")!
+
+    func spans(_ zone: String, known: [Int: String]) -> DaySpans {
+        DaySpans(from: today - 3, to: today, known: Dictionary(uniqueKeysWithValues: known.map { (today + $0.key, TimeZone(identifier: $0.value)!) }),
+                 today: today, current: TimeZone(identifier: zone)!)
+    }
+
+    /// Every moment belongs to one day, whatever the time zones are.
+    func check(_ spans: DaySpans) {
+        for (a, b) in zip(spans.spans, spans.spans.dropFirst()) { #expect(a.end == b.start && a.start <= a.end) }
+        for span in spans.spans where span.end > span.start {
+            #expect(spans.day(of: span.start) == span.day && spans.day(of: span.end.addingTimeInterval(-1)) == span.day)
+        }
+        let whole = spans.evenStretches.reduce(0) { $0 + $1.interval.duration }
+        #expect(whole == spans.interval?.duration)
+        for stretch in spans.evenStretches {
+            var date = stretch.interval.start
+            while date < stretch.interval.end {
+                #expect(spans.spans.contains { $0.start == date && $0.end == date.addingTimeInterval(Double(stretch.minutesPerDay) * 60) })
+                date += Double(stretch.minutesPerDay) * 60
+            }
+        }
+    }
+
+    @Test func aWeekAtHome() {
+        let spans = spans("Europe/Vienna", known: [-3: "Europe/Vienna"])
+        #expect(spans.spans.allSatisfy { $0.interval == $0.day.interval(in: vienna) && $0.minuteCount == 1_440 })
+        #expect(spans.evenStretches.count == 1)
+        #expect(spans.day(of: (today + 1).start(in: vienna)) == nil && spans.day(of: (today - 3).start(in: vienna).addingTimeInterval(-1)) == nil)
+        check(spans)
+    }
+
+    @Test func aFlightToTheWestMakesALongDay() throws {
+        let spans = spans("America/New_York", known: [-3: "Europe/Vienna", -1: "Europe/Vienna"])
+        #expect(spans.spans.map(\.minuteCount) == [1_440, 1_440, 1_800, 1_440])
+        #expect(spans[today - 2]?.timeZone == vienna, "a day nobody looked at was spent at home")
+        #expect(spans[today]?.timeZone.identifier == "America/New_York")
+        check(spans)
+    }
+
+    @Test func aFlightToTheEastMakesAShortDay() throws {
+        let spans = spans("Asia/Tokyo", known: [-4: "Europe/Vienna", -1: "Europe/Vienna"])
+        let landed = try #require(spans[today]), before = try #require(spans[today - 1])
+        #expect(before.interval == (today - 1).interval(in: vienna))
+        // The tracks still begin at midnight in Tokyo, the first eight hours stay empty.
+        #expect(landed.interval.duration == 16 * 3_600 && landed.minuteCount == 1_440)
+        check(spans)
+    }
+
+    /// The day keeps the zone in which it began, also when it is read again after landing.
+    @Test func todayStaysWhereItBegan() {
+        let spans = spans("America/New_York", known: [-1: "Europe/Vienna", 0: "Europe/Vienna"])
+        #expect(spans[today]?.timeZone == vienna && spans[today]?.minuteCount == 1_800)
+        check(spans)
+    }
+
+    /// Over the Atlantic it was past midnight at home, and after landing it is the evening before again.
+    @Test func tomorrowIsNotKnownYet() {
+        let spans = spans("America/New_York", known: [0: "Europe/Vienna", 1: "Europe/Vienna"])
+        #expect(spans[today]?.minuteCount == 1_800)
+    }
+
+    @Test(arguments: [("Pacific/Honolulu", "Pacific/Kiritimati"), ("Pacific/Kiritimati", "Pacific/Honolulu"), ("Asia/Tokyo", "America/Los_Angeles"),
+                      ("America/Los_Angeles", "Asia/Tokyo")])
+    func overTheDateLine(_ from: String, _ to: String) {
+        check(spans(to, known: [-3: from, -2: from]))
+        check(spans(to, known: [-3: from, -2: to, -1: from]))
+    }
+
+    @Test func clockChangesAreStretchesOfTheirOwn() throws {
+        let spans = DaySpans(from: DayKey("2026-10-01")!, to: DayKey("2026-10-31")!, today: today, current: vienna)
+        #expect(spans.evenStretches.map(\.minutesPerDay) == [1_440, 1_500, 1_440])
+        check(spans)
+    }
+
+    @Test func nothingToRead() {
+        let spans = DaySpans(from: today, to: today - 1, today: today, current: vienna)
+        #expect(spans.spans.isEmpty && spans.interval == nil && spans.day(of: Date()) == nil && spans[today] == nil && spans.evenStretches.isEmpty)
+    }
+}
+
 @Suite("Statistics")
 struct StatsTests {
     @Test func matchesNumPy() {

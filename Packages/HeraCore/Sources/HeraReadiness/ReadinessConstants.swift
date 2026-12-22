@@ -51,7 +51,8 @@ public enum ReadinessConstants {
 
     /// What counts as a reading. Wider than any healthy adult, narrow enough to drop sensor errors. Own choice.
     public enum Plausible {
-        public static let heartRate = 25.0...240.0
+        /// The same limits as in Strain, so a wrong reading can't drop out there and turn into stress here.
+        public static let heartRate = 30.0...230.0
         public static let hrv = 2.0...400.0
         public static let respiratoryRate = 4.0...50.0
         public static let oxygen = 60.0...100.0
@@ -90,7 +91,7 @@ public enum ReadinessConstants {
         public static let ceiling = 99.0
 
         /// HRV and heart rate are the most used inputs of such scores (Doherty 2025) and WHOOP calls HRV the most
-        /// important one. The numbers are an own choice; equal weights would change the score by 1.4 points on average.
+        /// important one. The numbers are an own choice; equal weights would change the score by 1.2 points on average.
         public static let hrvWeight = 0.35
         public static let heartRateWeight = 0.25
         public static let sleepWeight = 0.25
@@ -107,7 +108,8 @@ public enum ReadinessConstants {
         /// Few HRV readings make HRV count less, but never less than this. Own choice.
         public static let minimumQuality = 0.2
 
-        /// Center of the Sleep score before the person has nights of their own: typical good nights land near 80–88.
+        /// A normal night until the person has nights of their own, and never less than this: ordinary good nights land near
+        /// 80–88, and somebody who always sleeps too little must not have short nights called normal (spec 04, section 4.1).
         public static let sleepCenter = 80.0
         /// Smallest unit of the Sleep score. Simulated ordinary nights vary by 6–9 points.
         public static let sleepSpread = 8.5
@@ -151,6 +153,9 @@ public enum ReadinessConstants {
         public static let majorityMinutes = 8
         /// Bevel resumes about 12 minutes after a workout; one bin is 15.
         public static let cooldownMinutes = 15.0
+        /// Without a mark from the watch a reading needs this many minutes without a step before it: Apple's own "sedentary"
+        /// also means still for five minutes.
+        public static let stillMinutes = 5
         /// HRV readings up to this far from the middle of a bin count for it.
         public static let hrvReachMinutes = 15.0
         /// About two hours. Fewer bins don't describe a day or a night. Own choice.
@@ -211,8 +216,10 @@ public enum ReadinessConstants {
         public static let unknownStart = 50.0
         public static let warmUpDays = 3
         public static let minimumMeasured = 0.5
-        /// Without recorded sleep the day counts as really sleepless only when this share of it was measured. Own choice:
-        /// a watch that charges at night leaves a gap, and the gap is not a night without sleep.
+        /// Quarter hours of sleep in one go that make a night: two hours, like the shortest main sleep in spec 05.
+        public static let nightBins = 8
+        /// Without a recorded night the day counts as really sleepless only when this share of it was measured. Own choice:
+        /// a watch that charges at night leaves a gap, and the gap is not a night without sleep. A nap doesn't fill it.
         public static let sleeplessMeasured = 0.8
     }
 
@@ -246,7 +253,7 @@ public enum ReadinessConstants {
         public static let calm = 1.0
         public static let calmNights = 2
         public static let daysBetweenPushes = 7
-        /// Without any data for this long an open episode ends. Own choice.
+        /// Without a restless night for this long an open episode ends. Own choice.
         public static let forgottenDays = 14
         /// Heart rate and HRV can swing for weeks after an illness (Natarajan 2020), so good values aren't celebrated.
         public static let settlingDays = 14

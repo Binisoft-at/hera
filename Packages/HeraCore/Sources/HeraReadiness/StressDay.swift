@@ -19,8 +19,9 @@ public struct DayWindow: Codable, Equatable, Sendable {
     /// - Parameters:
     ///   - sleepStart: start of the main sleep that ends on `day`; nil when none was recorded (the day then starts at midnight).
     ///   - nextSleepStart: start of the main sleep that ends on the next day, once it is known.
-    public init(day: DayKey, sleepStart: Date?, nextSleepStart: Date?, now: Date, timeZone: TimeZone) {
-        let start = Self.border(day, sleepStart, timeZone), end = Self.border(day + 1, nextSleepStart, timeZone)
+    ///   - nextTimeZone: where the next day begins, when that is another time zone.
+    public init(day: DayKey, sleepStart: Date?, nextSleepStart: Date?, now: Date, timeZone: TimeZone, nextTimeZone: TimeZone? = nil) {
+        let start = Self.border(day, sleepStart, timeZone), end = Self.border(day + 1, nextSleepStart, nextTimeZone ?? timeZone)
         self.init(start: start, end: min(end, TimeGrid.quarter(now, .up)), isRunning: nextSleepStart == nil && now < end)
     }
 
@@ -41,10 +42,13 @@ public struct StressSource: Sendable {
     /// moving, or a high heart rate). Both engines read the same mask, so no minute feeds both scores. Minutes the
     /// mask doesn't reach count as rest.
     public var restMask: [Bool]
+    /// Workouts from start to end that Apple Health may not know, also from the Strain engine: George's sessions.
+    public var training: [DateInterval]
 
-    public init(health: HealthDay, restMask: [Bool]) {
+    public init(health: HealthDay, restMask: [Bool], training: [DateInterval] = []) {
         self.health = health
         self.restMask = restMask
+        self.training = training
     }
 }
 

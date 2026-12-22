@@ -136,6 +136,21 @@ struct RecoveryTests {
         #expect(isClose(SleepInput(score: 90, before: day, history: wild).spread, 1.4826 * 17.5, 1e-9))
     }
 
+    /// Sixty short nights are not a new normal: the next one costs as much as the first.
+    @Test func chronicShortSleepNeverBecomesNormal() throws {
+        func result(_ score: Double) throws -> RecoveryDay {
+            var nights = Sample.history()
+            nights[day] = Sample.night(day, hrv: 44, heartRate: 54)
+            let scores = Dictionary(uniqueKeysWithValues: (0...60).map { (day - $0, $0 == 0 ? 58 : score) })
+            return RecoveryEngine.day(day, nights: nights, sleepScores: scores)
+        }
+        let always = try result(58), rarely = try result(80)
+        #expect(always.score.value == rarely.score.value)
+        #expect(try #require(effect(always, .sleep)) < -15)
+        #expect(always.explanations.first { $0.id == "sleep" }?.typical == tr("good night \(MetricID.sleepScore.text(80))", "gute Nacht \(MetricID.sleepScore.text(80))"))
+        #expect(isClose(SleepInput(score: 58, before: day, history: [:]).center, 80, 1e-9))
+    }
+
     @Test func statesSayWhatIsMissing() {
         let onlySleep = recovery(Sample.night(day), sleep: 88)
         #expect(onlySleep.score.value == nil && onlySleep.score.state == .noData(.noHeartRate))
@@ -173,6 +188,22 @@ struct RecoveryTests {
         few[day - 3]?.hrv.removeFirst()
         #expect(RecoveryEngine.hrvKind(for: day, nights: few) == .sdnn)
         #expect(RecoveryEngine.hrvKind(for: day, nights: [:]) == nil)
+    }
+
+    @Test func theDayKeepsItsHRVAfterANightWithoutAReading() {
+        var nights = Sample.history(60)
+        nights[day] = Sample.night(day, heartRate: 55)
+        #expect(RecoveryEngine.hrvKind(for: day, nights: nights) == nil && RecoveryEngine.daytimeHRVKind(for: day, nights: nights) == .sdnn)
+        let result = RecoveryEngine.day(day, nights: nights, sleepScores: Sample.sleepScores(today: 83))
+        #expect(result.notes(for: result.score.drivers[0]) == [.hrvMissing])
+        nights[day] = nil
+        #expect(RecoveryEngine.daytimeHRVKind(for: day, nights: nights) == .sdnn)
+        for offset in 1...20 { nights[day - offset]?.hrv.insert(NightHRV(kind: .nativeRMSSD, lnMedian: 4, readings: 80), at: 0) }
+        #expect(RecoveryEngine.daytimeHRVKind(for: day, nights: nights) == .nativeRMSSD)
+        // The night's own choice stays the first one.
+        nights[day] = Sample.night(day, hrv: 44, heartRate: 55)
+        #expect(RecoveryEngine.daytimeHRVKind(for: day, nights: nights) == .sdnn)
+        #expect(RecoveryEngine.daytimeHRVKind(for: day, nights: [:]) == nil)
     }
 
     @Test func aNewKindOfHRVDoesntStopTheScore() {

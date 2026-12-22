@@ -13,7 +13,7 @@ public enum StressEngine {
     ///     next day when the person went to bed after midnight.
     ///   - asleep: all asleep intervals in the window, naps included.
     ///   - mindful: sessions that are not in the health data already. Overlaps count once.
-    ///   - hrvKind: the kind Recovery picked for this day (`RecoveryDay.hrvKind`); nil = heart rate only.
+    ///   - hrvKind: `RecoveryEngine.daytimeHRVKind` of this day; nil = heart rate only.
     ///   - history: earlier days, for the reference. The day itself and later ones are ignored.
     public static func day(_ day: DayKey, window: DayWindow, sources: [StressSource], asleep: [DateInterval],
                            mindful: [DateInterval] = [], hrvKind: HRVKind?, history: [DayKey: StressDay]) -> StressDay {
@@ -106,6 +106,7 @@ public enum StressEngine {
 
         var heartRate = [Double?](repeating: nil, count: minutes)
         var isRest = [Bool](repeating: true, count: minutes)
+        var motion = [Double?](repeating: nil, count: minutes), steps = [Double](repeating: 0, count: minutes)
         for source in sources {
             let shift = (source.health.start.timeIntervalSince(start) / 60).rounded()
             guard abs(shift) < 100_000 else { continue }
@@ -116,12 +117,23 @@ public enum StressEngine {
                     heartRate[target] = rate
                 }
                 if source.restMask.indices.contains(minute) { isRest[target] = source.restMask[minute] }
+                motion[target] = source.health.motion[minute]
+                steps[target] = max(source.health.steps[minute] ?? 0, 0)
             }
         }
         let isAsleep = TimeGrid.minuteMask(start: start, count: minutes, intervals: asleep)
-        let workouts = sources.flatMap { $0.health.workouts }
+        // Slow walking is too little for Strain, but a pulse from it says nothing about stress. The watch marks a reading as
+        // "still" after five quiet minutes; without a mark the same five minutes must be free of steps.
+        let isStill = (0..<minutes).map { minute in
+            guard isRest[minute], !isAsleep[minute] else { return false }
+            if let mark = motion[minute] { return mark < 0.5 }
+            return steps[max(0, minute - C.stillMinutes)...minute].allSatisfy { $0 == 0 }
+        }
+        let workouts = sources.flatMap { source in
+            source.health.workouts.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) } + source.training
+        }
         let mindful = TimeGrid.merged(sources.flatMap { $0.health.mindful } + mindful)
-        let hrv = hrvReadings(sources: sources, start: start, binCount: count, isAsleep: isAsleep, isRest: isRest, mindful: mindful)
+        let hrv = hrvReadings(sources: sources, start: start, binCount: count, isAsleep: isAsleep, isStill: isStill, mindful: mindful)
 
         var bins: [StressBin] = []
         bins.reserveCapacity(count)
@@ -138,7 +150,7 @@ public enum StressEngine {
                 $0.start < binEnd && $0.end.addingTimeInterval(C.cooldownMinutes * 60) > binStart
             }) {
                 bin.kind = .activity
-            } else if let rate = Stats.median(span.filter { isRest[$0] && !isAsleep[$0] }.compactMap({ heartRate[$0] })) {
+            } else if let rate = Stats.median(span.filter { isStill[$0] }.compactMap({ heartRate[$0] })) {
                 bin.kind = .still
                 bin.heartRate = rate
             }
@@ -157,8 +169,8 @@ public enum StressEngine {
         var still: [[(minute: Double, value: Double)]]
     }
 
-    /// ln(ms) by kind and quarter hour, awake readings only from minutes that belong to Stress.
-    private static func hrvReadings(sources: [StressSource], start: Date, binCount: Int, isAsleep: [Bool], isRest: [Bool],
+    /// ln(ms) by kind and quarter hour, awake readings only from still minutes.
+    private static func hrvReadings(sources: [StressSource], start: Date, binCount: Int, isAsleep: [Bool], isStill: [Bool],
                                     mindful: [DateInterval]) -> [HRVKind: HRVReadings] {
         let binMinutes = ReadinessConstants.Stress.binMinutes
         var result: [HRVKind: HRVReadings] = [:]
@@ -167,7 +179,7 @@ public enum StressEngine {
             guard minute >= 0, minute < Double(binCount * binMinutes), !TimeGrid.contains(mindful, sample.date),
                   let value = ReadinessConstants.Plausible.hrv.plausible(sample.milliseconds) else { continue }
             let index = Int(minute)
-            guard isAsleep[index] || isRest[index] else { continue }
+            guard isAsleep[index] || isStill[index] else { continue }
             let empty = [[(minute: Double, value: Double)]](repeating: [], count: binCount)
             if isAsleep[index] {
                 result[sample.kind, default: HRVReadings(asleep: empty, still: empty)].asleep[index / binMinutes].append((minute, log(value)))

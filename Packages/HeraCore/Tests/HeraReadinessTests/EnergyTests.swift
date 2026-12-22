@@ -147,6 +147,20 @@ struct EnergyTests {
         #expect((sleepless.score.value ?? 99) < 10 && sleepless.endState?.hoursAwake == 40 && sleepless.wakeValue == nil)
     }
 
+    @Test func aNapDoesNotReplaceTheMissingNight() {
+        var value = input(day)
+        for index in value.stress.bins.indices where value.stress.bins[index].kind == .asleep {
+            value.stress.bins[index] = StressBin(start: value.stress.bins[index].start, kind: .noData)
+        }
+        // The watch was on the charger at night, three quarters of an hour of sleep in the afternoon.
+        for index in 60..<63 { value.stress.bins[index].kind = .asleep }
+        let nap = EnergyEngine.day(value, from: EnergyState(value: 30))
+        #expect(nap.score.state == .noData(.noSleep) && nap.score.value == nil && nap.endState == nil)
+        // Two hours of sleep are a night, however short.
+        for index in 60..<68 { value.stress.bins[index].kind = .asleep }
+        #expect(EnergyEngine.day(value, from: EnergyState(value: 30)).score.value != nil)
+    }
+
     @Test func littleDataIsLabelled() {
         var value = input(day)
         for index in 32..<96 { value.stress.bins[index] = StressBin(start: value.stress.bins[index].start, kind: .noData) }
@@ -165,7 +179,7 @@ struct EnergyTests {
     }
 
     @Test func wakingUpIsTheEndOfTheLongestSleep() {
-        func night(_ parts: [(Bool, Int)]) -> Int? { EnergyEngine.wakeIndex(parts.flatMap { Array(repeating: $0.0, count: $0.1) }) }
+        func night(_ parts: [(Bool, Int)]) -> Int? { EnergyEngine.longestSleep(parts.flatMap { Array(repeating: $0.0, count: $0.1) })?.end }
         #expect(night([(true, 30), (false, 60)]) == 30)
         #expect(night([(true, 12), (false, 3), (true, 15), (false, 30), (true, 4), (false, 10)]) == 30)
         #expect(night([(true, 12), (false, 8), (true, 15), (false, 30)]) == 35)

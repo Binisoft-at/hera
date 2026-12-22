@@ -74,6 +74,8 @@ public struct BodyEpisode: Codable, Equatable, Sendable {
     public var endedOn: DayKey?
     /// Calm nights in a row.
     public var calmNights = 0
+    /// The last night that wasn't calm.
+    public var lastRestless: DayKey?
     public var hasPushed = false
     public var lastPush: DayKey?
 
@@ -84,6 +86,14 @@ public struct BodyEpisode: Codable, Equatable, Sendable {
         if isActive { return true }
         guard let endedOn else { return false }
         return (0...ReadinessConstants.BodyAlert.settlingDays).contains(day - endedOn)
+    }
+
+    /// Two calm nights in a row end an episode. Without two nights in a row it ends when the last restless one is long ago.
+    mutating func endIfOver(on day: DayKey) {
+        typealias C = ReadinessConstants.BodyAlert
+        guard isActive, let last = lastRestless ?? lastNight?.day, calmNights >= C.calmNights || day - last >= C.forgottenDays else { return }
+        isActive = false
+        endedOn = day
     }
 }
 
@@ -165,10 +175,7 @@ public enum BodySignalMonitor {
         var next = episode
         let tonight = BodyContext.allCases.filter(context.contains)
         guard let night else {
-            if next.isActive, let last = next.lastNight, day - last.day >= C.forgottenDays {
-                next.isActive = false
-                next.endedOn = day
-            }
+            next.endIfOver(on: day)
             return BodyUpdate(day: day, context: tonight, episode: next)
         }
         let index = night.index
@@ -176,7 +183,8 @@ public enum BodySignalMonitor {
         // An explanation reaches into the following night too.
         let explained = BodyContext.allCases.filter { context.contains($0) || (previous != nil && episode.lastContext.contains($0)) }
         next.highNights = index >= C.alert ? (previous == nil ? 1 : episode.highNights + 1) : 0
-        next.calmNights = index < C.calm ? episode.calmNights + 1 : 0
+        next.calmNights = index < C.calm ? (previous == nil ? 1 : episode.calmNights + 1) : 0
+        if index >= C.calm { next.lastRestless = day }
         next.lastNight = night
         next.lastContext = tonight
 
@@ -206,10 +214,7 @@ public enum BodySignalMonitor {
                 next.lastPush = day
             }
         }
-        if next.isActive, next.calmNights >= C.calmNights {
-            next.isActive = false
-            next.endedOn = day
-        }
+        next.endIfOver(on: day)
         return BodyUpdate(day: day, night: night, level: level, context: level == nil ? tonight : explained, isPush: isPush, episode: next)
     }
 

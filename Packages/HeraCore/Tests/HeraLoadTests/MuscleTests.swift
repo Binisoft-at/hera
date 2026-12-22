@@ -63,6 +63,23 @@ struct MuscleTests {
         #expect(capacity([30, 30, 30]) == 16 && capacity([1, 1, 1]) == 6 && capacity([8, 8, 10, 12]) == 12.5, "the upper middle, as in George")
     }
 
+    @Test func helpersLearnFromTheSameSessionsAsTheirCapacity() throws {
+        // Rows with three repetitions left are 0.8 hard sets, 0.4 of them for the biceps: small sets, but 2.4 a session.
+        func engine(sessions: Int, sets: Int) -> MuscleEngine {
+            MuscleEngine(strength: StrengthLog((0..<sessions).map {
+                Make.session(from: 600, minutes: 60, day: Make.day - 7 * $0, Make.sets(sets, rir: 3, muscles: [.init(.lats, 1), .init(.biceps, 0.5)]))
+            }))
+        }
+        let now = Make.time(700)
+        let known = try #require(engine(sessions: 3, sets: 6).freshness(of: .biceps, at: now))
+        #expect(!known.isCalibrating && known.capacity == 6)
+        // One small set is a warm-up: neither the capacity nor the label learns from it.
+        let small = try #require(engine(sessions: 3, sets: 2).freshness(of: .biceps, at: now))
+        #expect(small.isCalibrating && small.capacity == 10)
+        let two = try #require(engine(sessions: 2, sets: 6).freshness(of: .biceps, at: now))
+        #expect(two.isCalibrating && two.capacity == 10)
+    }
+
     @Test func ageSlowsRecoveryALittle() throws {
         let start = Make.time(600), log = StrengthLog([session(8, hoursAgo: 0, now: start)])
         func hours(_ age: Int?) -> Double { MuscleEngine(strength: log, age: age).freshness(of: .chest, at: start)?.hoursUntilRecovered ?? 0 }

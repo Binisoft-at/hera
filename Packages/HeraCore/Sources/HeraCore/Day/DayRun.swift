@@ -12,7 +12,7 @@ import HeraSleep
 /// come in stretches.
 public struct DayRun {
     /// Versions of all engines together. Another text means the stored results are older than the code.
-    public static let engines = ["day.v2", StrainEngine.version, RecoveryEngine.version, SleepEngine.version, StressEngine.version,
+    public static let engines = ["day.v3", StrainEngine.version, RecoveryEngine.version, SleepEngine.version, StressEngine.version,
                                  EnergyEngine.version, NutritionEngine.version].joined(separator: "+")
     /// Days before the range that are needed as slim days.
     public static let slimDaysBefore = SleepEngine.historyDays + 1
@@ -24,6 +24,8 @@ public struct DayRun {
     private let log: StrengthLog
     private let nights: [DayKey: SleepNight]
     private let naps: [DayKey: [SleepNap]]
+    /// Where each day was spent. The phone may be somewhere else by now.
+    private let timeZones: [DayKey: TimeZone]
     private let highestSets: [DayKey: Double]
     /// Heart rate at rest, known for the whole range from the start.
     private var resting: [DayKey: Double]
@@ -31,7 +33,7 @@ public struct DayRun {
     private var past = Past()
     private var next: DayKey
     private var anchorCache: [DayKey: MaxHeartRate] = [:]
-    private var strains: [DayKey: (day: StrainDay, mask: [Bool])] = [:]
+    private var strains: [DayKey: (day: StrainDay, mask: [Bool], training: [DateInterval])] = [:]
 
     /// - Parameters:
     ///   - slim: `HealthDay.slim` of the range, the day after it and `slimDaysBefore` days before it.
@@ -41,9 +43,13 @@ public struct DayRun {
         self.context = context
         next = range.lowerBound
         log = StrengthLog(context.strength)
-        nights = SleepEngine.analyse(days: slim, range: range.lowerBound - 1...range.upperBound + 1, notes: context.sleepNotes,
-                                     profile: context.profile, settings: context.sleepSettings, timeZone: context.timeZone)
-        naps = SleepEngine.naps(days: slim, settings: context.sleepSettings, timeZone: context.timeZone)
+        timeZones = Dictionary(slim.map { ($0.day, $0.timeZone) }) { _, new in new }
+        let home = WallClock.home(slim, otherwise: context.timeZone)
+        let local = WallClock(days: slim, notes: context.sleepNotes, timeZone: home)
+        nights = SleepEngine.analyse(days: local.days, range: range.lowerBound - 1...range.upperBound + 1, notes: local.notes,
+                                     profile: context.profile, settings: context.sleepSettings, timeZone: home).mapValues(local.real)
+        naps = Dictionary(uniqueKeysWithValues: SleepEngine.naps(days: local.days, settings: context.sleepSettings, timeZone: home)
+            .map { day, naps in (day, naps.map { local.real($0, on: day) }) })
 
         let known = memories.filter { $0.day < range.lowerBound }.sorted { $0.day < $1.day }
         resting = [:]
@@ -98,9 +104,9 @@ public struct DayRun {
                                             gauge: .cardio, today: context.today)
         let muscularLoad = LoadEngine.summary(on: day, loads: past.muscular, recovery: past.recovery, modes: context.modes,
                                               gauge: .muscular(highestSets: highestSets), today: context.today)
-        past.loadRatio[day] = cardioLoad.status == .calibrating ? nil : cardioLoad.ratio
+        past.loadRatio[day] = cardioLoad.highRatio
 
-        let stress = stress(day, night: night, naps: naps, recovery: recovery, near: near)
+        let stress = stress(day, night: night, naps: naps, near: near)
         past.stress[day] = StressDay(day: day, window: stress.window, score: stress.score, sleepStress: stress.sleepStress, still: stress.still)
         let facts = context.facts[day]
         let energy = EnergyEngine.day(EnergyInput(
@@ -140,16 +146,18 @@ public struct DayRun {
 
         let burned = values[.basalEnergy].flatMap { basal in values[.activeEnergy].map { basal + $0 } }
         past.expenditure[day] = isToday ? nil : burned
-        let lifted = health.workouts.filter(\.kind.isStrength).count
-        past.strengthSessions[day] = max(lifted, strain.parts.count { $0.sessionID != nil })
+        // Two recordings of one session, for example with the treadmill in between, are one training.
+        let lifted = strain.parts.filter { $0.kind?.isStrength == true || $0.sessionID != nil }
+        past.strengthSessions[day] = Set(lifted.compactMap { $0.sessionID ?? $0.workoutID }).count
 
-        let journal = JournalAutomatic.readings(journalFacts(day, health: health, near: near, strain: strain, target: target, nutrition: nutrition,
+        let workouts = StrainEngine.workouts(health, previous: days[day - 1], strength: log)
+        let journal = JournalAutomatic.readings(journalFacts(day, health: health, workouts: workouts, near: near, strain: strain, target: target, nutrition: nutrition,
                                                              facts: facts, values: values, travelled: travelled))
         let record = DayRecord(day: day, timeZoneID: health.timeZoneID, mode: mode, strain: strain, target: target, night: night,
                                naps: naps, signals: signals, recovery: recovery, stress: stress, energy: energy, nutrition: nutrition,
                                cardioLoad: cardioLoad, muscularLoad: muscularLoad,
                                tiles: HealthMonitor.tiles(on: day, nights: past.nights, timeAsleep: past.timeAsleep), body: body,
-                               fatigue: fatigue, workouts: health.workouts,
+                               fatigue: fatigue, workouts: workouts,
                                journal: journal,
                                caffeineDoses: health.caffeine, values: values)
         let memory = DayMemory(day: day, signals: signals, sleepScore: night?.score.value, timeAsleep: night?.asleepMinutes,
@@ -157,7 +165,7 @@ public struct DayRun {
                                muscular: strain.muscularLoadPoints, strain: strain.score.value, restingHeartRate: health.restingHeartRate,
                                still: stress.still, sleepStress: stress.sleepStress, energy: energy.endState, body: body.episode,
                                hasFatigueCard: fatigue != nil, loadRatio: past.loadRatio[day], expenditure: past.expenditure[day],
-                               strengthSessions: past.strengthSessions[day] ?? 0, workouts: health.workouts, utcOffset: offset,
+                               strengthSessions: past.strengthSessions[day] ?? 0, workouts: workouts, utcOffset: offset,
                                wornMinutes: strain.heartRateMinutes, cardioZones: strain.cardioZones, regularity: night?.regularity.monthIndex,
                                regularityPairs: night?.regularity.dayPairs ?? 0, journal: journal)
         strains[day - 1] = nil
@@ -167,10 +175,12 @@ public struct DayRun {
 
     // MARK: Parts
 
+    private func timeZone(_ day: DayKey) -> TimeZone { timeZones[day] ?? context.timeZone }
+
     /// A morning is final from noon on, so nobody sees another number in the evening.
     private func recovery(_ day: DayKey) -> RecoveryDay {
         if let final = context.frozenRecovery[day], final.score.value != nil,
-           !RecoveryEngine.acceptsLateData(for: day, now: context.now, timeZone: context.timeZone) { return final }
+           !RecoveryEngine.acceptsLateData(for: day, now: context.now, timeZone: timeZone(day)) { return final }
         return RecoveryEngine.day(day, nights: past.nights, sleepScores: past.sleepScores, checkIns: context.checkIns)
     }
 
@@ -180,7 +190,8 @@ public struct DayRun {
         let anchors = anchors(health.day), previous = days[health.day - 1]
         strains[health.day] = (
             StrainEngine.day(health, previous: previous, strength: log, anchors: anchors, profile: context.profile, now: context.now),
-            StrainEngine.restMask(health, previous: previous, strength: log, anchors: anchors)
+            StrainEngine.restMask(health, previous: previous, strength: log, anchors: anchors),
+            StrainEngine.workoutTimes(health, previous: previous, strength: log)
         )
     }
 
@@ -197,20 +208,25 @@ public struct DayRun {
                                                     reviewed: middle)
                 anchorCache[month] = maximum
             }
+        } else if day.monthStart < context.setupEnd {
+            // The rest of the month in which the setup ended keeps what the setup found, until the next review.
+            maximum = HeartAnchorEngine.maximum(on: day, workouts: workouts, profile: context.profile, timeZone: context.timeZone,
+                                                reviewed: context.setupEnd)
         }
         return HeartAnchorEngine.anchors(on: day, restingHeartRates: resting,
                                          sleepingHeartRates: past.sleepingHeartRates(before: day), workouts: workouts,
                                          profile: context.profile, timeZone: context.timeZone, maximum: maximum)
     }
 
-    private func stress(_ day: DayKey, night: SleepNight?, naps: [SleepNap], recovery: RecoveryDay, near: [HealthDay]) -> StressDay {
+    private func stress(_ day: DayKey, night: SleepNight?, naps: [SleepNap], near: [HealthDay]) -> StressDay {
         let following = nights[day + 1]
         let window = DayWindow(day: day, sleepStart: night?.fellAsleep, nextSleepStart: following?.fellAsleep, now: context.now,
-                               timeZone: context.timeZone)
+                               timeZone: timeZone(day), nextTimeZone: timeZone(day + 1))
         let asleep = (night?.asleepIntervals ?? []) + naps.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }
             + (following?.asleepIntervals ?? [])
-        return StressEngine.day(day, window: window, sources: near.map { StressSource(health: $0, restMask: strains[$0.day]?.mask ?? []) },
-                                asleep: asleep, hrvKind: recovery.hrvKind, history: past.stress)
+        let sources = near.map { StressSource(health: $0, restMask: strains[$0.day]?.mask ?? [], training: strains[$0.day]?.training ?? []) }
+        return StressEngine.day(day, window: window, sources: sources, asleep: asleep,
+                                hrvKind: RecoveryEngine.daytimeHRVKind(for: day, nights: past.nights), history: past.stress)
     }
 
     private func nutrition(_ day: DayKey, health: HealthDay, strain: StrainDay, facts: AppFacts?, isToday: Bool) -> NutritionDay {
@@ -257,7 +273,7 @@ public struct DayRun {
     // MARK: Journal
 
     /// What the journal can answer without asking. The night belongs to the day before it, so a day is complete one night later.
-    private func journalFacts(_ day: DayKey, health: HealthDay, near: [HealthDay], strain: StrainDay, target: StrainTarget, nutrition: NutritionDay,
+    private func journalFacts(_ day: DayKey, health: HealthDay, workouts: [WorkoutRecord], near: [HealthDay], strain: StrainDay, target: StrainTarget, nutrition: NutritionDay,
                               facts: AppFacts?, values: [MetricID: Double], travelled: Double) -> JournalDayFacts {
         let following = nights[day + 1], zone = health.timeZone
         // "Over" once the night is known, at the latest at noon of the next day.
@@ -283,7 +299,7 @@ public struct DayRun {
         let calmKinds = Set(facts?.calm.map(\.kind) ?? [])
         return JournalDayFacts(
             day: day, timeZone: zone, isOver: isOver, metrics: known, zone2Minutes: strain.isKnown ? strain.zoneMinutes[HeartZone.moderate.rawValue] : nil,
-            morningDaylight: morning, workouts: isWorn ? health.workouts.map { workout in
+            morningDaylight: morning, workouts: isWorn ? workouts.map { workout in
                 let part = strain.parts.first { $0.workoutID == workout.id }
                 return JournalWorkout(workout, hardMinutes: part.flatMap { $0.heartRateCoverage == nil ? nil : $0.zoneMinutes.dropFirst(HeartZone.hardAerobic.rawValue).reduce(0, +) })
             } : nil,

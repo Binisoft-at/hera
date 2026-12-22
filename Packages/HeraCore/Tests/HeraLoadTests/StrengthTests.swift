@@ -110,10 +110,87 @@ struct StrengthTests {
         #expect(Make.strain(day, sessions: [light]).parts[0].kind == .mobility && Make.strain(day, sessions: [light]).strengthMinutes == 0)
     }
 
+    /// One list for the whole app: what the watch recorded, and what only George knows, once and on the day it began.
+    @Test func theDayListsSessionsHealthDoesNotKnow() {
+        var day = Make.empty()
+        day.workouts = [Make.workout(.strength, from: 600, minutes: 60), Make.workout(.running, from: 1_200, minutes: 30)]
+        let recorded = Make.session(from: 600, minutes: 60, Make.sets(8)), late = Make.session(from: 1_420, minutes: 60, Make.sets(16))
+        let log = StrengthLog([recorded, late])
+        let list = StrainEngine.workouts(day, strength: log)
+        #expect(list.map(\.id) == day.workouts.map(\.id) + [late.id])
+        #expect(list.last?.kind == .strength && list.last?.georgeSessionID == late.id && list.last?.end == late.end)
+        #expect(StrainEngine.workouts(day, strength: StrengthLog([])) == day.workouts)
+        let next = HealthDay(day: day.day + 1, timeZoneID: day.timeZoneID)
+        #expect(StrainEngine.workouts(next, previous: day, strength: log).isEmpty)
+        // As a workout it is recognised as that session, so its muscles don't count twice.
+        #expect(log.session(matching: list[2])?.id == late.id)
+    }
+
     @Test func theFullerCopyOfASessionStays() {
         var short = Make.session(from: 600, minutes: 60, Make.sets(2))
         let full = Make.session(from: 600, minutes: 60, Make.sets(9))
         short.id = full.id
         #expect(StrengthLog([short, full, short]).sets.count == 9)
+    }
+
+    @Test func theSameSessionUnderTwoIDsCountsOnce() {
+        // From George's file and from his export, a minute apart.
+        let file = Make.session(from: 600, minutes: 60, Make.sets(16)), export = Make.session(from: 601, minutes: 60, Make.sets(15))
+        for sessions in [[file, export], [export, file]] {
+            #expect(StrengthLog(sessions).sessions == [file])
+            let result = Make.strain(Make.empty(), sessions: sessions)
+            #expect(result.hardSets == 16 && near(result.muscularPoints, 64, 1e-9))
+        }
+    }
+
+    @Test func aSessionInsideALongerOneStays() {
+        // One that was never finished covers the next day's training; ten minutes of stretching lie inside an hour of lifting.
+        let forgotten = Make.session(from: 600, minutes: 1_440, Make.sets(5)), next = Make.session(from: 1_800, minutes: 60, Make.sets(16))
+        #expect(StrengthLog([forgotten, next]).sessions.count == 2)
+        let stretching = Make.session(from: 610, minutes: 10, Make.sets(2))
+        #expect(StrengthLog([Make.session(from: 600, minutes: 60, Make.sets(10)), stretching]).sessions.count == 2)
+        #expect(StrengthLog([Make.session(from: 600, minutes: 60, Make.sets(10)), Make.session(from: 660, minutes: 60, Make.sets(10))]).sessions.count == 2)
+    }
+
+    /// The watch was started late, or only for the treadmill. The rest of George's session is training as well.
+    @Test(arguments: [(ActivityKind.strength, 1_109.0, 31.0), (.running, 1_080, 15), (.strength, 1_090, 20)])
+    func aWorkoutThatCoversAPartOfTheSession(_ kind: ActivityKind, _ from: Double, _ minutes: Double) {
+        var day = Make.empty()
+        day.pulse(65, from: 0, minutes: 1_440, moving: false)
+        day.pulse(112, from: 1_080, minutes: 60, moving: false)
+        let session = Make.session(from: 1_080, minutes: 60, Make.sets(16)), log = StrengthLog([session])
+        let alone = Make.strain(day, sessions: [session])
+        day.workouts = [Make.workout(kind, from: from, minutes: minutes)]
+        let both = Make.strain(day, sessions: [session])
+        #expect(near(both.score.value, alone.score.value ?? 0, 1e-9) && near(both.muscularPoints, 64, 1e-9))
+        #expect(both.workoutMinutes == 60 && both.strengthMinutes == 60 && both.parts.count == 2 && both.parts[0].minutes == 60)
+        #expect(StrainEngine.restMask(day, sessions: [session], anchors: Make.anchors()).enumerated().allSatisfy { $1 == !(1_080..<1_140).contains($0) })
+        let times = StrainEngine.workoutTimes(day, strength: log)
+        #expect(times.map(\.start).min() == session.start && times.map(\.end).max() == session.end)
+    }
+
+    @Test func pausesOfThatWorkoutStayPauses() {
+        var day = Make.empty()
+        day.pulse(112, from: 600, minutes: 60, moving: false)
+        let session = Make.session(from: 600, minutes: 60, Make.sets(16))
+        day.workouts = [Make.workout(.strength, from: 610, minutes: 50)]
+        day.workouts[0].activeParts = [DateInterval(start: Make.time(610), end: Make.time(630)), DateInterval(start: Make.time(640), end: Make.time(660))]
+        let result = Make.strain(day, sessions: [session])
+        #expect(result.workoutMinutes == 50 && result.parts[0].minutes == 50)
+        let mask = StrainEngine.restMask(day, sessions: [session], anchors: Make.anchors())
+        #expect((600..<660).allSatisfy { mask[$0] == (630..<640).contains($0) })
+        // Another workout in the uncovered time keeps its own minutes.
+        day.workouts.append(Make.workout(.cycling, from: 550, minutes: 55))
+        let parts = Make.strain(day, sessions: [session]).parts
+        #expect(parts.first { $0.kind == .cycling }?.minutes == 55 && parts.first { $0.kind == .strength }?.minutes == 45)
+    }
+
+    @Test func aForgottenSessionEndsAfterItsLastSet() {
+        var session = Make.session(from: 600, minutes: 900, Make.sets(10))
+        for index in session.sets.indices { session.sets[index].doneAt = Make.time(605 + 5 * Double(index)) }
+        #expect(Make.strain(Make.empty(), sessions: [session]).workoutMinutes == 80, "the last set at 650, and half an hour")
+        var day = Make.empty()
+        day.workouts = [Make.workout(.strength, from: 600, minutes: 60)]
+        #expect(Make.strain(day, sessions: [session]).workoutMinutes == 80)
     }
 }

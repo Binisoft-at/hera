@@ -134,7 +134,9 @@ final class HealthSync {
         }
         if let limit = sharedSince { from = max(from, limit) }
         await onProfile?(reader)
-        guard await read(from, today, isHistory: false) else { return }
+        // On a flight to the west the phone may have seen tomorrow already. It begins again where the person is now.
+        let newest = (try? await archive.healthSpan())?.upperBound ?? today
+        guard await read(from, newest > today ? today + 1 : today, isHistory: false) else { return }
         if oldestRead == nil { keep(oldest: from) }
         lastRead = Date()
         defaults.set(lastRead, forKey: Key.lastRead)
@@ -168,7 +170,10 @@ final class HealthSync {
 
     /// One stretch. False when Apple Health was locked or gave nothing but errors, so nothing gets overwritten.
     private func read(_ first: DayKey, _ last: DayKey, isHistory: Bool) async -> Bool {
-        let (days, failed) = await reader.read(first, last)
+        // Days that were read before keep their time zone, so a flight doesn't move the nights at home.
+        let stored = (try? await archive.healthDays(from: first - 1, to: last + 1)) ?? []
+        let known = Dictionary(stored.map { ($0.day, $0.timeZone) }, uniquingKeysWith: { _, new in new })
+        let (days, failed) = await reader.read(first, last, known: known)
         guard UIApplication.shared.isProtectedDataAvailable else {
             phase = .waitingForUnlock
             return false

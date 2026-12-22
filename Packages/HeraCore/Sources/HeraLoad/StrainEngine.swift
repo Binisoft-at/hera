@@ -52,10 +52,32 @@ public enum StrainEngine {
 
     public static func restMask(_ day: HealthDay, previous: HealthDay? = nil, strength: StrengthLog,
                                 anchors: HeartAnchors) -> [Bool] {
-        let clock = DayClock(day)
+        let clock = DayClock(day, previous: previous)
         let activities = Activity.all(on: day, previous: previous, clock: clock, log: strength)
         let grid = MinuteGrid(day, clock: clock, activities: activities)
         return (0..<clock.count).map { !grid.counts($0, reserve: grid.heartRate[$0].map(anchors.reserve)) }
+    }
+
+    /// When the workouts of a day began and ended, pauses included. Sessions that only George knows are among them, so
+    /// Stress can wait until the pulse has settled after those too.
+    public static func workoutTimes(_ day: HealthDay, previous: HealthDay? = nil, strength: StrengthLog) -> [DateInterval] {
+        Activity.all(on: day, previous: previous, clock: DayClock(day, previous: previous), log: strength).flatMap { activity -> [DateInterval] in
+            guard let start = activity.parts.map(\.start).min(), let end = activity.parts.map(\.end).max() else { return activity.unrecorded }
+            return [DateInterval(start: start, end: end)] + activity.unrecorded
+        }
+    }
+
+    /// The workouts that began on a day, by start. A session that only George knows is one of them under its own id, so no
+    /// list says "no workout" on a day whose Strain shows one.
+    public static func workouts(_ day: HealthDay, previous: HealthDay? = nil, strength: StrengthLog) -> [WorkoutRecord] {
+        let clock = DayClock(day, previous: previous)
+        let fromGeorge = Activity.all(on: day, previous: previous, clock: clock, log: strength).compactMap { activity -> WorkoutRecord? in
+            guard let session = activity.session, session.id == activity.id, session.start >= clock.interval.start else { return nil }
+            let time = Activity.time(of: session)
+            return WorkoutRecord(id: session.id, kind: activity.kind, start: time.start, end: time.end, effort: session.effort,
+                                 sourceName: "George", georgeSessionID: session.id)
+        }
+        return fromGeorge.isEmpty ? day.workouts : (day.workouts + fromGeorge).sorted { $0.start < $1.start }
     }
 }
 
@@ -98,7 +120,7 @@ private struct DayScorer {
         self.anchors = anchors
         self.profile = profile
         self.now = now
-        clock = DayClock(day)
+        clock = DayClock(day, previous: previous)
         activities = Activity.all(on: day, previous: previous, clock: clock, log: log)
         grid = MinuteGrid(day, clock: clock, activities: activities)
         curve = LoadCurve(sex: profile.sex)
@@ -328,7 +350,7 @@ private struct DayScorer {
         if points > 0 { for index in parts.indices { parts[index].share = strain * parts[index].points / points } }
 
         let hasAnything = heartRateMinutes > 0 || steps > 0 || !day.effort.isEmpty || total(.activeEnergy) != nil || parts.count > 1
-        let strengthParts = activities.filter(\.isGym).flatMap(\.parts)
+        let strengthParts = activities.filter(\.isGym).flatMap(\.allParts)
         let isKnown = heartRateMinutes >= 240 || parts.count > 1 || steps >= 1_000
         return StrainDay(
             day: day.day,
@@ -336,7 +358,7 @@ private struct DayScorer {
                 : .missing(.strain, .nothingRecorded, engine: StrainEngine.version),
             cardioPoints: cardio.total, muscularPoints: muscular, sportPoints: sportPoints(), parts: hasAnything ? parts : [],
             zoneMinutes: zones, curve: hasAnything ? strainCurve(cardio, muscles) : [], heartRateMinutes: heartRateMinutes,
-            daytimeHeartRate: daytimeHeartRate(), workoutMinutes: clock.covered(by: activities.flatMap(\.parts), until: end),
+            daytimeHeartRate: daytimeHeartRate(), workoutMinutes: clock.covered(by: activities.flatMap(\.allParts), until: end),
             strengthMinutes: clock.covered(by: strengthParts, until: end), cardioMinutes: cardioMinutes,
             hardSets: muscles.sets, liftedVolume: muscles.volume, isKnown: isKnown,
             isMuscularKnown: isKnown || log.hasData(until: end),

@@ -23,7 +23,13 @@ Watch/, WatchWidgets/, Widgets/   watch app, complications, widgets: show a snap
 ## One number, one owner
 
 Each score is calculated in exactly one place and stored once per calendar day; every page, widget and watch face reads that
-result. Sleep belongs to Serena's engine, Recovery to Hera. Recovery is fixed from noon on so that it doesn't move all day.
+result. Sleep belongs to Serena's engine, Recovery to Hera. Recovery is fixed from noon on so that it doesn't move all day; only
+another check-in changes it later.
+
+A day keeps the time zone it was first read in, and days around a flight are longer or shorter than 24 hours (`DaySpans`). Nights
+are judged by the clock of the place where they were slept (`WallClock`), so the past looks the same from anywhere.
+
+When an update calculates differently, or the first six weeks are over, the whole history is calculated again, and Home says so.
 
 ## Where data lives
 

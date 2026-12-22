@@ -11,7 +11,7 @@ public struct MuscleFreshness: Codable, Equatable, Identifiable, Sendable {
     /// 0…1, 1 = fully recovered.
     public var freshness: Double
     public var state: FreshnessState
-    /// Fewer than three sessions for this muscle in six weeks.
+    /// Fewer than three sessions for this muscle in six weeks: `capacity` is still the general value.
     public var isCalibrating: Bool
     public var lastTrained: Date?
     /// Hours until 80 %, 0 when it is already there.
@@ -128,12 +128,12 @@ public struct MuscleEngine: Sendable {
     }
 
     /// A quarter more than the usual session, 6…16 hard sets. The upper of two middle sessions counts, as in George.
-    private func capacity(_ events: ArraySlice<Event>) -> Double {
+    /// nil with fewer than three sessions of at least one hard set.
+    private func ownCapacity(_ events: ArraySlice<Event>) -> Double? {
         var perSession: [UUID: Double] = [:]
         for event in events { perSession[event.sessionID, default: 0] += event.load }
         let loads = perSession.values.filter { $0 >= 1 }.sorted()
-        guard loads.count >= Self.sessionsNeeded else { return Self.defaultCapacity }
-        return Stats.clamp(1.25 * loads[loads.count / 2], 6, 16)
+        return loads.count >= Self.sessionsNeeded ? Stats.clamp(1.25 * loads[loads.count / 2], 6, 16) : nil
     }
 
     /// All muscles at a moment. Empty while George has no data.
@@ -144,16 +144,15 @@ public struct MuscleEngine: Sendable {
     public func freshness(of muscle: MuscleGroup, at date: Date) -> MuscleFreshness? {
         guard hasData(at: date) else { return nil }
         let recent = slice(muscle, from: date.addingTimeInterval(-Self.window), through: date)
-        let capacity = capacity(recent)
+        let own = ownCapacity(recent), capacity = own ?? Self.defaultCapacity
         let tau = muscle.recoveryHours * ageScale
         let fatigue = recent.reduce(0) { $0 + $1.load / capacity * exp(-date.timeIntervalSince($1.date) / 3_600 / tau) }
         let freshness = Stats.clamp(1 - fatigue, 0, 1)
         // Loads this small are a warm-up, not training.
-        let sessions = Set(recent.lazy.filter { $0.load >= 0.5 }.map(\.sessionID))
         let last = slice(muscle, from: .distantPast, through: date).last { $0.load > 0.3 }?.date
         return MuscleFreshness(muscle: muscle, freshness: freshness,
                                state: freshness >= Self.recoveredFrom ? .recovered : freshness >= Self.recoveringFrom ? .recovering : .depleted,
-                               isCalibrating: sessions.count < Self.sessionsNeeded, lastTrained: last,
+                               isCalibrating: own == nil, lastTrained: last,
                                hoursUntilRecovered: max(0, tau * log(max(fatigue, 1e-9) / (1 - Self.recoveredFrom))), capacity: capacity)
     }
 

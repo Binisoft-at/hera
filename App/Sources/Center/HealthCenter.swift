@@ -28,6 +28,9 @@ final class HealthCenter {
     /// The other Binisoft apps: when each last wrote, and what couldn't be read.
     private(set) var apps = AppsState()
     private(set) var span: ClosedRange<DayKey>?
+    /// Why earlier scores have changed, until the person has seen it.
+    private(set) var changedScores: FullRunReason?
+    private static let changedScoresKey = "calculation.changedScores"
     /// Counts up with every new result, so pages can animate and caches notice.
     private(set) var version = 0
 
@@ -96,7 +99,9 @@ final class HealthCenter {
         #endif
         await scanApps()
         let today = DayKey(Date()), inputs = store.inputs(sources: apps.sources)
-        if (try? await calculator.needsFullRun(inputs)) == true || isDemo {
+        let reason = try? await calculator.fullRunReason(inputs)
+        if reason != nil || isDemo {
+            if reason?.notice != nil, !isDemo { setChangedScores(reason) }
             recalculate(from: nil)
         } else if wanted == nil {
             recalculate(from: today - 1)
@@ -109,6 +114,13 @@ final class HealthCenter {
         #endif
     }
 
+    private func setChangedScores(_ reason: FullRunReason?) {
+        changedScores = reason
+        UserDefaults.standard.set(reason?.rawValue, forKey: Self.changedScoresKey)
+    }
+
+    func hasSeenChangedScores() { setChangedScores(nil) }
+
     private func readStored() async {
         let today = DayKey(Date())
         if let stored = try? await archive.records(from: today - DayCalculator.keptRecords, to: today) {
@@ -118,7 +130,9 @@ final class HealthCenter {
         bioAge = (try? await archive.bioAge()) ?? []
         insights = await calculator.lastInsights()
         span = try? await archive.healthSpan()
-        if !isDemo { apps.load() }
+        guard !isDemo else { return }
+        apps.load()
+        changedScores = UserDefaults.standard.string(forKey: Self.changedScoresKey).flatMap { FullRunReason(rawValue: $0) }
     }
 
     /// Mac: the iPhone sent something new.
@@ -317,6 +331,7 @@ final class HealthCenter {
             insights = nil
             tonight = TonightPlan()
             span = nil
+            setChangedScores(nil)
             version += 1
             WidgetBridge.erase()
             #if os(iOS)

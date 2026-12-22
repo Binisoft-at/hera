@@ -5,13 +5,22 @@ import HeraBase
 struct DayClock {
     let start: Date
     let count: Int
+    /// The first minute that belongs to the day. After a flight to the east the evening before is still going on when the
+    /// new day begins on the calendar, and it must not count twice.
+    let first: Int
 
-    init(_ day: HealthDay) {
+    init(_ day: HealthDay, previous: HealthDay?) {
         start = day.start
         count = day.minuteCount
+        if let previous, previous.day == day.day - 1 {
+            let end = previous.start.addingTimeInterval(Double(previous.minuteCount) * 60)
+            first = min(max(Int((end.timeIntervalSince(day.start) / 60).rounded()), 0), count)
+        } else {
+            first = 0
+        }
     }
 
-    var interval: DateInterval { DateInterval(start: start, duration: Double(count) * 60) }
+    var interval: DateInterval { DateInterval(start: start.addingTimeInterval(Double(first) * 60), duration: Double(count - first) * 60) }
 
     private func position(_ date: Date) -> Double {
         let minutes = date.timeIntervalSince(start) / 60
@@ -25,7 +34,7 @@ struct DayClock {
     /// about a minute longer than it was.
     func minutes(in interval: DateInterval) -> Range<Int> {
         let whole = uncut(interval)
-        let low = min(max(whole.lowerBound, 0), count)
+        let low = min(max(whole.lowerBound, first), count)
         return low..<max(low, min(whole.upperBound, count))
     }
 
@@ -44,7 +53,7 @@ struct DayClock {
     func covered(by intervals: [DateInterval], until end: Date) -> Double {
         let limit = min(end, interval.end)
         var total = 0.0
-        var reached = start
+        var reached = self.interval.start
         for interval in intervals.sorted(by: { $0.start < $1.start }) {
             let from = max(interval.start, reached), to = min(interval.end, limit)
             guard to > from else { continue }
@@ -60,6 +69,9 @@ struct Activity {
     var id: UUID
     var kind: ActivityKind
     var parts: [DateInterval]
+    /// The time of its session that the watch didn't record, because it was started late or only for the treadmill.
+    /// Training as well, but not part of `duration`.
+    var unrecorded: [DateInterval] = []
     var effort: Double?
     var activeKcal: Double?
     var completedSets: Int?
@@ -70,6 +82,8 @@ struct Activity {
 
     /// Without pauses, over midnight too.
     var duration: Double { parts.reduce(0) { $0 + $1.duration } / 60 }
+
+    var allParts: [DateInterval] { parts + unrecorded }
 
     /// Its effort shows in the sets, so it must not count again through the pulse estimate.
     var isGym: Bool { kind.isStrength || session?.sets.contains { !$0.isLight } == true }
@@ -98,9 +112,7 @@ struct Activity {
         let known = Set(result.compactMap { $0.session?.id })
         for session in log.sessions(touching: interval) where max(session.start, session.end) >= interval.start && !known.contains(session.id) {
             let kind: ActivityKind = session.sets.isEmpty ? .other : session.sets.contains { !$0.isLight } ? .strength : .mobility
-            result.append(Activity(id: session.id, kind: kind,
-                                   parts: [DateInterval(start: session.start, end: max(session.start, session.end))],
-                                   effort: session.effort, session: session))
+            result.append(Activity(id: session.id, kind: kind, parts: [time(of: session)], effort: session.effort, session: session))
         }
         result.sort { a, b in
             let knowsA = a.session != nil || a.completedSets != nil, knowsB = b.session != nil || b.completedSets != nil
@@ -114,7 +126,34 @@ struct Activity {
             if let best = owners[id], result[best].sessionFit >= activity.sessionFit { continue }
             owners[id] = index
         }
-        for index in owners.values { result[index].ownsSets = true }
+        for (id, index) in owners {
+            result[index].ownsSets = true
+            guard let session = result[index].session else { continue }
+            // Pauses inside a workout stay pauses, so its whole length is taken out.
+            let recorded = workouts.filter { log.session(matching: $0)?.id == id }.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }
+            result[index].unrecorded = rest(of: time(of: session), without: recorded)
+        }
+        return result
+    }
+
+    /// From the start to the end. A session that somebody forgot to finish ends half an hour after its last set.
+    static func time(of session: StrengthSession) -> DateInterval {
+        let end = max(session.start, session.end)
+        guard let last = session.sets.compactMap(\.doneAt).max() else { return DateInterval(start: session.start, end: end) }
+        return DateInterval(start: session.start, end: min(end, max(session.start, last).addingTimeInterval(timeAfterLastSet)))
+    }
+
+    /// Enough to stretch and to put the weights away.
+    private static let timeAfterLastSet = 1_800.0
+
+    private static func rest(of whole: DateInterval, without taken: [DateInterval]) -> [DateInterval] {
+        var result: [DateInterval] = []
+        var start = whole.start
+        for part in taken.sorted(by: { $0.start < $1.start }) where part.end > start && part.start < whole.end {
+            if part.start > start { result.append(DateInterval(start: start, end: part.start)) }
+            start = part.end
+        }
+        if start < whole.end { result.append(DateInterval(start: start, end: whole.end)) }
         return result
     }
 }
@@ -146,9 +185,11 @@ struct MinuteGrid {
     init(_ day: HealthDay, clock: DayClock, activities: [Activity]) {
         let count = clock.count
         var owner = Array(repeating: -1, count: count)
-        for (index, activity) in activities.enumerated() {
-            for part in activity.parts {
-                for minute in clock.minutes(in: part) where owner[minute] < 0 { owner[minute] = index }
+        for parts in [\Activity.parts, \.unrecorded] {
+            for (index, activity) in activities.enumerated() {
+                for part in activity[keyPath: parts] {
+                    for minute in clock.minutes(in: part) where owner[minute] < 0 { owner[minute] = index }
+                }
             }
         }
         self.owner = owner

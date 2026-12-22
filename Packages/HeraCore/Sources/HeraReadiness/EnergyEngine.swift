@@ -52,7 +52,8 @@ public enum EnergyEngine {
         let isAsleep = bins.map { $0.kind == .asleep }
         let recent = bins.suffix(Int(24 / C.stepHours))
         let measured = recent.isEmpty ? 0 : Double(recent.lazy.filter(isMeasured).count) / Double(recent.count)
-        guard !bins.isEmpty, isAsleep.contains(true) || measured >= C.sleeplessMeasured else {
+        let longest = longestSleep(isAsleep)
+        guard !bins.isEmpty, longest?.length ?? 0 >= C.nightBins || measured >= C.sleeplessMeasured else {
             return EnergyDay(day: input.stress.day, window: window, score: .missing(.energy, .noSleep, engine: version),
                              measuredShare: measured)
         }
@@ -72,7 +73,7 @@ public enum EnergyEngine {
             curve[curve.count - 1].value = state.value
         }
         state.days += 1
-        let wake = wakeIndex(isAsleep)
+        let wake = longest?.end
         let turnover = flows.charge + flows.mindful + flows.losses
         let drivers = EnergyDriver.allCases.map { id in
             ScoreDriver(id: id.rawValue, metric: id.metric, value: driverValue(id, input: input, bins: bins, strain: strain, focus: focus),
@@ -219,8 +220,8 @@ public enum EnergyEngine {
 
     private static func isMeasured(_ bin: StressBin) -> Bool { bin.kind == .activity || bin.heartRate != nil }
 
-    /// Curve index of the wake-up: the end of the longest sleep, where being up for less than an hour doesn't end it.
-    static func wakeIndex(_ isAsleep: [Bool]) -> Int? {
+    /// The longest sleep, where being up for less than an hour doesn't end it. `end` is the curve index of the wake-up.
+    static func longestSleep(_ isAsleep: [Bool]) -> (length: Int, end: Int)? {
         let shortBreak = 4
         var best: (length: Int, end: Int)?
         var start: Int?, last = 0
@@ -230,7 +231,7 @@ public enum EnergyEngine {
             let length = index - (start ?? index) + 1
             if length > (best?.length ?? 0) { best = (length, index + 1) }
         }
-        return best?.end
+        return best
     }
 
     private static func driverValue(_ id: EnergyDriver, input: EnergyInput, bins: [StressBin], strain: [Double], focus: [Double]) -> Double? {

@@ -94,6 +94,14 @@ struct BodySignalTests {
         #expect(updates[13].episode.isActive && !updates[14].episode.isActive)
     }
 
+    @Test func calmNightsAroundAGapAreNotInARow() {
+        let gap = run([3, 3, 0.5, nil, nil, nil, 0.5, 0.5])
+        #expect(gap.map(\.episode.isActive) == [false, true, true, true, true, true, true, false])
+        // Whoever wears the watch every other night doesn't keep the episode open for ever.
+        let everyOther = run([3, 3] + (0..<20).map { $0 % 2 == 0 ? nil : 0.5 })
+        #expect(everyOther[14].episode.isActive && !everyOther[15].episode.isActive && everyOther[15].episode.endedOn == day + 15)
+    }
+
     @Test func runGoesThroughTheHistoryInOrder() {
         var nights = Sample.history(60)
         for offset in 0...1 { nights[day + offset] = Sample.night(day + offset, hrv: 33, heartRate: 61, breaths: 15.9, temperature: 35.9) }

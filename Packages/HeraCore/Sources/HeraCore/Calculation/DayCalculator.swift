@@ -15,6 +15,29 @@ public struct CalculationResult: Sendable {
     public var isFull: Bool
 }
 
+/// Why the whole history is calculated. Earlier scores never change silently, so all but the first time come with a word.
+public enum FullRunReason: String, Sendable {
+    case first
+    /// An update calculates differently. Old and new results side by side would not be comparable.
+    case update
+    /// The first six weeks are over.
+    case settled
+
+    public var notice: (title: String, text: String)? {
+        switch self {
+        case .first: nil
+        case .update:
+            (tr("Hera calculates better now", "Hera rechnet jetzt besser"),
+             tr("Your earlier scores were calculated again in the same way, so that you can still compare them. Some have changed a little.",
+                "Deine früheren Werte wurden genauso neu berechnet, damit du sie weiter vergleichen kannst. Manche haben sich etwas geändert."))
+        case .settled:
+            (tr("Hera knows you better now", "Hera kennt dich jetzt besser"),
+             tr("After six weeks she knows your highest heart rate well enough. Your earlier scores were calculated again with it, and some have changed a little.",
+                "Nach sechs Wochen kennt sie deinen höchsten Puls gut genug. Deine früheren Werte wurden damit neu berechnet, manche haben sich etwas geändert."))
+        }
+    }
+}
+
 /// Turns stored days into stored results, one run after the other, away from the main thread.
 public actor DayCalculator {
     /// Days of records a run hands back; older ones are read from the store when a page needs them.
@@ -32,18 +55,21 @@ public actor DayCalculator {
 
     public init(store: any DayStore) { self.store = store }
 
-    /// True when everything has to be calculated again: an engine changed, or the first six weeks are over.
-    public func needsFullRun(_ inputs: CalculationInputs) async throws -> Bool {
+    /// Why everything has to be calculated again: nothing is there yet, an engine changed, or the first six weeks are over.
+    /// nil when what is stored is up to date.
+    public func fullRunReason(_ inputs: CalculationInputs) async throws -> FullRunReason? {
         let engines = try await store.storedEngines()
-        guard !engines.isEmpty else { return try await store.healthSpan() != nil }
-        guard engines == [DayRun.engines] else { return true }
+        guard !engines.isEmpty else { return try await store.healthSpan() != nil ? .first : nil }
+        guard engines == [DayRun.engines] else { return .update }
         let state = await state()
-        return !state.isSettled && inputs.today > inputs.person.startedOn + 42
+        return !state.isSettled && inputs.today > inputs.person.startedOn + 42 ? .settled : nil
     }
 
     /// Calculates from `first` up to today; nil = the whole history.
     ///
-    /// Recovery of earlier mornings stays as it was, unless `corrects` says that the person changed something about them.
+    /// Recovery of earlier mornings stays as it was. With `corrects` the person changed something, and mornings with another
+    /// check-in than before are calculated again. Nothing else that can be entered is part of Recovery: a coffee in the evening
+    /// must not change the morning.
     public func run(from first: DayKey?, inputs: CalculationInputs, corrects: Bool = false,
                     onProgress: (@Sendable (Double) -> Void)? = nil) async throws -> CalculationResult {
         let today = inputs.today, fileDays = try await store.fileDays()
@@ -56,13 +82,17 @@ public actor DayCalculator {
         let before = try await slimDays(from: start - DayRun.slimDaysBefore, to: today + 1)
         let memories = try await store.memories(from: start - DayRun.memoryDays, to: start - 1)
         var frozen: [DayKey: RecoveryDay] = [:]
-        if !isFull, !corrects {
-            for record in try await store.records(from: start, to: today) { frozen[record.day] = record.recovery }
+        if !isFull {
+            for record in try await store.records(from: start, to: today) {
+                if corrects, record.recovery.checkIn != inputs.checkIns[record.day]?.mean { continue }
+                frozen[record.day] = record.recovery
+            }
         }
+        let timeZones = Dictionary(before.map { ($0.day, $0.timeZone) }) { _, new in new }
         var facts: [DayKey: AppFacts] = [:]
         for (text, files) in Dictionary(grouping: try await store.files(from: start, to: today), by: \.day) {
             guard let day = DayKey(text) else { continue }
-            facts[day] = AppFacts.combine(day: day, files: files, timeZone: inputs.timeZone)
+            facts[day] = AppFacts.combine(day: day, files: files, timeZone: timeZones[day] ?? inputs.timeZone)
         }
         let context = inputs.context(facts: facts, fileDays: fileDays, frozen: frozen)
         var run = DayRun(range: range, slim: before, memories: memories, context: context)
@@ -161,7 +191,8 @@ public actor DayCalculator {
         let person = inputs.person
         var notes: [DayKey: SleepNote] = [:]
         for (text, note) in person.sleepNotes { if let day = DayKey(text) { notes[day] = note } }
-        guard let bedtime = SleepEngine.tonight(days: slim, notes: notes, profile: person.profile, settings: person.sleep, now: inputs.now,
+        let local = WallClock(days: slim, notes: notes, timeZone: inputs.timeZone)
+        guard let bedtime = SleepEngine.tonight(days: local.days, notes: local.notes, profile: person.profile, settings: person.sleep, now: inputs.now,
                                                 timeZone: inputs.timeZone) else { return TonightPlan() }
         let doses = slim.filter { $0.day >= inputs.today - 1 }.flatMap(\.caffeine)
         let caffeine = person.caffeine.day(doses: doses, now: inputs.now, bedtime: bedtime.lightsOut, timeZone: inputs.timeZone)

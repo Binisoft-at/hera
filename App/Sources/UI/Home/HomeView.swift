@@ -17,6 +17,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: Space.medium) {
                 HomeHeader()
                 HomeStatus()
+                HomeChangedScores()
                 top
             }
             if record != nil {

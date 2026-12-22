@@ -49,7 +49,7 @@ Sources:
 |---|---|---|
 | HRV asleep | 35% | Higher than usual adds points, up to a limit. Extremely high isn't better. |
 | Heart rate asleep | 25% | Lower than usual adds points, higher takes some off. |
-| Sleep score | 25% | Compared with your usual nights. |
+| Sleep score | 25% | Compared with your usual good nights. Too little sleep never becomes your normal, even when it happens often. |
 | Your check-in | 15% | Energy, body and mood from 1 to 5. Without it the other three count more. |
 
 Not included, and why:

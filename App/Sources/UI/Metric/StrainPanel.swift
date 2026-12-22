@@ -175,7 +175,8 @@ private struct StrainCurveCard: View {
     private var top: Double { min(100, max(record.target.high, strain.score.value ?? 0, 40) + 10) }
 
     private var chart: some View {
-        let start = record.day.start(in: record.timeZone), end = record.day.end(in: record.timeZone)
+        // The day of a flight to the west is longer than its clock.
+        let start = record.day.start(in: record.timeZone), end = max(record.day.end(in: record.timeZone), steps.last?.date ?? start)
         let tint = ScoreKind.strain.ink
         return Chart {
             RectangleMark(xStart: .value("From", start), xEnd: .value("To", end),
