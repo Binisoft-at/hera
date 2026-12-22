@@ -163,7 +163,7 @@ struct ShareBioAgeSheet: View {
         ShareLink(item: picture, preview: SharePreview(BioAgePicture.title, image: Image(decorative: image, scale: SharedPicture.scale))) {
             Label(tr("Share the picture", "Bild teilen"), systemImage: "square.and.arrow.up")
                 .font(.headline)
-                .foregroundStyle(Palette.card)
+                .foregroundStyle(Palette.onAccent)
                 .padding(.horizontal, Space.large)
                 .frame(minHeight: 36)
         }

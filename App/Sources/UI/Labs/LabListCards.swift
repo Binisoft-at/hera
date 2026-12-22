@@ -93,7 +93,7 @@ struct LabWelcomeCard: View {
         HeraCard {
             VStack(alignment: .leading, spacing: Space.large) {
                 HStack(spacing: Space.medium) {
-                    BuddyFace(mood: .happy, size: 54)
+                    BuddyFigure(mood: .idle, size: 54)
                     Text(tr("Give me a lab report and I'll explain every value.", "Gib mir einen Laborbefund, und ich erkläre dir jeden Wert."))
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(Palette.text)
@@ -105,7 +105,7 @@ struct LabWelcomeCard: View {
                     point("lock.fill", tr("Everything is read on your device. The image is not kept.", "Alles wird auf deinem Gerät gelesen. Das Bild wird nicht aufbewahrt."))
                 }
                 Button { app.open(.labScan) } label: {
-                    Label(tr("Read a report", "Befund einlesen"), systemImage: "doc.text.viewfinder").foregroundStyle(Palette.card).frame(maxWidth: .infinity, minHeight: 34)
+                    Label(tr("Read a report", "Befund einlesen"), systemImage: "doc.text.viewfinder").foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)

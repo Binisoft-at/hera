@@ -6,26 +6,35 @@ import AppKit
 import UIKit
 #endif
 
-/// Hera's colours, in one place. Every text colour has a contrast of at least 4.5 : 1 on `card` and on `background`,
-/// in light and in dark. Colour is never the only signal: a word or an arrow always goes with it.
+/// Hera's colours, in one place: the roles of the Unison design system (docs/DESIGN.md). Every text colour has a contrast of at least
+/// 4.5 : 1 on `background`, `card` and `raised`, in light and in dark. Colour is never the only signal: a word or an arrow always goes with it.
+/// The colours of her body belong to the pictures of her and are never used for text, buttons or numbers.
 enum Palette {
-    static let background = Color(light: 0xF5F2F0, dark: 0x131217)
-    static let card = Color(light: 0xFFFFFF, dark: 0x201E26)
-    static let raised = Color(light: 0xEFEAE8, dark: 0x2C2933)
+    static let background = Color(light: 0xF8F7F4, dark: 0x111727)
+    static let card = Color(light: 0xFFFFFF, dark: 0x1B2438)
+    static let raised = Color(light: 0xEFEEE9, dark: 0x25314A)
+    /// Behind something that belongs to Hera herself, for example her card on Home.
+    static let subtle = Color(light: 0xF0ECEF, dark: 0x25314A)
     /// Unlit ticks and empty ring tracks. Never text.
-    static let track = Color(light: 0xDDD6D5, dark: 0x3A3644)
-    static let hairline = Color(light: 0xE4DEDC, dark: 0x35313E)
-    static let text = Color(light: 0x1A181E, dark: 0xFFFFFF)
-    static let body = Color(light: 0x45414C, dark: 0xCBC7D2)
-    static let label = Color(light: 0x68636F, dark: 0xA9A4B4)
-    static let axis = Color(light: 0x6F6A76, dark: 0x9A95A6)
+    static let track = Color(light: 0xDDE1E8, dark: 0x3C4860)
+    static let hairline = Color(light: 0xD8DDE5, dark: 0x3C4860)
+    /// The edge of something you can use, when the edge is all that shows it.
+    static let control = Color(light: 0x6D7890, dark: 0x9AA9C2)
+    static let text = Color(light: 0x17213B, dark: 0xF5F7FC)
+    static let body = Color(light: 0x3C4863, dark: 0xD2DAE9)
+    static let label = Color(light: 0x526078, dark: 0xB8C2D6)
+    static let axis = Color(light: 0x5F6C84, dark: 0x9AA9C2)
 
-    static let better = Color(light: 0x0B7562, dark: 0x3FCFB0)
-    static let worse = Color(light: 0x9A5200, dark: 0xFFAE4A)
-    static let info = Color(light: 0x1F61C4, dark: 0x86B4FF)
-    static let accent = Color(light: 0xC73A4B, dark: 0xFF8676)
+    static let better = Color(light: 0x17653F, dark: 0x8DDAB0)
+    static let worse = Color(light: 0x825500, dark: 0xF1CD79)
+    static let info = Color(light: 0x2459AE, dark: 0xA8C8FF)
+    /// Everything that can be tapped. Text on a filled button is `onAccent`.
+    static let accent = Color(light: 0xA52B50, dark: 0xFF9CB4)
+    static let onAccent = Color(light: 0xFFFFFF, dark: 0x17213B)
+    /// The colour of the app icon. Only for large areas without text.
+    static let brand = Color(light: 0xCF426F, dark: 0xCF426F)
     /// Only for errors and deleting.
-    static let danger = Color(light: 0xB3261E, dark: 0xFF7A70)
+    static let danger = Color(light: 0xAD2636, dark: 0xFFABB4)
 
     /// Zones 0–5.
     static let zones: [Color] = [
@@ -127,12 +136,25 @@ extension Color {
     }
 }
 
-/// Distances and corners. Four sizes are enough for the whole app.
+/// Distances and corners.
 enum Space {
     static let small: CGFloat = 8
     static let medium: CGFloat = 12
+    /// Inside a card.
     static let large: CGFloat = 16
+    /// From the edge of the screen to the cards.
+    static let page: CGFloat = 20
+    /// Between two groups of cards.
     static let section: CGFloat = 32
-    static let corner: CGFloat = 22
+    static let corner: CGFloat = 24
     static let smallCorner: CGFloat = 16
+}
+
+/// How long things move. Nothing in Hera moves without a reason, and nothing moves forever.
+enum Motion {
+    static let fast = 0.16
+    static let standard = 0.24
+    /// One nod or one opening hand.
+    static let gesture = 0.6
+    static let celebration = 0.9
 }

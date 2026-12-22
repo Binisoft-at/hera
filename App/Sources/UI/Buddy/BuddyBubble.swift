@@ -74,7 +74,7 @@ private struct BuddyBubble: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Space.medium) {
-            BuddyFace(mood: buddyMood(message: message), size: 42)
+            BuddyFigure(mood: buddyMood(message: message), size: 42)
             VStack(alignment: .leading, spacing: 3) {
                 texts
                 if let action { button(action) }

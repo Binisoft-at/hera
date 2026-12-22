@@ -196,6 +196,7 @@ struct AppChrome: ViewModifier {
             .sheet(item: $app.sheet) { place in
                 SheetPage(place: place)
                     .environment(app)
+                    .environment(\.buddyPresence, app.buddy.presence)
                     .tint(Palette.accent)
                     .appearanceFromSettings()
             }

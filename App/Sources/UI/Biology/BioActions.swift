@@ -192,7 +192,7 @@ struct PrimaryButton: View {
                 Text(title)
             }
             .font(.headline)
-            .foregroundStyle(Palette.card)
+            .foregroundStyle(Palette.onAccent)
             .padding(.horizontal, Space.large)
             .frame(minHeight: 36)
         }

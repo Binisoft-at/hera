@@ -39,6 +39,7 @@ struct HeraApp: App {
                 // Texts are made when a page is drawn, so another language means drawing everything again.
                 .id(language)
                 .environment(app)
+                .environment(\.buddyPresence, app.buddy.presence)
                 .modelContainer(app.container)
                 .tint(Palette.accent)
                 .appearanceFromSettings()
@@ -46,6 +47,7 @@ struct HeraApp: App {
         .defaultSize(width: 1_120, height: 800)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await app.becameActive() } }
+            if phase == .background { app.buddy.sessionEnded() }
             #if os(iOS)
             if phase == .background { app.health.planBackgroundWork() }
             #endif
@@ -60,6 +62,7 @@ struct HeraApp: App {
         Settings {
             NavigationStack { SettingsView() }
                 .environment(app)
+                .environment(\.buddyPresence, app.buddy.presence)
                 .modelContainer(app.container)
                 .tint(Palette.accent)
                 .appearanceFromSettings()

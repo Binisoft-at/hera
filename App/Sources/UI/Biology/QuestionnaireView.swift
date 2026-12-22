@@ -117,7 +117,7 @@ struct QuestionnaireView: View {
             .buttonBorderShape(.circle)
             .accessibilityLabel(tr("Back", "Zurück"))
             Button { next(from: index) } label: {
-                Text(word).font(.headline).foregroundStyle(Palette.card).frame(maxWidth: .infinity, minHeight: 30).contentTransition(.opacity)
+                Text(word).font(.headline).foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 30).contentTransition(.opacity)
             }
             .buttonStyle(.glassProminent)
             .buttonBorderShape(.capsule)

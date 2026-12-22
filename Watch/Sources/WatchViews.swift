@@ -22,7 +22,7 @@ struct WatchRoot: View {
         } else {
             ScrollView {
                 VStack(spacing: 8) {
-                    BuddyFace(mood: .idle, size: 64 * WatchSize.scale)
+                    BuddyFigure(mood: .idle, size: 64 * WatchSize.scale)
                     Text(tr("Open Hera on your iPhone once", "Öffne Hera einmal am iPhone")).font(.headline)
                     Text(tr("Your scores then appear here by themselves.", "Danach erscheinen deine Werte hier von selbst."))
                         .font(.footnote).foregroundStyle(.secondary)

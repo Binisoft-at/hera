@@ -161,7 +161,7 @@ struct SessionIntro: View {
                     Text(startTitle)
                 }
                 .font(.headline)
-                .foregroundStyle(Palette.card)
+                .foregroundStyle(Palette.onAccent)
                 .frame(maxWidth: 420, minHeight: 36)
             }
             // Solid: glass over a list of steps lets their words through.

@@ -52,7 +52,7 @@ struct TourGuide: ViewModifier {
 
     private func header(_ progress: TourProgress<HeraTourSnapshot>, _ step: TourStep<HeraTourSnapshot>) -> some View {
         HStack(spacing: Space.medium) {
-            BuddyFace(mood: progress.isMet ? .happy : .speaking, size: 42)
+            BuddyFigure(mood: progress.isMet ? .celebrating : .explaining, size: 42)
             VStack(alignment: .leading, spacing: 1) {
                 Text(progress.isMet ? tr("Nice, that's it", "Super, genau so") : step.title).font(.headline).foregroundStyle(Palette.text)
                 Text(tr("Step \(progress.index + 1) of \(progress.steps.count)", "Schritt \(progress.index + 1) von \(progress.steps.count)"))
@@ -87,7 +87,7 @@ struct TourGuide: ViewModifier {
                 Button(tr("Back", "Zurück")) { goBack() }.buttonStyle(.borderless).tint(Palette.body)
             }
             if progress.primaryIsProminent {
-                Button { advance() } label: { Text(title(progress)).fontWeight(.semibold).foregroundStyle(Palette.card) }
+                Button { advance() } label: { Text(title(progress)).fontWeight(.semibold).foregroundStyle(Palette.onAccent) }
                     .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Palette.accent)
             } else {
                 // Skipping is fine, but doing the step is the main path.

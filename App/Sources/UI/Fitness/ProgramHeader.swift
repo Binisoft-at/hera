@@ -53,7 +53,7 @@ struct ProgramStartCard: View {
                 }
                 .environment(\.locale, HeraLanguage.locale)
                 Button { app.store.start(stored.program, on: start) } label: {
-                    Label(buttonTitle, systemImage: "play.fill").font(.headline).foregroundStyle(Palette.card).frame(maxWidth: .infinity, minHeight: 32)
+                    Label(buttonTitle, systemImage: "play.fill").font(.headline).foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 32)
                 }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
@@ -124,7 +124,7 @@ struct ProgramRunCard: View {
 
     private var resume: some View {
         Button { app.resumeProgram(stored) } label: {
-            Label(tr("Go on today", "Heute weitermachen"), systemImage: "play.fill").font(.headline).foregroundStyle(Palette.card).frame(maxWidth: .infinity, minHeight: 32)
+            Label(tr("Go on today", "Heute weitermachen"), systemImage: "play.fill").font(.headline).foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 32)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)

@@ -236,7 +236,7 @@ private struct CheckInResult: View {
 
     private var thinking: some View {
         VStack(spacing: Space.large) {
-            BuddyFace(mood: .thinking, size: 104)
+            BuddyFigure(mood: .thinking, size: 104)
             Text(tr("One moment, Hera is adding it up", "Einen Moment, Hera zählt zusammen"))
                 .font(.headline)
                 .foregroundStyle(Palette.label)
@@ -268,7 +268,7 @@ private struct CheckInResult: View {
             if let part = share(of: card) { Pill(text: part, symbol: "hand.tap", tint: Palette.info) }
             buttons(hasNumber: true)
         } else {
-            BuddyFace(mood: .happy, size: 104).padding(.top, Space.small)
+            BuddyFigure(mood: .celebrating, size: 112).padding(.top, Space.small)
             VStack(spacing: 6) {
                 Text(tr("Thanks, that is noted", "Danke, ist notiert")).font(.title2.weight(.bold)).foregroundStyle(Palette.text)
                 Text(reason).font(.body).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
@@ -281,7 +281,7 @@ private struct CheckInResult: View {
     private func buttons(hasNumber: Bool) -> some View {
         VStack(spacing: 4) {
             Button { dismiss() } label: {
-                Text(tr("Done", "Fertig")).font(.headline).foregroundStyle(Palette.card).frame(maxWidth: .infinity, minHeight: 36)
+                Text(tr("Done", "Fertig")).font(.headline).foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 36)
             }
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)

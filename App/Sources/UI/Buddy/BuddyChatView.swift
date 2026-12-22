@@ -143,7 +143,7 @@ struct BuddyChatView: View {
         ToolbarItem(placement: .principal) {
             HStack(spacing: Space.small) {
                 // The greeting shows her large already.
-                if !messages.isEmpty { BuddyFace(mood: app.buddy.mood, size: 30) }
+                if !messages.isEmpty { BuddyFigure(mood: app.buddy.mood, size: 30) }
                 Text(verbatim: "Hera").font(.headline).foregroundStyle(Palette.text)
             }
             .accessibilityElement(children: .combine)

@@ -75,7 +75,7 @@ struct CreateView: View {
         Button { app.open(.buddy(question: nil)) } label: {
             HeraCard(padding: Space.medium) {
                 HStack(spacing: Space.medium) {
-                    BuddyFace(mood: .happy, size: 44)
+                    BuddyFigure(mood: .listening, size: 44)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(tr("Ask Hera", "Frag Hera")).font(.headline).foregroundStyle(Palette.text)
                         Text(tr("About your numbers, or what to do next", "Zu deinen Werten oder was jetzt guttut")).font(.footnote).foregroundStyle(Palette.label)

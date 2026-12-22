@@ -240,11 +240,22 @@ import Testing
         func message(_ feeling: BuddyFeeling) -> BuddyMessage {
             BuddyMessage(id: "a", topic: .answer, symbol: "", title: "", lines: [BuddyLine(symbol: "", text: "", why: ["a"], feeling: feeling), BuddyLine(symbol: "", text: "", why: [])])
         }
-        #expect(BuddyFace.current() == .idle && BuddyFace.current(isResting: true) == .sleeping)
-        #expect(BuddyFace.current(isWorking: true, isSpeaking: true, message: message(.praise)) == .thinking)
-        #expect(BuddyFace.current(isSpeaking: true, message: message(.concern)) == .speaking)
-        #expect(BuddyFace.current(message: message(.praise)) == .happy && BuddyFace.current(message: message(.concern), isResting: true) == .concerned)
-        #expect(BuddyFace.current(message: message(.missing)) == .idle)
+        #expect(BuddyMood.current() == .idle && BuddyMood.current(isResting: true) == .resting)
+        #expect(BuddyMood.current(isWorking: true, isSpeaking: true, message: message(.praise)) == .thinking)
+        #expect(BuddyMood.current(isSpeaking: true, message: message(.neutral)) == .explaining)
+        #expect(BuddyMood.current(message: message(.missing)) == .uncertain)
+        // A serious topic keeps her calm, also while she talks and at night.
+        #expect(BuddyMood.current(isSpeaking: true, message: message(.concern)) == .supportive)
+        #expect(BuddyMood.current(message: message(.concern), isResting: true) == .supportive)
+        // A good value is no reason to celebrate: that pose never comes from a message.
+        #expect(BuddyMood.current(message: message(.praise)) == .encouraging)
+        #expect(BuddyMood.celebrating.afterwards == .idle && BuddyMood.explaining.afterwards == .explaining)
+    }
+
+    @Test func presence() {
+        #expect(BuddyPresence.allCases.map(\.showsFigure) == [true, true, false])
+        #expect(BuddyPresence.allCases.map(\.speaksUnasked) == [true, true, false])
+        #expect(Set(BuddyPresence.allCases.map(\.explanation)).count == 3)
     }
 }
 

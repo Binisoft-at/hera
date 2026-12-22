@@ -49,7 +49,7 @@ struct AppDetailPage: View {
                 if let url = sibling.url {
                     Button {
                         openURL(url) { isOpen in if !isOpen { isMissing = true } }
-                    } label: { Label(tr("Open \(sibling.name)", "\(sibling.name) öffnen"), systemImage: "arrow.up.forward.app").foregroundStyle(Palette.card).frame(maxWidth: .infinity) }
+                    } label: { Label(tr("Open \(sibling.name)", "\(sibling.name) öffnen"), systemImage: "arrow.up.forward.app").foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity) }
                         .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large).tint(Palette.accent)
                 }
             }

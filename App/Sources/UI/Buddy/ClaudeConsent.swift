@@ -35,7 +35,7 @@ struct ClaudeConsentView: View {
     private var question: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
             HStack(spacing: Space.medium) {
-                BuddyFace(mood: .speaking, size: 52)
+                BuddyFigure(mood: .explaining, size: 52)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(HeraCloud.consentTitle()).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
                     Text(tr("Model: \(model.name)", "Modell: \(model.name)")).font(.footnote).foregroundStyle(Palette.label)

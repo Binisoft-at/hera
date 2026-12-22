@@ -44,7 +44,7 @@ struct ProposalCard: View {
             }
             .buttonStyle(.bordered)
             Button { app.buddy.answerProposal(true) } label: {
-                Text(tr("Add", "Hinzufügen")).fontWeight(.semibold).foregroundStyle(Palette.card).frame(maxWidth: .infinity, minHeight: 32)
+                Text(tr("Add", "Hinzufügen")).fontWeight(.semibold).foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 32)
             }
             .buttonStyle(.borderedProminent)
         }

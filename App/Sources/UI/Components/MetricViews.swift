@@ -233,7 +233,7 @@ struct BuddyNote: View {
             VStack(alignment: .leading, spacing: 0) {
                 Button { withAnimation(.snappy) { isOpen.toggle() } } label: {
                     HStack(alignment: .center, spacing: Space.medium) {
-                        BuddyFace(mood: buddyMood(message: hint), size: 38)
+                        BuddyFigure(mood: buddyMood(message: hint), size: 38)
                         Text(hint.lines.first?.text ?? hint.title)
                             .font(.subheadline)
                             .foregroundStyle(Palette.body)

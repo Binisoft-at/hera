@@ -188,7 +188,7 @@ private struct WelcomeMainButton: View {
                 Text(title)
             }
             .font(.headline)
-            .foregroundStyle(Palette.card)
+            .foregroundStyle(Palette.onAccent)
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
@@ -247,7 +247,7 @@ struct WelcomePage<Content: View>: View {
         ScrollView {
             VStack(spacing: spacing) {
                 VStack(spacing: Space.medium) {
-                    BuddyFace(mood: mood, size: faceSize)
+                    BuddyFigure(mood: mood, size: faceSize)
                     Text(title).font(.largeTitle.weight(.semibold)).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
                     Text(text).font(.body).foregroundStyle(Palette.body).lineSpacing(3)
                 }

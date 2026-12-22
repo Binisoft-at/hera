@@ -187,7 +187,7 @@ struct SupportCard: View {
         HeraCard {
             VStack(alignment: .leading, spacing: Space.medium) {
                 HStack(alignment: .top, spacing: Space.medium) {
-                    BuddyFace(mood: .idle, size: 44)
+                    BuddyFigure(mood: .idle, size: 44)
                     Text(BioTexts.support).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
                 }
                 #if os(iOS)

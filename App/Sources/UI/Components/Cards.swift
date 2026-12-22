@@ -214,10 +214,18 @@ struct EmptyHint: View {
     let message: String
     var actionTitle: String?
     var action: (() -> Void)?
+    /// Hera instead of the symbol, for an empty page. Only where she isn't on the page already.
+    var hera: BuddyMood?
+
+    @Environment(\.buddyPresence) private var presence
 
     var body: some View {
         VStack(spacing: Space.medium) {
-            Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(Palette.label)
+            if let hera, presence.showsFigure {
+                BuddyFigure(mood: hera, size: 96)
+            } else {
+                Image(systemName: symbol).font(.system(size: 34, weight: .light)).foregroundStyle(Palette.label)
+            }
             Text(title).font(.headline).foregroundStyle(Palette.text)
             Text(message).font(.subheadline).foregroundStyle(Palette.label).multilineTextAlignment(.center)
             if let actionTitle, let action {
@@ -237,7 +245,7 @@ struct HeraPage<Content: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: spacing) { content }
-                .padding(.horizontal, Space.large)
+                .padding(.horizontal, Space.page)
                 .padding(.bottom, Space.section)
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)

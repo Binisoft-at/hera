@@ -220,7 +220,7 @@ private struct ImportReadingCover: View {
 
     var body: some View {
         VStack(spacing: Space.large) {
-            BuddyFace(mood: .thinking, size: 96)
+            BuddyFigure(mood: .thinking, size: 96)
             Text(tr("I'm reading your file", "Ich lese deine Datei")).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
             ProgressView().controlSize(.regular)
             Text(tr("Everything stays on this device.", "Alles bleibt auf diesem Gerät.")).font(.footnote).foregroundStyle(Palette.label)

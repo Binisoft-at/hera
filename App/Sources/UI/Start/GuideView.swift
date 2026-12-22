@@ -33,7 +33,7 @@ struct GuideView: View {
 
     private var welcome: some View {
         HStack(alignment: .center, spacing: Space.medium) {
-            BuddyFace(mood: .happy, size: 56)
+            BuddyFigure(mood: .explaining, size: 56)
             StartText(tr("There are no secret numbers here. Look up how each one is made, or simply ask me.",
                          "Hier gibt es keine geheimen Zahlen. Schau nach, wie jede entsteht, oder frag mich einfach."))
         }

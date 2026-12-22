@@ -98,7 +98,7 @@ struct SessionFinish: View {
 
     private var buttons: some View {
         VStack(spacing: Space.small) {
-            Button { dismiss() } label: { Text(tr("Done", "Fertig")).font(.headline).foregroundStyle(Palette.card).frame(maxWidth: 420, minHeight: 36) }
+            Button { dismiss() } label: { Text(tr("Done", "Fertig")).font(.headline).foregroundStyle(Palette.onAccent).frame(maxWidth: 420, minHeight: 36) }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
@@ -135,7 +135,7 @@ private struct SessionCelebration: View {
                 .stroke(ScoreKind.recovery.ringGradient(filled: share), style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .frame(width: 148, height: 148)
-            BuddyFace(mood: isQuiet ? .idle : .happy, size: 96)
+            BuddyFigure(mood: isQuiet ? .resting : .celebrating, size: 96)
         }
         .frame(width: 230, height: 200)
         .onAppear { close() }

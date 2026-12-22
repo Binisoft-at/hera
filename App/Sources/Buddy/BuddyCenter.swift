@@ -56,6 +56,13 @@ final class BuddyCenter {
     }
     var tone: BuddyTone { didSet { keep(tone, "buddy.tone"); conversation = nil; onDevice.forget() } }
     var policy: OverlayPolicy { didSet { keep(policy, "buddy.policy") } }
+    /// How much of her is on the screen. "Quiet" also takes away a message that is up right now.
+    var presence: BuddyPresence {
+        didSet {
+            keep(presence, "buddy.presence")
+            if !presence.speaksUnasked, bubble != nil { closeBubble(byPerson: false) }
+        }
+    }
 
     @ObservationIgnored private let onDevice = OnDeviceBrain()
     @ObservationIgnored private var conversation: ClaudeConversation?
@@ -77,6 +84,7 @@ final class BuddyCenter {
         settings = isDemo ? HeraCloud.standardSettings : Self.kept("buddy.settings") ?? HeraCloud.standardSettings
         tone = isDemo ? .calm : Self.kept("buddy.tone") ?? .calm
         policy = isDemo ? OverlayPolicy() : Self.kept("buddy.policy") ?? OverlayPolicy()
+        presence = isDemo ? .compact : Self.kept("buddy.presence") ?? .compact
         history = isDemo ? [] : Self.kept("buddy.history") ?? []
         spending = Self.kept("buddy.spending") ?? ClaudeSpending(month: DayKey(Date()))
         guard !isDemo else { return }
@@ -97,8 +105,11 @@ final class BuddyCenter {
     }
 
     /// The card on Home for this part of the day.
-    var briefing: BuddyMessage? { context(.home).map(HeraInsights.briefing) }
-    func hint(_ screen: BuddyScreen) -> BuddyMessage? { context(screen).map(HeraInsights.hint) }
+    var briefing: BuddyMessage? { presence.speaksUnasked ? greeting : nil }
+    /// The same at the top of the chat. Whoever opens the chat wants to hear from her, so "Quiet" doesn't count here.
+    var greeting: BuddyMessage? { context(.home).map(HeraInsights.briefing) }
+    /// One line for a page. nil when the person wants it quiet.
+    func hint(_ screen: BuddyScreen) -> BuddyMessage? { presence.speaksUnasked ? context(screen).map(HeraInsights.hint) : nil }
     func summary(_ screen: BuddyScreen) -> BuddyMessage? { context(screen).map(HeraInsights.summary) }
     func suggestions(_ screen: BuddyScreen) -> [String] { context(screen).map { HeraQuestions.suggestions($0) } ?? [] }
 
@@ -158,6 +169,10 @@ final class BuddyCenter {
 
     // MARK: Little messages
 
+    /// Hera comes up by herself at most once while the app is open. Leaving the app ends the session.
+    @ObservationIgnored private var cameUpInThisSession = false
+    func sessionEnded() { cameUpInThisSession = false }
+
     /// New numbers, another page or another part of the day.
     func momentChanged() {
         guard !isDemo || app?.isSandbox == false else { return }
@@ -171,13 +186,14 @@ final class BuddyCenter {
     }
 
     private func offerBubble() {
-        guard bubble == nil, let app, app.launch.screen == nil || !app.launch.isDemo, let context = context(screen) else { return }
+        guard presence.speaksUnasked, !cameUpInThisSession, bubble == nil, let app, app.launch.screen == nil || !app.launch.isDemo, let context = context(screen) else { return }
         let now = Date(), day = DayKey(now), time = ClockTime(now)
         let isChatOpen = if case .buddy? = app.sheet { true } else { false }
         let situation = OverlaySituation(isInputOpen: isInputOpen || (app.sheet != nil && !isChatOpen), isChatOpen: isChatOpen, isOnboarding: app.tour != nil)
         let shownToday = Set(history.filter { $0.day == day }.map(\.messageID))
         guard let message = policy.next(from: HeraInsights.messages(context, excluding: shownToday), history: history, situation: situation, day: day, time: time) else { return }
-        withAnimation(.spring(duration: 0.5, bounce: 0.25)) { bubble = message }
+        withAnimation(.easeOut(duration: Motion.standard)) { bubble = message }
+        cameUpInThisSession = true
         remember(OverlayRecord(message, day: day, time: time))
     }
 

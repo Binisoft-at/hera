@@ -7,7 +7,7 @@ struct WelcomeMac: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        WelcomePage(mood: app.macLink?.lastTransfer == nil ? .idle : .happy, title: tr("Connect your iPhone", "Verbinde dein iPhone"),
+        WelcomePage(mood: app.macLink?.lastTransfer == nil ? .explaining : .encouraging, title: tr("Connect your iPhone", "Verbinde dein iPhone"),
                     text: tr("Apple Health lives on your iPhone. Hera there reads and calculates, and sends everything to this Mac.",
                              "Apple Health gibt es auf dem iPhone. Hera liest und rechnet dort und schickt dir alles auf diesen Mac.")) {
             VStack(spacing: Space.section) {

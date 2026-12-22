@@ -246,7 +246,7 @@ struct ChatDraft: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Space.small) {
-            BuddyFace(mood: app.buddy.draft.isEmpty ? .thinking : .speaking, size: 32)
+            BuddyFigure(mood: app.buddy.draft.isEmpty ? .thinking : .explaining, size: 32)
             if app.buddy.draft.isEmpty {
                 Text(app.buddy.activity ?? tr("Thinking …", "Überlegt …"))
                     .font(.subheadline)

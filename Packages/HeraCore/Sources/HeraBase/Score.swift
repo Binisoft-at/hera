@@ -159,17 +159,27 @@ public struct ScoreResult: Codable, Equatable, Sendable {
     public var rounded: Int? { value.map { Int($0.rounded()) } }
 }
 
-/// How Hera looks right now.
+/// How Hera stands there right now. There is one picture for each. She only illustrates: what she shows is always written next to her as well.
 public enum BuddyMood: String, Codable, CaseIterable, Sendable {
-    case idle, thinking, speaking, happy, concerned, sleeping
+    /// Friendly and quiet. Most of the time.
+    case idle
+    /// The person opens a field or starts to write.
+    case listening
+    /// Only while a real request is running.
+    case thinking
+    /// One open hand towards what she explains.
+    case explaining
+    /// A small invitation to an optional next step.
+    case encouraging
+    /// Once and briefly, only after something was really saved or finished. Never because of a health value.
+    case celebrating
+    /// Closed eyes: the evening, the night, a quiet session.
+    case resting
+    /// Something is missing or contradicts itself.
+    case uncertain
+    /// A sensitive topic or a technical error: steady and calm.
+    case supportive
 
-    /// Speed of her calm movement.
-    public var breathsPerSecond: Double {
-        switch self {
-        case .sleeping: 0.12
-        case .idle, .happy: 0.2
-        case .concerned: 0.24
-        case .thinking, .speaking: 0.4
-        }
-    }
+    /// The pose she takes when a short gesture is over.
+    public var afterwards: BuddyMood { self == .celebrating ? .idle : self }
 }

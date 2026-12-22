@@ -73,7 +73,7 @@ struct SettingsView: View {
         Section {
             NavigationLink { BuddySettingsView() } label: {
                 HStack(spacing: Space.medium) {
-                    BuddyFace(mood: .idle, size: 30)
+                    BuddyFigure(mood: .idle, size: 30)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: "Hera Buddy").foregroundStyle(Palette.text)
                         Text(tr("Tone, messages, who answers, voice", "Ton, Nachrichten, wer antwortet, Stimme")).font(.footnote).foregroundStyle(Palette.label)

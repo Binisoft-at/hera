@@ -67,7 +67,7 @@ private struct LabReadingPage: View {
     var body: some View {
         VStack(spacing: Space.large) {
             Spacer()
-            BuddyFace(mood: .thinking, size: 110)
+            BuddyFigure(mood: .thinking, size: 110)
             Text(tr("I'm reading your report", "Ich lese deinen Befund")).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
             ProgressView(value: progress).tint(Palette.accent).frame(maxWidth: 260)
                 .accessibilityLabel(tr("Reading", "Wird gelesen"))
@@ -167,7 +167,7 @@ private struct LabSourcePage: View {
 
     private var hero: some View {
         VStack(spacing: Space.medium) {
-            BuddyFace(mood: .idle, size: 84)
+            BuddyFigure(mood: .idle, size: 84)
             Text(tr("Show me your report", "Zeig mir deinen Befund")).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
             Text(tr("I read the table, you check every row, then I explain the values.", "Ich lese die Tabelle, du prüfst jede Zeile, dann erkläre ich dir die Werte."))
                 .font(.subheadline).foregroundStyle(Palette.body)

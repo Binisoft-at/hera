@@ -53,7 +53,7 @@ struct AppsView: View {
         HeraCard {
             VStack(alignment: .leading, spacing: Space.medium) {
                 HStack(spacing: Space.medium) {
-                    BuddyFace(mood: isChecking ? .thinking : .idle, size: 52)
+                    BuddyFigure(mood: isChecking ? .thinking : .idle, size: 52)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(headline(board)).font(.headline).foregroundStyle(Palette.text).contentTransition(.numericText())
                         Text(lastLook).font(.footnote).foregroundStyle(Palette.label)

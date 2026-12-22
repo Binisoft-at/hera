@@ -16,7 +16,7 @@ struct ImportExamplePage: View {
                          "Eine Hera-Datei ist eine Tabelle mit einer Sache pro Zeile. Die Spalte „type“ sagt, was es ist. Spalten, die du nicht brauchst, bleiben leer oder fehlen ganz."))
             VStack(spacing: Space.medium) {
                 Button { reader.read(example, store: app.store, name: tr("Example file", "Beispieldatei")) } label: {
-                    Label(tr("Try the import", "Import ausprobieren"), systemImage: "play.fill").foregroundStyle(Palette.card).frame(maxWidth: .infinity)
+                    Label(tr("Try the import", "Import ausprobieren"), systemImage: "play.fill").foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large).tint(Palette.accent)
                 StartCopyButton(title: tr("Copy the example", "Beispiel kopieren")) { example }

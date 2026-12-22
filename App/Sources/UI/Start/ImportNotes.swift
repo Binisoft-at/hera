@@ -15,7 +15,7 @@ struct ImportNothingFound: View {
                 VStack(alignment: .leading, spacing: Space.medium) {
                     StartText(tr("This looks like the text of a lab report. Hera can read it value by value.", "Das sieht nach dem Text eines Laborbefunds aus. Hera kann ihn Wert für Wert lesen."))
                     NavigationLink { LabScanView(text: text) } label: {
-                        Label(tr("Read it as a report", "Als Befund einlesen"), systemImage: "testtube.2").foregroundStyle(Palette.card).frame(maxWidth: .infinity)
+                        Label(tr("Read it as a report", "Als Befund einlesen"), systemImage: "testtube.2").foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large).tint(Palette.accent)
                 }

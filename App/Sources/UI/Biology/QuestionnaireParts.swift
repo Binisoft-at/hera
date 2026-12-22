@@ -24,7 +24,7 @@ struct QuestionnaireStart: View {
     private var bar: some View {
         Button(action: start) {
             Text(isFirstTime ? tr("Let's start", "Los geht's") : tr("Continue", "Weitermachen"))
-                .font(.headline).foregroundStyle(Palette.card).frame(maxWidth: .infinity, minHeight: 30)
+                .font(.headline).foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 30)
         }
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
@@ -37,7 +37,7 @@ struct QuestionnaireStart: View {
 
     private var welcome: some View {
         VStack(spacing: Space.large) {
-            BuddyFace(mood: .happy, size: 96)
+            BuddyFigure(mood: .encouraging, size: 104)
             Text(tr("What your watch can't know", "Was deine Uhr nicht wissen kann"))
                 .font(.title2.weight(.bold)).foregroundStyle(Palette.text).multilineTextAlignment(.center)
             HeraCard {
@@ -67,7 +67,7 @@ struct QuestionnaireStart: View {
 
     private var overview: some View {
         HStack(spacing: Space.medium) {
-            BuddyFace(mood: isComplete ? .happy : .idle, size: 56)
+            BuddyFigure(mood: isComplete ? .celebrating : .idle, size: 56)
             VStack(alignment: .leading, spacing: 2) {
                 Text(isComplete ? tr("Everything is answered", "Alles ist beantwortet") : tr("Good to see you again", "Schön, dass du wieder da bist"))
                     .font(.headline).foregroundStyle(Palette.text)
@@ -149,7 +149,7 @@ struct QuestionnaireResult: View {
 
     private var bar: some View {
         Button(action: done) {
-            Text(tr("Done", "Fertig")).font(.headline).foregroundStyle(Palette.card).frame(maxWidth: .infinity, minHeight: 30)
+            Text(tr("Done", "Fertig")).font(.headline).foregroundStyle(Palette.onAccent).frame(maxWidth: .infinity, minHeight: 30)
         }
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)

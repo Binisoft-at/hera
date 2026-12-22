@@ -19,7 +19,7 @@ struct BuddySettingsView: View {
     private var header: some View {
         Section {
             VStack(spacing: Space.small) {
-                BuddyFace(mood: app.buddy.mood, size: 84)
+                BuddyFigure(mood: app.buddy.mood, size: 84)
                 Text(verbatim: "Hera").font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
                 Text(tr("She explains your day, answers questions and comes up with a short message now and then.",
                         "Sie erklärt deinen Tag, beantwortet Fragen und meldet sich ab und zu mit einer kurzen Nachricht."))

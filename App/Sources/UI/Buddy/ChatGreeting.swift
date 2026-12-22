@@ -10,7 +10,7 @@ struct ChatGreeting: View {
     var body: some View {
         VStack(spacing: Space.large) {
             VStack(spacing: Space.small) {
-                BuddyFace(mood: app.buddy.mood, size: 76)
+                BuddyFigure(mood: app.buddy.mood, size: 76)
                 VStack(spacing: 4) {
                     Text(title).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
                     Text(tr("Ask me about your day, your numbers or your plan.", "Frag mich nach deinem Tag, deinen Werten oder deinem Plan."))
@@ -20,7 +20,7 @@ struct ChatGreeting: View {
                 .multilineTextAlignment(.center)
             }
             .accessibilityElement(children: .combine)
-            if let briefing = app.buddy.briefing {
+            if let briefing = app.buddy.greeting {
                 ChatBriefing(briefing: briefing)
                 questions
             } else if isReading {
@@ -32,7 +32,7 @@ struct ChatGreeting: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var title: String { app.buddy.briefing?.title ?? tr("Hi, I'm Hera", "Hallo, ich bin Hera") }
+    private var title: String { app.buddy.greeting?.title ?? tr("Hi, I'm Hera", "Hallo, ich bin Hera") }
     private var isReading: Bool { app.health.phase == .starting || app.health.isCalculating }
 
     @ViewBuilder private var questions: some View {

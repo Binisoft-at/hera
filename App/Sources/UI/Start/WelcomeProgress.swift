@@ -88,9 +88,9 @@ enum ReadingState: Equatable {
 
     var mood: BuddyMood {
         switch self {
-        case .done, .demo: .happy
+        case .done, .demo: .celebrating
         case .recent, .history, .calculating, .phoneSending: .thinking
-        case .locked, .paused, .waitingForPhone: .sleeping
+        case .locked, .paused, .waitingForPhone: .resting
         case .notConnected, .empty: .idle
         }
     }

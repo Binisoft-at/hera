@@ -18,6 +18,8 @@ struct TourView: View {
             if let practice {
                 PracticePage(steps: steps, startAt: startAt ?? host.launch.tourStep, onFinish: onFinish)
                     .environment(practice)
+                    // The tour explains her, so she is there even when the person has it quiet otherwise.
+                    .environment(\.buddyPresence, practice.buddy.presence)
                     .modelContainer(practice.container)
                     .modifier(AppChrome(app: practice))
                     .tint(Palette.accent)

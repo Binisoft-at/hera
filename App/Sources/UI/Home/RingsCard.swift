@@ -225,7 +225,7 @@ private struct HomeInsight: View {
 
     private var summary: some View {
         HStack(alignment: .top, spacing: Space.medium) {
-            BuddyFace(mood: note.mood, size: 40)
+            BuddyFigure(mood: note.mood, size: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text(note.title).font(.headline).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
                 if !isOpen {
@@ -265,7 +265,7 @@ private struct HomeInsight: View {
 
     @ViewBuilder private var buttons: some View {
         if let action = note.action {
-            Button { app.buddy.perform(action) } label: { Text(action.title).fontWeight(.semibold).foregroundStyle(Palette.card) }
+            Button { app.buddy.perform(action) } label: { Text(action.title).fontWeight(.semibold).foregroundStyle(Palette.onAccent) }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
                 .tint(Palette.accent)

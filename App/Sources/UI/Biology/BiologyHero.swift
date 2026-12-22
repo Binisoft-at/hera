@@ -160,7 +160,7 @@ struct QuestionnaireInvitation: View {
     var body: some View {
         HeraCard {
             VStack(spacing: Space.medium) {
-                BuddyFace(mood: .happy, size: 72)
+                BuddyFigure(mood: .encouraging, size: 72)
                 Text(tr("Tell Hera a little about you", "Erzähl Hera ein wenig von dir")).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
                 Text(tr("Sleep, steps and pulse come from your watch. Food, smoking or stress only you know. Four minutes, and you can skip everything.",
                         "Schlaf, Schritte und Puls kennt deine Uhr. Essen, Rauchen oder Stress kennst nur du. Vier Minuten, und du kannst alles überspringen."))

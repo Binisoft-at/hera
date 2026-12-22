@@ -81,7 +81,7 @@ private struct ImportSummary: View {
         HeraCard {
             VStack(alignment: .leading, spacing: Space.medium) {
                 HStack(spacing: Space.medium) {
-                    BuddyFace(mood: review.isEmpty ? .thinking : .happy, size: 44)
+                    BuddyFigure(mood: review.isEmpty ? .uncertain : .idle, size: 44)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(headline).font(.headline).foregroundStyle(Palette.text).contentTransition(.numericText())
                         Text(name ?? tr("Pasted text", "Eingefügter Text")).font(.footnote).foregroundStyle(Palette.label).lineLimit(2)

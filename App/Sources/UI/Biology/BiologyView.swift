@@ -244,7 +244,7 @@ struct CalculatingNote: View {
 
     var body: some View {
         VStack(spacing: Space.medium) {
-            BuddyFace(mood: .thinking, size: 64)
+            BuddyFigure(mood: .thinking, size: 64)
             Text(tr("Hera is calculating", "Hera rechnet")).font(.headline).foregroundStyle(Palette.text)
             if let progress {
                 ProgressView(value: min(max(progress, 0), 1)).tint(Palette.accent).frame(maxWidth: 220)

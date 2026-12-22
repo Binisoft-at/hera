@@ -64,7 +64,7 @@ struct InsightsView: View {
                                       "Dein iPhone sucht nach Mustern und schickt sie hierher, wenn beide im selben WLAN sind."))
             } else if app.health.phase == .starting || app.health.isSearchingPatterns || app.health.isCalculating {
                 VStack(spacing: Space.medium) {
-                    BuddyFace(mood: .thinking, size: 64)
+                    BuddyFigure(mood: .thinking, size: 64)
                     Text(tr("Hera is comparing your days", "Hera vergleicht deine Tage")).font(.headline).foregroundStyle(Palette.text)
                     ProgressView()
                 }

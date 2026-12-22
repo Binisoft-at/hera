@@ -38,7 +38,7 @@ struct AskHeraBar: View {
 
     private var content: some View {
         HStack(spacing: isShort ? 7 : 10) {
-            BuddyFace(mood: app.buddy.mood, size: isShort ? 26 : 34)
+            BuddyFigure(mood: app.buddy.mood, size: isShort ? 26 : 34)
             VStack(alignment: .leading, spacing: 1) {
                 Text(firstLine).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
                 if !isShort, let secondLine {
