@@ -73,7 +73,7 @@ private struct FactorForm: View {
         .inlineNavigationTitle()
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button(tr("Save", "Speichern")) { save() }.disabled(!draft.isComplete)
+                Button(tr("Save", "Sichern")) { save() }.disabled(!draft.isComplete)
             }
         }
         .onAppear { if factor == nil { isNaming = true } }

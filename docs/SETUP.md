@@ -46,3 +46,13 @@ make check                                             # no Mac needed
 cp Config/Local.xcconfig.example Config/Local.xcconfig # set DEVELOPMENT_TEAM (Mac, signed runs)
 make open
 ```
+
+## Claude and ElevenLabs (optional, per person)
+
+Hera works without either. The keys are typed into the app, never into a file, a chat or this repository.
+
+- **Claude**: Claude Console → workspace "Hera" with a monthly limit → API key. In Hera: Einstellungen → Hera Buddy → Claude →
+  "Schlüssel einfügen" → "Testen", then read what is sent and agree.
+- **ElevenLabs**: API key with Text to Speech, Voices and User. In Hera: Einstellungen → Hera Buddy → Stimme.
+
+Both keys sit in the iCloud Keychain and are shared with the other Binisoft apps.

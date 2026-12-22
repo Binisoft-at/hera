@@ -19,8 +19,8 @@ struct ScoreComplication: Widget {
         AppIntentConfiguration(kind: "HeraScore", intent: FaceIntent.self, provider: FaceProvider()) { entry in
             ScoreFace(entry: entry).containerBackground(.clear, for: .widget)
         }
-        .configurationDisplayName("Hera Score")
-        .description("One of your scores.")
+        .configurationDisplayName(tr("Hera Score", "Hera-Score"))
+        .description(tr("One of your scores.", "Einer deiner Scores."))
         .supportedFamilies([.accessoryCircular, .accessoryCorner])
     }
 }
@@ -30,8 +30,8 @@ struct OverviewComplication: Widget {
         StaticConfiguration(kind: "HeraOverview", provider: OverviewProvider()) { entry in
             OverviewFace(entry: entry).containerBackground(.clear, for: .widget)
         }
-        .configurationDisplayName("Hera Today")
-        .description("Recovery, strain and sleep.")
+        .configurationDisplayName(tr("Hera Today", "Hera heute"))
+        .description(tr("Recovery, strain and sleep.", "Erholung, Belastung und Schlaf."))
         .supportedFamilies([.accessoryRectangular, .accessoryInline])
     }
 }

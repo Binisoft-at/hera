@@ -82,7 +82,7 @@ struct ExperimentForm: View {
         .inlineNavigationTitle()
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button(isStarted ? tr("Save", "Speichern") : tr("Start", "Starten")) { save() }.disabled(!draft.isComplete)
+                Button(isStarted ? tr("Save", "Sichern") : tr("Start", "Starten")) { save() }.disabled(!draft.isComplete)
             }
         }
         .navigationDestination(isPresented: $isChoosing) {

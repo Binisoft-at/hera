@@ -27,8 +27,6 @@ struct SettingsForm<Content: View>: View {
         .inlineNavigationTitle()
         #if os(iOS)
         .scrollDismissesKeyboard(.interactively)
-        // The sheet covers the page that shows these messages otherwise.
-        .toasts(app.toasts, bottomPadding: Space.large)
         .toolbar {
             // A number pad has no Return key.
             ToolbarItemGroup(placement: .keyboard) {

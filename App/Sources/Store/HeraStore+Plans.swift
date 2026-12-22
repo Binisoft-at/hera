@@ -64,11 +64,16 @@ extension HeraStore {
     }
 
     private func plans<Content: Codable & Equatable>(_ kind: String) -> [StoredPlan<Content>] {
-        var seen: Set<String> = []
-        return fetch(#Predicate<PlanRecord> { $0.kindRaw == kind && $0.deletedAt == nil }, sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)]).compactMap { record in
-            guard seen.insert(record.key).inserted, let data = record.content, let content = try? PlanArchive.decode(Content.self, from: data).content else { return nil }
-            return StoredPlan(id: record.uuid, key: record.key, content: content, startDay: record.startDay.flatMap { DayKey($0) }, isFinished: record.isFinished)
+        let order: [SortDescriptor<PlanRecord>] = [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)]
+        let records: [PlanRecord] = fetch(#Predicate<PlanRecord> { $0.kindRaw == kind && $0.deletedAt == nil }, sortBy: order)
+        var seen: Set<String> = [], result: [StoredPlan<Content>] = []
+        for record in records {
+            guard seen.insert(record.key).inserted, let data = record.content,
+                  let content = try? PlanArchive.decode(Content.self, from: data).content else { continue }
+            let start: DayKey? = record.startDay.flatMap { DayKey($0) }
+            result.append(StoredPlan<Content>(id: record.uuid, key: record.key, content: content, startDay: start, isFinished: record.isFinished))
         }
+        return result
     }
 
     var runningPrograms: [ActiveProgram] { programs.filter(\.isRunning).compactMap(\.active) }
@@ -172,8 +177,10 @@ extension HeraStore {
     /// Saves what happened with an item; nil takes it back.
     func mark(_ item: PlannedItem, _ mark: DoneMark?) {
         let key = item.program, name = item.item.key, day = item.day.text, slot = item.slot
-        let known = fetch(#Predicate<ProgramMark> { $0.programKey == key && $0.itemKey == name && $0.day == day && $0.deletedAt == nil }).filter { row in
-            row.answers.flatMap { try? JSONDecoder().decode(DoneMark.self, from: $0) }?.slot == slot
+        let sameDay: [ProgramMark] = fetch(#Predicate<ProgramMark> { $0.programKey == key && $0.day == day && $0.deletedAt == nil })
+        let known = sameDay.filter { row in
+            guard row.itemKey == name, let data = row.answers else { return false }
+            return (try? JSONDecoder().decode(DoneMark.self, from: data))?.slot == slot
         }
         known.forEach { $0.moveToTrash() }
         if let mark {
@@ -222,12 +229,20 @@ extension HeraStore {
         savePlan(PlanKind.session, key: item.key, title: item.title, content: try? PlanArchive.encode(item), startDay: nil)
     }
 
-    func setFinished(_ isFinished: Bool, plan id: UUID) {
+    func setFinished(_ isFinished: Bool, plan id: UUID, showsMessage: Bool = true) {
         guard let record = fetch(#Predicate<PlanRecord> { $0.uuid == id }).first else { return }
         record.isFinished = isFinished
         record.touch()
         loadPlans()
         save(.display)
+        guard showsMessage else { return }
+        toasts.show(isFinished ? tr("Marked as finished", "Als erledigt markiert") : tr("Active again", "Wieder aktiv"),
+                    symbol: isFinished ? "checkmark.circle.fill" : "arrow.uturn.backward") { [weak self] in
+            record.isFinished = !isFinished
+            record.touch()
+            self?.loadPlans()
+            self?.save(.display)
+        }
     }
 
     func deletePlan(_ id: UUID) {

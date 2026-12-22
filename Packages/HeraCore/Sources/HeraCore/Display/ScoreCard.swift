@@ -52,7 +52,7 @@ public struct ScoreCard: Equatable, Identifiable, Sendable {
     /// "74%" or "–".
     public var valueText: String { result.kind.metric.text(result.value) }
     /// "3 of 7 nights" while Hera is still learning, "So far today" while the day runs; nil when there is nothing to add.
-    public var stateText: String? { result.state.note }
+    public var stateText: String? { result.state.longNote }
 
     public init(result: ScoreResult, word: String, summary: String, rows: [Row]) {
         self.result = result
@@ -63,8 +63,8 @@ public struct ScoreCard: Equatable, Identifiable, Sendable {
 }
 
 public extension ScoreState {
-    /// A short note next to the number.
-    var note: String? {
+    /// A note next to the number. Rings and the watch use a shorter one.
+    var longNote: String? {
         switch self {
         case .ready: nil
         case .provisional: tr("So far today", "Bis jetzt heute")
@@ -111,7 +111,7 @@ public extension DayRecord {
                                  metric: id == nil ? driver.metric : nil, workoutID: id.flatMap { kinds[$0] == nil ? nil : $0 },
                                  isAvailable: driver.isAvailable)
         }
-        let summary = strain.loadPoints.map { target.text(points: $0) } ?? score.state.note.map { $0 + "." } ?? ""
+        let summary = strain.loadPoints.map { target.text(points: $0) } ?? score.state.longNote.map { $0 + "." } ?? ""
         return ScoreCard(result: score, word: score.value.map { StrainLevel(strain: $0).title } ?? "", summary: summary, rows: rows)
     }
 

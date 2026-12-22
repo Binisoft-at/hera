@@ -106,7 +106,7 @@ struct EraseSettingsView: View {
             Toggle(tr("Yes, delete everything of mine", "Ja, alles von mir löschen"), isOn: $isSure).tint(Palette.danger)
             if isSure {
                 if app.buddy.maskedKey != nil {
-                    Toggle(tr("My Claude key as well", "Auch meinen Claude-Schlüssel"), isOn: $takesKeys)
+                    Toggle(tr("My keys for Claude and ElevenLabs as well", "Auch meine Schlüssel für Claude und ElevenLabs"), isOn: $takesKeys)
                 }
                 Button(tr("Delete everything", "Alles löschen"), role: .destructive) { asksForEverything = true }.foregroundStyle(Palette.danger)
             }
@@ -116,8 +116,8 @@ struct EraseSettingsView: View {
             VStack(alignment: .leading, spacing: Space.small) {
                 SettingsFooter(tr("On this device: health data, scores, lab reports, measurements, your details, the chat and the reminders. Also on your other devices and in iCloud: journal, programs and goals. Nothing goes to the trash.",
                                   "Auf diesem Gerät: Gesundheitsdaten, Scores, Laborbefunde, Messwerte, deine Angaben, der Chat und die Erinnerungen. Auch auf deinen anderen Geräten und in iCloud: Journal, Programme und Ziele. Nichts davon landet im Papierkorb."))
-                SettingsFooter(tr("Apple Health and your other Binisoft apps stay as they are. Voices from ElevenLabs and the key for them are removed under Hera Buddy → Voice.",
-                                  "Apple Health und deine anderen Binisoft-Apps bleiben, wie sie sind. Stimmen von ElevenLabs und den Schlüssel dafür löschst du unter Hera Buddy → Stimme."))
+                SettingsFooter(tr("Apple Health and the data of your other Binisoft apps stay as they are. The keys are shared with those apps, so deleting them here removes them there too.",
+                                  "Apple Health und die Daten deiner anderen Binisoft-Apps bleiben, wie sie sind. Die Schlüssel teilt Hera mit diesen Apps: Löschst du sie hier, fehlen sie auch dort."))
                 if isSure, app.buddy.maskedKey != nil {
                     SettingsFooter(tr("Your other Binisoft apps use the same key. If you delete it, they lose it too.", "Deine anderen Binisoft-Apps nutzen denselben Schlüssel. Löschst du ihn, fehlt er auch dort."))
                 }
@@ -134,6 +134,8 @@ struct EraseSettingsView: View {
             await app.health.realArchive?.eraseAppFiles()
             app.buddy.clearChat()
             app.buddy.turnCloudOff(deletesKey: takesKeys)
+            if takesKeys { VoiceCenter.shared.deleteKey() }
+            await VoiceCenter.shared.deleteFiles()
             await ReminderList.removeAll()
             app.store.eraseEverything()
             isWorking = false

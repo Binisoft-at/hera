@@ -171,9 +171,9 @@ struct ExperimentDetail: View {
 
     private func file(_ isFiled: Bool) {
         let store = app.store, id = item.stored.id
-        store.setFinished(isFiled, plan: id)
+        store.setFinished(isFiled, plan: id, showsMessage: false)
         app.toasts.show(isFiled ? tr("Experiment filed", "Experiment abgelegt") : tr("Back in the overview", "Wieder in der Übersicht"), symbol: "archivebox.fill") {
-            store.setFinished(!isFiled, plan: id)
+            store.setFinished(!isFiled, plan: id, showsMessage: false)
         }
         if isFiled { dismiss() }
     }

@@ -87,7 +87,7 @@ struct JournalAmountControl: View {
             .background(Capsule().fill(Palette.raised).frame(height: 38))
             .alert(row.factor.title.text, isPresented: $isTyping) {
                 exactField
-                Button(tr("Save", "Speichern")) { if let exact = row.factor.amount(from: typed) { change(exact) } }
+                Button(tr("Save", "Sichern")) { if let exact = row.factor.amount(from: typed) { change(exact) } }
                 Button(tr("Cancel", "Abbrechen"), role: .cancel) {}
             } message: {
                 Text(unitHint)

@@ -173,6 +173,7 @@ struct AppChrome: ViewModifier {
 /// A sheet with its own navigation, so a page inside can open the next one, and a button that closes it.
 private struct SheetPage: View {
     let place: AppPlace
+    @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -188,6 +189,8 @@ private struct SheetPage: View {
         #if os(macOS)
         .frame(minWidth: 560, idealWidth: 640, minHeight: 560, idealHeight: 720)
         #else
+        // The sheet covers the page that shows these messages otherwise.
+        .toasts(app.toasts, bottomPadding: Space.large)
         .presentationDetents(detents)
         #endif
     }

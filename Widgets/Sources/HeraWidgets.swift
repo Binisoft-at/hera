@@ -20,8 +20,8 @@ struct TodayWidget: Widget {
         StaticConfiguration(kind: "HeraToday", provider: OverviewProvider()) { entry in
             TodayWidgetView(entry: entry).containerBackground(Palette.card, for: .widget)
         }
-        .configurationDisplayName("Today")
-        .description("Strain, recovery and sleep, and what they mean for today.")
+        .configurationDisplayName(tr("Today", "Heute"))
+        .description(tr("Strain, recovery and sleep, and what they mean for today.", "Belastung, Erholung und Schlaf, und was sie für heute bedeuten."))
         .supportedFamilies([.systemMedium, .systemLarge])
     }
 }
@@ -31,8 +31,8 @@ struct ScoreWidget: Widget {
         AppIntentConfiguration(kind: "HeraScore", intent: FaceIntent.self, provider: FaceProvider()) { entry in
             ScoreWidgetView(entry: entry)
         }
-        .configurationDisplayName("One Score")
-        .description("One score with its most important reason.")
+        .configurationDisplayName(tr("One Score", "Ein Score"))
+        .description(tr("One score with its most important reason.", "Ein Score mit seinem wichtigsten Grund."))
         .supportedFamilies([.systemSmall, .accessoryCircular])
     }
 }
@@ -42,8 +42,8 @@ struct LockOverviewWidget: Widget {
         StaticConfiguration(kind: "HeraLock", provider: OverviewProvider()) { entry in
             LockOverviewView(entry: entry).containerBackground(.clear, for: .widget)
         }
-        .configurationDisplayName("Hera Today")
-        .description("Recovery, strain and sleep.")
+        .configurationDisplayName(tr("Hera Today", "Hera heute"))
+        .description(tr("Recovery, strain and sleep.", "Erholung, Belastung und Schlaf."))
         .supportedFamilies([.accessoryRectangular, .accessoryInline])
     }
 }

@@ -27,7 +27,8 @@ struct MetricDetailView: View {
             }
             MetricPatterns(metric: metric)
             MetricGuideSections(metric: metric)
-            MetricMethod(metric: metric)
+            // The panel of the Biological Age ends with its own method.
+            if metric != .biologicalAge { MetricMethod(metric: metric) }
             MetricFooter()
         }
         .navigationTitle(metric.title)
