@@ -94,11 +94,19 @@ struct QuestionnaireStart: View {
     private func topic(_ state: QuestionBlockState) -> some View {
         HStack(spacing: Space.medium) {
             Image(systemName: symbol(state)).font(.title3).foregroundStyle(state.isDone ? Palette.better : state.due.isEmpty ? Palette.axis : Palette.info)
-            Text(state.block.title.text).font(.body).foregroundStyle(Palette.text).multilineTextAlignment(.leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(state.block.title.text).font(.body).foregroundStyle(Palette.text)
+                if !isFirstTime, let summary = state.summary {
+                    Text(summary).font(.footnote).foregroundStyle(Palette.label).lineLimit(2)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Space.small)
             Text(note(state)).font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.label)
         }
+        .padding(.vertical, Space.small)
         .frame(minHeight: 50)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)

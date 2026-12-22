@@ -7,6 +7,8 @@ public struct QuestionBlockState: Equatable, Identifiable, Sendable {
     public var total: Int
     /// Answers older than six months: "Still true?"
     public var due: [BioQuestionID]
+    /// What was answered, in a line.
+    public var summary: String?
 
     public var id: String { block.id }
     public var isDone: Bool { answered == total && due.isEmpty }
@@ -17,7 +19,7 @@ public extension BioQuestionnaire {
     func state(of block: BioQuestionBlock, _ answers: BioAnswers, on day: DayKey) -> QuestionBlockState {
         let shown = questions(in: block.id, for: answers), ids = Set(shown.map(\.id))
         return QuestionBlockState(block: block, answered: shown.count { answers[$0.id] != nil }, total: shown.count,
-                                  due: due(answers, on: day).filter(ids.contains))
+                                  due: due(answers, on: day).filter(ids.contains), summary: summary(of: block, answers))
     }
 
     func states(_ answers: BioAnswers, on day: DayKey) -> [QuestionBlockState] { blocks.map { state(of: $0, answers, on: day) } }

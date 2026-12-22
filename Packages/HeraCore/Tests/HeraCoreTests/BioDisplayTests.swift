@@ -158,6 +158,27 @@ struct BioDisplayTests {
         }
     }
 
+    @Test("Every topic says what was answered, in a line")
+    func answersInWords() throws {
+        let flow = BioQuestionnaire.standard, answers = DemoWorld(now: DemoWorldTests.now, timeZone: DemoWorldTests.zone, count: 3).person.answers
+        let lines = Dictionary(uniqueKeysWithValues: flow.states(answers, on: Self.today).map { ($0.id, $0.summary) })
+        HeraLanguage.$forced.withValue(true) { for state in flow.states(answers, on: Self.today) { print("SUMMARY", state.id, state.summary ?? "–") } }
+        #expect(lines.values.allSatisfy { $0?.isEmpty == false })
+
+        func line(_ block: String, _ answers: BioAnswers) -> String? { flow.blocks.first { $0.id == block }.flatMap { flow.summary(of: $0, answers) } }
+        var other = BioAnswers()
+        #expect(flow.states(other, on: Self.today).allSatisfy { $0.summary == nil })
+        other[.motherAlive] = .choice("no", on: Self.today)
+        #expect(line("family", other) == tr("Mother: has died", "Mutter: verstorben"))
+        other[.motherAge] = .number(71, on: Self.today)
+        other[.motherEarlyHeartAttack] = .choice("no", on: Self.today)
+        #expect(line("family", other) == tr("Mother: lived to 71", "Mutter: wurde 71\u{00A0}Jahre alt"))
+        other[.alcoholDays] = .number(0, on: Self.today)
+        #expect(line("alcohol", other) == tr("No alcohol", "Kein Alkohol"))
+        other[.smoking] = .choice("never", on: Self.today)
+        #expect(line("nicotine", other) == tr("Smoking: Never", "Rauchen: Nie"))
+    }
+
     @Test("The questionnaire knows where to go on, and taps give the right answers")
     func questions() throws {
         let flow = BioQuestionnaire.standard
