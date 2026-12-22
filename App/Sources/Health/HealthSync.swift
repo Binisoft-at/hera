@@ -356,7 +356,7 @@ final class HealthSync {
         observers.forEach(store.stop)
         observers = []
         heard = []
-        store.disableAllBackgroundDelivery { _, _ in }
+        Task { [store] in try? await store.disableAllBackgroundDelivery() }
         if let unlocked { NotificationCenter.default.removeObserver(unlocked) }
         unlocked = nil
         defaults.removeObject(forKey: Key.asked)
