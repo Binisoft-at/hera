@@ -40,6 +40,7 @@ enum AppPlace: Identifiable, Hashable {
     case labReport(UUID)
     case confidence
     case workout(UUID)
+    case workouts
     case insights
     case apps
     case guide
@@ -67,7 +68,7 @@ enum AppPlace: Identifiable, Hashable {
 
     var isPage: Bool {
         switch self {
-        case .metric, .allMetrics, .programs, .program, .biomarkers, .biomarker, .labReport, .confidence, .workout, .insights, .apps, .guide: true
+        case .metric, .allMetrics, .programs, .program, .biomarkers, .biomarker, .labReport, .confidence, .workout, .workouts, .insights, .apps, .guide: true
         default: false
         }
     }

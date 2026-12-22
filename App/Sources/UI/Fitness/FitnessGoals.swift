@@ -1,0 +1,137 @@
+import SwiftUI
+import HeraCore
+
+/// Own goals with the way that is already done.
+struct FitnessGoalsSection: View {
+    @Environment(AppModel.self) private var app
+    @State private var showsFinished = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.medium) {
+            SectionTitle(tr("Goals", "Ziele"), actionTitle: tr("New goal", "Neues Ziel")) { app.open(.goal(key: nil)) }
+            if open.isEmpty { empty } else { list(open) }
+            if !finished.isEmpty { finishedPart }
+        }
+        .animation(.snappy, value: app.store.goals)
+    }
+
+    private var open: [StoredPlan<GoalPlan>] { app.store.goals.filter { !$0.isFinished } }
+    private var finished: [StoredPlan<GoalPlan>] { app.store.goals.filter(\.isFinished) }
+
+    private func list(_ goals: [StoredPlan<GoalPlan>]) -> some View {
+        HeraCard(padding: Space.medium) {
+            VStack(spacing: 0) {
+                ForEach(goals) { goal in
+                    if goal.id != goals.first?.id { Hairline().padding(.leading, 44) }
+                    FitnessGoalRow(goal: goal)
+                }
+            }
+        }
+    }
+
+    private var empty: some View {
+        HeraCard {
+            EmptyHint(symbol: "target", title: tr("What would you like to change?", "Was möchtest du ändern?"),
+                      message: tr("Pick a number, a value and a day. Hera shows you how far you are.", "Wähl eine Zahl, einen Wert und einen Tag. Hera zeigt dir, wie weit du bist."),
+                      actionTitle: tr("Set a goal", "Ziel setzen")) { app.open(.goal(key: nil)) }
+        }
+    }
+
+    @ViewBuilder private var finishedPart: some View {
+        Button { withAnimation(.snappy) { showsFinished.toggle() } } label: {
+            HStack(spacing: 6) {
+                Text(tr("Finished goals", "Abgeschlossene Ziele") + " (\(finished.count))")
+                Image(systemName: "chevron.down").imageScale(.small).rotationEffect(.degrees(showsFinished ? 180 : 0))
+            }
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(Palette.label)
+            .padding(.horizontal, 4)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        if showsFinished { list(finished) }
+    }
+}
+
+/// One goal: name, bar and a plain sentence about the distance. Opens the editor.
+struct FitnessGoalRow: View {
+    let goal: StoredPlan<GoalPlan>
+
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let now = standing
+        Button { app.open(.goal(key: goal.key)) } label: {
+            HStack(alignment: .top, spacing: Space.medium) {
+                SymbolBadge(symbol: goal.isFinished ? "checkmark" : goal.content.metric.symbol, tint: goal.content.metric.tint)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
+                        Spacer(minLength: Space.small)
+                        if let now { share(now) }
+                    }
+                    if let now { FitnessGoalBar(share: now.share, timeShare: now.timeShare, isReached: now.isReached, colors: goal.content.metric.gradient) }
+                    Text(now?.text ?? tr("No value yet: \(goal.content.goal.text(goal.content.metric))", "Noch kein Wert: \(goal.content.goal.text(goal.content.metric))"))
+                        .font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+                }
+                .multilineTextAlignment(.leading)
+            }
+            .padding(.vertical, 10)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button(goal.isFinished ? tr("Open again", "Wieder öffnen") : tr("Finish", "Abschließen"), systemImage: goal.isFinished ? "arrow.uturn.backward" : "checkmark") {
+                app.store.setFinished(!goal.isFinished, plan: goal.id)
+            }
+            Button(tr("Show history", "Verlauf zeigen"), systemImage: "chart.xyaxis.line") { app.open(.metric(goal.content.metric)) }
+            Button(tr("Delete", "Löschen"), systemImage: "trash", role: .destructive) { app.store.deletePlan(goal.id) }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var title: String { goal.content.title.isEmpty ? goal.content.metric.title : goal.content.title }
+
+    private var standing: GoalProgress? {
+        let today = DayKey(Date())
+        return GoalHelp.progress(goal.content, app.health[goal.content.metric], began: goal.startDay ?? today, today: today)
+    }
+
+    private func share(_ progress: GoalProgress) -> some View {
+        HStack(spacing: 3) {
+            if progress.isReached { Image(systemName: "checkmark.circle.fill").imageScale(.small) }
+            Text(progress.isReached ? tr("Reached", "Erreicht") : MetricID.strain.text(progress.share * 100)).monospacedDigit()
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(progress.isReached ? Palette.better : Palette.text)
+    }
+}
+
+/// The way from the start to the goal. The small mark shows how much of the time is over.
+struct FitnessGoalBar: View {
+    let share: Double
+    var timeShare: Double?
+    var isReached = false
+    let colors: [Color]
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            ZStack(alignment: .leading) {
+                Capsule().fill(Palette.track)
+                Capsule().fill(fill).frame(width: max(8, width * CGFloat(share)))
+                if let timeShare, !isReached {
+                    Capsule().fill(Palette.text).frame(width: 2.5, height: 14).offset(x: max(0, min(width - 2.5, width * CGFloat(timeShare))))
+                }
+            }
+        }
+        .frame(height: 8)
+        .animation(.snappy, value: share)
+        .accessibilityHidden(true)
+    }
+
+    private var fill: AnyShapeStyle {
+        isReached ? AnyShapeStyle(Palette.better) : AnyShapeStyle(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
+    }
+}

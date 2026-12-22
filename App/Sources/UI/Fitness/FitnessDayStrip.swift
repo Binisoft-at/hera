@@ -1,0 +1,148 @@
+import SwiftUI
+import HeraCore
+
+/// The days as small capsules with what you did. Swipe it and the day in the middle is chosen; a tap does the same.
+struct FitnessDayStrip: View {
+    @Environment(AppModel.self) private var app
+    @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 92
+    @ScaledMetric(relativeTo: .caption) private var width: CGFloat = 46
+
+    /// The day in the middle of the strip.
+    @State private var middle: DayKey?
+
+    private static let past = 180
+    /// A few days ahead, so today isn't at the edge.
+    private static let ahead = 3
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Image(systemName: "arrowtriangle.down.fill").font(.system(size: 8)).foregroundStyle(Palette.text).accessibilityHidden(true)
+            GeometryReader { proxy in
+                strip(margin: max(0, (proxy.size.width - width) / 2))
+            }
+            .frame(height: height)
+        }
+        // The strip runs to the edges of the window, the page around it has a margin.
+        .padding(.horizontal, -Space.large)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .sensoryFeedback(.selection, trigger: app.day)
+    }
+
+    private var days: [DayKey] {
+        let today = DayKey(Date())
+        return DayKey.range(min(today - Self.past, app.day - 30), today + Self.ahead)
+    }
+
+    private func strip(margin: CGFloat) -> some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 6) {
+                ForEach(days, id: \.self) { day in capsule(day) }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, margin, for: .scrollContent)
+        .scrollTargetBehavior(.viewAligned)
+        .scrollPosition(id: $middle, anchor: .center)
+        .defaultScrollAnchor(.trailing)
+        .onScrollPhaseChange { _, phase in if phase == .idle { settle() } }
+        .onAppear { middle = app.day }
+        .onChange(of: app.day) { _, day in
+            guard middle != day else { return }
+            withAnimation(.snappy) { middle = day }
+        }
+    }
+
+    /// The strip has come to rest: its middle is the new day. Days that haven't happened yet slide back.
+    private func settle() {
+        guard let middle, middle != app.day else { return }
+        let today = DayKey(Date())
+        if middle <= today { app.day = middle; return }
+        if app.day == today { withAnimation(.snappy) { self.middle = today } } else { app.day = today }
+    }
+
+    private func capsule(_ day: DayKey) -> some View {
+        let today = DayKey(Date())
+        return Button { app.day = day } label: {
+            FitnessDayCapsule(day: day, isSelected: day == app.day, isToday: day == today, activity: activity(day, today: today))
+                .frame(width: width, height: height)
+        }
+        .buttonStyle(.plain)
+        .disabled(day > today)
+        // One request reads the week before and after, so every seventh day is enough.
+        .onAppear { if day.weekday == 4, day <= today { _ = app.health.record(day) } }
+    }
+
+    private func activity(_ day: DayKey, today: DayKey) -> FitnessDayCapsule.Activity {
+        guard day <= today, let record = app.health.records[day] else { return .unknown }
+        let kinds = record.workouts.map(\.kind)
+        if let first = kinds.first { return .workouts(first, count: kinds.count) }
+        return day == today ? .open : record.isEmpty ? .unknown : .rest
+    }
+}
+
+/// Weekday, date and what happened. The symbol says it, the small number counts more than one workout.
+private struct FitnessDayCapsule: View {
+    enum Activity: Equatable {
+        case workouts(ActivityKind, count: Int)
+        case rest
+        /// Today, and nothing yet.
+        case open
+        /// In the future, or nothing was recorded.
+        case unknown
+    }
+
+    let day: DayKey
+    let isSelected: Bool
+    let isToday: Bool
+    let activity: Activity
+
+    var body: some View {
+        VStack(spacing: 5) {
+            Text(HeraFormat.shortWeekday(day.weekday)).font(.caption2.weight(.medium)).foregroundStyle(isSelected ? Palette.card : Palette.label)
+            Text(verbatim: "\(day.dayOfMonth)").font(.headline).foregroundStyle(isSelected ? Palette.card : Palette.text).monospacedDigit()
+            symbol.frame(height: 22)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(isSelected ? Palette.text : Palette.card, in: .capsule)
+        .overlay { if isToday, !isSelected { Capsule().strokeBorder(Palette.accent, lineWidth: 1.5) } }
+        .opacity(activity == .unknown && !isSelected ? 0.6 : 1)
+        .contentShape(.capsule)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
+    }
+
+    @ViewBuilder private var symbol: some View {
+        switch activity {
+        case .workouts(let kind, let count):
+            Image(systemName: kind.symbol)
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(isSelected ? Palette.card : ScoreKind.strain.ink)
+                .overlay(alignment: .topTrailing) { if count > 1 { badge(count) } }
+        case .rest: Image(systemName: "zzz").font(.caption.weight(.semibold)).foregroundStyle(isSelected ? Palette.card : Palette.label)
+        case .open: Image(systemName: "circle.dotted").font(.caption).foregroundStyle(isSelected ? Palette.card : Palette.label)
+        case .unknown: Circle().fill(isSelected ? Palette.card : Palette.track).frame(width: 4, height: 4)
+        }
+    }
+
+    private func badge(_ count: Int) -> some View {
+        Text(verbatim: "\(count)")
+            .font(.system(size: 10, weight: .bold, design: .rounded))
+            .foregroundStyle(isSelected ? Palette.text : Palette.card)
+            .frame(minWidth: 15, minHeight: 15)
+            .background(isSelected ? Palette.card : Palette.text, in: .circle)
+            .offset(x: 9, y: -7)
+    }
+
+    private var spoken: String {
+        let date = "\(HeraFormat.weekday(day.weekday)), \(HeraFormat.day(day))" + (isToday ? ", " + tr("today", "heute") : "")
+        switch activity {
+        case .workouts(let kind, let count):
+            return date + ", " + (count == 1 ? kind.title : tr("\(count) workouts, first \(kind.title)", "\(count) Trainings, zuerst \(kind.title)"))
+        case .rest: return date + ", " + tr("rest day", "Ruhetag")
+        case .open: return date + ", " + tr("no workout yet", "noch kein Training")
+        case .unknown: return date + ", " + tr("nothing recorded", "nichts aufgezeichnet")
+        }
+    }
+}
