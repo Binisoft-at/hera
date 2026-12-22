@@ -1,0 +1,56 @@
+DEFINE SCHEMA
+
+    RECORD TYPE CD_Folder (
+        CD_createdAt    TIMESTAMP,
+        CD_deletedAt    TIMESTAMP,
+        CD_entityName   STRING,
+        CD_modifiedAt   TIMESTAMP,
+        CD_name         STRING,
+        CD_sortOrder    DOUBLE,
+        CD_uuid         STRING,
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE QUERYABLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CD_Item (
+        CD_completedAt  TIMESTAMP,
+        CD_createdAt    TIMESTAMP,
+        CD_deletedAt    TIMESTAMP,
+        CD_entityName   STRING,
+        CD_folder       STRING,
+        CD_importKey    STRING,
+        CD_isDone       INT64,
+        CD_modifiedAt   TIMESTAMP,
+        CD_notes        STRING,
+        CD_sortOrder    DOUBLE,
+        CD_title        STRING,
+        CD_uuid         STRING,
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE QUERYABLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE Users (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        roles           LIST<INT64>,
+        GRANT WRITE TO "_creator",
+        GRANT READ TO "_world"
+    );
