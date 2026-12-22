@@ -97,7 +97,7 @@ struct MeasurementForm: View {
     /// The same limits as in the calculation. Said here at once, not only after saving.
     private var isVeryHighPressure: Bool {
         guard kind.metric == .systolic, values.count == 2, pairProblem == nil else { return false }
-        return (values[0] ?? 0) >= 180 || (values[1] ?? 0) >= 120
+        return BioPressureReading.isVeryHigh(values[0] ?? 0, values[1])
     }
 
     private var urgent: some View {

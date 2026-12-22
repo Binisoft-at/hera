@@ -22,6 +22,6 @@ struct LabSourcesTests {
         let glucose = try #require(library["glucose"])
         #expect(glucose.sources.first?.title.en == "Study on PubMed: typical range, best zone" && glucose.sources.count == 2)
         #expect(LabPublisher.name("https://example.org/a").en == "example.org")
-        #expect(LabPublisher.name("https://www.npmjs.com/package/a").en.contains("not a medical source"))
+        #expect(!LabLibrary.shared.markers.contains { $0.source?.contains("npmjs") == true })
     }
 }

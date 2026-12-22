@@ -207,12 +207,16 @@ struct GlucoseTests {
         func end(_ parts: [SleepSegmentRecord]) -> Date? { Glucose.wokeUp(parts, on: Self.day, timeZone: Self.zone) }
         #expect(end(night + [nap, bed]) == CaffeineTests.at("06:30") && end([nap] + night.reversed()) == CaffeineTests.at("06:30"))
         #expect(end([bed]) == nil && end([]) == nil && end([sleep(CaffeineTests.at("15:00"), 1)]) == nil)
-        // With a night and a meal after it the first finger value is the fasting one; a snack in the night is not breakfast.
+        // With a night and a meal after it the first finger value is the fasting one, unless the last food was less than eight hours before.
         let finger = [TimedSample(start: CaffeineTests.at("06:50"), value: 95), TimedSample(start: CaffeineTests.at("09:30"), value: 130)]
         func fasting(_ meals: [String]) -> Double? {
             Glucose.day(Self.day, samples: finger, sleep: night, meals: meals.map { CaffeineTests.at($0) }, now: self.night, timeZone: Self.zone).fasting
         }
-        #expect(fasting(["01:00", "07:30", "12:00"]) == 95 && fasting([]) == 95 && fasting(["06:40"]) == nil)
+        #expect(fasting(["07:30", "12:00"]) == 95 && fasting([]) == 95 && fasting(["06:40"]) == nil && fasting(["01:00", "07:30"]) == nil)
+        func fasting(after hours: Double) -> Double? {
+            Glucose.day(Self.day, samples: finger, sleep: night, meals: [midnight.addingTimeInterval(-hours * 3_600)], now: self.night, timeZone: Self.zone).fasting
+        }
+        #expect(fasting(after: 2) == 95 && fasting(after: 0.5) == nil)
         // The night to tomorrow belongs to tomorrow.
         #expect(end([sleep(CaffeineTests.at("22:00"), 8)]) == nil)
     }

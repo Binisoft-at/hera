@@ -2592,11 +2592,11 @@
     "ageMin": 18,
     "ageMax": null,
     "low": null,
-    "high": 1.0
+    "high": 0.6
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 0,
    "high": 100
@@ -2656,8 +2656,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": false,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.med.uni-magdeburg.de/fme/institute/ikc/dokumente/l2017_3.pdf",
+  "verifyAt": "https://www.med.uni-magdeburg.de/fme/institute/ikc/dokumente/l2017_3.pdf",
   "loinc": "71695-1",
   "loincCandidate": null,
   "loincDisplay": "Immature granulocytes/Leukocytes in Blood by Automated count",
@@ -3056,12 +3056,12 @@
     "sex": "any",
     "ageMin": 18,
     "ageMax": null,
-    "low": 2.0,
+    "low": 2,
     "high": 3.6
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 0.667,
    "high": 10.8
@@ -3119,8 +3119,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": false,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_T/Transferrin_FB-PAE_6_TR_OE.pdf",
+  "verifyAt": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_T/Transferrin_FB-PAE_6_TR_OE.pdf",
   "loinc": "3034-6",
   "loincCandidate": null,
   "loincDisplay": "Transferrin [Mass/volume] in Serum or Plasma",
@@ -6440,8 +6440,6 @@
   "name_de": "BUN/Kreatinin-Quotient",
   "aliases": [
    "BUN/Creatinine",
-   "Harnstoff/Kreatinin",
-   "Harnstoff-Kreatinin-Quotient",
    "BUN/Krea"
   ],
   "category": "kidney",
@@ -6466,8 +6464,8 @@
     "high": 20
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "A rule of thumb, not a measured range. Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 3.33,
    "high": 60.0
@@ -6519,8 +6517,8 @@
   "mergeInto": null,
   "formulaId": "bun_crea",
   "inBevel": true,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.mdcalc.com/calc/10501/bun-creatinine-ratio",
+  "verifyAt": "https://www.mdcalc.com/calc/10501/bun-creatinine-ratio",
   "loinc": "3097-3",
   "loincCandidate": null,
   "loincDisplay": "Urea nitrogen/Creatinine [Mass Ratio] in Serum or Plasma",
@@ -6591,7 +6589,7 @@
    "low": null,
    "high": 360,
    "note": "6 mg/dL (360 µmol/L) is the EULAR treatment target in gout. For people without gout it is only orientation.",
-   "source": "https://www.eurekalert.org/news-releases/1087327",
+   "source": "https://doi.org/10.1136/annrheumdis-2016-209707",
    "bySex": null,
    "text_en": "6 mg/dL (360 µmol/L) is the treatment goal in gout. Without gout it is only orientation.",
    "text_de": "6 mg/dL (360 µmol/L) ist das Behandlungsziel bei Gicht. Ohne Gicht ist es nur eine Orientierung."
@@ -7910,11 +7908,11 @@
     "ageMin": 18,
     "ageMax": null,
     "low": 1.65,
-    "high": 2.8
+    "high": 2.65
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened (4.0 to 6.8 mg/dL)",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 0.55,
    "high": 8.4
@@ -7965,8 +7963,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": true,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://ribook.risch.ch/de/analyse/MGEC",
+  "verifyAt": "https://ribook.risch.ch/de/analyse/MGEC",
   "loinc": "26746-8",
   "loincCandidate": null,
   "loincDisplay": "Magnesium [Mass/volume] in Red Blood Cells",
@@ -9025,11 +9023,11 @@
     "ageMin": 18,
     "ageMax": null,
     "low": null,
-    "high": 5.1
+    "high": 3.42
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened (0.3 mg/dL)",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 0.0,
    "high": 102.0
@@ -9094,8 +9092,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": false,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_B/Bilirubin_direkt_FB-PAE_6_BILD_OE-MB.pdf",
+  "verifyAt": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_B/Bilirubin_direkt_FB-PAE_6_BILD_OE-MB.pdf",
   "loinc": "14629-0",
   "loincCandidate": null,
   "loincDisplay": "Bilirub Direct SerPl-sCnc",
@@ -9580,8 +9578,8 @@
     "high": 100
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 9.33,
    "high": 2000.0
@@ -9652,8 +9650,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": true,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_A/Amylase_FB-PAE_6_AMYL_OE.pdf",
+  "verifyAt": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_A/Amylase_FB-PAE_6_AMYL_OE.pdf",
   "loinc": "1798-8",
   "loincCandidate": null,
   "loincDisplay": "Amylase [Enzymatic activity/volume] in Serum or Plasma",
@@ -9960,8 +9958,8 @@
     "high": 35
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Exam reference table; no range of a German-speaking laboratory was found. Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 6.67,
    "high": 105.0
@@ -10024,8 +10022,8 @@
   "mergeInto": null,
   "formulaId": "globulin",
   "inBevel": true,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.abim.org/media/e2wdwdqu/laboratory-reference-ranges.pdf",
+  "verifyAt": "https://www.abim.org/media/e2wdwdqu/laboratory-reference-ranges.pdf",
   "loinc": "2336-6",
   "loincCandidate": null,
   "loincDisplay": "Globulin [Mass/volume] in Serum",
@@ -11380,8 +11378,8 @@
     "high": 100
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 0.0,
    "high": 100000
@@ -11431,8 +11429,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": false,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://dermatologie.tirol-kliniken.at/page.cfm?genericpageid=1133&vpath=dermatologie%2Fdiagnostik%2Fparameter-datenbank%2Fparameterdetails",
+  "verifyAt": "https://dermatologie.tirol-kliniken.at/page.cfm?genericpageid=1133&vpath=dermatologie%2Fdiagnostik%2Fparameter-datenbank%2Fparameterdetails",
   "loinc": "19113-0",
   "loincCandidate": null,
   "loincDisplay": "IgE [Units/volume] in Serum or Plasma",
@@ -12176,11 +12174,11 @@
     "ageMin": 18,
     "ageMax": null,
     "low": null,
-    "high": 378
+    "high": 271
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 0.0,
    "high": 7560.0
@@ -12241,8 +12239,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": true,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.mhh.de/fileadmin/mhh/zentrallabor-zla/downloads/LVZ_ZLA_Referenzbereiche.pdf",
+  "verifyAt": "https://www.mhh.de/fileadmin/mhh/zentrallabor-zla/downloads/LVZ_ZLA_Referenzbereiche.pdf",
   "loinc": "13964-2",
   "loincCandidate": null,
   "loincDisplay": "Methylmalonate [Moles/volume] in Serum or Plasma",
@@ -12744,12 +12742,12 @@
     "sex": "any",
     "ageMin": 18,
     "ageMax": null,
-    "low": 0.7,
-    "high": 3.49
+    "low": 1,
+    "high": 2.1
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened (20 to 100 µg/dL)",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 0.233,
    "high": 69.8
@@ -12800,8 +12798,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": false,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_V/Vitamin_A_FB-PAE_6_VA_OE.pdf",
+  "verifyAt": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_V/Vitamin_A_FB-PAE_6_VA_OE.pdf",
   "loinc": "2923-1",
   "loincCandidate": null,
   "loincDisplay": "Retinol [Mass/volume] in Serum or Plasma",
@@ -12952,12 +12950,12 @@
     "sex": "any",
     "ageMin": 18,
     "ageMax": null,
-    "low": 23,
-    "high": 114
+    "low": 26,
+    "high": 85
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened (0.4 to 2.0 mg/dL)",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 7.67,
    "high": 2280.0
@@ -13008,8 +13006,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": false,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_V/Vitamin_C_FB-PAE_6_VC_OE.pdf",
+  "verifyAt": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_V/Vitamin_C_FB-PAE_6_VC_OE.pdf",
   "loinc": "1903-4",
   "loincCandidate": null,
   "loincDisplay": "Ascorbate [Mass/volume] in Serum or Plasma",
@@ -13174,15 +13172,15 @@
   ],
   "refRanges": [
    {
-    "sex": "any",
+    "sex": "male",
     "ageMin": 18,
     "ageMax": null,
-    "low": 11.0,
-    "high": 27.5
+    "low": 11,
+    "high": 22
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened (70 to 175 µg/dL); ABIM lists 100 to 200",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Men only. In women the pill and hormone therapy raise it so much that one range would mislead. Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 3.67,
    "high": 82.5
@@ -13239,8 +13237,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": false,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_K/Kupfer_FB-PAE_6_CU_OE.pdf",
+  "verifyAt": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_K/Kupfer_FB-PAE_6_CU_OE.pdf",
   "loinc": null,
   "loincCandidate": "5631-7",
   "loincDisplay": null,
@@ -14066,11 +14064,11 @@
     "ageMin": 18,
     "ageMax": null,
     "low": null,
-    "high": 34
+    "high": 20
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Limit of the current Roche test (since 2026); the one before used 34. Other tests have other limits. Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 0,
    "high": 10000
@@ -14127,8 +14125,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": true,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_T/Thyreoperoxidase-Autoantikoerper__TPO-AK__FB-PAE_6_ATPO_OE.pdf",
+  "verifyAt": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_T/Thyreoperoxidase-Autoantikoerper__TPO-AK__FB-PAE_6_ATPO_OE.pdf",
   "loinc": "8099-4",
   "loincCandidate": null,
   "loincDisplay": "Thyroperoxidase Ab [Units/volume] in Serum or Plasma",
@@ -14187,8 +14185,8 @@
     "high": 115
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 0,
    "high": 10000
@@ -14244,8 +14242,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": false,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_T/Thyreoglobulin_Antikoerper_FB-PAE_6_TGAK_OE.pdf",
+  "verifyAt": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_T/Thyreoglobulin_Antikoerper_FB-PAE_6_TGAK_OE.pdf",
   "loinc": "8098-6",
   "loincCandidate": null,
   "loincDisplay": "Thyroglobulin Ab [Units/volume] in Serum or Plasma",
@@ -15048,12 +15046,12 @@
     "sex": "male",
     "ageMin": 18,
     "ageMax": null,
-    "low": 37,
-    "high": 147
+    "low": 41.4,
+    "high": 159
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened (male 10 to 40 pg/mL); women only by printed phase range",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 12.3,
    "high": 2940.0
@@ -15107,8 +15105,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": true,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.mhh.de/fileadmin/mhh/zentrallabor-zla/downloads/LVZ_ZLA_Referenzbereiche.pdf",
+  "verifyAt": "https://www.mhh.de/fileadmin/mhh/zentrallabor-zla/downloads/LVZ_ZLA_Referenzbereiche.pdf",
   "loinc": "14715-7",
   "loincCandidate": null,
   "loincDisplay": null,
@@ -15150,20 +15148,12 @@
     "offset": 0
    }
   ],
-  "refRanges": [
-   {
-    "sex": "male",
-    "ageMin": 18,
-    "ageMax": null,
-    "low": 0.3,
-    "high": 2.9
-   }
-  ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened (male 0.1 to 0.9 ng/mL)",
+  "refRanges": [],
+  "refRangeStatus": "none",
+  "refRangeNote": "Published upper limits for men differ tenfold by test (0.47 to 4.8 nmol/L), and in women it depends on the day of the cycle. So only the printed range counts. Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 0.1,
-   "high": 58.0
+   "high": 700.0
   },
   "variation": null,
   "optimal": {
@@ -15212,8 +15202,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": false,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": null,
+  "verifyAt": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_P/Progesteron_FB-PAE_6_PROG_OE.pdf",
   "loinc": "2839-9",
   "loincCandidate": null,
   "loincDisplay": "Progesterone [Mass/volume] in Serum or Plasma",
@@ -15270,8 +15260,8 @@
     "high": 12.4
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened; no fixed range for women, use the printed phase range",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 0.5,
    "high": 248.0
@@ -15337,8 +15327,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": true,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_F/Follikel_stimulierendes_Hormon_FB-PAE_6_FSH_OE.pdf",
+  "verifyAt": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_F/Follikel_stimulierendes_Hormon_FB-PAE_6_FSH_OE.pdf",
   "loinc": "15067-2",
   "loincCandidate": null,
   "loincDisplay": "Follitropin [Units/volume] in Serum or Plasma",
@@ -15395,8 +15385,8 @@
     "high": 8.6
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened; no fixed range for women, use the printed phase range",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 0.567,
    "high": 172.0
@@ -15454,8 +15444,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": true,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_L/luteinisierendes_Hormon_FB-PAE_6_LH_OE.pdf",
+  "verifyAt": "https://www.uniklinik-ulm.de/fileadmin/default/09_Sonstige/Klinische-Chemie/Seiteninhalte/Seiteninhalte_L/luteinisierendes_Hormon_FB-PAE_6_LH_OE.pdf",
   "loinc": "10501-5",
   "loincCandidate": null,
   "loincDisplay": "Lutropin [Units/volume] in Serum or Plasma",
@@ -15511,19 +15501,19 @@
     "sex": "male",
     "ageMin": 18,
     "ageMax": null,
-    "low": 42,
-    "high": 382
+    "low": 86,
+    "high": 324
    },
    {
     "sex": "female",
     "ageMin": 18,
     "ageMax": null,
-    "low": 42,
-    "high": 615
+    "low": 102,
+    "high": 496
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened (male 2 to 18, female 2 to 29 ng/mL); ABIM lists <20 ng/mL",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 14.0,
    "high": 12300.0
@@ -15589,8 +15579,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": true,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://zentrallaborweb.uniklinikum-saarland.de/labor/VListe.php?q=P&p=PRLS1&Suche=Alphabet",
+  "verifyAt": "https://zentrallaborweb.uniklinikum-saarland.de/labor/VListe.php?q=P&p=PRLS1&Suche=Alphabet",
   "loinc": "15081-3",
   "loincCandidate": null,
   "loincDisplay": null,
@@ -15942,10 +15932,10 @@
   "improve": [
    {
     "symbol": "figure.strengthtraining.traditional",
-    "title": "Rest three to five days before testing",
-    "text": "That is how long it takes until the training effect has largely left the blood.",
-    "title_de": "Drei bis fünf Tage Pause vor dem Test",
-    "text_de": "So lange dauert es, bis die Wirkung des Trainings großteils aus dem Blut ist."
+    "title": "Skip unusual, heavy training for a week before",
+    "text": "Heavy training you are not used to can raise this value for a week and longer.",
+    "title_de": "Eine Woche davor kein ungewohntes, schweres Training",
+    "text_de": "Schweres Training, das du nicht gewohnt bist, kann diesen Wert eine Woche und länger heben."
    },
    {
     "symbol": "waterbottle.fill",
@@ -16388,12 +16378,12 @@
     "sex": "any",
     "ageMin": 18,
     "ageMax": null,
-    "low": 0.8,
-    "high": 1.2
+    "low": 0.9,
+    "high": 1.25
    }
   ],
-  "refRangeStatus": "secondary-source",
-  "refRangeNote": "Tietz 7th ed. 2015 as cited in the npm package @precisa-saude/fhir 3.6.0; book itself not opened",
+  "refRangeStatus": "typical-not-verified",
+  "refRangeNote": "Read in search results; the page itself could not be opened yet.",
   "plausible": {
    "low": 0.267,
    "high": 10.0
@@ -16465,8 +16455,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": false,
-  "source": "https://www.npmjs.com/package/@precisa-saude/fhir",
-  "verifyAt": null,
+  "source": "https://www.mhh.de/fileadmin/mhh/zentrallabor-zla/downloads/LVZ_ZLA_Referenzbereiche.pdf",
+  "verifyAt": "https://www.mhh.de/fileadmin/mhh/zentrallabor-zla/downloads/LVZ_ZLA_Referenzbereiche.pdf",
   "loinc": "6301-6",
   "loincCandidate": null,
   "loincDisplay": "INR in Platelet poor plasma by Coagulation assay",
@@ -17402,7 +17392,7 @@
    }
   ],
   "refRangeStatus": "typical-not-verified",
-  "refRangeNote": "not verified (office hypertension from 140/90; home from 135/85",
+  "refRangeNote": "2024 ESC guideline, limits for readings in a practice; read in search results, the page itself could not be opened yet",
   "plausible": {
    "low": 50,
    "high": 280
@@ -17410,12 +17400,12 @@
   "variation": null,
   "optimal": {
    "low": null,
-   "high": 120,
-   "note": "Below 120 is the lowest-risk zone in cohort data; source not opened, design choice.",
-   "source": null,
+   "high": 119,
+   "note": "2024 ESC guideline: not elevated.",
+   "source": "https://doi.org/10.1093/eurheartj/ehae178",
    "bySex": null,
-   "text_en": "Up to 120 mmHg is where cohort studies saw the lowest risk.",
-   "text_de": "Bis 120 mmHg war das Risiko in Beobachtungsstudien am niedrigsten."
+   "text_en": "Below 120 mmHg counts as not elevated.",
+   "text_de": "Unter 120 mmHg gilt als nicht erhöht."
   },
   "higherIsWorse": true,
   "lowerIsWorse": false,
@@ -17472,8 +17462,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": true,
-  "source": null,
-  "verifyAt": "https://academic.oup.com/eurheartj/article/41/1/111/5556353",
+  "source": "https://doi.org/10.1093/eurheartj/ehae178",
+  "verifyAt": "https://doi.org/10.1093/eurheartj/ehae178",
   "loinc": "8480-6",
   "loincCandidate": null,
   "loincDisplay": "Systolic blood pressure",
@@ -17520,7 +17510,7 @@
    }
   ],
   "refRangeStatus": "typical-not-verified",
-  "refRangeNote": "typical adult range, not verified in this session",
+  "refRangeNote": "2024 ESC guideline, limits for readings in a practice; read in search results, the page itself could not be opened yet",
   "plausible": {
    "low": 25,
    "high": 180
@@ -17528,12 +17518,12 @@
   "variation": null,
   "optimal": {
    "low": null,
-   "high": 80,
-   "note": "Design choice, source not opened.",
-   "source": null,
+   "high": 69,
+   "note": "2024 ESC guideline: not elevated.",
+   "source": "https://doi.org/10.1093/eurheartj/ehae178",
    "bySex": null,
-   "text_en": "Up to 80 mmHg is the usual goal for the lower number.",
-   "text_de": "Bis 80 mmHg ist das übliche Ziel für den unteren Wert."
+   "text_en": "Below 70 mmHg counts as not elevated.",
+   "text_de": "Unter 70 mmHg gilt als nicht erhöht."
   },
   "higherIsWorse": true,
   "lowerIsWorse": false,
@@ -17587,8 +17577,8 @@
   "mergeInto": null,
   "formulaId": null,
   "inBevel": true,
-  "source": null,
-  "verifyAt": "https://academic.oup.com/eurheartj/article/41/1/111/5556353",
+  "source": "https://doi.org/10.1093/eurheartj/ehae178",
+  "verifyAt": "https://doi.org/10.1093/eurheartj/ehae178",
   "loinc": "8462-4",
   "loincCandidate": null,
   "loincDisplay": "Diastolic blood pressure",

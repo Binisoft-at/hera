@@ -385,8 +385,8 @@ extension MetricGuide {
                 "Muskeln nehmen Zucker auf, auch noch Stunden nach dem Training."),
         ],
         howFast: both("Over weeks and months. Single mornings vary.", "Über Wochen und Monate. Einzelne Tage schwanken."),
-        howHeraGetsIt: both("Apple Health: with a sensor the values around waking up, measured on a finger the first one before food. Hera needs a recorded night for it.",
-                            "Apple Health: mit Sensor die Werte rund ums Aufwachen, am Finger gemessen der erste vor dem Essen. Dafür braucht Hera eine aufgezeichnete Nacht."),
+        howHeraGetsIt: both("Apple Health: with a sensor the values around waking up, measured on a finger the first one before food. Hera needs a recorded night for it, and at least eight hours since the last food you logged.",
+                            "Apple Health: mit Sensor die Werte rund ums Aufwachen, am Finger gemessen der erste vor dem Essen. Dafür braucht Hera eine aufgezeichnete Nacht und mindestens acht Stunden seit dem letzten eingetragenen Essen."),
         goodToKnow: both("If it is often 100 mg/dl (5.6 mmol/l) or higher, mention it to your doctor. Only a blood test in a laboratory is exact. With diabetes, only your treatment plan counts.",
                          "Liegt er oft bei 100 mg/dl (5,6 mmol/l) oder höher, erwähn es beim Arztbesuch. Genau ist nur ein Bluttest im Labor. Bei Diabetes gilt nur dein Behandlungsplan."),
         sources: [.glucoseFastingLimit])

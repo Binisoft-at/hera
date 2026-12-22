@@ -37,7 +37,7 @@ struct BloodPressureTests {
         #expect(summary(readings)?.level == nil && summary(readings)?.basis.contains("3 months old") == true)
         #expect(summary(readings, on: 99)?.level == .high)
         #expect(summary([400: (140, 90)]) == nil && summary([:]) == nil)
-        #expect(summary([2: (185, 95)])?.isVeryHigh == true && summary([9: (185, 95)])?.isVeryHigh == false && summary([2: (150, 95)])?.isVeryHigh == false)
+        #expect(summary([2: (150, 112)])?.isVeryHigh == true && summary([2: (185, 95)])?.isVeryHigh == true && summary([9: (185, 95)])?.isVeryHigh == false && summary([2: (150, 95)])?.isVeryHigh == false)
     }
 
     @Test("Without the lower number the upper one decides alone")

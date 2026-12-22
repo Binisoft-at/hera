@@ -75,8 +75,8 @@ public extension BioItemID {
                        "Wie fest deine Hand zudrücken kann. Das steht für die Kraft im ganzen Körper.")
         case .nutrition: tr("Your average Nutrition score. Good and poor eating patterns differ by about 20 percent in risk.",
                             "Dein durchschnittlicher Ernährungswert. Zwischen guten und schlechten Essgewohnheiten liegen ungefähr 20 Prozent Risiko.")
-        case .smoking: tr("Amount, years and time since stopping. Stopping is worth it at any age, and most of the difference comes in the first years.",
-                          "Menge, Jahre und die Zeit seit dem Aufhören. Aufhören lohnt sich in jedem Alter, und das meiste kommt in den ersten Jahren zurück.")
+        case .smoking: tr("Amount, years and time since stopping. Stopping is worth it at any age, and a large part of the difference comes in the first years.",
+                          "Menge, Jahre und die Zeit seit dem Aufhören. Aufhören lohnt sich in jedem Alter, und ein großer Teil kommt schon in den ersten Jahren zurück.")
         case .alcohol: tr("How much you drink in a week. Up to about 70 g of pure alcohol nothing changes, and there is no bonus for a healthy glass.",
                           "Wie viel du in einer Woche trinkst. Bis ungefähr 70 g reiner Alkohol ändert sich nichts, und einen Bonus für ein gesundes Glas gibt es nicht.")
         case .psychosocial: tr("Stress, worries and people you can rely on. It counts only half, because illness also causes stress.",
@@ -288,8 +288,8 @@ public extension BioNote {
     var text: String {
         switch self {
         case .veryHighBloodPressure:
-            tr("Your blood pressure is very high. Rest for five minutes and measure again. If it stays at 180 over 120 or more, call your doctor or 1450 today. With chest pain, shortness of breath, weakness, or trouble speaking or seeing, call 144.",
-               "Dein Blutdruck ist sehr hoch. Ruh dich fünf Minuten aus und miss noch einmal. Bleibt er bei 180 zu 120 oder darüber, ruf heute deine Ärztin, deinen Arzt oder 1450 an. Bei Brustschmerzen, Atemnot, Schwäche oder Problemen beim Sprechen oder Sehen ruf 144.")
+            tr("Your blood pressure is very high. Rest for five minutes and measure again. If the upper value stays at 180 or more or the lower one at 110 or more, call your doctor or 1450 today. With chest pain, shortness of breath, weakness, or trouble speaking or seeing, call 144.",
+               "Dein Blutdruck ist sehr hoch. Ruh dich fünf Minuten aus und miss noch einmal. Bleibt der obere Wert bei 180 oder mehr oder der untere bei 110 oder mehr, ruf heute deine Ärztin, deinen Arzt oder 1450 an. Bei Brustschmerzen, Atemnot, Schwäche oder Problemen beim Sprechen oder Sehen ruf 144.")
         case .possibleInfection:
             tr("Your CRP is above 10 mg/l. That often happens with an infection. Repeat the test in 2 to 4 weeks; until then your blood counts half.",
                "Dein CRP liegt über 10 mg/l. Das kommt oft bei einer Infektion vor. Wiederhol den Test in 2 bis 4 Wochen; bis dahin zählt dein Blut nur halb.")

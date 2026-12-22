@@ -42,10 +42,12 @@ enum LabPublisher {
         "pubmed.ncbi.nlm.nih.gov": LocalText("Study on PubMed", "Studie auf PubMed"),
         "pmc.ncbi.nlm.nih.gov": LocalText("Study on PubMed", "Studie auf PubMed"),
         "www.ncbi.nlm.nih.gov": LocalText("Study on PubMed", "Studie auf PubMed"),
-        "doi.org": LocalText("Study", "Studie"),
-        "www.eurekalert.org": LocalText("Press release on EurekAlert", "Pressemeldung auf EurekAlert"),
-        // Ranges taken from a program library. The name says so, so that nobody takes it for a laboratory.
-        "www.npmjs.com": LocalText("Free software package, not a medical source", "Freies Softwarepaket, keine medizinische Quelle"),
+        "doi.org": LocalText("Study or guideline", "Studie oder Leitlinie"),
+        "www.uniklinik-ulm.de": LocalText("Ulm University Hospital", "Universitätsklinikum Ulm"),
+        "zentrallaborweb.uniklinikum-saarland.de": LocalText("Saarland University Hospital", "Universitätsklinikum des Saarlandes"),
+        "www.med.uni-magdeburg.de": LocalText("Magdeburg University Hospital", "Universitätsklinikum Magdeburg"),
+        "dermatologie.tirol-kliniken.at": LocalText("Innsbruck University Hospital", "Universitätsklinik Innsbruck"),
+        "ribook.risch.ch": LocalText("Dr. Risch laboratories", "Labor Dr. Risch"),
     ]
 
     /// An unknown page keeps the name of its site, so nothing looks more official than it is.

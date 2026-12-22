@@ -293,7 +293,8 @@ struct HealthReader: Sendable {
                 let samples = try await quantities(.bloodGlucose, HealthTypes.glucose, span)
                 guard !samples.isEmpty else { return }
                 // Without the permission for food the fasting value only looks at the hour after waking up.
-                let meals = ((try? await quantities(.dietaryEnergyConsumed, .kilocalorie(), span)) ?? []).map(\.start)
+                let evening = DateInterval(start: span.start.addingTimeInterval(-43_200), end: span.end)
+                let meals = ((try? await quantities(.dietaryEnergyConsumed, .kilocalorie(), evening)) ?? []).filter { $0.value > 0 }.map(\.start)
                 let sleep = await days.values.flatMap(\.sleep) + eveningSleep(before: span.start)
                 for (day, samples) in Dictionary(grouping: samples, by: { key($0.start) }) {
                     let summary = Glucose.day(day, samples: samples, sleep: sleep, meals: meals, now: Date(), timeZone: days[day]?.timeZone ?? timeZone)

@@ -157,9 +157,11 @@ public struct LabStatusEngine: Sendable {
                                     canonical: canonical, origin: .computed("apple_health")), on: day)
     }
 
-    /// The fallback range for this person. nil under 18, in pregnancy and when sex or age would decide but aren't known.
+    /// The fallback range for this person. nil under 18, in pregnancy, for clotting tests with blood thinners and when sex or age would decide but aren't known.
     public func generalRange(of marker: Biomarker, on day: DayKey) -> LabRange? {
         guard !person.isPregnant, !LabStatusEngine.onlyPrintedRange.contains(marker.id) else { return nil }
+        // With blood thinners a higher value is the goal, and only the doctor's range counts.
+        if person.settings.takesBloodThinners, LabStatusEngine.clottingTests.contains(marker.id) { return nil }
         let age = person.age(on: day)
         if let age, age < 18 { return nil }
         let candidates = marker.ranges.filter { $0.sex == nil || $0.sex == person.sex }

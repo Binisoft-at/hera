@@ -16,6 +16,8 @@ public enum Glucose {
     static let longestSensorGap = 20.0
     /// Somebody who only logs dinner has eaten before it all the same. A value from the finger later than this isn't called fasting.
     static let longestMorning: TimeInterval = 3 * 3_600
+    /// The American Diabetes Association calls eight hours without food fasting.
+    static let fastingHours = 8.0
     /// The American Diabetes Association calls a fasting value below 100 normal.
     public static let usualFastingLimit = 100.0
 
@@ -40,8 +42,9 @@ public enum Glucose {
     ///   - samples: mg/dl with time; other days are ignored.
     ///   - wokeUp: end of the night, for the fasting value.
     ///   - firstFood: time of the first food entry of the day.
+    ///   - lastFood: time of the last food entry before waking up. Fasting means at least eight hours without food.
     ///   - now: today only counts up to now.
-    public static func day(_ day: DayKey, samples: [TimedSample], wokeUp: Date?, firstFood: Date?, now: Date,
+    public static func day(_ day: DayKey, samples: [TimedSample], wokeUp: Date?, firstFood: Date?, lastFood: Date? = nil, now: Date,
                            timeZone: TimeZone) -> GlucoseDay {
         let start = day.start(in: timeZone), end = min(day.end(in: timeZone), now)
         // One value per minute: two apps often write the same sensor.
@@ -58,17 +61,18 @@ public enum Glucose {
         return GlucoseDay(day: day, isSensor: isSensor, coverage: coverage, count: minutes.count,
                           summary: isEnough ? summary(minutes.compactMap { byMinute[$0] }) : nil,
                           fasting: fasting(minutes.compactMap { minute in byMinute[minute].map { (minute, $0) } }, start: start,
-                                           isSensor: isSensor, wokeUp: wokeUp, firstFood: firstFood))
+                                           isSensor: isSensor, wokeUp: wokeUp, firstFood: firstFood, lastFood: lastFood))
     }
 
     /// One day, with everything the fasting value needs.
     /// - Parameters:
     ///   - sleep: all recorded sleep around the day.
-    ///   - meals: times of food entries; other days are ignored.
+    ///   - meals: times of food entries, also of the evening before.
     public static func day(_ day: DayKey, samples: [TimedSample], sleep: [SleepSegmentRecord], meals: [Date], now: Date, timeZone: TimeZone) -> GlucoseDay {
         let woke = wokeUp(sleep, on: day, timeZone: timeZone), end = day.end(in: timeZone)
         let food = woke.flatMap { woke in meals.filter { $0 > woke && $0 < end }.min() }
-        return self.day(day, samples: samples, wokeUp: woke, firstFood: food, now: now, timeZone: timeZone)
+        let before = woke.flatMap { woke in meals.filter { $0 <= woke }.max() }
+        return self.day(day, samples: samples, wokeUp: woke, firstFood: food, lastFood: before, now: now, timeZone: timeZone)
     }
 
     /// The end of the main night: of all stretches of sleep that end on the day, the longest. Being awake for less than an hour belongs to
@@ -90,9 +94,9 @@ public enum Glucose {
     }
 
     private static func fasting(_ values: [(minute: Int, value: Double)], start: Date, isSensor: Bool, wokeUp: Date?,
-                                firstFood: Date?) -> Double? {
+                                firstFood: Date?, lastFood: Date?) -> Double? {
         guard let wokeUp else { return nil }
-        let from = wokeUp.addingTimeInterval(-45 * 60)
+        let from = max(wokeUp.addingTimeInterval(-45 * 60), lastFood?.addingTimeInterval(fastingHours * 3_600) ?? .distantPast)
         // A finger measurement comes some time after getting up. Without a logged breakfast an hour is the most that is
         // still likely to be before food.
         let latest = wokeUp.addingTimeInterval(isSensor ? 15 * 60 : firstFood == nil ? 3_600 : longestMorning)
@@ -140,8 +144,8 @@ public enum Glucose {
 
     /// Calm, and no diagnosis.
     public static var worthMentioningText: String {
-        tr("Your fasting value was at \(text(usualFastingLimit)) or above several times this month. Worth mentioning to your doctor.",
-           "Dein Nüchternwert lag diesen Monat mehrmals bei \(text(usualFastingLimit)) oder darüber. Sprich das beim nächsten Arztbesuch an.")
+        tr("Your fasting value was at \(text(usualFastingLimit)) or above several times this month. Worth mentioning to your doctor. Sensors and meters are less exact than a laboratory.",
+           "Dein Nüchternwert lag diesen Monat mehrmals bei \(text(usualFastingLimit)) oder darüber. Sprich das beim nächsten Arztbesuch an. Sensoren und Messgeräte sind ungenauer als ein Labor.")
     }
 
     public static var about: String {

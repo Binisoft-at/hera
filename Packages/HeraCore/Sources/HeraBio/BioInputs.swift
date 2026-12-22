@@ -47,7 +47,8 @@ public struct BioBloodPressure: Codable, Equatable, Sendable {
 
 public extension BioPressureReading {
     /// From here on the text says to measure again and call a doctor.
-    var isVeryHigh: Bool { systolic >= 180 || (diastolic ?? 0) >= 120 }
+    var isVeryHigh: Bool { Self.isVeryHigh(systolic, diastolic) }
+    static func isVeryHigh(_ upper: Double, _ lower: Double?) -> Bool { upper >= 180 || (lower ?? 0) >= 110 }
 }
 
 /// One lab value: marker id of the lab module, canonical unit of that marker, day the blood was taken.
