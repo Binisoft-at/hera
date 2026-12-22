@@ -128,6 +128,7 @@ struct LabReviewPage: View {
             Button(action: save) {
                 Text(scan.newCount == 1 ? tr("Save 1 value", "1 Wert sichern") : tr("Save \(scan.newCount) values", "\(scan.newCount) Werte sichern"))
                     .font(.headline)
+                    .foregroundStyle(scan.canSave ? Palette.card : Palette.label)
                     .contentTransition(.numericText())
                     .frame(maxWidth: .infinity, minHeight: 36)
             }

@@ -121,6 +121,7 @@ struct LabPromptSheet: View {
                     withAnimation(.snappy) { isCopied = true }
                 } label: {
                     Label(isCopied ? tr("Copied", "Kopiert") : tr("Copy", "Kopieren"), systemImage: isCopied ? "checkmark" : "doc.on.doc")
+                        .foregroundStyle(Palette.card)
                         .contentTransition(.symbolEffect(.replace))
                         .frame(minHeight: 30)
                 }

@@ -105,7 +105,7 @@ struct LabWelcomeCard: View {
                     point("lock.fill", tr("Everything is read on your device. The image is not kept.", "Alles wird auf deinem Gerät gelesen. Das Bild wird nicht aufbewahrt."))
                 }
                 Button { app.open(.labScan) } label: {
-                    Label(tr("Read a report", "Befund einlesen"), systemImage: "doc.text.viewfinder").frame(maxWidth: .infinity, minHeight: 34)
+                    Label(tr("Read a report", "Befund einlesen"), systemImage: "doc.text.viewfinder").foregroundStyle(Palette.card).frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)

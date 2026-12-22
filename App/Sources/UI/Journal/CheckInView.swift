@@ -281,7 +281,7 @@ private struct CheckInResult: View {
     private func buttons(hasNumber: Bool) -> some View {
         VStack(spacing: 4) {
             Button { dismiss() } label: {
-                Text(tr("Done", "Fertig")).font(.headline).frame(maxWidth: .infinity, minHeight: 36)
+                Text(tr("Done", "Fertig")).font(.headline).foregroundStyle(Palette.card).frame(maxWidth: .infinity, minHeight: 36)
             }
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
