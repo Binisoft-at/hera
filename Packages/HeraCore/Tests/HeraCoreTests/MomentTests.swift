@@ -100,8 +100,11 @@ struct MomentTests {
     func snapshot() throws {
         let snapshot = Self.moment().snapshot(persona: .hera())
         #expect(snapshot.scores.count == ScoreKind.allCases.count)
-        for kind in ScoreKind.allCases { #expect(snapshot.score(kind)?.result == Self.today.result(kind)) }
-        #expect(snapshot.vitals.count >= 4)
+        for kind in ScoreKind.allCases {
+            var result = Self.today.result(kind)
+            result.drivers = []
+            #expect(snapshot.score(kind)?.result == result, "The same number, without the measured values behind it")
+        }
         #expect(snapshot.energy.contains { $0.isForecast } && snapshot.energy.contains { !$0.isForecast })
         let dates = snapshot.energy.map(\.date)
         #expect(dates == dates.sorted() && Set(dates).count == dates.count)

@@ -468,6 +468,8 @@ final class HealthCenter {
             #if os(iOS)
             MacLink.startNewEpoch()
             #endif
+            // The buddy and the watch know these numbers too.
+            onResult?()
             AppLog.notice("Calculated data was deleted by the person", category: "store")
         } catch {
             AppLog.error("Deleting failed: \(error.localizedDescription)", category: "store")

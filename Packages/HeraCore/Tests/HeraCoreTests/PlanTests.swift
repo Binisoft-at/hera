@@ -72,6 +72,42 @@ struct PlanTests {
         #expect(after.plan(timeZone: MomentTests.zone).contains { $0.isDone })
     }
 
+    @Test("A late tick from the watch and a second, shorter time never replace a finished session")
+    func keepsFinished() throws {
+        let today = DayKey(MomentTests.now, timeZone: MomentTests.zone), now = MomentTests.now
+        let program = try #require(BuiltInProgram.morningLight.program(german: true))
+        let clock = DayClock(wake: ClockTime(minutes: 420), bed: ClockTime(minutes: 1_380))
+        func item(_ mark: ((PlannedItem) -> DoneMark)? = nil) throws -> PlannedItem {
+            var active = ActiveProgram(program: program, run: ProgramRun(program: program.key, start: today))
+            let open = try #require(Agenda([active], on: today, today: today, values: [:], clock: clock).counted.first)
+            guard let mark else { return open }
+            active.run.set(mark(open))
+            return try #require(Agenda([active], on: today, today: today, values: [:], clock: clock).item(program: program.key, snapshotKey: open.snapshotKey))
+        }
+        let open = try item(), done = try item { $0.mark(seconds: 600, answers: ["squats": "12"], at: now) }
+        let ticked = try item { $0.mark(at: now) }, partly = try item { $0.mark(.partly, seconds: 200, answers: ["squats": "8"], at: now) }
+
+        #expect(open.takesTick(isDone: true, at: now) && !open.takesTick(isDone: false, at: now))
+        #expect(!done.takesTick(isDone: true, at: now + 60), "It is done already")
+        #expect(!done.takesTick(isDone: false, at: now - 60) && done.takesTick(isDone: false, at: now + 60))
+        #expect(!partly.takesTick(isDone: true, at: now - 60) && partly.takesTick(isDone: true, at: now + 60))
+
+        #expect(partly.ticked(at: now + 60).state == .done && partly.ticked(at: now + 60).answers == ["squats": "8"])
+        #expect(open.ticked(at: now) == open.mark(at: now))
+
+        let short = open.mark(.partly, seconds: 200, answers: ["squats": "8"], at: now + 60), full = open.mark(seconds: 900, at: now + 60)
+        #expect(open.merged(short) == short && partly.merged(short) == short && done.merged(full) == full)
+        #expect(done.merged(short) == nil)
+        #expect(ticked.merged(short)?.state == .done && ticked.merged(short)?.answers == ["squats": "8"])
+    }
+
+    @Test("One more time on the same day never takes the place of another entry")
+    func freeSlot() {
+        let day = DayKey(year: 2026, month: 12, day: 14)
+        #expect(DoneMark.freeSlot(on: day, in: []) == 0)
+        #expect(DoneMark.freeSlot(on: day, in: [DoneMark(item: "s", day: day, slot: 1), DoneMark(item: "s", day: day - 1, slot: 4)]) == 2)
+    }
+
     @Test("An experiment from a file becomes the journal's experiment")
     func experiment() throws {
         let day = DayKey(year: 2026, month: 12, day: 14)

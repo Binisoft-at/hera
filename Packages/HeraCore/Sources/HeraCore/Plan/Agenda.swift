@@ -100,4 +100,27 @@ public struct Agenda: Sendable {
 public extension PlannedItem {
     /// Item and slot in one text ("walk#1").
     var snapshotKey: String { slot == 0 ? item.key : "\(item.key)#\(slot)" }
+
+    /// Whether a tick from the watch still changes something. One that waited for hours must not replace a session that was finished on the iPhone meanwhile.
+    func takesTick(isDone: Bool, at date: Date) -> Bool {
+        isDone != (state == .done) && mark?.at ?? .distantPast <= date
+    }
+
+    /// The mark for a tick by hand. What a session done in part has counted stays.
+    func ticked(at date: Date) -> DoneMark {
+        guard var known = mark, known.state == .partly else { return mark(at: date) }
+        known.state = .done
+        known.at = date
+        return known
+    }
+
+    /// What to keep when a session is done once more on the same day; nil = the entry that is there. Done stays done, also when the second time ends early.
+    func merged(_ new: DoneMark) -> DoneMark? {
+        guard state == .done, new.state != .done else { return new }
+        // A tick by hand knows nothing about the session itself.
+        guard mark?.seconds == nil, mark?.answers.isEmpty ?? true else { return nil }
+        var new = new
+        new.state = .done
+        return new
+    }
 }

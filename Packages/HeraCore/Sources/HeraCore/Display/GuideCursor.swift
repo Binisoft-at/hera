@@ -10,6 +10,13 @@ public struct GuideCursor: Sendable {
         case breath(BreathPhase, isSpoken: Bool)
     }
 
+    /// Where it stands, for a session that is closed and goes on later.
+    public struct Place: Codable, Equatable, Sendable {
+        var index: Int
+        var begun: Double
+        var explainedAt: Double?
+    }
+
     /// Room for the first bell before the voice begins.
     static let afterBell = 1.6
 
@@ -42,6 +49,18 @@ public struct GuideCursor: Sendable {
         begun = 0
         if case .speak? = events.first, bells.first == 0 { begun = Self.afterBell }
         if explanation == 0 { explainedAt = 0 }
+    }
+
+    public var place: Place { Place(index: index, begun: begun, explainedAt: explainedAt) }
+
+    /// Goes on in the middle of a step: the sentence that was cut off comes again, everything before it doesn't, and no bell rings twice.
+    public init(_ segment: AudioGuide.Segment, at place: Place, elapsed: Double) {
+        self.init(segment)
+        guard place.index >= 0, place.index <= events.count, place.begun <= elapsed + Self.afterBell else { return }
+        index = place.index
+        begun = place.begun
+        explainedAt = place.explainedAt
+        bells.removeAll { $0 < elapsed }
     }
 
     /// Everything that begins until now.

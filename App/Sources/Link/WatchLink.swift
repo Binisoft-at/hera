@@ -14,19 +14,36 @@ final class WatchLink {
     func start() {
         guard WCSession.isSupported() else { return }
         delegate.onAction = { [weak self] action in self?.receive(action) }
-        delegate.onReady = { [weak self] in self?.sendLast() }
+        delegate.onReady = { [weak self] in self?.deliver(toComplication: true) }
         WCSession.default.delegate = delegate
         WCSession.default.activate()
     }
 
     func send(_ snapshot: HeraSnapshot) {
-        let changesFace = !snapshot.looksLike(last)
+        let before = last
         last = snapshot
-        guard changesFace else { return }
-        sendLast()
+        guard !snapshot.looksLike(before) else { return }
+        deliver(toComplication: !snapshot.forWidgets.looksLike(before?.forWidgets))
     }
 
-    private func sendLast() {
+    /// The health data were deleted here: the watch has to forget them too, also when it is out of reach right now.
+    func erase() {
+        guard WCSession.isSupported(), last != nil else { return }
+        last = nil
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+        // Numbers that are still on their way must not arrive afterwards.
+        session.outstandingUserInfoTransfers.forEach { $0.cancel() }
+        let message = HeraSnapshot.eraseMessage(at: Date())
+        do {
+            try session.updateApplicationContext(message)
+            if session.isReachable { session.sendMessage(message, replyHandler: nil) }
+        } catch {
+            AppLog.warning("The watch wasn't told to delete its numbers: \(error.localizedDescription)", category: "watch")
+        }
+    }
+
+    private func deliver(toComplication: Bool) {
         guard WCSession.isSupported(), let last else { return }
         let session = WCSession.default
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
@@ -35,14 +52,25 @@ final class WatchLink {
             try session.updateApplicationContext(last.message)
             if session.isReachable { session.sendMessage(last.message, replyHandler: nil) }
             // A complication may be updated in the background a limited number of times a day.
-            if session.isComplicationEnabled, session.remainingComplicationUserInfoTransfers > 5 { session.transferCurrentComplicationUserInfo(last.message) }
+            if toComplication, session.isComplicationEnabled, session.remainingComplicationUserInfoTransfers > 5 { session.transferCurrentComplicationUserInfo(last.message) }
         } catch {
             AppLog.notice("The watch didn't get the newest numbers: \(error.localizedDescription)", category: "watch")
         }
     }
 
     private func receive(_ action: WatchAction) {
-        if case .refresh = action { sendLast() } else { onAction?(action) }
+        switch action {
+        case .refresh:
+            // What is known comes at once; newer numbers follow by themselves.
+            deliver(toComplication: false)
+            onAction?(action)
+        case .mindful: onAction?(action)
+        case .answer, .mark:
+            onAction?(action)
+            // The watch already shows its tap. When the iPhone knew better, the watch has to hear that too.
+            last?.updatedAt = Date()
+            deliver(toComplication: false)
+        }
     }
 
     /// WatchConnectivity calls on its own queue.

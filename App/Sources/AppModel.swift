@@ -66,7 +66,10 @@ final class AppModel {
         macLink = health.realArchive.map { MacLink(archive: $0) }
         buddy.app = self
         store.onChange = { [weak self] change in self?.changed(change) }
-        health.onResult = { [weak self] in self?.refreshMoment() }
+        health.onResult = { [weak self] in
+            self?.takeWaitingTicks()
+            self?.refreshMoment()
+        }
         macLink?.onReceived = { [weak self] startedOver in
             guard let self else { return }
             store.loadPerson()
@@ -149,7 +152,14 @@ final class AppModel {
     }
 
     private func refreshMoment() {
-        guard let record = health.today else { moment = nil; buddy.momentChanged(); return }
+        guard let record = health.today else {
+            moment = nil
+            buddy.momentChanged()
+            #if os(iOS)
+            watch.erase()
+            #endif
+            return
+        }
         let today = record.day, agenda = agenda(on: today), zone = TimeZone.current
         let latest = store.labReports.first.map { report -> HeraMoment.Labs in
             let count = store.labHistory.count(in: report.id)
@@ -187,10 +197,20 @@ final class AppModel {
             case .yesNo:
                 return .init(id: factor.id, title: factor.title.text, symbol: factor.symbol, answer: answer.flatMap(factor.stored))
             case .amount(let unit, let step, let start, _, _):
-                return .init(id: factor.id, title: factor.title.text, symbol: factor.symbol, step: answer == nil ? start : step, unit: unit.plural.text, answer: answer.flatMap(factor.stored))
+                return .init(id: factor.id, title: factor.title.text, symbol: factor.symbol, step: step, start: start, unit: unit.plural.text, answer: answer.flatMap(factor.stored))
             case .scale, .time: return nil
             }
         }.prefix(8).map { $0 }
+    }
+
+    /// Ticks that woke Hera up. Rules can change the plan of a day, so they wait until the values are read; before that, the item may not be found.
+    @ObservationIgnored private var waitingTicks: [WatchAction] = []
+
+    private func takeWaitingTicks() {
+        guard !waitingTicks.isEmpty, health.phase == .ready else { return }
+        let ticks = waitingTicks
+        waitingTicks = []
+        ticks.forEach(take)
     }
 
     private func take(_ action: WatchAction) {
@@ -201,13 +221,17 @@ final class AppModel {
             if let known = store.journal.ownAnswer(factor.id, on: day), known.changedAt > date { return }
             store.answer(factor, value.flatMap { factor.value(stored: $0) }, on: day, at: date)
         case .mark(let day, let program, let item, let isDone, let date):
-            guard let planned = agenda(on: day).item(program: program, snapshotKey: item) else { return }
-            store.mark(planned, isDone ? planned.mark(at: date) : nil)
+            guard health.phase == .ready else { waitingTicks.append(action); return }
+            guard let planned = agenda(on: day).item(program: program, snapshotKey: item), planned.takesTick(isDone: isDone, at: date) else { return }
+            store.mark(planned, isDone ? planned.ticked(at: date) : nil)
         case .mindful(let start, let end):
             #if os(iOS)
             Task { await health.sync?.saveMindfulSession(DateInterval(start: start, end: end)) }
             #endif
-        case .refresh: break
+        case .refresh:
+            // Whoever looks at the watch wants the numbers of now, not of the last time the iPhone was open.
+            guard let known = moment?.now, Date().timeIntervalSince(known) > 300 else { return }
+            Task { await health.refresh() }
         }
     }
 

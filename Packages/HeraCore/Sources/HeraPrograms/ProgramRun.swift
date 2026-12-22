@@ -52,6 +52,11 @@ public struct DoneMark: Codable, Hashable, Identifiable, Sendable {
         at = c.optional(.at)
         insteadOf = c.optional(.insteadOf)
     }
+
+    /// The slot for one more time on this day. Counting the entries would hit a taken one after another was deleted.
+    public static func freeSlot(on day: DayKey, in marks: [DoneMark]) -> Int {
+        (marks.filter { $0.day == day }.map(\.slot).max() ?? -1) + 1
+    }
 }
 
 /// The person decides something for one day. A choice always beats a rule.

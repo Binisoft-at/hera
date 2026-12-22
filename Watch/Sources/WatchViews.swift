@@ -32,6 +32,7 @@ struct WatchRoot: View {
 
 /// Recovery large, strain and sleep beside it: the answer to "how am I today?" in one look.
 private struct ScoresPage: View {
+    @Environment(WatchModel.self) private var model
     let snapshot: HeraSnapshot
 
     var body: some View {
@@ -45,7 +46,7 @@ private struct ScoresPage: View {
                     small(.strain)
                     small(.sleep)
                 }
-                if snapshot.isCurrent() {
+                if model.isCurrent {
                     Text(snapshot.headline).font(.headline).multilineTextAlignment(.center)
                     if !snapshot.insight.isEmpty {
                         Text(snapshot.insight).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading)
@@ -64,7 +65,7 @@ private struct ScoresPage: View {
     private func small(_ kind: ScoreKind) -> some View {
         NavigationLink(value: kind) {
             VStack(spacing: 3) {
-                ScoreRing(score: snapshot.result(kind), size: 58, lineWidth: 7, target: kind == .strain ? snapshot.strainTarget : nil)
+                ScoreRing(score: snapshot.result(kind), size: 58, lineWidth: 7, target: kind == .strain && model.isCurrent ? snapshot.strainTarget : nil)
                 Text(kind.title).font(.caption2).foregroundStyle(kind.ink)
             }
         }
@@ -73,6 +74,7 @@ private struct ScoresPage: View {
 }
 
 private struct ScorePage: View {
+    @Environment(WatchModel.self) private var model
     let snapshot: HeraSnapshot
     let kind: ScoreKind
 
@@ -80,13 +82,13 @@ private struct ScorePage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
-                    ScoreRing(score: snapshot.result(kind), size: 70, lineWidth: 8, target: kind == .strain ? snapshot.strainTarget : nil)
+                    ScoreRing(score: snapshot.result(kind), size: 70, lineWidth: 8, target: target)
                     VStack(alignment: .leading) {
-                        Text(snapshot.score(kind)?.word ?? "").font(.headline)
+                        if let word = score?.word { Text(word).font(.headline) }
                         if let note = snapshot.result(kind).state.note { Text(note).font(.caption2).foregroundStyle(.secondary) }
                     }
                 }
-                ForEach(snapshot.isCurrent() ? snapshot.score(kind)?.reasons ?? [] : []) { reason in
+                ForEach(score?.reasons ?? []) { reason in
                     HStack {
                         VStack(alignment: .leading) {
                             Text(reason.title).font(.footnote.weight(.medium))
@@ -98,7 +100,7 @@ private struct ScorePage: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-                if kind == .strain, let target = snapshot.strainTarget {
+                if let target {
                     Text(tr("Good for today: \(Int(target.lowerBound))–\(Int(target.upperBound)) %", "Gut für heute: \(Int(target.lowerBound))–\(Int(target.upperBound)) %"))
                         .font(.footnote).foregroundStyle(kind.ink)
                 }
@@ -107,6 +109,10 @@ private struct ScorePage: View {
         }
         .navigationTitle(kind.title)
     }
+
+    /// Yesterday's word, reasons and target would look like today's.
+    private var score: HeraSnapshot.Score? { model.isCurrent ? snapshot.score(kind) : nil }
+    private var target: ClosedRange<Double>? { kind == .strain && model.isCurrent ? snapshot.strainTarget : nil }
 }
 
 private struct EnergyPage: View {
@@ -180,15 +186,21 @@ private struct JournalPage: View {
                 Text(tr("Pick favourites in the journal on your iPhone. They then appear here.",
                         "Wähle im Journal am iPhone deine Favoriten. Dann erscheinen sie hier."))
                     .font(.footnote).foregroundStyle(.secondary)
-            } else if let day = snapshot.questionsDay, day < snapshot.day {
-                Text(tr("About \(HeraFormat.weekday(day.weekday)) evening", "Zum \(HeraFormat.weekday(day.weekday))abend"))
-                    .font(.footnote).foregroundStyle(.secondary)
+            } else if day < model.today {
+                // After midnight, and in the morning before the iPhone has sent anything.
+                Text(about).font(.footnote).foregroundStyle(.secondary)
             }
             ForEach(snapshot.questions) { question in
                 if question.step == nil { YesNoRow(question: question) } else { AmountRow(question: question) }
             }
         }
         .navigationTitle("Journal")
+    }
+
+    private var day: DayKey { snapshot.questionsDay ?? snapshot.day }
+    private var about: String {
+        model.today - day < 7 ? tr("About \(HeraFormat.weekday(day.weekday)) evening", "Zum \(HeraFormat.weekday(day.weekday))abend")
+            : tr("About \(HeraFormat.day(day))", "Zum \(HeraFormat.day(day))")
     }
 }
 
@@ -222,18 +234,18 @@ private struct YesNoRow: View {
 private struct AmountRow: View {
     @Environment(WatchModel.self) private var model
     let question: HeraSnapshot.Question
-    private var step: Double { question.step ?? 1 }
+    private var decimals: Int { (question.step ?? 1) < 1 ? 1 : 0 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(question.title, systemImage: question.symbol).font(.footnote.weight(.medium))
             HStack {
-                Button { change(-step) } label: { Image(systemName: "minus") }
+                Button { model.answer(question, question.stepped(up: false)) } label: { Image(systemName: "minus") }
                     .disabled((question.answer ?? 0) <= 0 && question.answer != nil)
                     .accessibilityLabel(tr("Less", "Weniger"))
-                Text(question.answer.map { HeraFormat.number($0, decimals: step < 1 ? 1 : 0) } ?? "–")
+                Text(question.answer.map { HeraFormat.number($0, decimals: decimals) } ?? "–")
                     .font(.headline.monospacedDigit()).frame(maxWidth: .infinity)
-                Button { change(step) } label: { Image(systemName: "plus") }
+                Button { model.answer(question, question.stepped(up: true)) } label: { Image(systemName: "plus") }
                     .accessibilityLabel(tr("More", "Mehr"))
             }
             .buttonStyle(.bordered)
@@ -242,9 +254,6 @@ private struct AmountRow: View {
         .padding(.vertical, 4)
         .sensoryFeedback(.selection, trigger: question.answer)
     }
-
-    /// The first tap on minus says "none today".
-    private func change(_ amount: Double) { model.answer(question, max(0, (question.answer ?? 0) + amount)) }
 }
 
 private struct PlanPage: View {
@@ -252,19 +261,26 @@ private struct PlanPage: View {
     let snapshot: HeraSnapshot
 
     var body: some View {
-        List(snapshot.plan) { item in
-            Button { model.toggle(item) } label: {
-                HStack {
-                    Image(systemName: item.isDone ? "checkmark.circle.fill" : "circle").foregroundStyle(item.isDone ? Palette.better : Palette.label)
-                    VStack(alignment: .leading) {
-                        Text(item.title).font(.footnote.weight(.medium)).strikethrough(item.isDone)
-                        Text(detail(item)).font(.caption2).foregroundStyle(.secondary)
-                    }
-                }
+        List {
+            if !model.isCurrent {
+                Text(tr("Plan for \(HeraFormat.day(snapshot.day))", "Plan vom \(HeraFormat.day(snapshot.day))")).font(.footnote).foregroundStyle(.secondary)
             }
-            .sensoryFeedback(.success, trigger: item.isDone) { _, new in new }
+            ForEach(snapshot.plan) { item in row(item) }
         }
         .navigationTitle(tr("Plan", "Plan"))
+    }
+
+    private func row(_ item: HeraSnapshot.PlanItem) -> some View {
+        Button { model.toggle(item) } label: {
+            HStack {
+                Image(systemName: item.isDone ? "checkmark.circle.fill" : "circle").foregroundStyle(item.isDone ? Palette.better : Palette.label)
+                VStack(alignment: .leading) {
+                    Text(item.title).font(.footnote.weight(.medium)).strikethrough(item.isDone)
+                    Text(detail(item)).font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .sensoryFeedback(.success, trigger: item.isDone) { _, new in new }
     }
 
     private func detail(_ item: HeraSnapshot.PlanItem) -> String {

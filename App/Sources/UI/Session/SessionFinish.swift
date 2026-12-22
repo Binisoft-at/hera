@@ -44,6 +44,7 @@ struct SessionFinish: View {
             let times = model.earlier.filter { $0.state == .done }.count + 1
             return times > 1 ? tr("“\(model.item.title)” for the \(ordinal(times)) time.", "„\(model.item.title)“ zum \(times). Mal.") : tr("“\(model.item.title)” is done.", "„\(model.item.title)“ ist erledigt.")
         case .partly: return tr("You did part of it. That counts too.", "Einen Teil hast du gemacht. Auch das zählt.")
+        case .tooLittle where model.wasDone: return tr("That was only the beginning. What you did before still counts.", "Das war erst der Anfang. Was du davor gemacht hast, zählt weiter.")
         case .tooLittle: return tr("That was only the beginning, so it isn't ticked off yet.", "Das war erst der Anfang, darum ist die Einheit noch nicht abgehakt.")
         }
     }
@@ -101,7 +102,7 @@ struct SessionFinish: View {
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
-            if model.outcome != .done {
+            if model.outcome != .done, !model.wasDone {
                 Button(tr("Count as done anyway", "Trotzdem als erledigt zählen")) { withAnimation(.snappy) { model.countAsDone() } }
                     .buttonStyle(.glass)
                     .controlSize(.large)

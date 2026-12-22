@@ -195,4 +195,13 @@ struct BreathTests {
         #expect(box.title == "In 4, hold 4, out 4, rest 4")
         #expect(german { box.title } == "Ein 4, halten 4, aus 4, ruhen 4")
     }
+
+    @Test("When the wrist gets a tap")
+    func changes() throws {
+        let slow = try #require(BreathPattern(inhale: 4, exhale: 6)), taps = slow.changes(until: 60)
+        #expect(taps.map(\.seconds).prefix(4) == [0, 4, 10, 14] && taps.count == 12)
+        #expect(taps.map(\.phase).prefix(3) == [.inhale, .exhale, .inhale])
+        #expect(taps.allSatisfy { slow.moment(at: $0.seconds + 0.01).phase == $0.phase })
+        #expect(slow.changes(until: 0).isEmpty && slow.changes(until: .nan).isEmpty)
+    }
 }

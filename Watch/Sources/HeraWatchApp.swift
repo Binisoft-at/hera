@@ -33,8 +33,14 @@ final class WatchDelegate: NSObject, WKApplicationDelegate {
     func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
         for task in backgroundTasks {
             Task { @MainActor in
-                await WatchModel.shared.finishTransfers()
-                task.setTaskCompletedWithSnapshot(false)
+                if let picture = task as? WKSnapshotRefreshBackgroundTask {
+                    // The picture in the app switcher is wrong after midnight.
+                    WatchModel.shared.followToday()
+                    picture.setTaskCompleted(restoredDefaultState: false, estimatedSnapshotExpiration: WatchModel.shared.today.end(), userInfo: nil)
+                } else {
+                    await WatchModel.shared.finishTransfers()
+                    task.setTaskCompletedWithSnapshot(false)
+                }
             }
         }
     }

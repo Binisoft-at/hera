@@ -37,7 +37,8 @@ When an update calculates differently, or the first six weeks are over, the whol
 |---|---|---|
 | Apple Health values, scores, lab values, questionnaire | SwiftData, device only (`cloudKitDatabase: .none`), excluded from backup | Only to the owner's Mac, over the local network, when switched on |
 | Journal, programs, goals, arrangement | SwiftData in the private database of `iCloud.at.binisoft.hera` | The owner's iCloud |
-| Snapshot for widgets and watch | shared App Group, WatchConnectivity | No |
+| Snapshot for the watch | WatchConnectivity, the watch app's own folder, excluded from backup | No |
+| What widgets and complications show | shared App Group of each device: scores in words, the main reason, energy curve, plan. No journal answers | No |
 | Day files of the other apps | `iCloud.at.binisoft.shared`, read only | The owner's iCloud |
 | Claude and ElevenLabs keys | iCloud Keychain (shared access group) | Only to the service they belong to |
 

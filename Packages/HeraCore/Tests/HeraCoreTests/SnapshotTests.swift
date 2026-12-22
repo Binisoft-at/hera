@@ -66,4 +66,71 @@ struct SnapshotTests {
         #expect(!sample.looksLike(other))
         #expect(!sample.looksLike(nil))
     }
+
+    @Test("A new time in the plan, another target and another step are visible too")
+    func looksAtPlan() {
+        let sample = HeraSnapshot.sample(now: now)
+        func changed(_ change: (inout HeraSnapshot) -> Void) -> Bool {
+            var other = sample
+            change(&other)
+            return !sample.looksLike(other)
+        }
+        #expect(changed { $0.plan[0].time? += 7_200 })
+        #expect(changed { $0.plan[0].minutes = 10 })
+        #expect(changed { $0.strainTarget = 40...55 })
+        #expect(changed { $0.questions[0].step = 0.5 })
+        #expect(changed { $0.bedtime? += 900 })
+        // The widgets' file keeps whole seconds only.
+        #expect(!changed { $0.bedtime? += 0.4; $0.plan[0].time? += 0.4 })
+    }
+
+    @Test("The folder other apps can read gets only what a widget shows")
+    func forWidgets() {
+        var sample = HeraSnapshot.sample(now: now)
+        sample.questionsDay = sample.day
+        let shared = sample.forWidgets
+        #expect(shared.questions.isEmpty && shared.questionsDay == nil && shared.bedtime == nil && shared.strainTarget == nil)
+        #expect(shared.scores.allSatisfy { $0.reasons.count <= 1 })
+        #expect(shared.score(.recovery)?.reasons.first == sample.score(.recovery)?.reasons.first)
+        #expect(shared.plan == sample.plan && shared.energy == sample.energy && shared.headline == sample.headline)
+        sample.questions[0].answer = 2
+        #expect(sample.forWidgets.looksLike(shared), "An answer in the journal is no reason to draw the widgets again")
+    }
+
+    @Test("The first plus gives the usual amount, every other tap one step")
+    func amounts() {
+        var question = HeraSnapshot.Question(id: "caffeine", title: "Caffeine", symbol: "cup.and.saucer", step: 20, start: 80, unit: "mg")
+        #expect(question.stepped(up: false) == 0)
+        for expected in [80.0, 100, 120] {
+            question.answer = question.stepped(up: true)
+            #expect(question.answer == expected)
+        }
+        question.answer = 10
+        #expect(question.stepped(up: false) == 0)
+    }
+
+    @Test("What was tapped on the wrist stays until the iPhone knows it")
+    func applying() {
+        var sample = HeraSnapshot.sample(now: now)
+        sample.questionsDay = sample.day - 1
+        let item = sample.plan[0], day = sample.day
+        let actions: [WatchAction] = [
+            .answer(day: day - 1, factor: "alcohol", value: 2, at: now + 20), .answer(day: day - 1, factor: "alcohol", value: 1, at: now + 10),
+            .answer(day: day, factor: "lateMeal", value: 1, at: now + 10), .mark(day: day, program: item.program, item: item.key, isDone: true, at: now + 5),
+            .mark(day: day - 1, program: item.program, item: item.key, isDone: false, at: now + 30), .answer(day: day - 1, factor: "gone", value: 1, at: now), .refresh,
+        ]
+        let result = sample.applying(actions)
+        #expect(result.questions[0].answer == 2, "The later tap counts, whatever order they come in")
+        #expect(result.questions[1].answer == 0 && result.plan[0].isDone, "Another day is another question")
+        #expect(result.applying(actions) == result)
+        #expect(sample.applying([]) == sample)
+    }
+
+    @Test("Deleting reaches the watch as its own message")
+    func erase() {
+        let message = HeraSnapshot.eraseMessage(at: now)
+        #expect(HeraSnapshot.erasedAt(in: message) == now)
+        #expect(HeraSnapshot(message: message) == nil && WatchAction(message: message) == nil)
+        #expect(HeraSnapshot.erasedAt(in: HeraSnapshot.sample(now: now).message) == nil)
+    }
 }

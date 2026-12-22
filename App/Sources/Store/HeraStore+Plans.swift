@@ -199,7 +199,7 @@ extension HeraStore {
     }
 
     func toggle(_ item: PlannedItem) {
-        mark(item, item.state == .done ? nil : item.mark(at: Date()))
+        mark(item, item.state == .done ? nil : item.ticked(at: Date()))
     }
 
     // MARK: Goals, experiments, own sessions

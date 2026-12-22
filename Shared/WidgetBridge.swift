@@ -6,7 +6,7 @@ import WidgetKit
 #endif
 
 /// The snapshot for widgets and complications in the shared folder of this device: `<group>/Hera/snapshot.json`.
-/// Each device has its own; the watch gets its copy from the iPhone.
+/// Each device has its own; the watch gets its copy from the iPhone. Other Binisoft apps can read the folder, so only `forWidgets` goes in.
 enum WidgetBridge {
     static var folder: URL? {
         guard let group = AppIdentifiers.main.sharedAppGroup,
@@ -21,7 +21,7 @@ enum WidgetBridge {
     /// Writes the snapshot and reloads the widgets when a face would change.
     static func publish(_ snapshot: HeraSnapshot) {
         guard let file else { return }
-        let before = file.read()
+        let snapshot = snapshot.forWidgets, before = file.read()
         do {
             try file.write(snapshot)
             protect(file.url)
@@ -52,7 +52,7 @@ enum WidgetBridge {
     }
 
     /// Out of device backups, readable after the first unlock (a complication has to work on a locked phone).
-    private static func protect(_ url: URL) {
+    static func protect(_ url: URL) {
         var url = url
         var values = URLResourceValues()
         values.isExcludedFromBackup = true

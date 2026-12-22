@@ -42,6 +42,8 @@ final class SessionModel {
     private(set) var caption: String?
     private(set) var voiceState = VoiceState.silent
     private(set) var outcome = Outcome.done
+    /// This part of the plan was done to the end before; ending early now takes nothing away.
+    private(set) var wasDone = false
     private(set) var savedMindful = false
     private(set) var isStarting = false
     /// Counts up, for the haptics.
@@ -51,6 +53,8 @@ final class SessionModel {
 
     @ObservationIgnored private weak var app: AppModel?
     @ObservationIgnored private var cursor: GuideCursor?
+    /// Where the guide stopped in `open`.
+    @ObservationIgnored private var openPlace: GuideCursor.Place?
     @ObservationIgnored private var isAdjusted = false
     @ObservationIgnored private var lastSecond = 0
     @ObservationIgnored private var slot = 0
@@ -79,8 +83,8 @@ final class SessionModel {
         background = voices.settings.sounds[item.key] ?? guide.sound
         let finished = app.store.finishedSessions(item, program: planned?.program)
         earlier = finished
-        slot = finished.filter { $0.day == day }.count
-        if !app.isSandbox, !app.launch.isDemo { open = SessionShelf.run(named: name, item: item) }
+        slot = DoneMark.freeSlot(on: day, in: finished)
+        if !app.isSandbox, !app.launch.isDemo, let shelf = SessionShelf.open(named: name, item: item) { (open, openPlace) = (shelf.run, shelf.place) }
     }
 
     /// Finds the session again on the shelf.
@@ -193,8 +197,10 @@ final class SessionModel {
         guard page == .intro, isStarting else { sound.stop(); SessionSpeaker.deactivate(for: self); return }
         isStarting = false
         now = Date()
+        let place = goesOn ? openPlace : nil
         if goesOn, let open { run = open }
         open = nil
+        openPlace = nil
         page = .running
         if run.phase == .paused { run.resume(now) } else { _ = run.start(now) }
         guard run.phase == .running else { finish(isNatural: true); return }
@@ -203,7 +209,7 @@ final class SessionModel {
             next: { [weak self] in self?.next() }, previous: { [weak self] in self?.previous() },
             interrupted: { [weak self] in self?.interrupted($0) }, headphonesRemoved: { [weak self] in self?.pause() }))
         SessionRemote.keepScreenOn(true)
-        enter(isNatural: true)
+        enter(isNatural: true, at: place)
         runClock()
     }
 
@@ -226,6 +232,12 @@ final class SessionModel {
         voice.pause()
         sound.pause()
         clock?.cancel()
+        // The music of another app is only turned down as long as Hera has the speaker.
+        if mixesWithMusic {
+            isQuiet = false
+            // A call has taken the speaker already, and Hera wants to know when it is over.
+            if !wasInterrupted { SessionSpeaker.deactivate(for: self) }
+        }
         SessionRemote.keepScreenOn(false)
         shelve()
         publish()
@@ -267,6 +279,7 @@ final class SessionModel {
         guard !events.isEmpty else { return }
         voice.stop()
         if wasPaused {
+            wasInterrupted = false
             SessionSpeaker.activate(keepsMusic: mixesWithMusic, for: self)
             sound.resume()
             SessionRemote.keepScreenOn(true)
@@ -281,7 +294,10 @@ final class SessionModel {
         now = Date()
         let wasPaused = isPaused
         _ = run.finish(now)
-        if wasPaused { sound.resume() }
+        if wasPaused {
+            SessionSpeaker.activate(keepsMusic: mixesWithMusic, for: self)
+            sound.resume()
+        }
         finish(isNatural: false)
     }
 
@@ -296,7 +312,8 @@ final class SessionModel {
             sound.stop()
             SessionSpeaker.deactivate(for: self)
         case .running:
-            pause()
+            // Also what was counted or answered while it stood still.
+            if isPaused { shelve() } else { pause() }
             clock?.cancel()
             voice.stop()
             sound.stop()
@@ -389,15 +406,16 @@ final class SessionModel {
         if events.contains(.finished) { finish(isNatural: isNatural) } else { enter(isNatural: isNatural) }
     }
 
-    /// A step begins.
-    private func enter(isNatural: Bool) {
+    /// A step begins, or goes on at `place`.
+    private func enter(isNatural: Bool, at place: GuideCursor.Place? = nil) {
         if isNatural { ringEnd() }
         voice.stop()
         caption = nil
         isBreathingInside = false
         lastSecond = 0
         stepChanges += 1
-        cursor = guide.segments.indices.contains(run.index) ? GuideCursor(guide.segments[run.index]) : nil
+        let segment = guide.segments.indices.contains(run.index) ? guide.segments[run.index] : nil
+        cursor = segment.map { segment in place.map { GuideCursor(segment, at: $0, elapsed: run.elapsed(now)) } ?? GuideCursor(segment) }
         isAdjusted = cursor?.isExplained ?? true
         if isNatural, stepChanges > 1, item.isWorkout, voices.settings.hasTones { sound.ring(step?.step.kind == .rest ? .breatheOut : .go) }
         shelve()
@@ -424,6 +442,7 @@ final class SessionModel {
         remote.deactivate()
         SessionRemote.keepScreenOn(false)
         if !isPrivate { SessionShelf.clear(named: name) }
+        wasDone = outcome != .done && current?.state == .done
         save()
         Task {
             try? await Task.sleep(for: .seconds(8))
@@ -445,12 +464,15 @@ final class SessionModel {
         #endif
     }
 
+    /// The planned item as it is now: the watch or another device may have ticked it since the page was opened.
+    private var current: PlannedItem? { planned.map { planned in app?.agenda(on: day).items.first { $0.id == planned.id } ?? planned } }
+
     private func mark(_ state: DoneMark.State) {
         guard let app else { return }
-        if let planned {
+        if let planned = current {
             var mark = run.mark(for: planned) ?? planned.mark(state, seconds: run.activeSeconds.rounded(), answers: run.answers, at: run.endedAt)
             mark.state = state
-            app.store.mark(planned, mark)
+            if let new = planned.merged(mark) { app.store.mark(planned, new) }
         } else {
             var answers = run.answers
             for (key, count) in run.counts where answers[key] == nil { answers[key] = "\(count)" }
@@ -469,7 +491,7 @@ final class SessionModel {
         guard !isPrivate else { return }
         var copy = run
         copy.pause(now)
-        SessionShelf(name: name, day: day, savedAt: now, run: copy).save()
+        SessionShelf(name: name, day: day, savedAt: now, run: copy, place: cursor?.place).save()
     }
 
     private func publish() {

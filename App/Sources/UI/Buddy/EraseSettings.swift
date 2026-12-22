@@ -132,6 +132,7 @@ struct EraseSettingsView: View {
             await app.health.eraseHealthData()
             await app.health.eraseAppFiles()
             app.buddy.clearChat()
+            SessionShelf.clearAll()
             app.buddy.turnCloudOff(deletesKey: takesKeys)
             if takesKeys { VoiceCenter.shared.deleteKey() }
             await VoiceCenter.shared.deleteFiles()

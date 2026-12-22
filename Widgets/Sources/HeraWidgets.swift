@@ -144,17 +144,20 @@ private struct TodayWidgetView: View {
 
 /// `ScoreRing` without movement: widgets are pictures.
 private struct StillRing: View {
+    @Environment(\.widgetRenderingMode) private var mode
     let result: ScoreResult
     let size: CGFloat
     let lineWidth: CGFloat
 
     var body: some View {
         ZStack {
-            Circle().inset(by: lineWidth / 2).stroke(Palette.track, lineWidth: lineWidth)
+            // On a tinted or clear Home Screen every colour becomes white and only the opacity is left.
+            Circle().inset(by: lineWidth / 2).stroke(Palette.track, lineWidth: lineWidth).opacity(mode == .fullColor ? 1 : 0.25)
             if let value = result.value, result.state.hasNumber {
                 Circle().inset(by: lineWidth / 2).trim(from: 0, to: max(0.004, min(1, value / 100)))
                     .stroke(result.kind.ringGradient, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
+                    .widgetAccentable()
             }
             Text(result.rounded.map(String.init) ?? "–").font(.system(size: size * 0.32, weight: .semibold, design: .rounded)).foregroundStyle(Palette.text)
         }

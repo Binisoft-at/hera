@@ -7,6 +7,14 @@ struct SessionCounter: View {
 
     var body: some View {
         VStack(spacing: Space.medium) {
+            counter
+            hints
+        }
+    }
+
+    /// One element for VoiceOver, changed by swiping up and down. The hints below are read on their own.
+    private var counter: some View {
+        VStack(spacing: Space.medium) {
             HStack(spacing: Space.large) {
                 SessionRoundButton(title: tr("One less", "Eine weniger"), symbol: "minus") { model.addCount(-1) }
                     .disabled(model.count == 0)
@@ -24,7 +32,6 @@ struct SessionCounter: View {
                     .buttonRepeatBehavior(.enabled)
             }
             Text(tr("Repetitions", "Wiederholungen")).font(.headline).foregroundStyle(Palette.body)
-            hints
         }
         .sensoryFeedback(.selection, trigger: model.count)
         .accessibilityElement(children: .ignore)

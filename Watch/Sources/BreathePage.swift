@@ -30,68 +30,113 @@ struct BreathePage: View {
 
 private struct BreatheSession: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isLuminanceReduced) private var isDimmed
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(WatchModel.self) private var model
     let minutes: Int
-    private static let inhale = 4.0, exhale = 6.0
 
     @State private var start = Date()
-    @State private var keeper = SessionKeeper()
+    @State private var guide = BreathGuide()
+
+    private var end: Date { start.addingTimeInterval(Double(minutes) * 60) }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20)) { timeline in
-            let elapsed = timeline.date.timeIntervalSince(start)
-            let phase = elapsed.truncatingRemainder(dividingBy: Self.inhale + Self.exhale)
-            let isIn = phase < Self.inhale
-            let share = isIn ? phase / Self.inhale : 1 - (phase - Self.inhale) / Self.exhale
-            VStack(spacing: 6) {
+        VStack(spacing: 6) {
+            // Only the picture. While the display is dimmed the system draws no animation, so nothing may depend on it.
+            TimelineView(.animation(minimumInterval: reduceMotion ? 0.2 : 1.0 / 20, paused: isDimmed)) { timeline in
+                let moment = BreathGuide.pattern?.moment(at: timeline.date.timeIntervalSince(start))
                 ZStack {
-                    ForEach(0..<3, id: \.self) { ring in
-                        HeartShape()
-                            .fill(ScoreKind.stress.gradient[1].opacity(0.22))
-                            .scaleEffect(0.42 + 0.5 * share * (1 - Double(ring) * 0.16))
+                    hearts(isDimmed ? 0.5 : moment?.fullness ?? 0)
+                    if !isDimmed {
+                        Text(moment?.phase == .exhale ? tr("Out", "Aus") : tr("In", "Ein")).font(.title3.weight(.semibold))
                     }
-                    Text(isIn ? tr("In", "Ein") : tr("Out", "Aus")).font(.title3.weight(.semibold))
                 }
-                Text(remaining(elapsed)).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
             }
-            .onChange(of: isIn) { _, now in WKInterfaceDevice.current().play(now ? .directionUp : .directionDown) }
-            .onChange(of: elapsed >= Double(minutes) * 60) { _, isOver in if isOver { finish() } }
+            Text(timerInterval: start...end, countsDown: true)
+                .font(.footnote.monospacedDigit()).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Stop", "Stopp"), systemImage: "xmark") { finish() } } }
-        .onAppear { start = Date(); keeper.start() }
-        .onDisappear { keeper.stop() }
+        .onAppear {
+            guard !guide.isRunning else { return }
+            start = Date()
+            guide.start(at: start, seconds: Double(minutes) * 60) { finish() }
+        }
+        .onDisappear { guide.stop() }
     }
 
-    private func remaining(_ elapsed: Double) -> String {
-        let left = max(0, Int((Double(minutes) * 60 - elapsed).rounded(.up)))
-        return String(format: "%d:%02d", left / 60, left % 60)
+    /// Grows and shrinks with the breath. Without motion the size stays and only the light changes.
+    private func hearts(_ fullness: Double) -> some View {
+        ForEach(0..<3, id: \.self) { ring in
+            HeartShape()
+                .fill(ScoreKind.stress.gradient[1].opacity(reduceMotion ? 0.12 + 0.2 * fullness : 0.22))
+                .scaleEffect(0.42 + 0.5 * (reduceMotion ? 0.6 : fullness) * (1 - Double(ring) * 0.16))
+        }
     }
 
+    /// Only once, whether the time is over, Stop was tapped or the app was left.
     private func finish() {
-        model.finishedBreathing(from: start, to: Date())
+        guard guide.isRunning else { return }
+        guide.stop()
+        model.finishedBreathing(from: start, to: min(Date(), end))
         WKInterfaceDevice.current().play(.success)
         dismiss()
     }
 }
 
-/// Keeps the taps coming while the wrist is down.
-private final class SessionKeeper: NSObject, WKExtendedRuntimeSessionDelegate {
-    private var session: WKExtendedRuntimeSession?
+/// Leads the breath with taps and notices the end by itself, because both have to come while the wrist is down and nothing is drawn.
+@MainActor
+private final class BreathGuide: NSObject {
+    static let pattern = BreathPattern(inhale: 4, exhale: 6)
 
-    func start() {
+    private var session: WKExtendedRuntimeSession?
+    private var taps: Task<Void, Never>?
+    private var onEnd: (() -> Void)?
+
+    var isRunning: Bool { taps != nil }
+
+    func start(at start: Date, seconds: Double, onEnd: @escaping () -> Void) {
+        self.onEnd = onEnd
         let session = WKExtendedRuntimeSession()
         session.delegate = self
         session.start()
         self.session = session
+        taps = Task { [weak self] in
+            for change in Self.pattern?.changes(until: seconds) ?? [] {
+                let late = await Self.wait(until: start.addingTimeInterval(change.seconds))
+                guard !Task.isCancelled else { return }
+                // If the watch slept in between, the taps that were missed don't come all at once.
+                if late < 1 { WKInterfaceDevice.current().play(change.phase == .exhale ? .directionDown : .directionUp) }
+            }
+            _ = await Self.wait(until: start.addingTimeInterval(seconds))
+            guard !Task.isCancelled else { return }
+            self?.onEnd?()
+        }
     }
 
     func stop() {
+        taps?.cancel()
+        taps = nil
+        onEnd = nil
         if session?.state == .running { session?.invalidate() }
         session = nil
     }
 
-    func extendedRuntimeSessionDidStart(_ extendedRuntimeSession: WKExtendedRuntimeSession) {}
-    func extendedRuntimeSessionWillExpire(_ extendedRuntimeSession: WKExtendedRuntimeSession) {}
-    func extendedRuntimeSession(_ extendedRuntimeSession: WKExtendedRuntimeSession,
-                                didInvalidateWith reason: WKExtendedRuntimeSessionInvalidationReason, error: Error?) {}
+    /// Returns how many seconds late it is.
+    private static func wait(until date: Date) async -> Double {
+        let left = date.timeIntervalSinceNow
+        if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+        return Date().timeIntervalSince(date)
+    }
+}
+
+extension BreathGuide: WKExtendedRuntimeSessionDelegate {
+    nonisolated func extendedRuntimeSessionDidStart(_ extendedRuntimeSession: WKExtendedRuntimeSession) {}
+    nonisolated func extendedRuntimeSessionWillExpire(_ extendedRuntimeSession: WKExtendedRuntimeSession) {}
+
+    nonisolated func extendedRuntimeSession(_ extendedRuntimeSession: WKExtendedRuntimeSession,
+                                            didInvalidateWith reason: WKExtendedRuntimeSessionInvalidationReason, error: Error?) {
+        // The crown was pressed or another app came to the front: the breathing ends here, not when the page is seen again.
+        guard reason == .resignedFrontmost else { return }
+        Task { @MainActor [weak self] in self?.onEnd?() }
+    }
 }

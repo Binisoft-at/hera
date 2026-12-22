@@ -43,7 +43,7 @@ struct SessionRing: View {
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Time left in this step", "Restzeit in diesem Schritt"))
-        .accessibilityValue(model.remaining.map { PlanDuration.text($0.rounded(.up)) } ?? "")
+        .accessibilityValue([model.remaining.map { PlanDuration.text($0.rounded(.up)) }, model.step?.step.intensity?.title].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(.updatesFrequently)
     }
 

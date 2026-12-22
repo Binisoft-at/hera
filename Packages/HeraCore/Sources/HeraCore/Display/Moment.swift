@@ -151,7 +151,10 @@ public struct HeraMoment: Sendable {
         let briefing = HeraInsights.briefing(context)
         let scores = ScoreKind.allCases.map { kind in
             let card = record.card(kind, workoutNames: workoutNames)
-            return HeraSnapshot.Score(result: card.result, word: card.word, reasons: card.rows.filter(\.isAvailable).prefix(5).map {
+            // The measured values behind a score stay in the app; the reasons are already in words.
+            var result = card.result
+            result.drivers = []
+            return HeraSnapshot.Score(result: result, word: card.word, reasons: card.rows.filter(\.isAvailable).prefix(5).map {
                 .init(id: $0.id, title: $0.title, detail: [$0.value, $0.typical].compactMap { $0 }.joined(separator: " · "), effect: Double($0.points ?? 0))
             })
         }
@@ -163,11 +166,7 @@ public struct HeraMoment: Sendable {
         return HeraSnapshot(day: day, updatedAt: now, isGerman: HeraLanguage.isGerman, scores: scores,
                             strainTarget: record.target.isPaused ? nil : min(record.target.low, record.target.high)...max(record.target.low, record.target.high),
                             headline: briefing.title, insight: briefing.lines.first?.text ?? "", energy: curve,
-                            vitals: record.tiles.compactMap { tile in
-                                tile.range.value.map { .init(metric: tile.metric, value: $0, word: tile.range.status.title, isUsual: !tile.range.status.isOutside) }
-                            },
-                            questions: questions, questionsDay: questionsDay, plan: planItems, wokeAt: record.night?.wokeUp, windDownAt: bedtime?.windDown, bedtime: bedtime?.lightsOut,
-                            lastWorkoutEnd: record.workouts.map(\.end).max())
+                            questions: questions, questionsDay: questionsDay, plan: planItems, bedtime: bedtime?.lightsOut)
     }
 }
 

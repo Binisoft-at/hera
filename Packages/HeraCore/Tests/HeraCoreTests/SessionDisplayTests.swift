@@ -76,6 +76,50 @@ struct SessionDisplayTests {
         #expect(cursor.caption == "Good.")
     }
 
+    @Test("Closed and opened again, the guide goes on where it was")
+    func goesOn() throws {
+        let item = session([step("Listen", .audio, seconds: 300, say: "Lie down. [pause 60s] Feel your feet. [pause 60s] Get up.", bell: BellRule(atStart: true, atEnd: true, every: 30))])
+        let segment = guide(item).segments[0]
+        /// Runs from `start` until something is said, and tells what was heard on the way.
+        func next(_ cursor: inout GuideCursor, from start: Double) -> (bells: Int, text: String?) {
+            var bells = 0
+            for tick in 0...3_000 {
+                for action in cursor.advance(to: start + Double(tick) / 10, isSpeaking: false) {
+                    if action == .bell { bells += 1 }
+                    if case .say(let clip) = action { return (bells, clip.text) }
+                }
+            }
+            return (bells, nil)
+        }
+        var cursor = GuideCursor(segment)
+        #expect(next(&cursor, from: 0).text == "Lie down.")
+        // In the middle of the first pause.
+        _ = cursor.advance(to: 45, isSpeaking: false)
+        _ = cursor.advance(to: 45.1, isSpeaking: false)
+        let data = try JSONEncoder().encode(cursor.place)
+        var later = GuideCursor(segment, at: try JSONDecoder().decode(GuideCursor.Place.self, from: data), elapsed: 45.1)
+        let heard = next(&later, from: 45.1)
+        #expect(heard.text == "Feel your feet." && heard.bells <= 3, "No bell of the past, and not the first sentence again")
+        // In the middle of a sentence it is said once more.
+        var again = GuideCursor(segment, at: later.place, elapsed: 110)
+        #expect(next(&again, from: 110).text == "Feel your feet.")
+        // A step that has only begun starts as usual.
+        var fresh = GuideCursor(segment, at: GuideCursor(segment).place, elapsed: 0)
+        #expect(fresh.advance(to: 0, isSpeaking: false) == [.bell])
+    }
+
+    @Test("Going on in the middle of a breathing step doesn't make it longer")
+    func goesOnBreathing() throws {
+        let item = session([step("Breathe", .breathe, seconds: 60, breath: "4-0-6-0", say: "Follow the circle.")])
+        var (_, cursor) = listen(item, voice: 3, until: 25)
+        let explained = try #require(cursor.explainedAt), breath = try #require(cursor.breath(at: 25))
+        var later = GuideCursor(guide(item).segments[0], at: cursor.place, elapsed: 25)
+        #expect(later.explainedAt == explained && later.breath(at: 25) == breath)
+        #expect(later.advance(to: 25, isSpeaking: false) == [.breath(breath.phase, isSpoken: false)])
+        _ = cursor.leave()
+        #expect(GuideCursor(guide(item).segments[0], at: cursor.place, elapsed: 60).breath(at: 60) == nil)
+    }
+
     @Test("Words about a step")
     func words() throws {
         let sets = session([step("Squats", .count, count: 12, group: "a", rounds: 3), step("Break", .rest, seconds: 90, group: "a")], activity: .activity(.strength))

@@ -48,21 +48,6 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         }
     }
 
-    public struct Vital: Codable, Equatable, Identifiable, Sendable {
-        public var metric: MetricID
-        public var value: Double
-        public var word: String
-        public var isUsual: Bool
-        public var id: MetricID { metric }
-
-        public init(metric: MetricID, value: Double, word: String, isUsual: Bool) {
-            self.metric = metric
-            self.value = value
-            self.word = word
-            self.isUsual = isUsual
-        }
-    }
-
     /// A journal question that can be answered on the watch.
     public struct Question: Codable, Equatable, Identifiable, Sendable {
         public var id: String
@@ -70,17 +55,27 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         public var symbol: String
         /// nil = yes or no. Otherwise one tap adds this much.
         public var step: Double?
+        /// The usual amount, for the first tap on plus.
+        public var start: Double?
         public var unit: String
         /// 0 = no, 1 = yes, or the amount. nil = not answered.
         public var answer: Double?
 
-        public init(id: String, title: String, symbol: String, step: Double? = nil, unit: String = "", answer: Double? = nil) {
+        public init(id: String, title: String, symbol: String, step: Double? = nil, start: Double? = nil, unit: String = "", answer: Double? = nil) {
             self.id = id
             self.title = title
             self.symbol = symbol
             self.step = step
+            self.start = start
             self.unit = unit
             self.answer = answer
+        }
+
+        /// The amount after a tap. From "not answered", plus gives the usual amount and minus says "none", as in the journal on the iPhone.
+        public func stepped(up: Bool) -> Double {
+            let step = step ?? 1
+            guard let answer else { return up ? start ?? step : 0 }
+            return max(0, answer + (up ? step : -step))
         }
     }
 
@@ -116,19 +111,15 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
     public var headline: String
     public var insight: String
     public var energy: [CurvePoint]
-    public var vitals: [Vital]
     public var questions: [Question]
     /// The day the questions are about: until 04:00 the evening before. nil in snapshots of older versions.
     public var questionsDay: DayKey?
     public var plan: [PlanItem]
-    public var wokeAt: Date?
-    public var windDownAt: Date?
     public var bedtime: Date?
-    public var lastWorkoutEnd: Date?
 
     public init(day: DayKey, updatedAt: Date, isGerman: Bool = false, scores: [Score] = [], strainTarget: ClosedRange<Double>? = nil,
-                headline: String = "", insight: String = "", energy: [CurvePoint] = [], vitals: [Vital] = [], questions: [Question] = [],
-                questionsDay: DayKey? = nil, plan: [PlanItem] = [], wokeAt: Date? = nil, windDownAt: Date? = nil, bedtime: Date? = nil, lastWorkoutEnd: Date? = nil) {
+                headline: String = "", insight: String = "", energy: [CurvePoint] = [], questions: [Question] = [],
+                questionsDay: DayKey? = nil, plan: [PlanItem] = [], bedtime: Date? = nil) {
         version = Self.currentVersion
         self.day = day
         self.updatedAt = updatedAt
@@ -138,14 +129,10 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         self.headline = headline
         self.insight = insight
         self.energy = energy
-        self.vitals = vitals
         self.questions = questions
         self.questionsDay = questionsDay
         self.plan = plan
-        self.wokeAt = wokeAt
-        self.windDownAt = windDownAt
         self.bedtime = bedtime
-        self.lastWorkoutEnd = lastWorkoutEnd
     }
 
     public func score(_ kind: ScoreKind) -> Score? { scores.first { $0.id == kind } }
@@ -170,14 +157,44 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
     /// True when a face would look the same: whole numbers, words, plan. Widgets reload only when this is false.
     public func looksLike(_ other: HeraSnapshot?) -> Bool {
         guard let other else { return false }
+        // Faces show minutes, and the widgets' file keeps no fractions of a second.
+        func minute(_ date: Date?) -> Double { date.map { ($0.timeIntervalSince1970 / 60).rounded(.down) } ?? 0 }
         func face(_ snapshot: HeraSnapshot) -> [String] {
             snapshot.scores.map { "\($0.result.kind.rawValue) \($0.result.rounded ?? -1) \($0.result.state.hasNumber) \($0.word)" }
-                + snapshot.plan.map { "\($0.id) \($0.title) \($0.isDone)" }
-                + snapshot.questions.map { "\($0.id) \($0.answer ?? -1)" }
-                + snapshot.vitals.map { "\($0.metric.rawValue) \($0.metric.text($0.value)) \($0.isUsual)" }
-                + [snapshot.day.text, snapshot.questionsDay?.text ?? "", snapshot.headline, snapshot.insight, "\(snapshot.isGerman)", "\(snapshot.bedtime?.timeIntervalSince1970 ?? 0)"]
+                + snapshot.plan.map { "\($0.id) \($0.title) \($0.isDone) \(minute($0.time)) \(($0.minutes ?? 0).rounded())" }
+                + snapshot.questions.map { "\($0.id) \($0.title) \($0.answer ?? -1) \($0.step ?? -1) \($0.start ?? -1)" }
+                + [snapshot.day.text, snapshot.questionsDay?.text ?? "", snapshot.headline, snapshot.insight, "\(snapshot.isGerman)", "\(minute(snapshot.bedtime))",
+                   snapshot.strainTarget.map { "\($0.lowerBound.rounded(.down))–\($0.upperBound.rounded(.down))" } ?? ""]
         }
         return face(self) == face(other)
+    }
+
+    /// Only what widgets and complications show. Their folder is shared with the other Binisoft apps, so the journal and the reasons in detail stay out of it.
+    public var forWidgets: HeraSnapshot {
+        var copy = self
+        for index in copy.scores.indices { copy.scores[index].reasons = Array(copy.scores[index].reasons.prefix(1)) }
+        copy.questions = []
+        copy.questionsDay = nil
+        copy.strainTarget = nil
+        copy.bedtime = nil
+        return copy
+    }
+
+    /// With the answers and ticks from the wrist this snapshot doesn't know yet, the oldest first. Each one sets a value, so twice changes nothing.
+    public func applying(_ actions: [WatchAction]) -> HeraSnapshot {
+        var copy = self
+        for action in actions.sorted(by: { $0.date < $1.date }) {
+            switch action {
+            case .answer(let day, let factor, let value, _):
+                guard day == questionsDay ?? self.day, let index = questions.firstIndex(where: { $0.id == factor }) else { continue }
+                copy.questions[index].answer = value
+            case .mark(let day, let program, let item, let isDone, _):
+                guard day == self.day, let index = plan.firstIndex(where: { $0.program == program && $0.key == item }) else { continue }
+                copy.plan[index].isDone = isDone
+            case .mindful, .refresh: continue
+            }
+        }
+        return copy
     }
 
     /// Made-up numbers for the widget gallery and screenshots.
@@ -213,10 +230,6 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
             insight: tr("Your heart rate variability is above your usual range. You can go for your full session today.",
                         "Deine Herzfrequenzvariabilität liegt über deinem üblichen Bereich. Heute passt die volle Einheit."),
             energy: curve.map { CurvePoint(date: start.addingTimeInterval($0.0 * 3_600), value: $0.1, isForecast: $0.0 > hour) },
-            vitals: [
-                Vital(metric: .restingHeartRate, value: 54, word: tr("Usual", "Üblich"), isUsual: true),
-                Vital(metric: .respiratoryRate, value: 14.2, word: tr("Usual", "Üblich"), isUsual: true),
-            ],
             questions: [
                 Question(id: "alcohol", title: tr("Alcohol", "Alkohol"), symbol: "wineglass", step: 1, unit: tr("drinks", "Gläser")),
                 Question(id: "lateMeal", title: tr("Late meal", "Spätes Essen"), symbol: "fork.knife", answer: 0),
@@ -225,7 +238,7 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
                 PlanItem(program: "sample", key: "breathing", title: tr("Evening breathing", "Abendatmung"), symbol: "wind",
                          time: start.addingTimeInterval(21.5 * 3_600), minutes: 5),
             ],
-            wokeAt: start.addingTimeInterval(6.9 * 3_600), windDownAt: start.addingTimeInterval(21.75 * 3_600), bedtime: start.addingTimeInterval(22.5 * 3_600))
+            bedtime: start.addingTimeInterval(22.5 * 3_600))
     }
 }
 
@@ -238,6 +251,15 @@ public enum WatchAction: Codable, Equatable, Sendable {
     case mindful(start: Date, end: Date)
     /// "Send me the newest numbers."
     case refresh
+
+    /// When it was tapped.
+    public var date: Date {
+        switch self {
+        case .answer(_, _, _, let at), .mark(_, _, _, _, let at): at
+        case .mindful(_, let end): end
+        case .refresh: .distantPast
+        }
+    }
 
     static let key = "action"
 
@@ -264,4 +286,12 @@ extension HeraSnapshot {
         guard let data = message[Self.key] as? Data, let snapshot = try? JSONDecoder().decode(HeraSnapshot.self, from: data) else { return nil }
         self = snapshot
     }
+
+    private static let erasedKey = "erased"
+
+    /// "The health data were deleted on the iPhone at this moment."
+    public static func eraseMessage(at date: Date) -> [String: Any] { [erasedKey: date] }
+
+    /// nil in every other message.
+    public static func erasedAt(in message: [String: Any]) -> Date? { message[erasedKey] as? Date }
 }

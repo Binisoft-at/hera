@@ -136,6 +136,19 @@ public struct BreathPattern: TextCoded {
                       fullness: fullness(item.phase, progress))
     }
 
+    /// When each part of the breath begins, up to `end` seconds: for taps on the wrist, which have to come without a screen.
+    public func changes(until end: Double) -> [(seconds: Double, phase: BreathPhase)] {
+        var result: [(seconds: Double, phase: BreathPhase)] = [], time = 0.0
+        let end = min(end, PlanDuration.longest)
+        while time < end {
+            for next in phases where time < end {
+                result.append((time, next.phase))
+                time += next.seconds
+            }
+        }
+        return result
+    }
+
     private func fullness(_ phase: BreathPhase, _ progress: Double) -> Double {
         let eased = 0.5 - 0.5 * cos(Double.pi * progress)
         // With a second breath in, the first one stops at 85 % so the second is visible.
