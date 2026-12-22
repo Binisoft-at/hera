@@ -208,7 +208,7 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         func score(_ kind: ScoreKind, _ value: Double, _ word: String, _ reasons: [Reason] = [], state: ScoreState = .ready) -> Score {
             Score(result: ScoreResult(kind: kind, value: value, state: state, confidence: .high, engine: "sample"), word: word, reasons: reasons)
         }
-        func usually(_ value: String, _ usual: String) -> String { tr("\(value) · Usually \(usual)", "\(value) · Üblich: \(usual)") }
+        func usually(_ value: String, _ usual: String) -> String { tr("\(value) · usually \(usual)", "\(value) · sonst \(usual)") }
         let start = day.start()
         func time(_ hour: Double) -> Date { start.addingTimeInterval(hour * 3_600) }
         let curve: [(hour: Double, value: Double)] = [(7, 79), (9, 68), (11, 56), (13, 50), (15, 45), (17, 40), (19, 35), (21, 30), (22.75, 26)]
