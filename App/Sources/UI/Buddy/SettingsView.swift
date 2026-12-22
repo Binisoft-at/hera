@@ -1,0 +1,173 @@
+import SwiftUI
+import BinisoftKit
+import HeraCore
+
+/// Everything that can be set, in five groups: you, Hera, your data, the app, help.
+struct SettingsView: View {
+    @Environment(AppModel.self) private var app
+    @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.standard
+
+    var body: some View {
+        SettingsForm(title: tr("Settings", "Einstellungen")) {
+            if app.health.isDemo { demo }
+            you
+            buddy
+            data
+            AppLookSection()
+            devices
+            help
+            about
+        }
+        // The settings window of the Mac isn't drawn again by the app's own window.
+        .id(language)
+        .task { await app.sync.refreshAccount() }
+    }
+
+    private var demo: some View {
+        Section {
+            SettingsLabel(title: tr("Demo data", "Demodaten"), symbol: "sparkles", tint: Palette.info,
+                          note: tr("Everything here is made up. Nothing is saved and nothing leaves this device.", "Alles hier ist erfunden. Nichts wird gesichert, und nichts verlässt dieses Gerät."))
+        }
+    }
+
+    // MARK: You
+
+    private var you: some View {
+        Section {
+            NavigationLink { PersonSettingsView() } label: {
+                SettingsLabel(title: tr("Your details", "Deine Angaben"), symbol: "person.fill", tint: ScoreKind.recovery.ink, note: details)
+            }
+            NavigationLink { SleepSettingsView() } label: {
+                SettingsLabel(title: tr("Sleep plan", "Schlafplan"), symbol: "bed.double.fill", tint: ScoreKind.sleep.ink, note: app.store.person.sleep.weekLines.joined(separator: "\n"))
+            }
+            NavigationLink { FoodSettingsView() } label: {
+                SettingsLabel(title: tr("Food and drinks", "Essen und Trinken"), symbol: "fork.knife", tint: ScoreKind.nutrition.ink, note: tr("Goals for calories, protein, water and caffeine", "Ziele für Kalorien, Eiweiß, Wasser und Koffein"))
+            }
+            SettingsPlaceRow(label: SettingsLabel(title: tr("A new goal", "Neues Ziel"), symbol: "flag.fill", tint: ScoreKind.strain.ink, note: goals)) { app.open(.goal(key: nil)) }
+        } header: {
+            Text(tr("You", "Du"))
+        }
+    }
+
+    private var details: String {
+        let profile = app.store.person.profile
+        let age = profile.age(on: DayKey(Date())).map { tr("\($0) years", "\($0) Jahre") }
+        let height = profile.heightCm.map { HeraFormat.number($0) + " cm" }
+        let known = [age, height].compactMap { $0 }
+        return known.isEmpty ? tr("Birthday and sex are missing", "Geburtstag und Geschlecht fehlen") : known.joined(separator: " · ")
+    }
+
+    private var goals: String {
+        let running = app.store.goals.filter { !$0.isFinished }.count
+        return switch running {
+        case 0: tr("Weight, steps, VO₂max and more", "Gewicht, Schritte, VO₂max und mehr")
+        case 1: tr("1 goal is running", "1 Ziel läuft")
+        default: tr("\(running) goals are running", "\(running) Ziele laufen")
+        }
+    }
+
+    // MARK: Hera
+
+    private var buddy: some View {
+        Section {
+            NavigationLink { BuddySettingsView() } label: {
+                HStack(spacing: Space.medium) {
+                    BuddyFace(mood: .idle, size: 30)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: "Hera Buddy").foregroundStyle(Palette.text)
+                        Text(tr("Tone, messages, who answers, voice", "Ton, Nachrichten, wer antwortet, Stimme")).font(.footnote).foregroundStyle(Palette.label)
+                    }
+                }
+                .frame(minHeight: 34)
+                .accessibilityElement(children: .combine)
+            }
+        } header: {
+            Text(verbatim: "Hera")
+        }
+    }
+
+    // MARK: Data
+
+    private var data: some View {
+        Section {
+            NavigationLink { HealthSettingsView() } label: { HealthStateLabel() }
+            NavigationLink { LinkSettingsView() } label: { LinkStateLabel() }
+            SettingsPlaceRow(label: SettingsLabel(title: tr("Binisoft apps", "Binisoft-Apps"), symbol: "square.stack.3d.up.fill", tint: ScoreKind.stress.ink, note: apps)) { app.open(.apps) }
+            cloud
+            NavigationLink { DataPlacesView() } label: {
+                SettingsLabel(title: tr("Where your data lives", "Wo deine Daten sind"), symbol: "lock.fill", tint: ScoreKind.recovery.ink)
+            }
+            SettingsPlaceRow(label: SettingsLabel(title: tr("Import", "Importieren"), symbol: "square.and.arrow.down", tint: Palette.info,
+                                                  note: tr("Programs, lab reports, your history", "Programme, Laborbefunde, deine Vorgeschichte"))) { app.open(.importData(.choose)) }
+            NavigationLink { ExportSettingsView() } label: { SettingsLabel(title: tr("Export", "Exportieren"), symbol: "square.and.arrow.up", tint: Palette.info) }
+            NavigationLink { TrashView() } label: { SettingsLabel(title: tr("Trash", "Papierkorb"), symbol: "trash", tint: Palette.label) }
+            NavigationLink { EraseSettingsView() } label: { SettingsLabel(title: tr("Delete", "Löschen"), symbol: "eraser", tint: Palette.danger) }
+        } header: {
+            Text(tr("Your data", "Deine Daten"))
+        }
+    }
+
+    private var cloud: some View {
+        VStack(alignment: .leading, spacing: Space.small) {
+            SettingsLabel(title: "iCloud", symbol: cloudSymbol, tint: cloudTint, note: app.sync.stateText)
+            if let problem = app.sync.problemText {
+                Text(problem).font(.footnote).foregroundStyle(Palette.worse).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var cloudSymbol: String {
+        if app.health.isDemo { return "icloud.slash" }
+        return app.sync.state.isHealthy ? "checkmark.icloud.fill" : "exclamationmark.icloud.fill"
+    }
+
+    private var cloudTint: Color {
+        if app.health.isDemo { return Palette.label }
+        return app.sync.state.isHealthy ? Palette.better : Palette.worse
+    }
+
+    private var apps: String {
+        let connected = SiblingApp.allCases.filter { app.health.apps.isConnected($0) }.map(\.name)
+        return connected.isEmpty ? tr("None connected yet", "Noch keine verbunden") : connected.joined(separator: ", ")
+    }
+
+    // MARK: Devices and help
+
+    private var devices: some View {
+        Section {
+            NavigationLink { ReminderSettingsView() } label: { SettingsLabel(title: tr("Notifications", "Mitteilungen"), symbol: "bell.fill", tint: ScoreKind.energy.ink) }
+            NavigationLink { DeviceTipsView() } label: { SettingsLabel(title: tr("Watch and widgets", "Uhr und Widgets"), symbol: "applewatch", tint: ScoreKind.strain.ink) }
+        }
+    }
+
+    private var help: some View {
+        Section {
+            SettingsPlaceRow(label: SettingsLabel(title: tr("Replay the tour", "Tour noch einmal ansehen"), symbol: "play.circle.fill",
+                                                  note: tr("With practice data, so nothing of yours changes", "Mit Übungsdaten, deine bleiben unberührt"))) { app.startTour() }
+                .disabled(app.isSandbox)
+            SettingsPlaceRow(label: SettingsLabel(title: tr("What the numbers mean", "Was die Zahlen bedeuten"), symbol: "questionmark.circle.fill")) { app.open(.guide) }
+            NavigationLink { LogView(appName: AppInfo.name, mode: app.mode) } label: {
+                SettingsLabel(title: tr("Log", "Protokoll"), symbol: "doc.text.magnifyingglass", tint: Palette.label,
+                              note: tr("What Hera did. Without health values.", "Was Hera getan hat. Ohne Gesundheitswerte."))
+            }
+        } header: {
+            Text(tr("Help", "Hilfe"))
+        }
+    }
+
+    private var about: some View {
+        Section {
+            LabeledContent("Version", value: AppVersion.main.display)
+        } header: {
+            Text(tr("About Hera", "Über Hera"))
+        } footer: {
+            VStack(alignment: .leading, spacing: Space.small) {
+                Text(tr("Not a medical device", "Kein Medizinprodukt")).font(.footnote.weight(.semibold)).foregroundStyle(Palette.body)
+                SettingsFooter(ScoreGuide.honesty.text)
+                SettingsFooter(tr("Hera doesn't replace a doctor. If you feel unwell or a value worries you, talk to one.",
+                                  "Hera ersetzt keine Ärztin und keinen Arzt. Wenn es dir nicht gut geht oder dich ein Wert beunruhigt, sprich mit ihnen."))
+            }
+            .padding(.top, Space.small)
+        }
+    }
+}

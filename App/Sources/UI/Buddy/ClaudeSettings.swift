@@ -1,0 +1,197 @@
+import SwiftUI
+import BinisoftKit
+import HeraCore
+
+/// Hera Buddy → Claude. First the consent, then the key ("Schlüssel einfügen", "Testen", green tick), then everything that can be
+/// looked at or switched off again.
+struct ClaudeSettingsView: View {
+    @Environment(AppModel.self) private var app
+    @State private var asksToDelete = false
+
+    var body: some View {
+        SettingsForm(title: "Claude") {
+            if app.buddy.isDemo {
+                Section {
+                    SettingsLabel(title: tr("This is a demo", "Das ist eine Demo"), symbol: "info.circle", tint: Palette.info,
+                                  note: tr("Nothing leaves this device here. In your own Hera you can switch Claude on.",
+                                           "Hier verlässt nichts dieses Gerät. In deiner eigenen Hera kannst du Claude einschalten."))
+                }
+            }
+            if isAllowed {
+                ClaudeKeySection()
+                sentData
+                ClaudeModelSection()
+                HoldBackSection()
+                costs
+                off
+            } else {
+                ClaudeConsentSections()
+            }
+        }
+        .confirmationDialog(tr("Switch Claude off and delete the key?", "Claude ausschalten und Schlüssel löschen?"), isPresented: $asksToDelete, titleVisibility: .visible) {
+            Button(tr("Switch off and delete", "Ausschalten und löschen"), role: .destructive) {
+                withAnimation(.snappy) { app.buddy.turnCloudOff(deletesKey: true) }
+            }
+            Button(tr("Cancel", "Abbrechen"), role: .cancel) {}
+        } message: {
+            Text(tr("The key goes from your keychain, for your other Binisoft apps too. Claude's answers are taken out of the chat. In the Claude Console the key stays until you delete it there.",
+                    "Der Schlüssel verschwindet aus deinem Schlüsselbund, auch für deine anderen Binisoft-Apps. Claudes Antworten werden aus dem Chat entfernt. In der Claude Console bleibt der Schlüssel, bis du ihn dort löschst."))
+        }
+    }
+
+    private var isAllowed: Bool { app.buddy.settings.usesCloud && app.buddy.settings.hasConsent }
+
+    private var sentData: some View {
+        Section {
+            NavigationLink { SentDataView() } label: {
+                SettingsLabel(title: tr("What Claude gets", "Was Claude bekommt"), symbol: "eye", tint: Palette.info,
+                              note: tr("Every value, word for word", "Jeder Wert, Wort für Wort"))
+            }
+        }
+    }
+
+    // MARK: Costs
+
+    private var costs: some View {
+        Section {
+            SettingsLabel(title: tr("This month", "Dieser Monat"), symbol: "creditcard", tint: ScoreKind.energy.ink, note: spent)
+            if let url = ClaudeConsole.limits.url {
+                Link(destination: url) { Label(tr("Set a monthly limit", "Monatslimit festlegen"), systemImage: "arrow.up.right.square") }
+            }
+            if let url = ClaudeConsole.billing.url {
+                Link(destination: url) { Label(tr("Credit and bills", "Guthaben und Rechnungen"), systemImage: "arrow.up.right.square") }
+            }
+        } header: {
+            Text(tr("Costs", "Kosten"))
+        } footer: {
+            SettingsFooter(tr("Hera's own estimate for this device. Your bill comes from Anthropic. When the limit of your workspace is reached, Claude pauses and Hera goes on with the model on this device.",
+                              "Heras eigene Schätzung für dieses Gerät. Die Rechnung kommt von Anthropic. Ist das Limit deines Workspace erreicht, macht Claude Pause und Hera antwortet mit dem Modell auf diesem Gerät weiter."))
+        }
+    }
+
+    /// The counter starts again with the first answer of a new month. Until then the old sum isn't this month's.
+    private var spent: String {
+        let spending = app.buddy.spending
+        guard spending.answers > 0, spending.month == DayKey(Date()).monthStart else { return tr("Nothing yet", "Noch nichts") }
+        return spending.text
+    }
+
+    // MARK: Off
+
+    private var off: some View {
+        Section {
+            Button(tr("Switch Claude off", "Claude ausschalten")) { withAnimation(.snappy) { app.buddy.turnCloudOff(deletesKey: false) } }
+            Button(tr("Switch off and delete the key", "Ausschalten und Schlüssel löschen"), role: .destructive) { asksToDelete = true }
+                .foregroundStyle(Palette.danger)
+        } footer: {
+            SettingsFooter(tr("Without Claude, Hera answers on this device.", "Ohne Claude antwortet Hera auf diesem Gerät."))
+        }
+    }
+}
+
+/// Paste, test, green tick.
+private struct ClaudeKeySection: View {
+    @Environment(AppModel.self) private var app
+    @State private var problem: ClaudeKey.Problem?
+    @State private var typed = ""
+    @State private var typesByHand = false
+
+    var body: some View {
+        Section {
+            state
+            Button { paste() } label: {
+                Label(app.buddy.maskedKey == nil ? tr("Paste key", "Schlüssel einfügen") : tr("Paste another key", "Anderen Schlüssel einfügen"), systemImage: "doc.on.clipboard")
+            }
+            if app.buddy.maskedKey != nil {
+                Button { Task { await app.buddy.testKey() } } label: { Label(tr("Test", "Testen"), systemImage: "checkmark.shield") }
+            }
+            if typesByHand { field } else {
+                Button { withAnimation(.snappy) { typesByHand = true } } label: { Label(tr("Type it in", "Von Hand eingeben"), systemImage: "keyboard") }
+            }
+            if let problem {
+                Label(problem.text, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Palette.worse)
+            }
+            if let url = ClaudeConsole.keys.url {
+                Link(destination: url) { Label(tr("Create a key in the Claude Console", "Schlüssel in der Claude Console anlegen"), systemImage: "arrow.up.right.square") }
+            }
+        } header: {
+            Text(tr("Your key", "Dein Schlüssel"))
+        } footer: {
+            SettingsFooter(tr("The key stays in your keychain and only goes to Anthropic. Your other Apple devices and Binisoft apps can use it too. The test sends nothing about you and costs nothing.",
+                              "Der Schlüssel bleibt in deinem Schlüsselbund und geht nur an Anthropic. Deine anderen Apple-Geräte und Binisoft-Apps können ihn mitbenutzen. Der Test sendet nichts über dich und kostet nichts."))
+        }
+        .disabled(isTesting)
+        .animation(.snappy, value: app.buddy.keyState)
+        .sensoryFeedback(.success, trigger: app.buddy.keyState) { _, new in new == .works }
+    }
+
+    private var isTesting: Bool { app.buddy.keyState == .testing }
+
+    // MARK: State
+
+    @ViewBuilder private var state: some View {
+        switch app.buddy.keyState {
+        case .none:
+            row("key", Palette.label, tr("No key yet", "Noch kein Schlüssel"), tr("Copy it in the Claude Console, then paste it here.", "Kopier ihn in der Claude Console und füg ihn hier ein."))
+        case .saved:
+            row("key.fill", Palette.info, saved, tr("Tap Test to see if it works.", "Tipp auf Testen, um zu sehen, ob er funktioniert."))
+        case .testing:
+            HStack(spacing: Space.medium) {
+                ProgressView().controlSize(.small).frame(width: 30)
+                Text(tr("Asking Anthropic …", "Fragt bei Anthropic nach …")).foregroundStyle(Palette.body)
+            }
+            .frame(minHeight: 34)
+        case .works:
+            row("checkmark.circle.fill", Palette.better, tr("Works", "Funktioniert"), saved)
+        case .failed(let failure):
+            row("exclamationmark.triangle.fill", Palette.worse, saved, failure.text)
+            remedy(failure)
+        }
+    }
+
+    private var saved: String { tr("Key \(app.buddy.maskedKey ?? "…")", "Schlüssel \(app.buddy.maskedKey ?? "…")") }
+
+    private func row(_ symbol: String, _ tint: Color, _ title: String, _ note: String) -> some View {
+        SettingsLabel(title: title, symbol: symbol, tint: tint, note: note)
+    }
+
+    @ViewBuilder private func remedy(_ failure: ClaudeFailure) -> some View {
+        if failure.remedy == .openConsole, let url = ClaudeConsole.billing.url {
+            Link(destination: url) { Label(tr("Add credit in the Claude Console", "Guthaben in der Claude Console aufladen"), systemImage: "arrow.up.right.square") }
+        }
+        if failure.remedy == .chooseModel {
+            Text(tr("Choose another model below.", "Wähl unten ein anderes Modell.")).font(.subheadline).foregroundStyle(Palette.body)
+        }
+    }
+
+    // MARK: Pasting and typing
+
+    private func paste() { save(Clipboard.string ?? "") }
+
+    private var field: some View {
+        HStack(spacing: Space.small) {
+            SecureField(tr("Key", "Schlüssel"), text: $typed, prompt: Text(verbatim: "sk-ant-…"))
+                .labelsHidden()
+                .textFieldStyle(.plain)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                #endif
+                .onSubmit { save(typed) }
+            Button(tr("Save", "Sichern")) { save(typed) }.disabled(typed.isEmpty)
+        }
+        .frame(minHeight: 34)
+    }
+
+    private func save(_ text: String) {
+        Task {
+            let found = await app.buddy.saveKey(text)
+            withAnimation(.snappy) {
+                problem = found
+                guard found == nil else { return }
+                typed = ""
+                typesByHand = false
+            }
+        }
+    }
+}

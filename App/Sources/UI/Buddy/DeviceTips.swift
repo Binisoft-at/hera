@@ -1,0 +1,77 @@
+import SwiftUI
+import BinisoftKit
+import HeraCore
+#if os(iOS)
+import WatchConnectivity
+#endif
+
+/// Settings → Watch and widgets: what there is and how to put it on.
+struct DeviceTipsView: View {
+    @State private var watch = WatchPairing.unknown
+
+    /// What the iPhone knows about the watch.
+    private enum WatchPairing { case unknown, none, withoutHera, ready }
+
+    var body: some View {
+        SettingsForm(title: tr("Watch and widgets", "Uhr und Widgets")) {
+            watchSection
+            Section {
+                tip("square.grid.2x2.fill", tr("On the Home Screen", "Auf dem Home-Bildschirm"),
+                    tr("Hold an empty spot, tap Edit, then Add Widget, and search for Hera.", "Halte eine freie Stelle, tipp auf „Bearbeiten“, dann auf „Widget hinzufügen“ und such Hera."))
+                tip("lock.iphone", tr("On the lock screen", "Auf dem Sperrbildschirm"),
+                    tr("Hold the lock screen, tap Customise and then the field under the time.", "Halte den Sperrbildschirm, tipp auf „Anpassen“ und dann auf das Feld unter der Uhrzeit."))
+                tip("slider.horizontal.3", tr("Another score", "Ein anderer Score"),
+                    tr("Hold a widget with a single score and choose Edit Widget.", "Halte ein Widget mit einem einzelnen Score und wähl „Widget bearbeiten“."))
+            } header: {
+                Text(tr("Widgets on the iPhone", "Widgets am iPhone"))
+            } footer: {
+                SettingsFooter(tr("Widgets show the state from the last time Hera calculated. On a locked iPhone, iOS can hide the numbers.",
+                                  "Widgets zeigen den Stand der letzten Berechnung. Auf dem gesperrten iPhone kann iOS die Zahlen verbergen."))
+            }
+        }
+        .task { watch = pairing() }
+    }
+
+    // MARK: Watch
+
+    private var watchSection: some View {
+        Section {
+            if let state { state }
+            tip("applewatch", tr("Install Hera", "Hera installieren"),
+                tr("Open the Watch app on the iPhone, scroll to Hera and tap Install.", "Öffne die Watch-App am iPhone, scroll zu Hera und tipp auf „Installieren“."))
+            tip("circle.grid.cross", tr("Scores on the watch face", "Scores am Zifferblatt"),
+                tr("Hold the watch face, tap Edit and choose Hera for a complication.", "Halte das Zifferblatt, tipp auf „Bearbeiten“ und wähl Hera als Komplikation."))
+            tip("rectangle.stack", tr("In the Smart Stack", "Im Smart-Stapel"),
+                tr("Turn the crown on the watch face, scroll down and tap Edit.", "Dreh am Zifferblatt die Krone, scroll nach unten und tipp auf „Bearbeiten“."))
+        } header: {
+            Text(verbatim: "Apple Watch")
+        } footer: {
+            SettingsFooter(tr("On the watch you see your scores, answer the first questions of the day, tick off your plan and breathe with Hera.",
+                              "Auf der Uhr siehst du deine Scores, beantwortest die ersten Fragen des Tages, hakst deinen Plan ab und atmest mit Hera."))
+        }
+    }
+
+    private var state: SettingsLabel? {
+        switch watch {
+        case .unknown: nil
+        case .none: SettingsLabel(title: tr("No watch paired", "Keine Uhr gekoppelt"), symbol: "applewatch.slash", tint: Palette.label)
+        case .withoutHera: SettingsLabel(title: tr("Hera isn't on your watch yet", "Hera ist noch nicht auf deiner Uhr"), symbol: "applewatch", tint: Palette.worse)
+        case .ready: SettingsLabel(title: tr("Hera is on your watch", "Hera ist auf deiner Uhr"), symbol: "checkmark.circle.fill", tint: Palette.better)
+        }
+    }
+
+    private func pairing() -> WatchPairing {
+        #if os(iOS)
+        // Before the session is active these answers aren't true. In a demo it never becomes active.
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return .unknown }
+        guard WCSession.default.isPaired else { return .none }
+        return WCSession.default.isWatchAppInstalled ? .ready : .withoutHera
+        #else
+        return .unknown
+        #endif
+    }
+
+    private func tip(_ symbol: String, _ title: String, _ text: String) -> some View {
+        SettingsLabel(title: title, symbol: symbol, tint: ScoreKind.strain.ink, note: text)
+    }
+}

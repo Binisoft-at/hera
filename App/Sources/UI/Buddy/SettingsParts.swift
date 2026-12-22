@@ -1,0 +1,226 @@
+import SwiftUI
+import BinisoftKit
+import HeraCore
+#if os(iOS)
+import UIKit
+#endif
+
+/// The look of every settings page: grouped rows on Hera's background, dates in the app's language.
+struct SettingsForm<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: Content
+
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        Form {
+            Group { content }
+                #if os(iOS)
+                .listRowBackground(Palette.card)
+                #endif
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(Palette.background.ignoresSafeArea())
+        .environment(\.locale, HeraLanguage.locale)
+        .navigationTitle(title)
+        .inlineNavigationTitle()
+        #if os(iOS)
+        .scrollDismissesKeyboard(.interactively)
+        // The sheet covers the page that shows these messages otherwise.
+        .toasts(app.toasts, bottomPadding: Space.large)
+        .toolbar {
+            // A number pad has no Return key.
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button(tr("Done", "Fertig")) {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                }
+                .fontWeight(.semibold)
+            }
+        }
+        #endif
+    }
+}
+
+/// Symbol, title and what is set right now.
+struct SettingsLabel: View {
+    let title: String
+    let symbol: String
+    var tint: Color = Palette.accent
+    var value: String?
+    var note: String?
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        HStack(spacing: Space.medium) {
+            SymbolBadge(symbol: symbol, tint: tint, size: 30)
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 2) {
+                    words
+                    if let value { Text(value).foregroundStyle(Palette.label) }
+                }
+            } else {
+                words
+                Spacer(minLength: Space.small)
+                if let value { Text(value).foregroundStyle(Palette.label).multilineTextAlignment(.trailing) }
+            }
+        }
+        .frame(minHeight: 34)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).foregroundStyle(Palette.text)
+            if let note { Text(note).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+}
+
+/// A row that opens another place of the app instead of a page inside Settings.
+struct SettingsPlaceRow: View {
+    let label: SettingsLabel
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Space.small) {
+                label
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Palette.track).accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Small print under a group of rows.
+struct SettingsFooter: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(Palette.label)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A number that can be left empty. Comma and point both work, and a value that can't be right isn't taken over.
+struct SettingsNumberRow: View {
+    let title: String
+    var unit = ""
+    let range: ClosedRange<Double>
+    var decimals = 0
+    /// What counts while the field is empty.
+    var placeholder = "–"
+    @Binding var value: Double?
+
+    @State private var text = ""
+    @State private var isWrong = false
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 3) {
+            HStack(spacing: 6) {
+                Text(title).foregroundStyle(Palette.text).accessibilityHidden(true)
+                Spacer(minLength: Space.small)
+                field
+                if !unit.isEmpty { Text(unit).foregroundStyle(Palette.label).accessibilityHidden(true) }
+            }
+            if isWrong { Text(limits).font(.footnote).foregroundStyle(Palette.worse) }
+        }
+        .frame(minHeight: 34)
+        .contentShape(.rect)
+        .onTapGesture { isFocused = true }
+        .onAppear { text = NumberInput.text(value, decimals: decimals) }
+        .onChange(of: text) { _, new in if isFocused { take(new) } }
+        .onChange(of: value) { _, new in if !isFocused { text = NumberInput.text(new, decimals: decimals) } }
+        .onChange(of: isFocused) { _, focused in
+            guard !focused else { return }
+            isWrong = false
+            text = NumberInput.text(value, decimals: decimals)
+        }
+        .animation(.snappy, value: isWrong)
+    }
+
+    private var field: some View {
+        TextField(title, text: $text, prompt: Text(placeholder))
+            .labelsHidden()
+            .textFieldStyle(.plain)
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
+            .focused($isFocused)
+            .frame(maxWidth: 120)
+            .accessibilityLabel(unit.isEmpty ? title : "\(title), \(unit)")
+            #if os(iOS)
+            .keyboardType(range.lowerBound < 0 ? .numbersAndPunctuation : .decimalPad)
+            #endif
+    }
+
+    private var limits: String {
+        let low = HeraFormat.number(range.lowerBound), high = HeraFormat.number(range.upperBound)
+        return tr("Between \(low) and \(high)", "Zwischen \(low) und \(high)")
+    }
+
+    private func take(_ text: String) {
+        guard !text.trimmingCharacters(in: .whitespaces).isEmpty else {
+            isWrong = false
+            value = nil
+            return
+        }
+        guard let number = NumberInput.read(text), range.contains(number) else {
+            isWrong = true
+            return
+        }
+        isWrong = false
+        value = number
+    }
+}
+
+/// A page that changes something about the person. It works on a copy and saves a moment after the last change, because a new
+/// birthday or sleep plan means calculating the whole history again.
+struct PersonForm<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: (Binding<Person>) -> Content
+
+    @Environment(AppModel.self) private var app
+    @State private var draft: Person?
+    @State private var base: Person?
+
+    var body: some View {
+        SettingsForm(title: title) {
+            if app.health.isMirror {
+                Section { SettingsLabel(title: tr("Your iPhone keeps these. Change them there.", "Das verwaltet dein iPhone. Ändere es dort."), symbol: "iphone") }
+            }
+            Group { content(person) }.disabled(app.health.isMirror)
+        }
+        .task(id: draft) {
+            guard draft != nil else { return }
+            try? await Task.sleep(for: .milliseconds(900))
+            guard !Task.isCancelled else { return }
+            save()
+        }
+        .onDisappear { save() }
+    }
+
+    private var person: Binding<Person> {
+        Binding { draft ?? app.store.person } set: { new in
+            if draft == nil { base = app.store.person }
+            draft = new
+        }
+    }
+
+    private func save() {
+        guard let draft, let base else { return }
+        self.draft = nil
+        self.base = nil
+        app.store.updatePerson { person in person.take(draft, since: base) }
+    }
+}
