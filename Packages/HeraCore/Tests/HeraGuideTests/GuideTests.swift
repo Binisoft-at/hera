@@ -48,7 +48,7 @@ struct GuideTests {
             #expect(!guide.parts.isEmpty, "\(guide.id)")
             #expect(!guide.notIncluded.isEmpty, "\(guide.id)")
             #expect(Set(guide.parts.map(\.id)).count == guide.parts.count, "\(guide.id)")
-            #expect(guide.version.hasSuffix(".v1"), "\(guide.id)")
+            #expect(guide.version.range(of: #"\.v[0-9]+$"#, options: .regularExpression) != nil, "\(guide.id)")
             #expect(ScoreGuide.guide(for: guide.id) == guide)
         }
         #expect(ScoreGuide.guide(for: .steps) == nil)
@@ -61,7 +61,7 @@ struct GuideTests {
 
     @Test("The Sleep score is the one Serena shows")
     func sleepWeights() {
-        #expect(ScoreGuide.sleep.parts.map(\.weight) == [40, 25, 20, 10, 5])
+        #expect(ScoreGuide.sleep.parts.map(\.weight) == [40, 25, 25, 5, 5])
         #expect(ScoreGuide.sleep.parts.map(\.id) == ["duration", "continuity", "timing", "depth", "latency"])
     }
 

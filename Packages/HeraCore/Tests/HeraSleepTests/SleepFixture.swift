@@ -10,6 +10,7 @@ enum SleepFixture {
     static let watch = SleepSource(id: "com.apple.health.watch", name: "Apple Watch", kind: .appleWatch)
     static let phone = SleepSource(id: "com.apple.health.phone", name: "iPhone", kind: .iPhone)
     static let app = SleepSource(id: "com.example.sleep", name: "Sleep App", kind: .app)
+    static let ring = SleepSource(id: "com.ouraring.oura", name: "Oura", kind: .ring)
     static let last = DayKey(year: 2026, month: 11, day: 22)
 
     static func at(_ day: DayKey, _ time: String) -> Date { ClockTime(time)!.date(on: day, timeZone: vienna) }
@@ -34,15 +35,20 @@ enum SleepFixture {
         }
     }
 
-    /// What Serena shows for the same records: her night builder, then her analysis.
+    /// What Serena shows for the same records, step by step as her app does it: the sources, the nights, the diary, the analysis.
     static func serena(_ records: [SleepSegmentRecord], strain: [DayStrain] = [], logs: [NightLog] = [],
                        settings: SerenaSettings = SerenaSettings(), now: Date) -> SleepAnalysis {
         let samples = records.map { SleepSample(start: $0.start, end: $0.end, stage: SleepStage($0.stage), source: $0.sourceID) }
-        let built = NightBuilder.build(samples, sources: [watch, phone, app], priority: settings.sourcePriority,
+        let sources = records.map { SleepSource.health(bundleID: $0.sourceID, name: $0.sourceName, productType: $0.productType) }
+        let built = NightBuilder.build(samples, sources: Array(Set(sources)), priority: settings.sourcePriority,
                                        ignored: Set(settings.ignoredSources), clock: clock)
-        return DayAnalysis.run(AnalysisInput(nights: built.nights, naps: built.naps, strain: strain, logs: logs,
-                                             settings: settings, clock: clock, now: now))
+        return DayAnalysis.run(AnalysisInput(nights: built.nights, naps: built.naps, strain: strain,
+                                             logs: Array(NightFlow.nights(logs, clock: clock).values), settings: settings,
+                                             clock: clock, now: now, inBedOnly: built.inBedOnly))
     }
+
+    /// The same entered times for both: Hera's notes as Serena's diary.
+    static func logs(_ notes: [DayKey: SleepNote]) -> [NightLog] { notes.map { $0.value.log(wakeDay: $0.key) } }
 
     /// Serena's demo nights as Apple Health records.
     static func demo(nights: Int = 45) -> (records: [SleepSegmentRecord], strain: [DayStrain], originals: [HealthDayRecord]) {

@@ -20,8 +20,8 @@ extension MetricGuide {
         ],
         howFast: both("You can change it tonight. How rested you feel often follows after a few good nights.",
                       "Das kannst du heute Nacht ändern. Wie ausgeruht du dich fühlst, folgt oft nach ein paar guten Nächten."),
-        howHeraGetsIt: both("Apple Health: the sleep stages your Apple Watch records. A night belongs to the day you wake up. Without a watch Serena's sleep diary can fill in.",
-                            "Apple Health: die Schlafphasen, die deine Apple Watch aufzeichnet. Eine Nacht gehört zu dem Tag, an dem du aufwachst. Ohne Uhr kann Serenas Schlaftagebuch einspringen."),
+        howHeraGetsIt: both("Apple Health: the sleep stages your Apple Watch records. A night belongs to the day you wake up. When Serena sends her number, that one counts, also for nights without a watch.",
+                            "Apple Health: die Schlafphasen, die deine Apple Watch aufzeichnet. Eine Nacht gehört zu dem Tag, an dem du aufwachst. Liefert Serena ihre Zahl, gilt diese, auch für Nächte ohne Uhr."),
         goodToKnow: both("Watches recognise sleep very well but miss about half of the time you lie awake. The real value is therefore often a little lower.",
                          "Uhren erkennen Schlaf sehr gut, übersehen aber ungefähr die Hälfte der Zeit, in der du wach liegst. Der echte Wert ist darum oft etwas niedriger."),
         sources: [.sleepDuration, .sleepWatchTest, .personalSleepNeed])
@@ -45,8 +45,8 @@ extension MetricGuide {
                 "Nach ungefähr 20 Minuten Wachliegen lies woanders etwas Ruhiges und komm wieder, wenn du müde bist."),
         ],
         howFast: both("You decide it every evening.", "Das entscheidest du jeden Abend neu."),
-        howHeraGetsIt: both("Apple Health: time in bed from your iPhone or watch when it was recorded, else from the first to the last sleep of the night.",
-                            "Apple Health: Zeit im Bett von iPhone oder Uhr, wenn sie aufgezeichnet wurde, sonst vom ersten bis zum letzten Schlaf der Nacht."),
+        howHeraGetsIt: both("Apple Health: time in bed from the app or device that recorded your sleep, else from your iPhone. Without it Hera counts from the first to the last sleep of the night.",
+                            "Apple Health: Zeit im Bett von der App oder dem Gerät, das deinen Schlaf aufgezeichnet hat, sonst vom iPhone. Fehlt sie, zählt Hera vom ersten bis zum letzten Schlaf der Nacht."),
         goodToKnow: both("With Apple Watch alone it is often not known when you switched off the light. Then time in bed and time asleep lie close together.",
                          "Mit der Apple Watch allein ist oft nicht bekannt, wann du das Licht abgedreht hast. Dann liegen Zeit im Bett und Schlafdauer nahe beieinander."),
         sources: [.sleepQuality, .appleSleepStages])
@@ -169,16 +169,16 @@ extension MetricGuide {
                 "Die Stunden bis zum Morgen zu zählen macht nur wacher."),
         ],
         howFast: both("Some changes help at once, others need one to two weeks.", "Manches hilft sofort, anderes braucht ein bis zwei Wochen."),
-        howHeraGetsIt: both("Apple Health: awake time during the night from Apple Watch. It is part of the 25 points for sleeping through.",
-                            "Apple Health: Wachzeit in der Nacht von der Apple Watch. Sie ist Teil der 25 Punkte fürs Durchschlafen."),
+        howHeraGetsIt: both("Apple Health: awake time during the night from Apple Watch. It is part of the 25 points for sleeping through. Some apps only write one block of sleep. Then this value is missing, because nobody measured it.",
+                            "Apple Health: Wachzeit in der Nacht von der Apple Watch. Sie ist Teil der 25 Punkte fürs Durchschlafen. Manche Apps schreiben nur einen Block Schlaf. Dann fehlt dieser Wert, weil ihn niemand gemessen hat."),
         goodToKnow: both("Everyone wakes up briefly several times a night and forgets it. If you lie quite still, the watch takes it for sleep.",
                          "Jeder wacht pro Nacht mehrmals kurz auf und vergisst es wieder. Liegst du ganz still, hält die Uhr das für Schlaf."),
         sources: [.sleepQuality, .sleepNorms, .sleepWatchTest])
 
     static let awakenings = MetricGuide(
         .awakenings,
-        whatItIs: both("How many times you were awake for five minutes or longer during the night.",
-                       "Wie oft du in der Nacht fünf Minuten oder länger wach warst."),
+        whatItIs: both("How many times you were awake for two minutes or longer during the night.",
+                       "Wie oft du in der Nacht zwei Minuten oder länger wach warst."),
         whyItMatters: both("None or one is very good. Many long breaks make even a long night feel short.",
                            "Nie oder einmal ist sehr gut. Bei vielen langen Pausen fühlt sich auch eine lange Nacht kurz an."),
         howToImprove: [
@@ -193,8 +193,8 @@ extension MetricGuide {
                 "Alkohol hilft vielleicht beim Einschlafen, aber die zweite Nachthälfte wird oft unruhig."),
         ],
         howFast: both("It can change from one night to the next.", "Das kann sich von einer Nacht auf die nächste ändern."),
-        howHeraGetsIt: both("Calculated from the sleep data in Apple Health. Shorter wake-ups are left out, because they are normal and hard for a watch to recognise.",
-                            "Berechnet aus den Schlafdaten in Apple Health. Kürzeres Aufwachen bleibt draußen, denn es ist normal und für eine Uhr schwer zu erkennen."),
+        howHeraGetsIt: both("Calculated from the sleep data in Apple Health. Shorter wake-ups are left out, because they are normal and hard for a watch to recognise. If your app doesn't record wake-ups, this value is missing.",
+                            "Berechnet aus den Schlafdaten in Apple Health. Kürzeres Aufwachen bleibt draußen, denn es ist normal und für eine Uhr schwer zu erkennen. Zeichnet deine App kein Aufwachen auf, fehlt dieser Wert."),
         goodToKnow: both("Other apps count every short wake-up and show much higher numbers for the same night.",
                          "Andere Apps zählen jedes kurze Aufwachen und zeigen für dieselbe Nacht viel höhere Zahlen."),
         sources: [.sleepQuality])
@@ -252,8 +252,8 @@ extension MetricGuide {
         .bedtime,
         whatItIs: both("The time you fell asleep. That is usually a little after you went to bed.",
                        "Die Uhrzeit, zu der du eingeschlafen bist. Das ist meist etwas später als das Hinlegen."),
-        whyItMatters: both("Your body clock likes repetition. Steady times go along with easier nights and are 20 of 100 points in the Sleep score.",
-                           "Deine innere Uhr mag Wiederholung. Feste Zeiten gehen mit ruhigeren Nächten einher und sind 20 von 100 Punkten im Schlafwert."),
+        whyItMatters: both("Your body clock likes repetition. Steady times go along with easier nights. In the evening and in the morning together they are 25 of 100 points in the Sleep score.",
+                           "Deine innere Uhr mag Wiederholung. Feste Zeiten gehen mit ruhigeren Nächten einher. Am Abend und in der Früh zusammen sind sie 25 von 100 Punkten im Schlafwert."),
         tipKind: .watch,
         howToImprove: [
             tip("moon.stars", "Same evening, same time", "Gleicher Abend, gleiche Zeit",
@@ -267,17 +267,17 @@ extension MetricGuide {
                 "Lerchen und Eulen gibt es wirklich. Wichtig ist, dass deine Zeiten zu dir und deiner Woche passen."),
         ],
         howFast: both("You can shift it by about 15 to 30 minutes a day.", "Du kannst sie um ungefähr 15 bis 30 Minuten pro Tag verschieben."),
-        howHeraGetsIt: both("Apple Health: the first sleep of your main night, from Apple Watch or Serena's diary.",
-                            "Apple Health: der erste Schlaf deiner Hauptnacht, von der Apple Watch oder aus Serenas Tagebuch."),
-        goodToKnow: both("There is no right hour for everyone. Going to bed earlier than planned never costs points.",
-                         "Die eine richtige Uhrzeit für alle gibt es nicht. Früher schlafen als geplant kostet nie Punkte."),
+        howHeraGetsIt: both("Apple Health: the first sleep of your main night. When Serena sends the time, hers counts.",
+                            "Apple Health: der erste Schlaf deiner Hauptnacht. Liefert Serena die Uhrzeit, gilt ihre."),
+        goodToKnow: both("There is no right hour for everyone. Going to bed earlier costs no points when you wake up as usual.",
+                         "Die eine richtige Uhrzeit für alle gibt es nicht. Früher schlafen kostet keine Punkte, wenn du wie sonst aufwachst."),
         sources: [.regularSleep])
 
     static let wakeTime = MetricGuide(
         .wakeTime,
         whatItIs: both("The time you woke up for good.", "Die Uhrzeit, zu der du endgültig aufgewacht bist."),
-        whyItMatters: both("A steady wake-up time is the strongest anchor for your body clock. It decides when you get tired in the evening.",
-                           "Eine feste Aufwachzeit ist der stärkste Anker für deine innere Uhr. Sie entscheidet, wann du am Abend müde wirst."),
+        whyItMatters: both("A steady wake-up time is the strongest anchor for your body clock. It decides when you get tired in the evening. In the Sleep score it is part of the timing.",
+                           "Eine feste Aufwachzeit ist der stärkste Anker für deine innere Uhr. Sie entscheidet, wann du am Abend müde wirst. Im Schlafwert gehört sie zum Zeitpunkt."),
         tipKind: .watch,
         howToImprove: [
             tip("alarm", "Weekends within an hour", "Am Wochenende höchstens eine Stunde",
@@ -292,8 +292,8 @@ extension MetricGuide {
         ],
         howFast: both("After one to two weeks many people wake up shortly before the alarm.",
                       "Nach ein bis zwei Wochen wachen viele kurz vor dem Wecker auf."),
-        howHeraGetsIt: both("Apple Health: the end of your main night, from Apple Watch or Serena's diary.",
-                            "Apple Health: das Ende deiner Hauptnacht, von der Apple Watch oder aus Serenas Tagebuch."),
+        howHeraGetsIt: both("Apple Health: the end of your main night. When Serena sends the time, hers counts.",
+                            "Apple Health: das Ende deiner Hauptnacht. Liefert Serena die Uhrzeit, gilt ihre."),
         goodToKnow: both("Shift work and small children make steady times hard. Then keep what you can and nap when it helps.",
                          "Schichtarbeit und kleine Kinder machen feste Zeiten schwer. Dann halte ein, was geht, und mach ein Nickerchen, wenn es hilft."),
         sources: [.regularSleep])
@@ -318,8 +318,8 @@ extension MetricGuide {
         ],
         howFast: both("It is new every day. After about 14 nights and 4 free nights without an alarm Hera learns from your own sleep.",
                       "Er ist jeden Tag neu. Nach ungefähr 14 Nächten und 4 freien Nächten ohne Wecker lernt Hera aus deinem eigenen Schlaf."),
-        howHeraGetsIt: both("Calculated with Serena's engine: your goal or your sleep on free nights, up to 45 minutes more after unusually active days, up to one hour for missing sleep, minus naps.",
-                            "Berechnet mit der Rechnung von Serena: dein Ziel oder dein Schlaf in freien Nächten, bis zu 45 Minuten mehr nach ungewöhnlich aktiven Tagen, bis zu einer Stunde für fehlenden Schlaf, minus Nickerchen."),
+        howHeraGetsIt: both("Calculated with Serena's engine: your goal or your sleep on free nights, up to 45 minutes more after unusually active days, up to one hour for missing sleep, minus naps. When Serena sends her number, that one counts.",
+                            "Berechnet mit der Rechnung von Serena: dein Ziel oder dein Schlaf in freien Nächten, bis zu 45 Minuten mehr nach ungewöhnlich aktiven Tagen, bis zu einer Stunde für fehlenden Schlaf, minus Nickerchen. Liefert Serena ihre Zahl, gilt diese."),
         goodToKnow: both("Nobody can measure sleep need exactly. If you feel rested with less, change the goal.",
                          "Schlafbedarf kann niemand genau messen. Fühlst du dich mit weniger ausgeruht, ändere das Ziel."),
         sources: [.personalSleepNeed, .shortNights])
@@ -343,8 +343,8 @@ extension MetricGuide {
         ],
         howFast: both("Newer nights weigh more. Two to four good nights usually bring back a normal deficit.",
                       "Neuere Nächte zählen mehr. Zwei bis vier gute Nächte gleichen ein gewöhnliches Minus meist aus."),
-        howHeraGetsIt: both("Calculated with Serena's engine from your nights and naps. Nights without data count neither as sleep nor as a deficit.",
-                            "Berechnet mit der Rechnung von Serena aus deinen Nächten und Nickerchen. Nächte ohne Daten zählen weder als Schlaf noch als Minus."),
+        howHeraGetsIt: both("Calculated with Serena's engine from your nights and naps. Nights without data count neither as sleep nor as a deficit. When Serena sends her number, that one counts.",
+                            "Berechnet mit der Rechnung von Serena aus deinen Nächten und Nickerchen. Nächte ohne Daten zählen weder als Schlaf noch als Minus. Liefert Serena ihre Zahl, gilt diese."),
         goodToKnow: both("You can't store sleep. A small plus from the last nights is nice, but it doesn't carry you through a short week. Less than 2 hours missing is little, more than 5 is a lot.",
                          "Schlaf lässt sich nicht auf Vorrat anlegen. Ein kleines Plus aus den letzten Nächten ist schön, trägt dich aber nicht durch eine kurze Woche. Unter 2 Stunden Minus ist wenig, über 5 ist viel."),
         sources: [.shortNights, .personalSleepNeed])
@@ -370,8 +370,8 @@ extension MetricGuide {
                       "Er schaut auf 14 Tage, darum zeigen sich feste Zeiten nach ein bis zwei Wochen. Nötig sind mindestens 5 Tagespaare."),
         howHeraGetsIt: both("Calculated from the nights and naps in Apple Health or Serena. For Biological Age the last 28 days count.",
                             "Berechnet aus den Nächten und Nickerchen in Apple Health oder Serena. Für das biologische Alter zählen die letzten 28 Tage."),
-        goodToKnow: both("Half of all people lie above 81. It isn't part of the Sleep score, which has its own part for timing. After a flight to another time zone Hera takes a break.",
-                         "Die Hälfte aller Menschen liegt über 81. Er zählt nicht im Schlafwert, der einen eigenen Teil für die Uhrzeit hat. Nach einem Flug in eine andere Zeitzone macht Hera eine Pause."),
+        goodToKnow: both("Half of all people lie above 81. It isn't part of the Sleep score, which has its own part for timing. On a journey each night counts by the clock where you slept.",
+                         "Die Hälfte aller Menschen liegt über 81. Er zählt nicht im Schlafwert, der einen eigenen Teil für den Zeitpunkt hat. Auf Reisen zählt jede Nacht nach der Uhr an dem Ort, an dem du geschlafen hast."),
         sources: [.regularSleep, .regularSleepRisk])
 
     static let napMinutes = MetricGuide(

@@ -62,7 +62,8 @@ public struct CalculationInputs: Sendable {
     /// Cigarettes per day. "Other nicotine" is counted in times and says nothing about smoking.
     var cigarettes: [DayKey: Double] { numbers("cigarettes") }
 
-    func context(facts: [DayKey: AppFacts], fileDays: [FileDay], frozen: [DayKey: RecoveryDay], nightEnds: [DayKey: Date] = [:]) -> DayContext {
+    func context(facts: [DayKey: AppFacts], fileDays: [FileDay], frozen: [DayKey: RecoveryDay], nightEnds: [DayKey: Date] = [:],
+                 serena: [DayKey: SerenaNight] = [:]) -> DayContext {
         let drinks = numbers("alcohol"), caffeine = numbers("caffeine")
         var measurements = measurements
         // What the person says they drank counts more than what another app wrote to Apple Health.
@@ -75,7 +76,8 @@ public struct CalculationInputs: Sendable {
         }
         let seen = sources.map { (source: $0.key, generatedAt: $0.value) }
         return DayContext(
-            profile: person.profile, sleepSettings: person.sleep, sleepNotes: byDay(person.sleepNotes), strength: strength, facts: facts,
+            profile: person.profile, sleepSettings: person.sleepSettings(on: today), sleepNotes: byDay(person.sleepNotes), serena: serena,
+            strength: strength, facts: facts,
             coverage: AppCoverage(files: fileDays.map { ($0.source, $0.day) }, sources: seen, timeZone: timeZone), checkIns: checkIns, modes: modes,
             nutritionTargets: person.nutrition, switchedOffNutrition: person.switchedOffNutrition, foodDays: byDay(person.foodDays),
             nightContext: night, measurements: measurements, caffeine: person.caffeine, gramsPerDrink: person.gramsPerDrink,

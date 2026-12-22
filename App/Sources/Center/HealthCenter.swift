@@ -31,6 +31,8 @@ final class HealthCenter {
     /// Why earlier scores have changed, until the person has seen it.
     private(set) var changedScores: FullRunReason?
     private static let changedScoresKey = "calculation.changedScores"
+    /// The same before everything has been calculated again. Until then nothing has changed yet.
+    @ObservationIgnored private var changesScores: FullRunReason?
     /// Counts up with every new result, so pages can animate and caches notice.
     private(set) var version = 0
 
@@ -58,6 +60,7 @@ final class HealthCenter {
     @ObservationIgnored private var patternTask: Task<Void, Never>?
     @ObservationIgnored private var patternSearch = 0
     @ObservationIgnored private var loading: Set<DayKey> = []
+    @ObservationIgnored private var serenaLook: Task<Void, Never>?
 
     private struct Wanted {
         var from: DayKey?
@@ -117,9 +120,11 @@ final class HealthCenter {
         guard !isDemo else { return recalculate(from: nil) }
         let today = DayKey(Date())
         if let reason = try? await calculator.fullRunReason(store.inputs(sources: apps.sources)) {
-            if reason.notice != nil { setChangedScores(reason) }
+            changesScores = reason
             try? await calculator.postpone(from: nil)
         }
+        // The newest days first would put new numbers next to old ones that were calculated differently.
+        if changesScores == .update, canCalculateAll { return recalculate(from: nil) }
         // Together with what was changed while the stored values were still being read.
         recalculate(from: min(wanted?.from ?? today, today - 1))
         await makeUp()
@@ -234,6 +239,10 @@ final class HealthCenter {
             await reader.followGlucoseUnit()
         }
         sync.startListening()
+        SerenaSignal.start()
+        NotificationCenter.default.addObserver(forName: SerenaSignal.arrived, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in await self?.readSerena() }
+        }
     }
 
     /// Asks iOS for time while nobody uses Hera.
@@ -261,11 +270,16 @@ final class HealthCenter {
     private func makeUp() async {
         // Perhaps it is just being done.
         if running != nil { await worker?.value }
-        #if os(iOS)
-        if let sync, sync.hasOpenHistory || !sync.hasTime { return }
-        #endif
-        guard let open = await calculator.openWork() else { return }
+        guard canCalculateAll, let open = await calculator.openWork() else { return }
         recalculate(from: open.from)
+    }
+
+    /// The whole past takes minutes, and it only makes sense once all of it has been read.
+    private var canCalculateAll: Bool {
+        #if os(iOS)
+        if let sync { return !sync.hasOpenHistory && sync.hasTime }
+        #endif
+        return true
     }
 
     // MARK: Reading
@@ -308,6 +322,9 @@ final class HealthCenter {
 
     var currentBioAge: BioAgeResult? { bioAge.last }
 
+    /// The newest way of calculating the sleep score among the nights from Serena. nil when none of them is hers. The Mac knows it too.
+    var serenasFormula: Int? { records.values.compactMap { $0.night?.serena?.formula }.max() }
+
     // MARK: Calculating
 
     /// Called for everything the person changes.
@@ -330,7 +347,10 @@ final class HealthCenter {
         worker = Task { [weak self] in
             // Several quick taps become one run.
             try? await Task.sleep(for: .milliseconds(250))
-            while let self, let job = self.wanted {
+            while let self, self.wanted != nil {
+                // Also in the background: what Serena has written since then belongs to the same run.
+                await self.readSerena()
+                guard let job = self.wanted else { break }
                 self.wanted = nil
                 self.running = job
                 await self.run(job)
@@ -366,9 +386,14 @@ final class HealthCenter {
             version += 1
             let seconds = Date().timeIntervalSince(started)
             AppLog.info("Calculated \(result.range.upperBound - result.range.lowerBound + 1) days in \(String(format: "%.1f", seconds)) s", category: "scores")
+            if job.isFull, let reason = changesScores {
+                changesScores = nil
+                if reason.notice != nil { setChangedScores(reason) }
+            }
             onResult?()
             saveDemo()
-            if insights?.today != inputs.today { searchPatterns(after: .seconds(2)) }
+            // Patterns found with the earlier scores don't fit to the new ones.
+            if job.isFull || insights?.today != inputs.today { searchPatterns(after: .seconds(2)) }
         } catch is CancellationError {
             AppLog.notice("A calculation was interrupted", category: "scores")
         } catch {
@@ -413,6 +438,7 @@ final class HealthCenter {
     /// Reads what the other apps wrote into the shared folder since the last look.
     func scanApps() async {
         guard !isDemo, let realArchive, let root = AppsState.folder else { return }
+        await readSerena()
         let known = (try? await realArchive.hasFiles()) == false ? [:] : apps.seen
         let scan = await Task.detached(priority: .utility) { ExchangeFolders.scan(root: root, known: known, ownFolder: AppInfo.name) }.value
         guard !scan.files.isEmpty else { return apps.take(scan) }
@@ -425,6 +451,41 @@ final class HealthCenter {
         } catch {
             AppLog.error("Day files couldn't be saved: \(error.localizedDescription)", category: "apps")
         }
+    }
+
+    /// Takes over Serena's sleep numbers when her file has changed, and asks for the calculation they need. One look after the other.
+    func readSerena() async {
+        guard !isDemo, !isMirror, let root = AppsState.folder else { return }
+        let before = serenaLook
+        let look = Task {
+            await before?.value
+            await takeSerena(from: root)
+        }
+        serenaLook = look
+        await look.value
+    }
+
+    private func takeSerena(from root: URL) async {
+        guard !isSerenaPaused, let look = try? await calculator.readSerena(in: root) else { return }
+        apps.take(look)
+        guard let first = look.changedFrom else { return }
+        AppLog.info("Serena's sleep numbers have changed", category: "apps")
+        // The newest days don't wait until the whole past can be calculated.
+        recalculate(from: first)
+        guard look.isNewSource, let reason = try? await calculator.fullRunReason(store.inputs(sources: apps.sources)) else { return }
+        changesScores = changesScores ?? reason
+        try? await calculator.postpone(from: nil)
+        if canCalculateAll { recalculate(from: nil) }
+    }
+
+    private static let serenaPausedKey = "hera.serena.paused"
+
+    /// After "Delete health data" Serena's nights would be back at once. They wait until Hera may read Apple Health again.
+    private var isSerenaPaused: Bool {
+        guard UserDefaults.standard.bool(forKey: Self.serenaPausedKey) else { return false }
+        guard hasBeenAsked else { return true }
+        UserDefaults.standard.removeObject(forKey: Self.serenaPausedKey)
+        return false
     }
 
     /// Forgets what the other apps wrote. Their own data aren't touched, so the files that are still there come back with the next look.
@@ -451,6 +512,9 @@ final class HealthCenter {
         #if os(iOS)
         await sync?.forget()
         #endif
+        if !isMirror { UserDefaults.standard.set(true, forKey: Self.serenaPausedKey) }
+        await serenaLook?.value
+        apps.forgetSerena()
         wanted = nil
         worker?.cancel()
         patternTask?.cancel()
@@ -465,6 +529,7 @@ final class HealthCenter {
             insights = nil
             tonight = TonightPlan()
             span = nil
+            changesScores = nil
             setChangedScores(nil)
             version += 1
             WidgetBridge.erase()

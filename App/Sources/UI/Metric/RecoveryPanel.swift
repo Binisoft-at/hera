@@ -18,6 +18,7 @@ struct RecoveryPanel: View {
         checkIn
         MetricPanel(tr("Good to know", "Gut zu wissen")) {
             if let frozen { Label { MetricNote(frozen) } icon: { Image(systemName: "snowflake").foregroundStyle(ScoreKind.recovery.ink) } }
+            if let note = record.sleepScoreNote { MetricNote(note) }
             MetricNote(EnergyDay.meaning)
         }
     }

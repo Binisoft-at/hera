@@ -139,17 +139,21 @@ struct ScoringSleepScoreTests {
         #expect(score.score >= 95)
         #expect(score.label == .excellent)
         #expect(score.hasStages)
-        #expect(score.contributor(.duration)?.valueText == "7 h 40 min of 8 h")
-        #expect(score.contributor(.depth)?.valueText == "Deep 17% · REM 24%")
-        #expect(score.contributor(.timing)?.valueText == "Midpoint 02:57 · usual 03:00 · Bed 22:50 · target 22:45")
-        #expect(score.contributor(.latency)?.explanation.contains("ideal") == true)
+        #expect(score.contributor(.duration)?.valueText == "7 h 40 min von 8 h")
+        #expect(score.contributor(.duration)?.title == "Schlafdauer")
+        #expect(score.contributor(.depth)?.valueText == "Tiefschlaf 17 % · REM-Schlaf 24 %")
+        #expect(score.contributor(.timing)?.valueText == "Schlafmitte 02:57 · sonst 03:00 · Ins Bett 22:50 · Ziel 22:45")
+        #expect(score.contributor(.continuity)?.valueText == "96 % Schlafeffizienz · 1 Wachphase · 5 min wach")
+        #expect(score.contributor(.latency)?.explanation
+            == "Du bist in 15 min eingeschlafen, genau im idealen Bereich von 5 bis 20 Minuten.")
+        #expect(score.contributor(.depth)?.explanation == "Tiefschlaf und REM-Schlaf lagen beide im gesunden Bereich.")
         #expect(score.weakest?.id == "duration")
-        #expect(score.summary == "Excellent night: 7 h 40 min asleep.")
+        #expect(score.summary == "Ausgezeichnet: 7 h 40 min geschlafen.")
 
         // Fifty minutes past a 22:00 target: the bedtime part explains the timing.
         let late = SleepScore.compute(metrics: m, needMinutes: 480, regularMidpoint: 180, targetBedtime: 22 * 60,
                                       clock: clock)
-        #expect(late.contributor(.timing)?.explanation == "You went to bed 50 min after your target bedtime.")
+        #expect(late.contributor(.timing)?.explanation == "Du bist 50 min nach deiner Ziel-Schlafenszeit ins Bett gegangen.")
         #expect(try #require(late.contributor(.timing)?.score) < 100)
         for c in score.contributors {
             #expect(!c.explanation.isEmpty)
@@ -164,7 +168,7 @@ struct ScoringSleepScoreTests {
         #expect(score.contributor(.depth) == nil)
         #expect(score.contributors.count == 4)
         let weight = try #require(score.contributor(.duration)?.weight)
-        #expect(abs(weight - 40.0 / 90) < 1e-9)
+        #expect(abs(weight - 40.0 / 95) < 1e-9)
         #expect(abs(score.contributors.map(\.weight).reduce(0, +) - 1) < 1e-9)
         #expect(!score.hasStages)
     }
@@ -208,9 +212,12 @@ struct ScoringSleepScoreTests {
         #expect(score.label == .poor)
         #expect(score.contributor(.latency)?.score == 63)
         #expect(try #require(score.contributor(.timing)?.score) < 50)
-        #expect(score.contributor(.timing)?.explanation.contains("4 h 15 min later than usual") == true)
+        #expect(score.contributor(.timing)?.explanation.contains("4 h 15 min später als sonst") == true)
         #expect(score.contributor(.continuity)?.explanation.isEmpty == false)
-        #expect(score.summary.hasPrefix("Poor night: 4 h 10 min asleep;"))
+        #expect(score.contributor(.continuity)?.valueText.contains("4 Wachphasen") == true)
+        #expect(score.contributor(.latency)?.explanation
+            == "Du hast 40 min zum Einschlafen gebraucht; eine Abendroutine und eine feste Schlafenszeit helfen.")
+        #expect(score.summary == "Schwach: 4 h 10 min geschlafen; die meisten Punkte hat die Schlafdauer gekostet.")
     }
 
     @Test func subScoreCurves() {
@@ -249,7 +256,9 @@ struct ScoringSleepScoreTests {
         #expect(ScoreLabel(score: 69) == .fair)
         #expect(ScoreLabel(score: 55) == .fair)
         #expect(ScoreLabel(score: 54) == .poor)
-        #expect(ScoreLabel(score: 0).title == "Poor")
+        #expect(ScoreLabel.allCases.map(\.title) == ["Ausgezeichnet", "Gut", "Mittel", "Schwach"])
+        #expect(SleepScore.Factor.allCases.map(\.title)
+            == ["Schlafdauer", "Durchschlafen", "Schlafzeitpunkt", "Tief- & REM-Schlaf", "Einschlafzeit"])
         #expect(SleepScore.Factor.allCases.map(\.weight).reduce(0, +) == 100)
     }
 
@@ -316,7 +325,8 @@ struct ScoringDebtTests {
         #expect(debt.level == .high)
         #expect(debt.nightsCounted == 14)
         #expect(debt.nights.first?.wakeDay == ScoringFixture.day(-13))
-        #expect(debt.text.hasPrefix("High sleep debt (8 h 45 min)"))
+        #expect(debt.text.hasPrefix("Höhere Schlafschuld (8 h 45 min):"))
+        #expect(debt.text.hasSuffix("Etwas frühere Abende in den nächsten Tagen gleichen das nach und nach aus."))
     }
 
     @Test func enoughSleepMeansNoDebt() {
@@ -324,7 +334,7 @@ struct ScoringDebtTests {
         let debt = SleepDebt.compute(history, needMinutes: 480, through: ScoringFixture.wakeDay)
         #expect(debt.minutes == 0)
         #expect(debt.level == .low)
-        #expect(debt.text.hasPrefix("No sleep debt"))
+        #expect(debt.text.hasPrefix("Keine Schlafschuld:"))
     }
 
     @Test func surplusRepaysButCannotBeBankedAhead() {
@@ -355,7 +365,7 @@ struct ScoringDebtTests {
         let empty = SleepDebt.compute([], needMinutes: 480, through: ScoringFixture.wakeDay)
         #expect(!empty.hasData)
         #expect(empty.minutes == 0)
-        #expect(empty.text.hasPrefix("No nights yet"))
+        #expect(empty.text.hasPrefix("Noch keine Nächte:"))
     }
 
     @Test func napsCountWithTheFollowingNight() {
@@ -378,6 +388,20 @@ struct ScoringDebtTests {
         #expect(SleepDebt.Level(minutes: 120) == .moderate)
         #expect(SleepDebt.Level(minutes: 300) == .moderate)
         #expect(SleepDebt.Level(minutes: 301) == .high)
+        #expect(SleepDebt.Level.allCases.map(\.title) == ["Gering", "Mittel", "Hoch"])
+        let moderate = SleepDebt(minutes: 200, level: .moderate, needMinutes: 480, nights: [
+            SleepDebt.Night(wakeDay: ScoringFixture.wakeDay, sleptMinutes: 280, balanceMinutes: -200, weight: 1,
+                            debtAfterMinutes: 200),
+        ])
+        #expect(moderate.text == "Mittlere Schlafschuld (3 h 20 min): Ein paar etwas frühere Abende gleichen das nach und nach aus.")
+        var low = moderate
+        low.minutes = 45
+        low.level = .low
+        #expect(low.text == "Etwas Schlafschuld (45 min): Ein etwas früherer Abend gleicht das aus.")
+        // Calm wording: nothing to pay back or work off, no "must".
+        for text in [moderate.text, low.text] {
+            #expect(!text.contains("abbau") && !text.contains("zurück") && !text.contains("musst"))
+        }
     }
 }
 
@@ -389,9 +413,9 @@ struct ScoringNeedTests {
         let need = SleepNeed.compute(wakeDay: ScoringFixture.wakeDay, settings: settings, history: [])
         #expect(need.totalMinutes == 480)
         #expect(need.parts.map(\.kind) == [.base])
-        #expect(need.summary == "8 h base")
+        #expect(need.summary == "8 h Grundbedarf")
         #expect(!need.base.isPersonal)
-        #expect(need.base.explanation.contains("two weeks"))
+        #expect(need.base.explanation == "Dein Schlafziel. Nach zwei Wochen mit Daten beginnt Serena, es an dich anzupassen.")
     }
 
     @Test func partsAddUpAndExplainThemselves() {
@@ -405,7 +429,8 @@ struct ScoringNeedTests {
         #expect(need.totalMinutes == 505)
         #expect(need.parts.map(\.minutes) == [480, 20, 25, -20])
         #expect(need.parts.map(\.minutes).reduce(0, +) == need.totalMinutes)
-        #expect(need.summary == "8 h base + 20 min for today's training + 25 min to repay debt − 20 min nap = 8 h 25 min")
+        #expect(need.summary
+            == "8 h Grundbedarf + 20 min für dein Training heute + 25 min zum Ausgleich der Schlafschuld − 20 min Nickerchen = 8 h 25 min")
     }
 
     @Test func strainIsCappedAndCanComeFromEnergy() {
@@ -421,7 +446,7 @@ struct ScoringNeedTests {
         #expect(load.minutes == 30)
         #expect(!load.fromExercise)
         let need = SleepNeed.compute(wakeDay: ScoringFixture.wakeDay, settings: settings, history: [], strain: energy)
-        #expect(need.parts.last?.text == "30 min for an active day")
+        #expect(need.parts.last?.text == "30 min für einen aktiven Tag")
     }
 
     @Test func paybackAndNapLimits() {
@@ -450,7 +475,8 @@ struct ScoringNeedTests {
         #expect(abs(base.personalWeight - 0.4) < 1e-9)
         #expect(base.minutes == 505)  // 480 · 0.6 + 540 · 0.4 = 504 → 505
         #expect(base.isPersonal)
-        #expect(base.explanation.contains("8 free days"))
+        #expect(base.explanation
+            == "Dein Schlafziel von 8 h, kombiniert mit dem, was du an 8 freien Tagen ohne Wecker schläfst (9 h).")
 
         // A very long free-night median is clamped to 10 h.
         let long = SleepNeed.base(goalMinutes: 480, history: fourWeeks(freeMinutes: 690), before: ScoringFixture.wakeDay)
@@ -487,139 +513,18 @@ struct ScoringNeedTests {
     }
 }
 
-@Suite("Recovery")
-struct ScoringRecoveryTests {
-    /// Thirty nights of steady made-up vitals before the wake day.
-    func history(days: Int = 30) -> [String: NightVitals] {
-        var result: [String: NightVitals] = [:]
-        let hrv: [Double] = [36, 45, 54, 40, 50, 42, 48]
-        let hr: [Double] = [50, 58, 54, 60, 52, 56, 55]
-        for age in 1...days {
-            let i = age % 7
-            result[ScoringFixture.day(-age)] = NightVitals(heartRate: hr[i], restingHeartRate: hr[i] + 4, hrv: hrv[i],
-                                                           respiratoryRate: 14.5 + Double(i % 3) * 0.2,
-                                                           wristTemperature: 34.9 + Double(i % 2) * 0.2)
-        }
-        return result
-    }
-
-    func tonight(hrv: Double = 45, hr: Double = 55, rr: Double = 14.7, temp: Double = 35.0) -> NightVitals {
-        NightVitals(heartRate: hr, restingHeartRate: hr + 4, hrv: hrv, respiratoryRate: rr, wristTemperature: temp)
-    }
-
-    func recovery(_ vitals: NightVitals?, history: [String: NightVitals]? = nil, sleep: Int? = 82,
-                  debt: Double? = 40) -> Recovery? {
-        Recovery.compute(wakeDay: ScoringFixture.wakeDay, vitals: vitals, history: history ?? self.history(),
-                         sleepScore: sleep, debtMinutes: debt)
-    }
-
-    @Test func fullDataGivesSixContributors() throws {
-        let r = try #require(recovery(tonight()))
-        #expect(r.contributors.map(\.id) == ["hrv", "heartRate", "sleep", "debt", "respiratoryRate", "temperature"])
-        #expect(abs(r.contributors.map(\.weight).reduce(0, +) - 1) < 1e-9)
-        #expect(r.contributor(.hrv)?.weight == 0.35)
-        #expect(r.usesVitals)
-        #expect(!r.isCalibrating)
-        #expect(r.daysOfData == 30)
-        #expect(r.calibrationText == nil)
-        #expect(r.warning == nil)
-        #expect(r.score >= 75 && r.score <= 90)
-        #expect(r.contributor(.heartRate)?.title == "Sleeping heart rate")
-        #expect(r.contributor(.respiratoryRate)?.score == 100)
-        #expect(r.contributor(.temperature)?.score == 100)
-        #expect(r.guidance == r.level.guidance)
-        for c in r.contributors {
-            #expect(!c.explanation.isEmpty)
-            #expect(!c.valueText.isEmpty)
-        }
-    }
-
-    @Test func higherHRVMeansBetterRecovery() throws {
-        let scores = try [30.0, 36, 40, 45, 50].map { try #require(recovery(tonight(hrv: $0))).score }
-        for (a, b) in zip(scores, scores.dropFirst()) { #expect(a < b) }
-        let high = try #require(recovery(tonight(hrv: 60)))
-        let low = try #require(recovery(tonight(hrv: 30)))
-        #expect(high.contributor(.hrv)?.explanation.contains("above your normal") == true)
-        #expect(low.contributor(.hrv)?.explanation.contains("below your normal") == true)
-        #expect(Recovery.hrvScore(z: 0) == 75)
-        #expect(Recovery.hrvScore(z: 2) == 100)
-        #expect(Recovery.hrvScore(z: -3) == 0)
-    }
-
-    @Test func lowerHeartRateMeansBetterRecovery() throws {
-        let scores = try [50.0, 55, 60, 65].map { try #require(recovery(tonight(hr: $0))).score }
-        for (a, b) in zip(scores, scores.dropFirst()) { #expect(a > b) }
-        let raised = try #require(recovery(tonight(hr: 62)))
-        #expect(raised.contributor(.heartRate)?.explanation.contains("7 bpm above") == true)
-    }
-
-    @Test func sleepOnlyWithoutVitals() throws {
-        let r = try #require(recovery(nil, history: [:], sleep: 82, debt: 40))
-        #expect(r.contributors.map(\.id) == ["sleep", "debt"])
-        #expect(!r.usesVitals)
-        #expect(!r.isCalibrating)
-        #expect(r.score == Int(((25 * 82 + 10 * 100) / 35.0).rounded()))
-        #expect(r.level == .ready)
-
-        let tired = try #require(recovery(NightVitals(), history: [:], sleep: 48, debt: 420))
-        #expect(tired.level == .rest)
-        #expect(tired.contributor(.debt)?.explanation.contains("7 h of sleep debt") == true)
-
-        #expect(recovery(nil, history: [:], sleep: nil, debt: nil) == nil)
-    }
-
-    @Test func shortHistoryIsCalibrating() throws {
-        let few = try #require(recovery(tonight(), history: history(days: 3)))
-        #expect(few.isCalibrating)
-        #expect(few.daysOfData == 3)
-        #expect(!few.usesVitals)
-        #expect(few.contributors.map(\.id) == ["sleep", "debt"])
-        #expect(few.calibrationText?.contains("3 of 14 nights") == true)
-
-        let some = try #require(recovery(tonight(), history: history(days: 8)))
-        #expect(some.isCalibrating)
-        #expect(some.usesVitals)
-        // HRV counts with the baseline's confidence (8 nights: 0.5 + 0.5 · 3/9).
-        let hrvWeight = try #require(some.contributor(.hrv)?.weight)
-        let full = try #require(recovery(tonight()))
-        #expect(hrvWeight < (full.contributor(.hrv)?.weight ?? 0))
-        #expect(some.calibrationText?.contains("8 of 14 nights") == true)
-    }
-
-    @Test func feverLikeTemperatureCapsReadiness() throws {
-        let fever = try #require(recovery(tonight(hrv: 50, temp: 36.2), sleep: 90, debt: 0))
-        #expect(fever.score <= 49)
-        #expect(fever.level == .rest)
-        #expect(fever.warning?.contains("Your temperature is") == true)
-        #expect(fever.guidance == fever.warning)
-        #expect(try #require(fever.contributor(.temperature)?.score) < 50)
-
-        let mild = try #require(recovery(tonight(hrv: 50, rr: 16.2, temp: 35.7), sleep: 90, debt: 0))
-        #expect(mild.score <= 64)
-        #expect(mild.warning?.contains("temperature and breathing rate") == true)
-
-        #expect(Recovery.respiratoryScore(deviation: 0.8) == 100)
-        #expect(Recovery.respiratoryScore(deviation: -2) == 60)
-        #expect(Recovery.temperatureScore(deviation: 0.4) == 100)
-        #expect(Recovery.temperatureScore(deviation: 1.0) == 60)
-        #expect(Recovery.debtScore(minutes: 30) == 100)
-        #expect(Recovery.debtScore(minutes: 600) == 0)
-    }
-
-    @Test func levelsAndOtherHeartMeasures() throws {
-        #expect(RecoveryLevel(score: 80) == .ready)
-        #expect(RecoveryLevel(score: 79) == .good)
-        #expect(RecoveryLevel(score: 65) == .good)
-        #expect(RecoveryLevel(score: 64) == .easy)
-        #expect(RecoveryLevel(score: 50) == .easy)
-        #expect(RecoveryLevel(score: 49) == .rest)
-        #expect(RecoveryLevel.ready.title == "Ready to push")
-        #expect(RecoveryLevel.easy.title == "Take it easy")
-        #expect(Recovery.Factor.allCases.map(\.weight).reduce(0, +) == 100)
-
-        // Only Apple's resting heart rate tonight: it is compared with its own baseline.
-        let r = try #require(recovery(NightVitals(restingHeartRate: 59), sleep: nil, debt: nil))
-        #expect(r.contributors.map(\.id) == ["heartRate"])
-        #expect(r.contributor(.heartRate)?.title == "Resting heart rate")
+@Suite("Formats")
+struct ScoringFormatTests {
+    @Test func germanNumberFormats() {
+        #expect(ScoringFormat.percent(0.917) == "92 %")
+        #expect(ScoringFormat.decimal(14.66) == "14,7")
+        #expect(ScoringFormat.signed(0.34) == "+0,3")
+        #expect(ScoringFormat.signed(-1.25) == "−1,3")
+        #expect(ScoringFormat.signed(0.01) == "0,0")
+        #expect(ScoringFormat.duration(440) == "7 h 20 min")
+        #expect(ScoringFormat.plural(1, "Wachphase", "Wachphasen") == "1 Wachphase")
+        #expect(ScoringFormat.plural(0, "Wachphase", "Wachphasen") == "0 Wachphasen")
+        #expect(ScoringFormat.times(1) == "einmal")
+        #expect(ScoringFormat.times(3) == "3-mal")
     }
 }

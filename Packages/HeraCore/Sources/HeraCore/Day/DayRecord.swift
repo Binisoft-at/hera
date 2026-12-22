@@ -15,6 +15,8 @@ public struct DayRecord: Codable, Equatable, Identifiable, Sendable {
     public var target: StrainTarget
     public var night: SleepNight?
     public var naps: [SleepNap]
+    /// Only without a `night`: a source wrote the time in bed and no sleep.
+    public var inBedOnly: SleepInBed?
     public var signals: NightSignals?
     public var recovery: RecoveryDay
     public var stress: StressDay
@@ -51,7 +53,7 @@ public struct DayRecord: Codable, Equatable, Identifiable, Sendable {
     public subscript(metric: MetricID) -> Double? { values[metric] }
 
     /// Nothing at all was recorded.
-    public var isEmpty: Bool { values.isEmpty && workouts.isEmpty && night == nil }
+    public var isEmpty: Bool { values.isEmpty && workouts.isEmpty && night == nil && inBedOnly == nil }
 }
 
 /// What later days need to know about a day. Small, so that a year of them loads quickly.
@@ -92,4 +94,16 @@ public struct DayMemory: Codable, Equatable, Sendable {
     public var regularityPairs: Int
     /// Automatic journal answers, for the patterns.
     public var journal: [JournalReading]
+}
+
+public extension DayRecord {
+    /// Recovery stands still from noon on, the night can still be corrected. Then the page has two sleep scores and has to say why.
+    var sleepScoreNote: String? {
+        guard recovery.score.value != nil, let now = night?.score.value,
+              let used = recovery.score.drivers.first(where: { $0.id == RecoveryDriver.sleep.rawValue && $0.isAvailable })?.value,
+              used.rounded() != now.rounded() else { return nil }
+        let before = MetricID.sleepScore.text(used)
+        return tr("Your sleep score has changed since that morning. Recovery keeps counting with \(before), so it doesn't change afterwards.",
+                  "Dein Schlafwert hat sich seit dem Morgen geändert. Die Erholung zählt weiter mit \(before), damit sie sich im Nachhinein nicht ändert.")
+    }
 }

@@ -92,6 +92,7 @@ final class AppModel {
     func start() async {
         #if os(iOS)
         if !isSandbox, !launch.isDemo {
+            WidgetBridge.makeFolder()
             watch.onAction = { [weak self] action in self?.take(action) }
             watch.start()
         }

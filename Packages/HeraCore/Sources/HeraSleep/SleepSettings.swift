@@ -49,8 +49,8 @@ public struct SleepSettings: Codable, Equatable, Sendable {
     /// Apple Health sources in order of preference (bundle ids). Empty = Apple Watch first.
     public var sourcePriority: [String]
     public var ignoredSources: Set<String>
-    /// Age for the healthy ranges of deep and REM sleep. nil = adult ranges. Serena has no field for the birth
-    /// year yet, so she uses the adult ranges; filling this in only here would make the two scores differ.
+    /// Age for the healthy ranges of deep and REM sleep. nil = adult ranges, which Serena also uses until a birth year is
+    /// entered there. `Person.sleepSettings(on:)` keeps the number up to date.
     public var ageForStageRanges: Int?
 
     public init(week: [Morning] = SleepSettings.defaultWeek, oneOffs: [OneOff] = [], workdays: Set<Int> = [1, 2, 3, 4, 5],

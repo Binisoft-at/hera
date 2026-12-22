@@ -10,6 +10,8 @@ struct AppsState: Equatable {
     private(set) var seen: [String: Date] = [:]
     private(set) var problems: [ExchangeScan.Problem] = []
     private(set) var lastScan: Date?
+    /// Serena's sleep numbers come in a file of their own. nil until Hera has looked.
+    private(set) var serena: SerenaLook?
 
     static var folder: URL? {
         AppIdentifiers.main.sharedAppGroup.flatMap { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) }
@@ -38,11 +40,18 @@ struct AppsState: Equatable {
         for problem in scan.problems { AppLog.warning("\(problem.app): \(problem.file) – \(problem.reason)", category: "apps") }
     }
 
+    mutating func take(_ look: SerenaLook) {
+        if let problem = look.problem, problem != serena?.problem { AppLog.warning("\(problem.app): \(problem.file) – \(problem.reason)", category: "apps") }
+        serena = look
+    }
+
+    mutating func forgetSerena() { serena = nil }
+
     /// After its files were deleted from the archive. Otherwise they would count as read and never come back.
     mutating func reset() {
         self = AppsState()
         for key in [Self.sourcesKey, Self.seenKey] { UserDefaults.standard.removeObject(forKey: key) }
     }
 
-    func isConnected(_ app: SiblingApp) -> Bool { sources[app.rawValue] != nil }
+    func isConnected(_ app: SiblingApp) -> Bool { sources[app.rawValue] != nil || (app == .serena && serena?.writtenAt != nil) }
 }

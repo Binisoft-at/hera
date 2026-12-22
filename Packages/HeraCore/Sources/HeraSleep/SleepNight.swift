@@ -85,7 +85,11 @@ public struct SleepStages: Codable, Equatable, Sendable {
 
 /// How much sleep a night asks for, in parts that add up: base + training + payback − naps.
 public struct SleepNeedParts: Codable, Equatable, Sendable {
-    public enum Kind: String, Codable, CaseIterable, Sendable { case base, training, payback, naps }
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+        case base, training, payback, naps
+        /// Training, debt and naps in one, when only Serena knows how they add up.
+        case rest
+    }
 
     public struct Part: Equatable, Sendable, Identifiable {
         public var kind: Kind
@@ -117,6 +121,8 @@ public struct SleepNeedParts: Codable, Equatable, Sendable {
     public var nightsOfData: Int
     /// The training part comes from exercise minutes, otherwise from active energy.
     public var trainingFromExercise: Bool
+    /// Serena's numbers. She only says the base and the total; the rest between them is in payback or naps.
+    public var isSerenas: Bool?
 
     public init(baseMinutes: Int, trainingMinutes: Int = 0, paybackMinutes: Int = 0, napMinutes: Int = 0, goalMinutes: Int,
                 freeDayMinutes: Int? = nil, freeDayWeight: Double = 0, freeNights: Int = 0, nightsOfData: Int = 0,
@@ -137,7 +143,8 @@ public struct SleepNeedParts: Codable, Equatable, Sendable {
 
     /// The base and every part that isn't zero, in the order they are added.
     public var parts: [Part] {
-        [Part(kind: .base, minutes: baseMinutes), Part(kind: .training, minutes: trainingMinutes),
+        if isSerenas == true { return [Part(kind: .base, minutes: baseMinutes), Part(kind: .rest, minutes: paybackMinutes - napMinutes)].filter { $0.minutes != 0 } }
+        return [Part(kind: .base, minutes: baseMinutes), Part(kind: .training, minutes: trainingMinutes),
          Part(kind: .payback, minutes: paybackMinutes), Part(kind: .naps, minutes: -napMinutes)]
             .filter { $0.kind == .base || $0.minutes != 0 }
     }
@@ -278,21 +285,26 @@ public struct SleepTiming: Codable, Equatable, Sendable {
     public var middle: Int
     /// The average middle of the 14 days before, minutes after midnight. nil in the first three nights.
     public var usualMiddle: Int?
+    /// The average time of waking up of the same 14 days.
+    public var usualWake: Int?
     /// The planned lights out.
     public var targetBedtime: Int
 
-    public init(lightsOut: Int, fellAsleep: Int, wokeUp: Int, middle: Int, usualMiddle: Int? = nil,
+    public init(lightsOut: Int, fellAsleep: Int, wokeUp: Int, middle: Int, usualMiddle: Int? = nil, usualWake: Int? = nil,
                 targetBedtime: Int) {
         self.lightsOut = lightsOut
         self.fellAsleep = fellAsleep
         self.wokeUp = wokeUp
         self.middle = middle
         self.usualMiddle = usualMiddle
+        self.usualWake = usualWake
         self.targetBedtime = targetBedtime
     }
 
     /// Later (+) or earlier (−) than usual.
     public var shift: Int? { usualMiddle.map { ClockMinutes.signedDifference(middle, $0) } }
+    /// Woke up later (+) or earlier (−) than usual.
+    public var wakeShift: Int? { usualWake.map { ClockMinutes.signedDifference(wokeUp, $0) } }
     /// After (+) or before (−) the planned bedtime.
     public var late: Int { ClockMinutes.signedDifference(lightsOut, targetBedtime) }
 }
@@ -321,11 +333,13 @@ public struct SleepNight: Codable, Equatable, Sendable, Identifiable {
     public var efficiency: Double
     /// nil when nobody knows when the lights went out, which is normal with Apple Watch alone.
     public var latencyMinutes: Double?
-    /// Awake between falling asleep and the last waking up.
-    public var awakeMinutes: Double
-    /// Times awake for at least two minutes.
-    public var awakenings: Int
-    public var longestStretchMinutes: Double
+    /// Awake between falling asleep and the last waking up. nil when the source wrote one block of sleep and nothing else:
+    /// then nobody knows about breaks, and that isn't the same as sleeping through.
+    public var awakeMinutes: Double?
+    /// Times awake for at least two minutes. nil like `awakeMinutes`, and when the time awake was only entered.
+    public var awakenings: Int?
+    /// nil like `awakenings`.
+    public var longestStretchMinutes: Double?
     public var stages: SleepStages?
     /// How far the heart rate drops asleep compared with the day before, in percent.
     public var heartRateDip: Double?
@@ -337,11 +351,13 @@ public struct SleepNight: Codable, Equatable, Sendable, Identifiable {
     public var regularity: SleepRhythm
     public var timing: SleepTiming
     public var score: ScoreResult
+    /// nil when the numbers are Hera's own.
+    public var serena: SerenaMark?
 
     public init(day: DayKey, timeZoneID: String, sourceName: String? = nil, otherSourceNames: [String],
                 usesNote: Bool, spans: [SleepSpan], inBedStart: Date, inBedEnd: Date, fellAsleep: Date, wokeUp: Date,
                 asleepMinutes: Double, inBedMinutes: Double, efficiency: Double, latencyMinutes: Double? = nil,
-                awakeMinutes: Double, awakenings: Int, longestStretchMinutes: Double, stages: SleepStages? = nil,
+                awakeMinutes: Double? = nil, awakenings: Int? = nil, longestStretchMinutes: Double? = nil, stages: SleepStages? = nil,
                 heartRateDip: Double? = nil, napsBefore: [SleepNap], need: SleepNeedParts, bank: SleepBank,
                 regularity: SleepRhythm, timing: SleepTiming, score: ScoreResult) {
         self.day = day

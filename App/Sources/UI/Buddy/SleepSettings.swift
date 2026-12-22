@@ -4,12 +4,7 @@ import HeraCore
 /// Goal, week and wind-down. The target bedtime and part of the Sleep score come from here.
 struct SleepSettingsView: View {
     @Environment(AppModel.self) private var app
-    @State private var sources: [SleepSource] = []
-
-    fileprivate struct SleepSource: Identifiable, Hashable {
-        let id: String
-        let name: String
-    }
+    @State private var sources: [SleepRecorder] = []
 
     var body: some View {
         PersonForm(title: tr("Sleep plan", "Schlafplan")) { person in
@@ -22,6 +17,9 @@ struct SleepSettingsView: View {
         }
         .task { sources = await knownSources() }
     }
+
+    /// While Serena delivers, her settings decide about the nights.
+    private var isSerenas: Bool { app.health.serenasFormula != nil }
 
     // MARK: Goal
 
@@ -42,7 +40,10 @@ struct SleepSettingsView: View {
             }
         } footer: {
             // Free days can also lower the need, so it isn't always the goal or more.
-            SettingsFooter(tr("Without your own goal Hera starts from \(standardHours) hours. If you sleep more or less on free days without an alarm, she adjusts what you need. After hard days and short nights she adds a little.",
+            SettingsFooter(isSerenas
+                ? tr("Your sleep comes from Serena, so your goal there counts. The one here is only for nights without her numbers.",
+                     "Dein Schlaf kommt von Serena, darum zählt dein Ziel dort. Das hier gilt nur für Nächte ohne ihre Zahlen.")
+                : tr("Without your own goal Hera starts from \(standardHours) hours. If you sleep more or less on free days without an alarm, she adjusts what you need. After hard days and short nights she adds a little.",
                               "Ohne eigenes Ziel geht Hera von \(standardHours) Stunden aus. Schläfst du an freien Tagen ohne Wecker mehr oder weniger, passt sie den Bedarf an. Nach harten Tagen und kurzen Nächten legt sie etwas drauf."))
         }
     }
@@ -76,7 +77,10 @@ struct SleepSettingsView: View {
         } header: {
             SettingsHeader(tr("Your week", "Deine Woche"))
         } footer: {
-            SettingsFooter(tr("The day is the one you wake up on. Hera doesn't set an alarm, she only plans with it. If you use Serena, keep both the same.",
+            SettingsFooter(isSerenas
+                ? tr("The day is the one you wake up on. Serena rates your nights with the week you set there. Hera plans tonight with this one, so keep both the same.",
+                     "Gemeint ist der Tag, an dem du aufwachst. Serena bewertet deine Nächte mit der Woche, die du dort eingestellt hast. Hera plant heute Abend mit dieser hier, halte also beide gleich.")
+                : tr("The day is the one you wake up on. Hera doesn't set an alarm, she only plans with it. If you use Serena, keep both the same.",
                               "Gemeint ist der Tag, an dem du aufwachst. Hera stellt keinen Wecker, sie plant nur damit. Wenn du Serena nutzt, halte beide gleich."))
         }
     }
@@ -159,8 +163,11 @@ struct SleepSettingsView: View {
             Toggle(isOn: ageRanges(person)) { SettingsTitle(tr("Deep and REM sleep for my age", "Tief- und REM-Schlaf nach meinem Alter")) }
                 .disabled(age(person) == nil)
         } footer: {
-            SettingsFooter(tr("The wind-down begins this long before lights out. With ranges for your age your Sleep score can differ from Serena's.",
-                              "So lange vor dem Lichtausmachen beginnt der Ausklang. Mit Bereichen für dein Alter kann dein Schlafwert von Serenas abweichen."))
+            SettingsFooter(isSerenas
+                ? tr("The wind-down begins this long before lights out. Turn on the age here when your birth year is set in Serena. Then the healthy ranges fit her score.",
+                     "So lange vor dem Lichtausmachen beginnt der Ausklang. Schalte das Alter hier ein, wenn in Serena dein Geburtsjahr steht. Dann passen die gesunden Bereiche zu ihrem Wert.")
+                : tr("The wind-down begins this long before lights out. If you use Serena, turn on the age here when your birth year is set there. Then both show the same Sleep score.",
+                              "So lange vor dem Lichtausmachen beginnt der Ausklang. Wenn du Serena nutzt, schalte das Alter hier ein, sobald dort dein Geburtsjahr steht. Dann zeigen beide denselben Schlafwert."))
         }
     }
 
@@ -186,8 +193,8 @@ struct SleepSettingsView: View {
         } header: {
             SettingsHeader(tr("Where your nights come from", "Woher deine Nächte kommen"))
         } footer: {
-            SettingsFooter(tr("When several devices record the same night, only one counts. Automatic takes your Apple Watch first.",
-                              "Wenn mehrere Geräte dieselbe Nacht aufzeichnen, zählt nur eines. Automatisch nimmt zuerst deine Apple Watch."))
+            SettingsFooter(tr("When several devices record the same sleep, only one counts: your first choice, or else your Apple Watch. If it recorded much less than another device, for example because its battery was empty, the other one counts.",
+                              "Wenn mehrere Geräte denselben Schlaf aufzeichnen, zählt nur eines: deine erste Wahl, sonst deine Apple Watch. Hat sie viel weniger aufgezeichnet als ein anderes Gerät, etwa weil der Akku leer war, zählt das andere."))
         }
     }
 
@@ -195,7 +202,7 @@ struct SleepSettingsView: View {
         Binding { person.wrappedValue.sleep.sourcePriority.first } set: { person.wrappedValue.sleep.sourcePriority = [$0].compactMap { $0 } }
     }
 
-    private func isUsed(_ source: SleepSource, _ person: Binding<Person>) -> Binding<Bool> {
+    private func isUsed(_ source: SleepRecorder, _ person: Binding<Person>) -> Binding<Bool> {
         Binding { !person.wrappedValue.sleep.ignoredSources.contains(source.id) } set: { isOn in
             var ignored = person.wrappedValue.sleep.ignoredSources
             if isOn { ignored.remove(source.id) } else { ignored.insert(source.id) }
@@ -204,13 +211,12 @@ struct SleepSettingsView: View {
     }
 
     /// Everything that recorded sleep in the last two weeks.
-    private func knownSources() async -> [SleepSource] {
-        var names: [String: String] = [:]
+    private func knownSources() async -> [SleepRecorder] {
+        var days: [HealthDay] = []
         let today = DayKey(Date())
         for offset in 0..<14 {
-            guard let day = await app.health.healthDay(today - offset) else { continue }
-            for segment in day.sleep where names[segment.sourceID] == nil { names[segment.sourceID] = segment.sourceName }
+            if let day = await app.health.healthDay(today - offset) { days.append(day) }
         }
-        return names.map { SleepSource(id: $0.key, name: $0.value.isEmpty ? $0.key : $0.value) }.sorted { $0.name < $1.name }
+        return SleepRecorder.all(in: days)
     }
 }

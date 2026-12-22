@@ -24,6 +24,7 @@ public struct DayRun {
     private let log: StrengthLog
     private let nights: [DayKey: SleepNight]
     private let naps: [DayKey: [SleepNap]]
+    private let inBedOnly: [DayKey: SleepInBed]
     /// Where each day was spent. The phone may be somewhere else by now.
     private let timeZones: [DayKey: TimeZone]
     private let highestSets: [DayKey: Double]
@@ -45,11 +46,12 @@ public struct DayRun {
         log = StrengthLog(context.strength)
         timeZones = Dictionary(slim.map { ($0.day, $0.timeZone) }) { _, new in new }
         let home = WallClock.home(slim, otherwise: context.timeZone)
-        let local = WallClock(days: slim, notes: context.sleepNotes, timeZone: home)
-        nights = SleepEngine.analyse(days: local.days, range: range.lowerBound - 1...range.upperBound + 1, notes: local.notes,
+        let local = WallClock(days: slim, notes: context.sleepNotes, serena: context.serena, timeZone: home)
+        nights = SleepEngine.analyse(days: local.days, range: range.lowerBound - 1...range.upperBound + 1, notes: local.notes, serena: local.serena,
                                      profile: context.profile, settings: context.sleepSettings, timeZone: home).mapValues(local.real)
-        naps = Dictionary(uniqueKeysWithValues: SleepEngine.naps(days: local.days, settings: context.sleepSettings, timeZone: home)
-            .map { day, naps in (day, naps.map { local.real($0, on: day) }) })
+        let aside = SleepEngine.aside(days: local.days, settings: context.sleepSettings, timeZone: home)
+        naps = Dictionary(uniqueKeysWithValues: aside.naps.map { day, naps in (day, naps.map { local.real($0, on: day) }) })
+        inBedOnly = Dictionary(uniqueKeysWithValues: aside.inBedOnly.map { day, inBed in (day, local.real(inBed, on: day)) })
 
         let known = memories.filter { $0.day < range.lowerBound }.sorted { $0.day < $1.day }
         resting = [:]
@@ -160,7 +162,8 @@ public struct DayRun {
         // Set to sick once is said for all the days it lasts; the journal doesn't ask again.
         if mode == .sick { journal.append(JournalReading(factorID: JournalCatalog.sickID, value: .yes)) }
         let record = DayRecord(day: day, timeZoneID: health.timeZoneID, mode: mode, strain: strain, target: target, night: night,
-                               naps: naps, signals: signals, recovery: recovery, stress: stress, energy: energy, nutrition: nutrition,
+                               naps: naps, inBedOnly: night == nil ? inBedOnly[day] : nil, signals: signals, recovery: recovery,
+                               stress: stress, energy: energy, nutrition: nutrition,
                                cardioLoad: cardioLoad, muscularLoad: muscularLoad,
                                tiles: HealthMonitor.tiles(on: day, nights: past.nights, timeAsleep: past.timeAsleep), body: body,
                                fatigue: fatigue, workouts: workouts,

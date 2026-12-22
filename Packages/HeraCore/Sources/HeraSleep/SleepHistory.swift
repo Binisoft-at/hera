@@ -15,8 +15,9 @@ struct SleepHistory {
         var number: Int
         var metrics: NightMetrics
         var usesNote: Bool
-        /// Middle of the night, minutes after midnight.
+        /// Middle of the night and waking up, minutes after midnight.
         var middle: Int
+        var wake: Int
     }
 
     let timeZone: TimeZone
@@ -25,16 +26,22 @@ struct SleepHistory {
     let age: Int?
     private(set) var healthNights: [Int: HealthNight] = [:]
     private(set) var logs: [Int: NightLog] = [:]
+    /// Nights with Serena's numbers.
+    private(set) var serena: [Int: SerenaNight] = [:]
+    /// The ones among them that nobody recorded here.
+    private(set) var onlySerena: Set<Int> = []
     /// By wake-up day, oldest first. The other lists are sorted the same way.
     private(set) var entries: [Entry] = []
     private(set) var totals: [(number: Int, total: SleepTotal)] = []
     private(set) var strain: [(number: Int, strain: DayStrain)] = []
     private(set) var rhythm: [(number: Int, night: RhythmNight)] = []
     private(set) var naps: [(number: Int, nap: Nap)] = []
+    /// Days of getting up for which a source wrote only time in bed and nobody entered a night.
+    private(set) var inBedOnly: [(number: Int, night: InBedOnlyNight)] = []
     private var days: [Int: HealthDay] = [:]
 
-    init(days all: [HealthDay], notes: [DayKey: SleepNote], profile: Profile, settings hera: SleepSettings,
-         timeZone: TimeZone, from first: Int?) {
+    init(days all: [HealthDay], notes: [DayKey: SleepNote], serena taken: [DayKey: SerenaNight] = [:], profile: Profile,
+         settings hera: SleepSettings, timeZone: TimeZone, from first: Int?) {
         self.timeZone = timeZone
         clock = DayClock(timeZone: timeZone)
         settings = hera.serena(goalMinutes: SleepSettings.goalMinutes(profile))
@@ -44,10 +51,18 @@ struct SleepHistory {
 
         readNights(ordered)
         readNotes(notes, from: first)
+        for (day, night) in taken where first.map({ day.number >= $0 }) ?? true {
+            serena[day.number] = night
+            guard entry(day.number) == nil else { continue }
+            logs[day.number] = night.log
+            onlySerena.insert(day.number)
+        }
         for number in Set(healthNights.keys).union(logs.keys).sorted() {
             guard let entry = entry(number) else { continue }
             entries.append(entry)
         }
+        let known = Set(entries.map(\.number))
+        inBedOnly.removeAll { known.contains($0.number) }
         let asleep = Dictionary(uniqueKeysWithValues: entries.map { (DayKey(number: $0.number).text, $0.metrics.asleepMinutes) })
         totals = Self.numbered(SleepTotal.totals(asleepMinutes: asleep, naps: naps.map(\.nap), settings: settings, clock: clock),
                                \.wakeDay).map { (number: $0.0, total: $0.1) }
@@ -74,10 +89,7 @@ struct SleepHistory {
                 let length = record.end.timeIntervalSince(record.start)
                 guard window.contains(record.start), length > 0, length <= Self.longestRecord else { continue }
                 samples.append(SleepSample(start: record.start, end: record.end, stage: SleepStage(record.stage), source: record.sourceID))
-                if sources[record.sourceID] == nil {
-                    let kind = SourceKind.guess(bundleID: record.sourceID, name: record.sourceName, productType: record.productType)
-                    sources[record.sourceID] = SleepSource(id: record.sourceID, name: record.sourceName, kind: kind)
-                }
+                sources[record.sourceID] = .health(bundleID: record.sourceID, name: record.sourceName, productType: record.productType)
             }
         }
         let built = NightBuilder.build(samples, sources: sources.values.sorted { $0.id < $1.id },
@@ -86,28 +98,36 @@ struct SleepHistory {
             if let day = DayKey(night.wakeDay) { healthNights[day.number] = night }
         }
         naps = Self.numbered(built.naps, \.day).map { (number: $0.0, nap: $0.1) }
+        inBedOnly = Self.numbered(built.inBedOnly, \.wakeDay).map { (number: $0.0, night: $0.1) }
     }
 
     /// Entered times only count near the day they are noted for; a typing mistake must not become a week in bed.
+    /// Serena's rule for her diary decides what else counts: a nap is never the night.
     private mutating func readNotes(_ notes: [DayKey: SleepNote], from first: Int?) {
+        var records: [NightLog] = []
         for (day, note) in notes where first.map({ day.number >= $0 }) ?? true {
             let log = note.log(wakeDay: day)
             let window = DateInterval(start: (day - 1).start(in: timeZone), end: day.end(in: timeZone))
             let times = [log.inBedAt, log.asleepAt, log.wokeAt, log.outOfBedAt].compactMap { $0 }
-            if !times.isEmpty, times.allSatisfy(window.contains) { logs[day.number] = log }
+            if !times.isEmpty, times.allSatisfy(window.contains) { records.append(log) }
+        }
+        for (day, log) in NightFlow.nights(records, clock: clock) {
+            if let day = DayKey(day) { logs[day.number] = log }
         }
     }
 
-    /// Serena's rule: Apple Health first, with lights out from the note, otherwise the note alone.
+    /// Serena's rule: Apple Health first, with lights out from the note, otherwise the note alone. What she says herself about the night
+    /// comes before both.
     private func entry(_ number: Int) -> Entry? {
         let log = logs[number]
         var found = healthNights[number].flatMap { DayAnalysis.metrics(for: $0, log: log) }
         if found == nil, let log, log.wokeAt != nil, let own = SleepScore.metrics(from: log), own.asleepMinutes > 0 {
             found = (own, true)
         }
+        if let night = serena[number] { found?.metrics.take(night) }
         return found.map {
             Entry(number: number, metrics: $0.metrics, usesNote: $0.usesDiary,
-                  middle: SleepScore.midpointMinutes($0.metrics, clock: clock))
+                  middle: SleepScore.midpointMinutes($0.metrics, clock: clock), wake: clock.minutesAfterMidnight($0.metrics.finalWake))
         }
     }
 

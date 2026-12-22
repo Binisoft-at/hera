@@ -18,6 +18,17 @@ enum WidgetBridge {
         folder.map { SnapshotFile<HeraSnapshot>(folder: $0, name: HeraSnapshot.fileName) }
     }
 
+    /// Hera's own folder, there from her first start on. Serena may take it as the sign that Hera is on this device.
+    static func makeFolder() {
+        guard let folder, !FileManager.default.fileExists(atPath: folder.path) else { return }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            protect(folder)
+        } catch {
+            AppLog.warning("Hera's folder couldn't be made: \(error.localizedDescription)", category: "apps")
+        }
+    }
+
     /// Writes the snapshot and reloads the widgets when a face would change.
     static func publish(_ snapshot: HeraSnapshot) {
         guard let file else { return }

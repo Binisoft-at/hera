@@ -25,7 +25,7 @@ public enum SiblingApp: String, CaseIterable, Codable, Sendable, Identifiable {
         switch self {
         case .george: LocalText("Workouts, sets and muscles", "Training, Sätze und Muskeln")
         case .nina: LocalText("Meals, water and weight", "Mahlzeiten, Wasser und Gewicht")
-        case .serena: LocalText("How you slept, evening routine", "Wie du geschlafen hast, Abendroutine")
+        case .serena: LocalText("Sleep score, sleep, need and debt, evening routine", "Schlafwert, Schlaf, Bedarf und Rückstand, Abendroutine")
         case .maria: LocalText("Meditation, breathing and breaks", "Meditation, Atmung und Pausen")
         case .theo: LocalText("Finished tasks and focused work", "Erledigte Aufgaben und Fokuszeit")
         case .finn: LocalText("Spending by category, only for patterns", "Ausgaben je Kategorie, nur für Muster")

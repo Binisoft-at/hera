@@ -22,6 +22,8 @@ public enum FullRunReason: String, Sendable {
     case update
     /// The first six weeks are over.
     case settled
+    /// Serena gives Hera her sleep numbers for the first time, or no longer.
+    case serena, withoutSerena
 
     public var notice: (title: String, text: String)? {
         switch self {
@@ -34,6 +36,14 @@ public enum FullRunReason: String, Sendable {
             (tr("Hera knows you better now", "Hera kennt dich jetzt besser"),
              tr("After six weeks she knows your highest heart rate well enough. Your earlier scores were calculated again with it, and some have changed a little.",
                 "Nach sechs Wochen kennt sie deinen höchsten Puls gut genug. Deine früheren Werte wurden damit neu berechnet, manche haben sich etwas geändert."))
+        case .serena:
+            (tr("Your sleep now comes from Serena", "Dein Schlaf kommt jetzt von Serena"),
+             tr("Both apps now show the same numbers for your nights. Your earlier scores were calculated again with them, and some have changed a little.",
+                "Beide Apps zeigen jetzt dieselben Zahlen für deine Nächte. Deine früheren Werte wurden damit neu berechnet, manche haben sich etwas geändert."))
+        case .withoutSerena:
+            (tr("Serena no longer sends your sleep", "Serena liefert deinen Schlaf nicht mehr"),
+             tr("Hera calculates your nights herself again. Your earlier scores were calculated again, and some have changed a little.",
+                "Hera berechnet deine Nächte wieder selbst. Deine früheren Werte wurden neu berechnet, manche haben sich etwas geändert."))
         }
     }
 }
@@ -60,23 +70,26 @@ public actor DayCalculator {
     private struct State: Codable {
         /// Everything that is stored was calculated after the first six weeks, when the highest heart rate is known for good.
         var isSettled = false
+        /// First night with Serena's numbers in what is stored. nil when all of it is Hera's own.
+        var serenaSince: DayKey?
     }
 
-    private let store: any DayStore
+    let store: any DayStore
 
     public init(store: any DayStore) { self.store = store }
 
     /// Why everything has to be calculated again: nothing is there yet, an engine changed, or the first six weeks are over.
     /// nil when what is stored is up to date.
     public func fullRunReason(_ inputs: CalculationInputs) async throws -> FullRunReason? {
-        let engines = try await store.storedEngines()
+        let engines = try await store.storedEngines(), hasSerena = await !serenaBook().nights.isEmpty
         guard !engines.isEmpty else {
             // Own entries and files of other apps count too. After "Delete health data" they are all there is.
             let hasHealth = try await store.healthSpan() != nil, hasFiles = try await !store.fileDays().isEmpty
-            return hasHealth || hasFiles || inputs.firstOwnDay != nil ? .first : nil
+            return hasHealth || hasFiles || inputs.firstOwnDay != nil || hasSerena ? .first : nil
         }
         guard engines == [DayRun.engines] else { return .update }
         let state = await state()
+        if hasSerena != (state.serenaSince != nil) { return hasSerena ? .serena : .withoutSerena }
         return !state.isSettled && inputs.today > inputs.person.startedOn + 42 ? .settled : nil
     }
 
@@ -101,9 +114,10 @@ public actor DayCalculator {
     /// must not change the morning.
     public func run(from first: DayKey?, inputs: CalculationInputs, corrects: Bool = false,
                     onProgress: (@Sendable (Double) -> Void)? = nil) async throws -> CalculationResult {
-        let today = inputs.today, fileDays = try await store.fileDays()
+        let today = inputs.today, fileDays = try await store.fileDays(), serena = await serenaBook(), state = await state()
         let span = try await store.healthSpan()
-        let earliest = min(today, [span?.lowerBound, fileDays.map(\.day).min().flatMap { DayKey($0) }, inputs.firstOwnDay].compactMap { $0 }.min() ?? today)
+        let earliest = min(today, [span?.lowerBound, fileDays.map(\.day).min().flatMap { DayKey($0) }, inputs.firstOwnDay,
+                                   serena.nights.first?.day, state.serenaSince].compactMap { $0 }.min() ?? today)
         let isFull = first == nil
         let start = min(today, max(earliest, first ?? earliest))
         let range = start...today
@@ -127,11 +141,18 @@ public actor DayCalculator {
             guard let day = DayKey(text) else { continue }
             facts[day] = AppFacts.combine(day: day, files: files, timeZone: timeZones[day] ?? inputs.timeZone)
         }
-        let context = inputs.context(facts: facts, fileDays: fileDays, frozen: frozen, nightEnds: nightEnds)
+        let context = inputs.context(facts: facts, fileDays: fileDays, frozen: frozen, nightEnds: nightEnds, serena: serena.byDay)
         var run = DayRun(range: range, slim: before, memories: memories, context: context)
         // Nothing is stored, for example because the health data were deleted. Then nothing is from the first six weeks either, and
         // nobody has to hear later that earlier scores were calculated again.
-        if today > context.setupEnd, await !state().isSettled, try await store.storedEngines().isEmpty { try await note(isSettled: true) }
+        let outcome = State(isSettled: today > context.setupEnd, serenaSince: serena.nights.first?.day)
+        if (outcome.isSettled && !state.isSettled) || (outcome.serenaSince != nil && state.serenaSince == nil), try await store.storedEngines().isEmpty {
+            try await note(outcome)
+        }
+        // Serena can hand in older nights later. Without her, everything from the first of them on has to be calculated again.
+        if !isFull, let since = state.serenaSince, let first = serena.nights.first?.day, first < since {
+            try await note(State(isSettled: state.isSettled, serenaSince: first))
+        }
 
         var series = isFull ? [:] : try await store.allSeries()
         for metric in series.keys {
@@ -169,18 +190,18 @@ public actor DayCalculator {
         series = series.filter { !$0.value.isEmpty }
         try await store.store(series: series)
         // A complete run after the first six weeks fixes the history for good.
-        if isFull { try await note(isSettled: today > context.setupEnd) }
+        if isFull { try await note(outcome) }
         if let open, isFull || open.from.map({ $0 >= min(start, first ?? start) }) ?? false, await openWork() == open {
             try await store.cache(nil, for: Self.openKey)
         }
         return CalculationResult(range: range, records: kept, series: series, bioAge: bio,
-                                 tonight: tonight(kept.last, slim: before, inputs: inputs), isFull: isFull)
+                                 tonight: tonight(kept.last, slim: before, inputs: inputs, serena: serena), isFull: isFull)
     }
 
     /// Bedtime, caffeine and energy for the hours ahead. Cheap; asked again whenever the app opens.
     public func tonight(_ record: DayRecord?, inputs: CalculationInputs) async throws -> TonightPlan {
         let slim = try await slimDays(from: inputs.today - SleepEngine.historyDays, to: inputs.today + 1)
-        return tonight(record, slim: slim, inputs: inputs)
+        return tonight(record, slim: slim, inputs: inputs, serena: await serenaBook())
     }
 
     /// Links between habits and results. Takes a moment, so once a day or after a change in the journal is enough.
@@ -215,7 +236,7 @@ public actor DayCalculator {
 
     // MARK: Helpers
 
-    private func note(isSettled: Bool) async throws { try await store.cache(try JSONEncoder().encode(State(isSettled: isSettled)), for: Self.stateKey) }
+    private func note(_ state: State) async throws { try await store.cache(try JSONEncoder().encode(state), for: Self.stateKey) }
 
     private func state() async -> State {
         guard let data = try? await store.cached(Self.stateKey) else { return State() }
@@ -234,12 +255,13 @@ public actor DayCalculator {
         return slim
     }
 
-    private func tonight(_ record: DayRecord?, slim: [HealthDay], inputs: CalculationInputs) -> TonightPlan {
+    private func tonight(_ record: DayRecord?, slim: [HealthDay], inputs: CalculationInputs, serena: SerenaBook) -> TonightPlan {
         let person = inputs.person
         var notes: [DayKey: SleepNote] = [:]
         for (text, note) in person.sleepNotes { if let day = DayKey(text) { notes[day] = note } }
-        let local = WallClock(days: slim, notes: notes, timeZone: inputs.timeZone)
-        guard let bedtime = SleepEngine.tonight(days: local.days, notes: local.notes, profile: person.profile, settings: person.sleep, now: inputs.now,
+        let local = WallClock(days: slim, notes: notes, serena: serena.byDay, timeZone: inputs.timeZone)
+        guard let bedtime = SleepEngine.tonight(days: local.days, notes: local.notes, serena: local.serena, outlook: serena.tonight, profile: person.profile,
+                                                settings: person.sleepSettings(on: inputs.today), now: inputs.now,
                                                 timeZone: inputs.timeZone) else { return TonightPlan() }
         let doses = slim.filter { $0.day >= inputs.today - 1 }.flatMap(\.caffeine)
         let caffeine = person.caffeine.day(doses: doses, now: inputs.now, bedtime: bedtime.lightsOut, timeZone: inputs.timeZone)

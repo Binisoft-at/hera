@@ -145,7 +145,7 @@ struct AppsView: View {
 extension AppModel {
     /// The state of every app. The demo shows what its made-up person uses.
     var appsBoard: AppsBoard {
-        guard health.isDemo else { return AppsBoard(sources: health.apps.sources, problems: health.apps.problems) }
+        guard health.isDemo else { return AppsBoard(sources: health.apps.sources, problems: health.apps.problems, serena: health.apps.serena) }
         var sources: [String: Date] = [:]
         for file in DemoWorld.shared.files {
             guard let date = file.generatedDate else { continue }
