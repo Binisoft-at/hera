@@ -1,0 +1,137 @@
+import Foundation
+import Testing
+@testable import HeraBase
+
+@Suite("Days")
+struct DayTests {
+    let vienna = TimeZone(identifier: "Europe/Vienna")!
+
+    @Test func roundTripsEveryDayOfFiftyYears() {
+        for number in -3_000...16_000 {
+            let day = DayKey(number: number)
+            #expect(DayKey(day.text) == day)
+        }
+    }
+
+    @Test func knowsWeekdays() {
+        #expect(DayKey("2026-12-22")?.weekday == 2)
+        #expect(DayKey("1970-01-01")?.weekday == 4)
+        #expect(DayKey("2026-12-22")?.weekStart.text == "2026-12-21")
+        #expect(DayKey("1969-12-28")?.weekday == 7)
+    }
+
+    @Test(arguments: ["2026-02-29", "2026-13-01", "26-01-01", "2026-1-1", "", "2026-00-10", "text"])
+    func rejectsWrongText(_ text: String) { #expect(DayKey(text) == nil) }
+
+    @Test func clockChangesHaveTheirRealLength() {
+        #expect(DayKey("2026-03-29")!.minuteCount(in: vienna) == 1_380)
+        #expect(DayKey("2026-10-25")!.minuteCount(in: vienna) == 1_500)
+        #expect(DayKey("2026-12-22")!.minuteCount(in: vienna) == 1_440)
+    }
+
+    @Test func dateMapsToTheLocalDay() {
+        let late = ISO8601DateFormatter().date(from: "2026-12-21T23:30:00Z")!
+        #expect(DayKey(late, timeZone: vienna).text == "2026-12-22")
+        #expect(DayKey(late, timeZone: TimeZone(identifier: "UTC")!).text == "2026-12-21")
+        #expect(ClockTime(late, timeZone: vienna).text == "00:30")
+        #expect(ClockTime("23:30")?.aroundMidnight == -30)
+        #expect(DayKey("2026-12-22")!.start(in: vienna) == ISO8601DateFormatter().date(from: "2026-12-21T23:00:00Z")!)
+    }
+
+    @Test func codesAsPlainText() throws {
+        let data = try JSONEncoder().encode([DayKey("2026-12-22")!])
+        #expect(String(decoding: data, as: UTF8.self) == "[\"2026-12-22\"]")
+        #expect(try JSONDecoder().decode([DayKey].self, from: data) == [DayKey("2026-12-22")!])
+    }
+
+    @Test func ageCountsFullYears() {
+        let profile = Profile(birthDay: DayKey("1990-05-10"))
+        #expect(profile.age(on: DayKey("2026-05-09")!) == 35)
+        #expect(profile.age(on: DayKey("2026-05-10")!) == 36)
+        #expect(Profile().age(on: DayKey("2026-05-10")!) == nil)
+    }
+}
+
+@Suite("Statistics")
+struct StatsTests {
+    @Test func matchesNumPy() {
+        let v = [3.0, 1, 4, 1, 5, 9, 2, 6]
+        #expect(Stats.median(v) == 3.5)
+        #expect(abs(Stats.percentile(v, 0.25)! - 1.75) < 1e-12)
+        #expect(abs(Stats.sd(v)! - 2.748376143938713) < 1e-12)
+        #expect(Stats.mad([1, 1, 2, 2, 4, 6, 9]) == 1)
+        #expect(Stats.mean([]) == nil)
+        #expect(Stats.sd([1]) == nil)
+    }
+
+    @Test func interpolatesAndStaysFlatOutside() {
+        let table: [(x: Double, y: Double)] = [(0, 0), (10, 100), (20, 50)]
+        #expect(Stats.interpolate(5, table) == 50)
+        #expect(Stats.interpolate(15, table) == 75)
+        #expect(Stats.interpolate(-3, table) == 0)
+        #expect(Stats.interpolate(99, table) == 50)
+    }
+}
+
+@Suite("Inputs")
+struct InputTests {
+    @Test func minuteTrackKeepsOneDecimalAndGaps() throws {
+        var track = MinuteTrack(count: 1_440)
+        track[0] = 61.26
+        track[1_439] = 180
+        track[2_000] = 5
+        let copy = try JSONDecoder().decode(MinuteTrack.self, from: JSONEncoder().encode(track))
+        #expect(copy == track)
+        #expect(copy[0] == 61.3)
+        #expect(copy[1] == nil)
+        #expect(copy.known == 2)
+    }
+
+    @Test func healthDayRoundTripsAndFindsMinutes() throws {
+        let vienna = "Europe/Vienna"
+        var day = HealthDay(day: DayKey("2026-12-22")!, timeZoneID: vienna)
+        day.totals = [.steps: 8_123, .water: 1_500]
+        #expect(day.minute(of: day.start.addingTimeInterval(61)) == 1)
+        #expect(day.minute(of: day.start.addingTimeInterval(-1)) == nil)
+        let night = DateInterval(start: day.start.addingTimeInterval(-600), duration: 1_200)
+        #expect(day.minutes(of: night) == 0..<10)
+        let json = try JSONEncoder().encode(day)
+        #expect(String(decoding: json, as: UTF8.self).contains("\"steps\":8123"))
+        #expect(try JSONDecoder().decode(HealthDay.self, from: json) == day)
+    }
+}
+
+@Suite("Metrics and texts", .serialized)
+struct MetricTests {
+    @Test func everyMetricIsDescribedOnce() {
+        #expect(MetricCatalog.all.count == MetricID.allCases.count)
+        for id in MetricID.allCases {
+            #expect(!id.info.title.en.isEmpty && !id.info.title.de.isEmpty && !id.symbol.isEmpty)
+            #expect(id.info.minimumSpan > 0)
+        }
+    }
+
+    @Test func numbersFollowTheLanguage() {
+        HeraLanguage.isGerman = false
+        #expect(HeraFormat.number(12_480.4) == "12,480")
+        #expect(MetricID.recovery.text(74.4) == "74%")
+        #expect(MetricID.timeAsleep.text(452) == "7h 32m")
+        #expect(MetricID.bedtime.text(-46) == "23:14")
+        #expect(MetricID.sleepBank.text(-1.25) == "−1.3\u{00A0}h" || MetricID.sleepBank.text(-1.25) == "−1.2\u{00A0}h")
+        #expect(HeraFormat.signed(0.04, decimals: 1) == "0.0")
+        #expect(HeraFormat.number(-0.04, decimals: 1) == "0.0")
+        HeraLanguage.isGerman = true
+        #expect(HeraFormat.number(12_480.25, decimals: 1) == "12.480,2" || HeraFormat.number(12_480.25, decimals: 1) == "12.480,3")
+        #expect(MetricID.recovery.text(74.4) == "74\u{00A0}%")
+        #expect(HeraFormat.day(DayKey("2026-01-02")!) == "2. Jänner")
+        #expect(HeraFormat.relativeDay(DayKey("2026-12-21")!, today: DayKey("2026-12-22")!) == "Gestern")
+        HeraLanguage.isGerman = false
+        #expect(MetricID.steps.text(nil) == "–")
+    }
+
+    @Test func automaticLanguageFollowsTheDevice() {
+        #expect(AppLanguage.usesGerman(.automatic, preferred: ["en-GB", "de-AT"]))
+        #expect(!AppLanguage.usesGerman(.automatic, preferred: ["en-GB"]))
+        #expect(!AppLanguage.usesGerman(.english, preferred: ["de-AT"]))
+    }
+}
