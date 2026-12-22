@@ -140,6 +140,9 @@ final class StrengthRow {
     var uuid: UUID = UUID()
     var day: String = ""
     var payload: Data?
+    /// Like in `LabReportRow`.
+    var isCopy: Bool = false
+    var updatedAt: Date = Date()
 
     init(uuid: UUID, day: DayKey, payload: Data) {
         self.uuid = uuid

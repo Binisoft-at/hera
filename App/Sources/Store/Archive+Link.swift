@@ -47,6 +47,9 @@ extension Archive {
             LinkRow(table: "measurement", key: row.uuid.uuidString, changedAt: row.modifiedAt, payload: nil,
                     fields: ["day": row.day, "metric": row.metric, "value": String(row.value), "deleted": row.deletedAt == nil ? "" : "1"])
         }
+        try add(#Predicate<StrengthRow> { $0.updatedAt > after }, \.updatedAt) { row in
+            LinkRow(table: "strength", key: row.uuid.uuidString, changedAt: row.updatedAt, payload: row.payload, fields: ["day": row.day])
+        }
         try add(#Predicate<ProfileRow> { $0.updatedAt > after }, \.updatedAt) { row in
             LinkRow(table: "person", key: "person", changedAt: row.updatedAt, payload: row.payload)
         }
@@ -70,10 +73,11 @@ extension Archive {
         return place
     }
 
-    /// iPhone: lab reports and values that the person deleted for good.
+    /// iPhone: lab reports, values and gym sessions that the person deleted for good.
     func goneEntries() throws -> [String] {
         let present = try modelContext.fetch(FetchDescriptor<LabReportRow>()).map(\.uuid.uuidString)
             + modelContext.fetch(FetchDescriptor<MeasurementRow>()).map(\.uuid.uuidString)
+            + modelContext.fetch(FetchDescriptor<StrengthRow>()).map(\.uuid.uuidString)
         let known = Packed.unpack(try cached(Self.entriesKey), as: LinkEntries.self) ?? LinkEntries()
         var entries = known
         let gone = entries.gone(present: present)
@@ -130,6 +134,13 @@ extension Archive {
                 row.isCopy = true
                 row.modifiedAt = copy.changedAt
                 modelContext.insert(row)
+            case "strength":
+                guard let id = UUID(uuidString: key) else { continue }
+                try modelContext.delete(model: StrengthRow.self, where: #Predicate { $0.uuid == id })
+                guard let day = copy.fields["day"].flatMap({ DayKey($0) }), let payload = copy.payload else { continue }
+                let row = StrengthRow(uuid: id, day: day, payload: payload)
+                row.isCopy = true
+                modelContext.insert(row)
             case "person":
                 try modelContext.delete(model: ProfileRow.self)
                 guard let payload = copy.payload else { continue }
@@ -157,10 +168,13 @@ extension Archive {
         for row in try modelContext.fetch(FetchDescriptor<MeasurementRow>(predicate: #Predicate { $0.isCopy })) where gone.contains(row.uuid.uuidString) {
             modelContext.delete(row)
         }
+        for row in try modelContext.fetch(FetchDescriptor<StrengthRow>(predicate: #Predicate { $0.isCopy })) where gone.contains(row.uuid.uuidString) {
+            modelContext.delete(row)
+        }
         try modelContext.save()
     }
 
-    /// The person deleted the health data on the iPhone. Lab reports and values stay there, so they stay here too; `removeCopies` takes
+    /// The person deleted the health data on the iPhone. Lab reports, values and gym sessions stay there, so they stay here too; `removeCopies` takes
     /// those that were deleted with everything else. What only this Mac has stays as well: its own entries and the chat.
     private func eraseCopies() throws {
         try modelContext.delete(model: DayRow.self)

@@ -160,24 +160,4 @@ extension HeraStore {
             self?.save(.scores(from: DayKey(Date())))
         }
     }
-
-    // MARK: Gym sessions from George
-
-    /// Replaces sessions with the same id. Returns the oldest day that changed.
-    @discardableResult
-    func saveStrength(_ sessions: [StrengthSession]) -> DayKey? {
-        for session in sessions {
-            let id = session.id
-            guard let payload = Packed.pack(session) else { continue }
-            if let row = fetch(#Predicate<StrengthRow> { $0.uuid == id }).first {
-                row.payload = payload
-            } else {
-                context.insert(StrengthRow(uuid: id, day: DayKey(session.start), payload: payload))
-            }
-        }
-        loadBody()
-        guard let first = sessions.map({ DayKey($0.start) }).min() else { return nil }
-        save(.scores(from: first))
-        return first
-    }
 }

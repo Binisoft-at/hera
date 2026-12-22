@@ -40,6 +40,7 @@ extension HeraStore {
             if let row = rows[session.id] {
                 row.day = DayKey(session.start).text
                 row.payload = payload
+                row.updatedAt = Date()
             } else {
                 context.insert(StrengthRow(uuid: session.id, day: DayKey(session.start), payload: payload))
             }
