@@ -21,7 +21,8 @@ defaults:
 
 jobs:
   build:
-    runs-on: macos-26
+    # "[intel]" in the message takes a Mac from the other free pool when no Apple silicon one is to be had.
+    runs-on: ${{ contains(github.event.head_commit.message, '[intel]') && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
