@@ -7,7 +7,7 @@ enum BodyChoice {
     static let storageKey = "biology.bodyValues"
 
     /// Blood pressure stands for both of its numbers.
-    static let all: [MetricID] = [.weight, .bodyFat, .waist, .systolic, .leanMass, .bodyMassIndex, .vo2Max, .restingHeartRate, .hrv,
+    static let all: [MetricID] = [.weight, .bodyFat, .waist, .systolic, .gripStrength, .leanMass, .bodyMassIndex, .vo2Max, .restingHeartRate, .hrv,
                                   .bodyTemperature, .oxygen, .respiratoryRate, .glucoseAverage, .heartRateRecovery, .sixMinuteWalk]
     /// Shown even without a value, because people can measure them at home today.
     private static let always: Set<MetricID> = [.weight, .waist, .systolic]

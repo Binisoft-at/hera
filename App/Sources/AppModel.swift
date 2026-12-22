@@ -299,34 +299,7 @@ final class AppModel {
     /// `-Demo -DemoScreen <name>` opens a screen; `-Tour` / `-TourStep <id>` open the tour.
     private func applyLaunchOptions() {
         if launch.resetTour { TourSchedule().reset() }
-        switch launch.screen {
-        case "journal": show(.journal)
-        case "fitness": show(.fitness)
-        case "biology": show(.biology)
-        case "create": sheet = .create
-        case "metrics": open(.allMetrics)
-        case "strain": open(.metric(.strain))
-        case "recovery": open(.metric(.recovery))
-        case "sleep": open(.metric(.sleepScore))
-        case "stress": open(.metric(.stress))
-        case "energy": open(.metric(.energy))
-        case "nutrition": open(.metric(.nutrition))
-        case "hrv": open(.metric(.hrv))
-        case "bioage": show(.biology); open(.metric(.biologicalAge))
-        case "confidence": show(.biology); open(.confidence)
-        case "biomarkers": show(.biology); open(.biomarkers)
-        case "programs": show(.fitness); open(.programs)
-        case "insights": show(.journal); open(.insights)
-        case "apps": open(.apps)
-        case "guide": open(.guide)
-        case "buddy": sheet = .buddy(question: nil)
-        case "import": sheet = .importData(.choose)
-        case "settings": sheet = .settings
-        case "questionnaire": sheet = .questionnaire
-        case "welcome": sheet = .welcome
-        case "checkin": sheet = .checkIn
-        default: break
-        }
+        if launch.isDemo, let screen = launch.screen { openDemoScreen(screen) }
         if launch.startTour { startTour(at: launch.tourStep) }
     }
 }

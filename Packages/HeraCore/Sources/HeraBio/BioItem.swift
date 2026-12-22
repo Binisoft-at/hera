@@ -52,10 +52,11 @@ public enum BioItemID: String, Codable, CaseIterable, Sendable, Identifiable {
         case .vo2max: .vo2Max
         case .restingHR: .restingHeartRate
         case .bodyComposition: .waist
+        case .grip: .gripStrength
         case .nutrition: .nutrition
         case .alcohol: .alcohol
         case .bloodPressure: .systolic
-        case .grip, .smoking, .psychosocial, .phenoAge, .lipids, .hba1c, .lpa, .history, .family: nil
+        case .smoking, .psychosocial, .phenoAge, .lipids, .hba1c, .lpa, .history, .family: nil
         }
     }
 }

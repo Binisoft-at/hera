@@ -18,6 +18,7 @@ struct SettingsView: View {
             help
             about
         }
+        .modifier(DemoSettingsOpener())
         // The settings window of the Mac isn't drawn again by the app's own window.
         .id(language)
         .task { await app.sync.refreshAccount() }

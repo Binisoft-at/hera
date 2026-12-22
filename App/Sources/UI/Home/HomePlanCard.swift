@@ -14,11 +14,16 @@ struct HomePlanCard: View {
             HomeSection(title: title, detail: progress(agenda), actionTitle: tr("Programs", "Programme"), action: { app.open(.programs) }) {
                 list(agenda)
                 paused(agenda)
+                OwnSessionsDone(day: app.day)
             }
-        } else if app.isToday {
+        } else if app.isToday || app.store.ownSessions.contains(where: { $0.day == app.day }) {
             HomeSection(title: title) {
                 paused(agenda)
-                if app.store.runningPrograms.isEmpty { invitation } else if !agenda.days.contains(where: \.isPaused) { free }
+                OwnSessionsDone(day: app.day)
+                // A program that reached its last day is over, even if nobody closed it.
+                if app.isToday {
+                    if !app.store.programs.contains(where: \.isGoingOn) { invitation } else if !agenda.days.contains(where: \.isPaused) { free }
+                }
             }
         }
     }

@@ -10,8 +10,8 @@ public enum BioTexts {
 
     /// "Likely between 20 and 26". Whole numbers, because the range itself is an estimate.
     public static func range(_ result: BioAgeResult) -> String? {
-        guard let range = result.likelyRange else { return nil }
-        let low = HeraFormat.number(range.lowerBound.rounded(.down)), high = HeraFormat.number(range.upperBound.rounded(.up))
+        guard let range = result.shownRange else { return nil }
+        let low = HeraFormat.number(range.lowerBound), high = HeraFormat.number(range.upperBound)
         return tr("Likely between \(low) and \(high)", "Wahrscheinlich zwischen \(low) und \(high)")
     }
 

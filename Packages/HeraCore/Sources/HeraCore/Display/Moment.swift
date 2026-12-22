@@ -121,8 +121,8 @@ public struct HeraMoment: Sendable {
             facts += HeraFacts.plan(plan, day: day)
         }
         if let bioAge {
-            facts += HeraFacts.biologicalAge(bioAge.heraAge, exactAge: profile.exactAge(on: day), low: bioAge.likelyRange?.lowerBound,
-                                            high: bioAge.likelyRange?.upperBound, day: day)
+            facts += HeraFacts.biologicalAge(bioAge.heraAge, exactAge: profile.exactAge(on: day), low: bioAge.shownRange?.lowerBound,
+                                            high: bioAge.shownRange?.upperBound, day: day)
         }
         if let labs { facts += HeraFacts.labs(total: labs.total, outside: labs.outside, reportDay: labs.day) }
         return facts

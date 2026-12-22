@@ -89,6 +89,7 @@ public extension MetricGuide {
         case .leanMass: leanMass
         case .bodyMassIndex: bodyMassIndex
         case .waist: waist
+        case .gripStrength: gripStrength
         case .systolic: systolic
         case .diastolic: diastolic
         case .bodyTemperature: bodyTemperature

@@ -87,10 +87,12 @@ struct MetricRow: View {
 struct GlanceNote: View {
     let glance: MetricGlance
 
+    @Environment(AppModel.self) private var app
+
     var body: some View {
         Group {
             if glance.value == nil {
-                Text(tr("No data", "Keine Daten")).foregroundStyle(Palette.label)
+                Text(app.health.isPreparing ? tr("Calculating", "Wird berechnet") : tr("No data", "Keine Daten")).foregroundStyle(Palette.label)
             } else if glance.isOlder, let day = glance.day {
                 Text(HeraFormat.relativeDay(day, today: DayKey(Date()))).foregroundStyle(Palette.label)
             } else if let status = glance.status {

@@ -11,7 +11,7 @@ public struct BioAgeHistory: Sendable {
 
     private let daily: BioDailySeries
     private let regularity: [DayKey: BioSample]
-    private let waist, bodyFat, weight: [DayKey: Double]
+    private let waist, grip, bodyFat, weight: [DayKey: Double]
     private let person: BioInputs
     private let firstDay: DayKey?
 
@@ -39,6 +39,7 @@ public struct BioAgeHistory: Sendable {
             bloodPressure: upper.map { BioPressureReading(day: $0.key, systolic: $0.value, diastolic: lower[$0.key]) })
         self.regularity = regularity
         waist = days(.waist)
+        grip = days(.gripStrength)
         bodyFat = days(.bodyFat)
         weight = days(.weight)
         var person = BioInputs(profile: profile, answers: answers)
@@ -59,6 +60,7 @@ public struct BioAgeHistory: Sendable {
             values.filter { $0.key <= day }.max { $0.key < $1.key }.map { BioMeasurement($0.value, on: $0.key) }
         }
         inputs.waistCm = latest(waist)
+        inputs.gripKg = latest(grip)
         inputs.bodyFatPercent = latest(bodyFat)
         inputs.weightKg = latest(weight)
         return inputs

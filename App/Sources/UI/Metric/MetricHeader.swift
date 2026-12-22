@@ -135,6 +135,7 @@ struct MetricHeader: View {
     }
 
     private func note(_ glance: MetricGlance, _ card: ScoreCard?) -> String? {
+        if glance.value == nil, app.health.isPreparing { return tr("Hera is still calculating", "Hera rechnet noch") }
         if let card { return card.stateText }
         if glance.value == nil { return tr("No data on this day", "Keine Daten an diesem Tag") }
         guard glance.isOlder, let day = glance.day else { return nil }

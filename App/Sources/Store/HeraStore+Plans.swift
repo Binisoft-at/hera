@@ -37,6 +37,7 @@ extension HeraStore {
             guard let data = mark.answers, let done = try? JSONDecoder().decode(DoneMark.self, from: data) else { continue }
             marks[mark.programKey, default: []].append(done)
         }
+        ownSessions = (marks[Self.ownSessionsKey] ?? []).filter { $0.state != .skipped }.sorted { ($0.day, $0.at ?? .distantPast) > ($1.day, $1.at ?? .distantPast) }
         var stored: [StoredProgram] = [], seen: Set<String> = []
         let builtIn = Set(BuiltInProgram.allCases.map(\.rawValue))
         for record in fetch(#Predicate<ProgramRecord> { $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)]) {

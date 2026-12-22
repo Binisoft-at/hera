@@ -44,6 +44,8 @@ final class HeraStore {
     var goals: [StoredPlan<GoalPlan>] = []
     var experiments: [StoredPlan<ExperimentPlan>] = []
     var sessions: [StoredPlan<ProgramItem>] = []
+    /// Finished sessions that belong to no program, newest first.
+    var ownSessions: [DoneMark] = []
     // Body, only on this device
     var person: Person
     var measurements: [BodyMeasurement] = []

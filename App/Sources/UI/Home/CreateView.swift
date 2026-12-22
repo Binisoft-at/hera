@@ -269,7 +269,7 @@ struct StartSessionView: View {
     }
 }
 
-private extension ProgramItem {
+extension ProgramItem {
     /// Sessions for the mind: breathing, listening, winding down.
     var isCalm: Bool {
         switch activity {

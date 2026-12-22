@@ -55,7 +55,7 @@ struct MetricDetailView: View {
     }
 
     @ViewBuilder private var numbers: some View {
-        if app.health.phase == .starting {
+        if app.health.isPreparing {
             MetricPlaceholder()
         } else if let kind = metric.scoreKind {
             MetricGaugeCard(metric: metric)
@@ -129,7 +129,7 @@ struct MetricDayReader<Content: View>: View {
         VStack(alignment: .leading, spacing: Space.large) {
             if let record = app.health.record(day), !record.isEmpty {
                 content(record)
-            } else if app.health.phase == .starting || searched != day || (app.health.isCalculating && app.isToday) {
+            } else if app.health.isPreparing || searched != day || (app.health.isCalculating && app.isToday) {
                 MetricPlaceholder()
             } else {
                 MetricNoDayCard()

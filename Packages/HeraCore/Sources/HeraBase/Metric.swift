@@ -24,7 +24,7 @@ public enum MetricID: String, Codable, CaseIterable, Sendable, Identifiable, Cod
     case macroBalance, netEnergy
     case glucoseAverage, glucoseVariability, glucoseInRange
     // Body
-    case weight, bodyFat, leanMass, bodyMassIndex, waist, systolic, diastolic, bodyTemperature
+    case weight, bodyFat, leanMass, bodyMassIndex, waist, gripStrength, systolic, diastolic, bodyTemperature
     // From the other Binisoft apps
     case tasksDone, focusUnits, spending
 
@@ -226,6 +226,7 @@ public enum MetricCatalog {
         m(.leanMass, .body, "Lean mass", "Fettfreie Masse", "kg", "figure.strengthtraining.functional", .number(decimals: 1), .latest, .higherIsBetter, span: 3, 30...110),
         m(.bodyMassIndex, .body, "BMI", "BMI", "", "ruler.fill", .number(decimals: 1), .latest, .neutral, span: 2, 15...45),
         m(.waist, .body, "Waist", "Taille", "cm", "circle.dashed", .number(decimals: 0), .latest, .lowerIsBetter, span: 6, 55...140),
+        m(.gripStrength, .body, "Grip strength", "Griffkraft", "kg", "hand.raised.fill", .number(decimals: 1), .latest, .higherIsBetter, span: 6, 5...80),
         m(.systolic, .body, "Blood pressure, upper", "Blutdruck, oberer Wert", "mmHg", "heart.text.clipboard", .number(decimals: 0), .average, .lowerIsBetter, span: 20, 90...180),
         m(.diastolic, .body, "Blood pressure, lower", "Blutdruck, unterer Wert", "mmHg", "heart.text.clipboard.fill", .number(decimals: 0), .average, .lowerIsBetter, span: 20, 50...120),
         m(.bodyTemperature, .body, "Body temperature", "Körpertemperatur", "°C", "thermometer.high", .number(decimals: 1), .average, .neutral, span: 1, 35...41),

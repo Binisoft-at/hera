@@ -67,7 +67,7 @@ struct ImportPromptPage: View {
     private var facts: [PersonFact] {
         let store = app.store
         let goals: [String] = store.goals.filter { !$0.isFinished }.map { $0.content.title.isEmpty ? $0.content.metric.title : $0.content.title }
-        let programs: [String] = store.programs.filter(\.isRunning).map(\.program.title)
+        let programs: [String] = store.programs.filter(\.isGoingOn).map(\.program.title)
         return PersonFact.known(profile: store.person.profile, series: app.health.series, goals: goals, programs: programs, today: DayKey(Date()))
     }
 

@@ -32,13 +32,14 @@ struct AllMetricsView: View {
             // Lazy, because every row reads four weeks of values.
             LazyVStack(alignment: .leading, spacing: Space.section) {
                 ChipRow(items: Filter.choices, selection: $filter, title: { $0.title }).padding(.horizontal, -Space.large)
-                if app.health.phase == .starting { ProgressView().frame(maxWidth: .infinity, minHeight: 200) } else { content }
+                if app.health.isPreparing { MetricPlaceholder() } else { content }
             }
             .padding(.horizontal, Space.large)
             .padding(.bottom, Space.section)
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
         }
+        .modifier(DemoScroll())
         .background(Palette.background.ignoresSafeArea())
         .scrollDismissesKeyboard(.immediately)
         .searchable(text: $search, prompt: Text(tr("Search metrics", "Messwerte suchen")))

@@ -219,6 +219,11 @@ public struct BioAgeResult: Codable, Equatable, Identifiable, Sendable {
         return low...max(low, ((heraAge + halfWidth80) * 2).rounded() / 2)
     }
 
+    /// The range in whole years as every page shows it, rounded outwards because it is an estimate itself.
+    public var shownRange: ClosedRange<Double>? {
+        likelyRange.map { $0.lowerBound.rounded(.down)...$0.upperBound.rounded(.up) }
+    }
+
     public func item(_ id: BioItemID) -> BioItem? { items.first { $0.id == id } }
 
     public func items(in group: BioGroup) -> [BioItem] { items.filter { $0.group == group } }

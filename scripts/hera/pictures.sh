@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Pictures of every screen for a review, also further down the page. Hera only; the short set for every
+# "[screenshots]" commit is scripts/ci/screenshots.sh. Runs after scripts/ci/build.sh. Output: ci-logs/shots.
+# "home:4" = the top and three pages further down (light), and the top in dark.
+#   usage: scripts/hera/pictures.sh [phone] [watch] [mac]
+set -uo pipefail
+cd "$(dirname "$0")/../.."
+. scripts/ci/config.sh
+shots="$LOG_DIR/shots"
+mkdir -p "$shots"
+parts=${*:-phone watch mac}
+
+PHONE=${PHONE:-"home:6 journal:4 fitness:6 biology:4 strain:5 recovery:5 sleep:6 stress:4 energy:4 nutrition:4 metric/hrv:4 metric/weight:3 metric/steps:3
+  metric/vo2Max:3 bioage:6 confidence:3 metrics:4 biomarkers:4 biomarker/ldl:4 labreport:3 programs:4 program:4 newprogram:3 workouts:2 workout:3 insights:4 apps:2 guide:3
+  create:1 session:1 session/training:1 goal:1 experiment:1 factor:1 journalsetup:1 buddy:1 buddy/why:1 import:2 import/training:1 questionnaire:1 welcome:1 checkin:1
+  daypicker:1 arrange:1 measurement:1 measurement/weight:1 labscan:1 settings:1 settings/buddy:1 settings/claude:1 settings/voice:1 settings/health:1 settings/person:1
+  settings/sleep:1 settings/link:1 settings/export:1 settings/erase:1 settings/reminders:1 settings/devices:1 settings/places:1 settings/trash:1 tour:1 tour/journal:1"}
+WATCH=${WATCH:-"scores energy journal plan breathe"}
+MAC=${MAC:-"home journal fitness biology sleep bioage programs settings buddy tour"}
+
+arguments() {
+  case "$1" in
+    tour) echo "-Demo -Tour" ;;
+    tour/*) echo "-Demo -TourStep ${1#tour/}" ;;
+    *) echo "-Demo -DemoScreen ${1/\//:}" ;;
+  esac
+}
+
+device() { # <"iPhone" or "Apple Watch"> <iOS or watchOS> <preferred word>
+  xcrun simctl list devices available -j | python3 -c "
+import json, sys
+kind, system, best = sys.argv[1:]
+devices = json.load(sys.stdin)['devices']
+found = [d for runtime, items in devices.items() if system in runtime for d in items if d['name'].startswith(kind)]
+found.sort(key=lambda d: (best not in d['name'], 'Max' in d['name'] or 'Ultra' in d['name']))
+print(found[0]['udid'] if found else '')" "$1" "$2" "$3"
+}
+
+phone() {
+  local app="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/$IOS_PRODUCT.app" id bundle
+  [ -d "$app" ] || { echo "no iOS build"; return; }
+  bundle=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist")
+  id=$(device iPhone iOS Pro)
+  xcrun simctl boot "$id" 2>/dev/null; xcrun simctl bootstatus "$id" -b
+  xcrun simctl spawn "$id" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+  xcrun simctl status_bar "$id" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+  xcrun simctl install "$id" "$app"
+  # The first start works out the demo person; every later one reads the result.
+  xcrun simctl launch "$id" "$bundle" -Demo > /dev/null; sleep 60
+  shoot() { # <file> <seconds> <arguments…>
+    local file=$1 wait=$2; shift 2
+    xcrun simctl terminate "$id" "$bundle" 2>/dev/null
+    xcrun simctl launch "$id" "$bundle" "$@" > /dev/null
+    sleep "$wait"
+    xcrun simctl io "$id" screenshot "$shots/$file.png" > /dev/null 2>&1
+  }
+  local entry name pages file page
+  for appearance in light dark; do
+    xcrun simctl ui "$id" appearance $appearance
+    for entry in $PHONE; do
+      name=${entry%:*}; pages=${entry##*:}; file=$(echo "$name" | tr '/' '-')
+      # shellcheck disable=SC2046
+      shoot "iphone-$file-$appearance" 6 $(arguments "$name")
+      [ $appearance = light ] || continue
+      for ((page = 1; page < pages; page++)); do
+        # shellcheck disable=SC2046
+        shoot "iphone-$file-light-$((page + 1))" 8 $(arguments "$name") -DemoScroll $page
+      done
+    done
+  done
+  xcrun simctl spawn "$id" log show --last 5m --predicate "process == \"$IOS_PRODUCT\"" --style compact > "$shots/iphone-log.txt" 2>&1
+  xcrun simctl shutdown "$id"
+}
+
+watch() {
+  local app="$DERIVED_DATA/Build/Products/Debug-watchsimulator/$WATCH_SCHEME.app" id bundle screen
+  [ -d "$app" ] || { echo "no watch build"; return; }
+  bundle=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist")
+  id=$(device "Apple Watch" watchOS Series)
+  [ -n "$id" ] || { echo "no watch simulator"; return; }
+  xcrun simctl boot "$id" 2>/dev/null; xcrun simctl bootstatus "$id" -b
+  xcrun simctl install "$id" "$app"
+  for screen in $WATCH; do
+    xcrun simctl terminate "$id" "$bundle" 2>/dev/null
+    xcrun simctl launch "$id" "$bundle" -Demo -DemoScreen "$screen" > /dev/null
+    sleep 10
+    xcrun simctl io "$id" screenshot "$shots/watch-$screen.png" > /dev/null 2>&1
+  done
+  xcrun simctl shutdown "$id"
+}
+
+mac() {
+  local app="$DERIVED_DATA/Build/Products/Debug/$MAC_PRODUCT.app" screen
+  [ -d "$app" ] || { echo "no macOS build"; return; }
+  open "$app" --args -Demo; sleep 40
+  for screen in $MAC; do
+    pkill -x "$MAC_PRODUCT"; sleep 1
+    # shellcheck disable=SC2046
+    open "$app" --args $(arguments "$screen"); sleep 5
+    open "$app"; sleep 4
+    screencapture -x "$shots/mac-$(echo "$screen" | tr '/' '-').png"
+  done
+  pkill -x "$MAC_PRODUCT"
+}
+
+for part in $parts; do "$part"; done
+ls "$shots" | wc -l

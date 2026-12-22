@@ -37,7 +37,7 @@ struct FitnessView: View {
     private func lookUp() async {
         let day = app.day
         let isEmpty = await app.health.loadedRecord(day) == nil
-        guard !Task.isCancelled, app.health.phase == .ready else { return }
+        guard !Task.isCancelled, !app.health.isPreparing else { return }
         emptyDay = isEmpty ? day : nil
     }
 

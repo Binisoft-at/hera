@@ -100,6 +100,30 @@ extension MetricGuide {
                          "Fürs biologische Alter zählt er nur, wenn weder Taille noch Körperfett bekannt sind. Für Kinder und in der Schwangerschaft gilt er nicht."),
         sources: [.appleTypes])
 
+    static let gripStrength = MetricGuide(
+        .gripStrength,
+        whatItIs: both("How hard you can squeeze with one hand, measured with a small device called a hand dynamometer.",
+                       "Wie fest du mit einer Hand zudrücken kannst, gemessen mit einem kleinen Gerät, dem Handdynamometer."),
+        whyItMatters: both("It stands for the strength of your whole body. In large studies people with a stronger grip lived longer on average. That doesn't mean that training only the hand helps.",
+                           "Sie steht für die Kraft deines ganzen Körpers. In großen Studien lebten Menschen mit mehr Griffkraft im Schnitt länger. Das heißt nicht, dass es hilft, nur die Hand zu trainieren."),
+        howToImprove: [
+            tip("figure.strengthtraining.traditional", "Train the whole body twice a week", "Trainier zweimal pro Woche den ganzen Körper",
+                "Rows, deadlifts and carrying heavy things train your grip along the way.",
+                "Rudern, Kreuzheben und schweres Tragen trainieren den Griff nebenbei."),
+            tip("fork.knife", "Eat enough protein", "Iss genug Eiweiß",
+                "Without it muscles hardly grow, no matter how well you train.",
+                "Ohne Eiweiß wachsen Muskeln kaum, egal wie gut du trainierst."),
+            tip("hand.raised.fill", "Measure the same way every time", "Miss immer auf dieselbe Art",
+                "Sitting, elbow at a right angle, three tries with the stronger hand. The best one counts.",
+                "Im Sitzen, Ellbogen im rechten Winkel, drei Versuche mit der stärkeren Hand. Der beste zählt."),
+        ],
+        howFast: both("Two to three months of strength training usually show in the number.", "Zwei bis drei Monate Krafttraining sieht man der Zahl meistens an."),
+        howHeraGetsIt: both("Your own entry in Hera. Apple Health has no place for it. Biological Age uses it when there is a value.",
+                            "Dein eigener Eintrag in Hera. Apple Health hat keinen Platz dafür. Das biologische Alter nimmt sie, sobald es einen Wert gibt."),
+        goodToKnow: both("Many gyms and doctors have such a device. Without a value nothing is missing from your Biological Age, it is only a little less certain.",
+                         "Viele Studios und Arztpraxen haben so ein Gerät. Ohne Wert fehlt deinem biologischen Alter nichts, es ist nur etwas weniger sicher."),
+        sources: [])
+
     static let waist = MetricGuide(
         .waist,
         whatItIs: both("The size of your belly, measured halfway between the lowest rib and the hip bone.",

@@ -12,6 +12,7 @@ struct ProgramsView: View {
             if !running.isEmpty { runningPart }
             if !favourites.isEmpty { favouritePart }
             library
+            OwnSessionsSection()
             if !over.isEmpty { overPart }
             ProgramMakerSection()
         }

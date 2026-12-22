@@ -31,6 +31,7 @@ struct WorkoutsView: View {
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
         }
+        .modifier(DemoScroll())
         .background(Palette.background.ignoresSafeArea())
         .navigationTitle(tr("All workouts", "Alle Trainings"))
         .searchable(text: $text, prompt: tr("Name, kind or month", "Name, Sportart oder Monat"))

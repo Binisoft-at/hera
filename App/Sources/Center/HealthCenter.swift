@@ -53,6 +53,7 @@ final class HealthCenter {
     @ObservationIgnored private var wanted: Wanted?
     @ObservationIgnored private var worker: Task<Void, Never>?
     @ObservationIgnored private var patternTask: Task<Void, Never>?
+    @ObservationIgnored private var patternSearch = 0
     @ObservationIgnored private var loading: Set<DayKey> = []
     @ObservationIgnored private var isHistoryPending = false
 
@@ -89,7 +90,10 @@ final class HealthCenter {
     /// Shows what is stored, then brings it up to date.
     func start() async {
         guard phase == .starting else { return }
+        if usesDemoCache, let demo = DemoCache.load(today: DayKey(Date())) { return show(demo) }
         await readStored()
+        // A run follows in every case, so nobody reads "no data" in the moment before it.
+        isCalculating = !isMirror
         phase = .ready
         version += 1
         onResult?()
@@ -103,8 +107,9 @@ final class HealthCenter {
         if reason != nil || isDemo {
             if reason?.notice != nil, !isDemo { setChangedScores(reason) }
             recalculate(from: nil)
-        } else if wanted == nil {
-            recalculate(from: today - 1)
+        } else {
+            // Together with what was changed while the stored values were still being read.
+            recalculate(from: min(wanted?.from ?? today, today - 1))
         }
         #if os(iOS)
         if let sync {
@@ -113,6 +118,27 @@ final class HealthCenter {
         }
         #endif
     }
+
+    /// Launched with `-Demo` for screenshots. The tour's practice page always calculates by itself.
+    private var usesDemoCache: Bool { isDemo && LaunchOptions.current.isDemo }
+
+    private func show(_ demo: DemoCache) {
+        for record in demo.records { records[record.day] = record }
+        (series, bioAge, tonight, insights) = (demo.series, demo.bioAge, demo.tonight, demo.insights)
+        phase = .ready
+        version += 1
+        onResult?()
+    }
+
+    private func saveDemo() {
+        guard usesDemoCache else { return }
+        let today = DayKey(Date())
+        let demo = DemoCache(stamp: DemoCache.stamp(today: today), records: Array(records.values), series: series, bioAge: bioAge, tonight: tonight, insights: insights)
+        Task.detached(priority: .utility) { demo.save() }
+    }
+
+    /// Nothing can be shown yet, because the values are still being worked out for the first time.
+    var isPreparing: Bool { phase == .starting || (isCalculating && series.isEmpty) }
 
     private func setChangedScores(_ reason: FullRunReason?) {
         changedScores = reason
@@ -239,6 +265,7 @@ final class HealthCenter {
         next.corrects = next.corrects || corrects
         wanted = next
         guard phase == .ready, worker == nil else { return }
+        isCalculating = true
         worker = Task { [weak self] in
             // Several quick taps become one run.
             try? await Task.sleep(for: .milliseconds(250))
@@ -247,16 +274,13 @@ final class HealthCenter {
                 await self.run(job)
             }
             self?.worker = nil
+            self?.isCalculating = false
             if self?.wanted != nil { self?.recalculate(from: self?.wanted?.from) }
         }
     }
 
     private func run(_ job: Wanted) async {
-        isCalculating = true
-        defer {
-            isCalculating = false
-            progress = nil
-        }
+        defer { progress = nil }
         if job.isFull { progress = 0 }
         let inputs = store.inputs(sources: apps.sources), started = Date()
         do {
@@ -273,6 +297,7 @@ final class HealthCenter {
             let seconds = Date().timeIntervalSince(started)
             AppLog.info("Calculated \(result.range.upperBound - result.range.lowerBound + 1) days in \(String(format: "%.1f", seconds)) s", category: "scores")
             onResult?()
+            saveDemo()
             if insights?.today != inputs.today { searchPatterns(after: .seconds(2)) }
         } catch is CancellationError {
             AppLog.notice("A calculation was interrupted", category: "scores")
@@ -285,15 +310,19 @@ final class HealthCenter {
     func searchPatterns(after delay: Duration) {
         guard !isMirror else { return }
         patternTask?.cancel()
+        patternSearch += 1
+        let number = patternSearch
+        isSearchingPatterns = true
         patternTask = Task(priority: .utility) { [weak self] in
             try? await Task.sleep(for: delay)
             guard let self, !Task.isCancelled else { return }
-            isSearchingPatterns = true
-            defer { isSearchingPatterns = false }
+            // A newer search that is already waiting keeps the sign.
+            defer { if number == patternSearch { isSearchingPatterns = false } }
             let settings = isDemo ? InsightSettings(shuffles: 299) : InsightSettings()
             if let run = try? await calculator.insights(store.inputs(sources: apps.sources), factors: store.patternFactors, series: series, settings: settings) {
                 insights = run
                 onResult?()
+                saveDemo()
             }
         }
     }

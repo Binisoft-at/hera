@@ -94,6 +94,7 @@ public extension BioAgeResult {
         guard !item.status.isCurrent else { return nil }
         switch item.id {
         case .bodyComposition: return .measure(.waist)
+        case .grip: return .measure(.gripStrength)
         case .bloodPressure: return .measure(.systolic)
         case .phenoAge, .lipids, .hba1c, .lpa: return .labReport
         case .nutrition, .smoking, .alcohol, .psychosocial: return .questions

@@ -152,6 +152,7 @@ struct JournalPlanSection: View {
                 }
             }
         }
+        OwnSessionsDone(day: day)
     }
 
     private func detail(_ agenda: Agenda) -> String? {

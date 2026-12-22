@@ -16,7 +16,7 @@ public extension MetricID {
         [.nutrition, .calories, .netEnergy, .macroBalance, .protein, .carbs, .fat, .fiber, .water],
         [.caffeine, .alcohol, .sugar, .saturatedFat, .sodium, .potassium],
         [.glucoseAverage, .glucoseVariability, .glucoseInRange],
-        [.weight, .bodyFat, .leanMass, .bodyMassIndex, .waist],
+        [.weight, .bodyFat, .leanMass, .bodyMassIndex, .waist, .gripStrength],
         [.systolic, .diastolic, .bodyTemperature],
         [.tasksDone, .focusUnits, .spending],
         [.biologicalAge],

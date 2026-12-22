@@ -22,7 +22,7 @@ defaults:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - run: scripts/ci/select-xcode.sh
@@ -36,6 +36,10 @@ jobs:
         if: contains(github.event.head_commit.message, '[screenshots]')
         continue-on-error: true
         run: scripts/ci/screenshots.sh all
+      - name: Pictures of every screen
+        if: contains(github.event.head_commit.message, '[pictures]')
+        continue-on-error: true
+        run: scripts/hera/pictures.sh
       - name: Keep logs and screenshots
         if: always()
         uses: actions/upload-artifact@v4

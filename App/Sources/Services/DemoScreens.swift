@@ -1,0 +1,144 @@
+import SwiftUI
+import BinisoftKit
+import HeraCore
+
+/// The names behind `-DemoScreen`, for the pictures CI takes. "settings:claude" and "metric:weight" open a page further down.
+extension AppModel {
+    func openDemoScreen(_ name: String) {
+        let parts = name.split(separator: ":", maxSplits: 1).map(String.init)
+        let detail = parts.count > 1 ? parts[1] : nil
+        switch parts.first ?? name {
+        case "journal": show(.journal)
+        case "fitness": show(.fitness)
+        case "biology": show(.biology)
+        case "create": sheet = .create
+        case "metrics": open(.allMetrics)
+        case "metric": if let metric = detail.flatMap(MetricID.init(rawValue:)) { open(.metric(metric)) }
+        case "strain": open(.metric(.strain))
+        case "recovery": open(.metric(.recovery))
+        case "sleep": open(.metric(.sleepScore))
+        case "stress": open(.metric(.stress))
+        case "energy": open(.metric(.energy))
+        case "nutrition": open(.metric(.nutrition))
+        case "hrv": open(.metric(.hrv))
+        case "bioage": show(.biology); open(.metric(.biologicalAge))
+        case "confidence": show(.biology); open(.confidence)
+        case "biomarkers": show(.biology); open(.biomarkers)
+        case "biomarker": show(.biology); open(.biomarker(detail ?? "ldl"))
+        case "labreport": show(.biology); if let report = store.labReports.first { open(.labReport(report.id)) }
+        case "programs": show(.fitness); open(.programs)
+        case "program": openDemoProgram(isGoingOn: true)
+        case "newprogram": openDemoProgram(isGoingOn: false)
+        case "workouts": show(.fitness); open(.workouts)
+        case "workout": openDemoWorkout()
+        case "session": openDemoSession(detail)
+        case "goal": sheet = .goal(key: nil)
+        case "insights": show(.journal); open(.insights)
+        case "experiment": show(.journal); sheet = .experiment(key: store.experiments.first?.key)
+        case "factor": show(.journal); sheet = .journalFactor(id: nil)
+        case "journalsetup": show(.journal); sheet = .journalSetup
+        case "apps": open(.apps)
+        case "guide": open(.guide)
+        case "buddy": sheet = .buddy(question: detail == nil ? nil : tr("Why is my recovery like this?", "Warum ist meine Erholung so?"))
+        case "import": sheet = .importData(detail.map { ImportStart.prompt($0) } ?? .choose)
+        case "settings": sheet = .settings
+        case "questionnaire": sheet = .questionnaire
+        case "welcome": sheet = .welcome
+        case "checkin": sheet = .checkIn
+        case "daypicker": sheet = .dayPicker
+        case "arrange": sheet = .arrangeHome
+        case "measurement": sheet = .newMeasurement(detail.flatMap(MetricID.init(rawValue:)))
+        case "labscan": sheet = .labScan
+        default: break
+        }
+    }
+
+    private func openDemoProgram(isGoingOn: Bool) {
+        show(.fitness)
+        if let stored = store.programs.first(where: { $0.isGoingOn == isGoingOn }) { open(.program(key: stored.id)) }
+    }
+
+    /// A quiet session, or with "training" one with rounds.
+    private func openDemoSession(_ kind: String?) {
+        let items = store.programs.flatMap(\.program.items).filter { $0.kind == .session && !$0.steps.isEmpty }
+        if let item = items.first(where: { $0.isCalm == (kind != "training") }) { sheet = .session(.item(item)) }
+    }
+
+    /// Workouts are only known once the values are worked out.
+    private func openDemoWorkout() {
+        show(.fitness)
+        Task {
+            for _ in 0..<100 where health.isPreparing { try? await Task.sleep(for: .milliseconds(200)) }
+            let last = health.records.values.sorted { $0.day > $1.day }.lazy.compactMap(\.workouts.last).first
+            if let last { open(.workout(last.id)) }
+        }
+    }
+
+    /// "claude" of "settings:claude".
+    static var demoSettingsPage: String? {
+        let launch = LaunchOptions.current
+        guard launch.isDemo, let screen = launch.screen, screen.hasPrefix("settings:") else { return nil }
+        return String(screen.dropFirst("settings:".count))
+    }
+}
+
+/// One page of the settings, opened directly for a picture.
+struct DemoSettingsPage: View {
+    let name: String
+
+    var body: some View {
+        switch name {
+        case "claude": ClaudeSettingsView()
+        case "buddy": BuddySettingsView()
+        case "voice": VoiceSettingsView()
+        case "health": HealthSettingsView()
+        case "person": PersonSettingsView()
+        case "sleep": SleepSettingsView()
+        case "food": FoodSettingsView()
+        case "link": LinkSettingsView()
+        case "export": ExportSettingsView()
+        case "erase": EraseSettingsView()
+        case "reminders": ReminderSettingsView()
+        case "devices": DeviceTipsView()
+        case "places": DataPlacesView()
+        default: TrashView()
+        }
+    }
+}
+
+/// Pushes the page named in `-DemoScreen settings:<page>`.
+struct DemoSettingsOpener: ViewModifier {
+    @State private var isOpen = false
+
+    func body(content: Content) -> some View {
+        if let page = AppModel.demoSettingsPage {
+            content
+                .navigationDestination(isPresented: $isOpen) { DemoSettingsPage(name: page) }
+                .task { isOpen = true }
+        } else {
+            content
+        }
+    }
+}
+
+/// `-DemoScroll 2` shows a page two screens further down. Does nothing without that argument.
+struct DemoScroll: ViewModifier {
+    private static let screens = LaunchOptions.current.isDemo ? UserDefaults.standard.double(forKey: "DemoScroll") : 0
+    @State private var position = ScrollPosition()
+
+    func body(content: Content) -> some View {
+        if Self.screens > 0 {
+            content
+                .scrollPosition($position)
+                .task {
+                    // Twice, because lazy rows only get their real height on the way down.
+                    for wait in [2.5, 1.0] {
+                        try? await Task.sleep(for: .seconds(wait))
+                        position.scrollTo(y: Self.screens * 600)
+                    }
+                }
+        } else {
+            content
+        }
+    }
+}

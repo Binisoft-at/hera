@@ -44,6 +44,7 @@ enum PlanMetric {
         ("mindfulness", .mindfulMinutes), ("meditationminutes", .mindfulMinutes), ("sunlight", .daylight), ("daylightminutes", .daylight),
         ("kcal", .calories), ("eiweiss", .protein), ("fibre", .fiber), ("coffee", .caffeine), ("hydration", .water), ("salt", .sodium),
         ("bodyweight", .weight), ("koerpergewicht", .weight), ("bodyfatpercentage", .bodyFat), ("waistcircumference", .waist),
+        ("grip", .gripStrength), ("handgrip", .gripStrength), ("griffkraft", .gripStrength),
         ("bloodpressuresystolic", .systolic), ("bloodpressurediastolic", .diastolic), ("glucose", .glucoseAverage), ("distance", .distanceWalkRun),
     ]
 

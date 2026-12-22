@@ -116,11 +116,12 @@ private struct EnergyPage: View {
         TimelineView(.everyMinute) { timeline in
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Label(ScoreKind.energy.title, systemImage: ScoreKind.energy.symbol).font(.headline).foregroundStyle(ScoreKind.energy.ink)
-                        Spacer()
-                        Text(ScoreKind.energy.metric.text(snapshot.energyNow(at: timeline.date))).font(.title3.weight(.semibold).monospacedDigit())
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(ScoreKind.energy.metric.text(snapshot.energyNow(at: timeline.date))).font(.title2.weight(.semibold).monospacedDigit())
+                        Text(tr("left", "übrig")).font(.footnote).foregroundStyle(.secondary)
+                        Spacer(minLength: 0)
                     }
+                    .accessibilityElement(children: .combine)
                     curve(at: timeline.date).frame(height: 60)
                     HStack {
                         ScoreRing(score: snapshot.result(.stress, at: timeline.date), size: 44, lineWidth: 5)
@@ -134,6 +135,9 @@ private struct EnergyPage: View {
                             .font(.footnote).foregroundStyle(ScoreKind.sleep.ink)
                     }
                 }
+                // The page dots sit on the right edge.
+                .padding(.leading, 4)
+                .padding(.trailing, 14)
             }
         }
         .navigationTitle(tr("Energy", "Energie"))

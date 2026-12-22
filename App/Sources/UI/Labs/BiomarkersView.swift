@@ -43,6 +43,7 @@ private struct BiomarkersPage: View {
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
             }
+            .modifier(DemoScroll())
             .background(Palette.background.ignoresSafeArea())
             .overlay(alignment: .trailing) {
                 if showsIndex {

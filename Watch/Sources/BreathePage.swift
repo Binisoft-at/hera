@@ -8,16 +8,20 @@ struct BreathePage: View {
     @State private var isRunning = false
 
     var body: some View {
-        VStack(spacing: 10) {
-            BuddyFace(mood: .sleeping, size: 54)
-            Text(tr("In for 4 s, out for 6 s", "4 s ein, 6 s aus")).font(.footnote).foregroundStyle(.secondary)
-            Picker(tr("Length", "Dauer"), selection: $minutes) {
-                ForEach([1, 3, 5, 10], id: \.self) { Text("\($0) min").tag($0) }
+        // In a scroll view the page starts below the title instead of behind it.
+        ScrollView {
+            VStack(spacing: 8) {
+                BuddyFace(mood: .sleeping, size: 40)
+                Text(tr("In for 4 s, out for 6 s", "4 s ein, 6 s aus")).font(.footnote).foregroundStyle(.secondary)
+                Picker(tr("Length", "Dauer"), selection: $minutes) {
+                    ForEach([1, 3, 5, 10], id: \.self) { Text("\($0) min").tag($0) }
+                }
+                .labelsHidden()
+                .frame(height: 44)
+                Button(tr("Start", "Start")) { isRunning = true }
+                    .buttonStyle(.borderedProminent)
             }
-            .labelsHidden()
-            .frame(height: 44)
-            Button(tr("Start", "Start")) { isRunning = true }
-                .buttonStyle(.borderedProminent)
+            .frame(maxWidth: .infinity)
         }
         .navigationTitle(tr("Breathe", "Atmen"))
         .fullScreenCover(isPresented: $isRunning) { BreatheSession(minutes: minutes) }
