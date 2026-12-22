@@ -31,9 +31,9 @@ final class AppModel {
     let macLink: MacLink?
     #if os(iOS)
     @ObservationIgnored private let watch = WatchLink()
+    #endif
     /// A model is looking up lab tests without a marker (see LabNamer).
     @ObservationIgnored var namingTask: Task<Void, Never>?
-    #endif
 
     var tab: HeraTab = .home {
         didSet {

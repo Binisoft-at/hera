@@ -42,7 +42,7 @@ everything in demo mode is made up.
 | `App/Sources`, `App/Resources` | iOS + macOS app (one source tree, two targets) |
 | `Watch/` | Apple Watch app (embedded in the iOS app) |
 | `Widgets/` | Home and Lock Screen widgets |
-| `Packages/SerenaCore` | The sleep engine of the Binisoft app Serena: a copy, never edited here (`scripts/hera/sync-serena.sh`) |
+| `Packages/SerenaCore` | The sleep engine of the Binisoft app Serena: a copy, only changed by `scripts/hera/sync-serena.sh` |
 | `Vendor/BinisoftKit` | Shared Binisoft kit – synced from the handbook, never edited here |
 | `scripts/ci`, `.github/workflows` | CI – synced from the handbook, never edited here |
 | `cloudkit/schema.ckdb` | CloudKit schema (imported by the CloudKit schema workflow) |
