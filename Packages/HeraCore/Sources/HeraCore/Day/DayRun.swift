@@ -156,7 +156,9 @@ public struct DayRun {
                                muscular: strain.muscularLoadPoints, strain: strain.score.value, restingHeartRate: health.restingHeartRate,
                                still: stress.still, sleepStress: stress.sleepStress, energy: energy.endState, body: body.episode,
                                hasFatigueCard: fatigue != nil, loadRatio: past.loadRatio[day], expenditure: past.expenditure[day],
-                               strengthSessions: past.strengthSessions[day] ?? 0, workouts: health.workouts, utcOffset: offset)
+                               strengthSessions: past.strengthSessions[day] ?? 0, workouts: health.workouts, utcOffset: offset,
+                               wornMinutes: strain.heartRateMinutes, cardioZones: strain.cardioZones, regularity: night?.regularity.monthIndex,
+                               regularityPairs: night?.regularity.dayPairs ?? 0)
         strains[day - 1] = nil
         past.forget(before: day - Self.memoryDays)
         return (record, memory)
@@ -361,6 +363,15 @@ public struct DayRun {
             loads[old] = nil; cardio[old] = nil; muscular[old] = nil; strain[old] = nil
             stress[old] = nil; energy[old] = nil; body[old] = nil; loadRatio[old] = nil
             expenditure[old] = nil; strengthSessions[old] = nil; offsets[old] = nil; fellAsleep[old] = nil
+        }
+    }
+}
+
+private extension StrainDay {
+    var cardioZones: [Double] {
+        let lifting = parts.filter { $0.kind?.isStrength == true }
+        return zoneMinutes.indices.map { zone in
+            max(0, zoneMinutes[zone] - lifting.reduce(0) { $0 + ($1.zoneMinutes.indices.contains(zone) ? $1.zoneMinutes[zone] : 0) })
         }
     }
 }

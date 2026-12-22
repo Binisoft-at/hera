@@ -1,0 +1,1299 @@
+{
+ "note": "Synthetic values only.",
+ "parseLine": [
+  {
+   "line": "CRP < 0,5 mg/dl",
+   "markerId": "crp",
+   "qualifier": "<",
+   "value": 0.5,
+   "unit": "mg/dl",
+   "low": null,
+   "high": null,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 5.0,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "CRP <0,06 mg/dl < 0,50",
+   "markerId": "crp",
+   "qualifier": "<",
+   "value": 0.06,
+   "unit": "mg/dl",
+   "low": null,
+   "high": 0.5,
+   "lowInclusive": true,
+   "highInclusive": false,
+   "flag": null,
+   "canonicalValue": 0.6,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "Kreatinin 1,02 mg/dl 0,67 - 1,17",
+   "markerId": "creatinine",
+   "qualifier": null,
+   "value": 1.02,
+   "unit": "mg/dl",
+   "low": 0.67,
+   "high": 1.17,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 90.1697,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "Kreatinin 0,55 - 1,17 mg/dl",
+   "markerId": "creatinine",
+   "qualifier": null,
+   "value": null,
+   "unit": "mg/dl",
+   "low": null,
+   "high": null,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": null,
+   "confidence": 0.0,
+   "issues": [
+    "valueMissing"
+   ]
+  },
+  {
+   "line": "Hämoglobin 13,1 - 13,5 - 17,2 g/dl",
+   "markerId": "hemoglobin",
+   "qualifier": null,
+   "value": 13.1,
+   "unit": "g/dl",
+   "low": 13.5,
+   "high": 17.2,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": "low",
+   "canonicalValue": 131.0,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "Hb 13,9 - 13,5-17,2 g/dl",
+   "markerId": "hemoglobin",
+   "qualifier": null,
+   "value": 13.9,
+   "unit": "g/dl",
+   "low": 13.5,
+   "high": 17.2,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": "low",
+   "canonicalValue": 139.0,
+   "confidence": 0.7,
+   "issues": [
+    "flagDisagrees"
+   ]
+  },
+  {
+   "line": "GPT (ALT) 52+ U/l <45",
+   "markerId": "alt",
+   "qualifier": null,
+   "value": 52.0,
+   "unit": "U/l",
+   "low": null,
+   "high": 45.0,
+   "lowInclusive": true,
+   "highInclusive": false,
+   "flag": "high",
+   "canonicalValue": 52.0,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "GPT + 52 U/l <45",
+   "markerId": "alt",
+   "qualifier": null,
+   "value": 52.0,
+   "unit": "U/l",
+   "low": null,
+   "high": 45.0,
+   "lowInclusive": true,
+   "highInclusive": false,
+   "flag": "high",
+   "canonicalValue": 52.0,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "Cholesterin 212* mg/dl <200",
+   "markerId": "total_cholesterol",
+   "qualifier": null,
+   "value": 212.0,
+   "unit": "mg/dl",
+   "low": null,
+   "high": 200.0,
+   "lowInclusive": true,
+   "highInclusive": false,
+   "flag": "any",
+   "canonicalValue": 5.483,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "eGFR (CKD-EPI) >90 ml/min/1,73m² >60",
+   "markerId": "egfr",
+   "qualifier": ">",
+   "value": 90.0,
+   "unit": "ml/min/1,73m²",
+   "low": 60.0,
+   "high": null,
+   "lowInclusive": false,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 90.0,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "Kalium mmol/l 3,5-5,1 4,2",
+   "markerId": "potassium",
+   "qualifier": null,
+   "value": 4.2,
+   "unit": "mmol/l",
+   "low": 3.5,
+   "high": 5.1,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 4.2,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "Kalium 3,5 - 5,1",
+   "markerId": "potassium",
+   "qualifier": null,
+   "value": null,
+   "unit": null,
+   "low": null,
+   "high": null,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": null,
+   "confidence": 0.0,
+   "issues": [
+    "valueMissing"
+   ]
+  },
+  {
+   "line": "Kalium 5,9 mmol/l 3,5-5,1 + hämolytisch",
+   "markerId": "potassium",
+   "qualifier": null,
+   "value": 5.9,
+   "unit": "mmol/l",
+   "low": 3.5,
+   "high": 5.1,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": "high",
+   "canonicalValue": 5.9,
+   "confidence": 0.6,
+   "issues": [
+    "hemolysis"
+   ]
+  },
+  {
+   "line": "Ferritin 1.234 µg/l 30 - 400 ++",
+   "markerId": "ferritin",
+   "qualifier": null,
+   "value": 1234.0,
+   "unit": "µg/l",
+   "low": 30.0,
+   "high": 400.0,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": "high",
+   "canonicalValue": 1234.0,
+   "confidence": 0.8,
+   "issues": [
+    "ambiguousSeparator"
+   ]
+  },
+  {
+   "line": "Ferritin 85 ng/ml m: 30-400 w: 13-150",
+   "markerId": "ferritin",
+   "qualifier": null,
+   "value": 85.0,
+   "unit": "ng/ml",
+   "low": 30.0,
+   "high": 400.0,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 85.0,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "Thrombozyten 245.000 /µl 150.000-400.000",
+   "markerId": "platelets",
+   "qualifier": null,
+   "value": 245000.0,
+   "unit": "/µl",
+   "low": 150000.0,
+   "high": 400000.0,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 245.0,
+   "confidence": 0.8,
+   "issues": [
+    "ambiguousSeparator"
+   ]
+  },
+  {
+   "line": "Leukozyten (WBC) 6,2 x10³/µl 3,9-10,2",
+   "markerId": "leukocytes",
+   "qualifier": null,
+   "value": 6.2,
+   "unit": "x10³/µl",
+   "low": 3.9,
+   "high": 10.2,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 6.2,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "Neutrophile 3,4 G/l 1,5-7,7",
+   "markerId": "neutrophils",
+   "qualifier": null,
+   "value": 3.4,
+   "unit": "G/l",
+   "low": 1.5,
+   "high": 7.7,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 3.4,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "Neutrophile 55,3 % 40-75",
+   "markerId": "neutrophils_pct",
+   "qualifier": null,
+   "value": 55.3,
+   "unit": "%",
+   "low": 40.0,
+   "high": 75.0,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 55.3,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "HbA1c (IFCC) 34 mmol/mol 20-42",
+   "markerId": "hba1c",
+   "qualifier": null,
+   "value": 34.0,
+   "unit": "mmol/mol",
+   "low": 20.0,
+   "high": 42.0,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 5.26232,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "HbA1c 5,3 % (34 mmol/mol)",
+   "markerId": "hba1c",
+   "qualifier": null,
+   "value": 5.3,
+   "unit": "%",
+   "low": null,
+   "high": null,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 5.3,
+   "confidence": 0.9,
+   "issues": [
+    "unreadRemainder"
+   ]
+  },
+  {
+   "line": "Vitamin B12 412 pg/ml 197-771",
+   "markerId": "vitamin_b12",
+   "qualifier": null,
+   "value": 412.0,
+   "unit": "pg/ml",
+   "low": 197.0,
+   "high": 771.0,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 303.976,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "Harnstoff-N 15 mg/dl 6-20",
+   "markerId": "bun",
+   "qualifier": null,
+   "value": 15.0,
+   "unit": "mg/dl",
+   "low": 6.0,
+   "high": 20.0,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 5.35446,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "Lp(a) 18 mg/dl <30",
+   "markerId": "lpa_mass",
+   "qualifier": null,
+   "value": 18.0,
+   "unit": "mg/dl",
+   "low": null,
+   "high": 30.0,
+   "lowInclusive": true,
+   "highInclusive": false,
+   "flag": null,
+   "canonicalValue": 18.0,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "Lipoprotein (a) 12 nmol/l <75",
+   "markerId": "lpa",
+   "qualifier": null,
+   "value": 12.0,
+   "unit": "nmol/l",
+   "low": null,
+   "high": 75.0,
+   "lowInclusive": true,
+   "highInclusive": false,
+   "flag": null,
+   "canonicalValue": 12.0,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "LDL-Cholesterin 128 mg/dl Zielwert <116",
+   "markerId": "ldl",
+   "qualifier": null,
+   "value": 128.0,
+   "unit": "mg/dl",
+   "low": null,
+   "high": null,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 3.31049,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "Glucose 91 70-99",
+   "markerId": "glucose",
+   "qualifier": null,
+   "value": 91.0,
+   "unit": "mg/dL",
+   "low": 70.0,
+   "high": 99.0,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 5.05117,
+   "confidence": 0.7,
+   "issues": [
+    "unitInferred"
+   ]
+  },
+  {
+   "line": "Glucose 5,2 mg/dl",
+   "markerId": "glucose",
+   "qualifier": null,
+   "value": 5.2,
+   "unit": "mg/dl",
+   "low": null,
+   "high": null,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 0.288638,
+   "confidence": 0.6,
+   "issues": [
+    "implausible"
+   ]
+  },
+  {
+   "line": "Albumin 62,1 % 55,8-66,1",
+   "markerId": "albumin",
+   "qualifier": null,
+   "value": 62.1,
+   "unit": "%",
+   "low": 55.8,
+   "high": 66.1,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": null,
+   "confidence": 0.5,
+   "issues": [
+    "unknownUnit"
+   ]
+  },
+  {
+   "line": "Kreatinin i.U. 120 mg/dl",
+   "markerId": "urine_creatinine",
+   "qualifier": null,
+   "value": 120.0,
+   "unit": "mg/dl",
+   "low": null,
+   "high": null,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 10.6082,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "TSH 3. Gen. 1,85 µU/ml 0,27-4,20",
+   "markerId": "tsh",
+   "qualifier": null,
+   "value": 1.85,
+   "unit": "µU/ml",
+   "low": 0.27,
+   "high": 4.2,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": 1.85,
+   "confidence": 1.0,
+   "issues": []
+  },
+  {
+   "line": "Pankreas-Amylase 30 U/l <53",
+   "markerId": null,
+   "qualifier": null,
+   "value": null,
+   "unit": null,
+   "low": null,
+   "high": null,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": null,
+   "confidence": 0.0,
+   "issues": [
+    "unknownMarker"
+   ]
+  },
+  {
+   "line": "HBs-Antigen negativ",
+   "markerId": null,
+   "qualifier": null,
+   "value": null,
+   "unit": null,
+   "low": null,
+   "high": null,
+   "lowInclusive": true,
+   "highInclusive": true,
+   "flag": null,
+   "canonicalValue": null,
+   "confidence": 0.0,
+   "issues": [
+    "unknownMarker"
+   ]
+  }
+ ],
+ "parseReport": {
+  "lines": [
+   "Medizinisches Labor Musterstadt",
+   "Max Muster geb. 01.02.1990",
+   "Abnahme: 14.03.2031 07:35",
+   "Befunddatum: 15.03.2031",
+   "Blutbild",
+   "Leukozyten 6,2 G/l 3,9 - 10,2",
+   "Klinische Chemie",
+   "Kreatinin 1,02 mg/dl 0,67 - 1,17",
+   "CRP <0,06 mg/dl < 0,50",
+   "Urinstatus",
+   "Leukozyten negativ",
+   "Erythrozyten 2 /µl <5",
+   "Kreatinin 120 mg/dl",
+   "Albumin 11 mg/l <20",
+   "Serum",
+   "Kalium 4,1 mmol/l 3,5 - 5,1",
+   "Seite 1 von 2"
+  ],
+  "collectedOn": "2031-03-14",
+  "results": [
+   {
+    "markerId": "leukocytes",
+    "qualifier": null,
+    "value": 6.2,
+    "unit": "G/l",
+    "canonicalValue": 6.2,
+    "issues": []
+   },
+   {
+    "markerId": "creatinine",
+    "qualifier": null,
+    "value": 1.02,
+    "unit": "mg/dl",
+    "canonicalValue": 90.1697,
+    "issues": []
+   },
+   {
+    "markerId": "crp",
+    "qualifier": "<",
+    "value": 0.06,
+    "unit": "mg/dl",
+    "canonicalValue": 0.6,
+    "issues": []
+   },
+   {
+    "markerId": null,
+    "qualifier": null,
+    "value": null,
+    "unit": null,
+    "canonicalValue": null,
+    "issues": [
+     "urineAnalyteNotSupported"
+    ]
+   },
+   {
+    "markerId": "urine_creatinine",
+    "qualifier": null,
+    "value": 120.0,
+    "unit": "mg/dl",
+    "canonicalValue": 10.6082,
+    "issues": []
+   },
+   {
+    "markerId": "urine_albumin",
+    "qualifier": null,
+    "value": 11.0,
+    "unit": "mg/l",
+    "canonicalValue": 11.0,
+    "issues": []
+   },
+   {
+    "markerId": "potassium",
+    "qualifier": null,
+    "value": 4.1,
+    "unit": "mmol/l",
+    "canonicalValue": 4.1,
+    "issues": []
+   }
+  ]
+ },
+ "status": [
+  {
+   "input": {
+    "id": "potassium",
+    "value": 4.2,
+    "unit": "mmol/l",
+    "low": 3.5,
+    "high": 5.1,
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "potassium",
+    "canonical": 4.2,
+    "status": "inRange",
+    "rangeSource": "report",
+    "optimal": null,
+    "flag": null
+   }
+  },
+  {
+   "input": {
+    "id": "potassium",
+    "value": 6.1,
+    "unit": "mmol/l",
+    "low": 3.5,
+    "high": 5.1,
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "potassium",
+    "canonical": 6.1,
+    "status": "high",
+    "rangeSource": "report",
+    "optimal": null,
+    "flag": [
+     "urgent",
+     "high"
+    ]
+   }
+  },
+  {
+   "input": {
+    "id": "potassium",
+    "value": 5.6,
+    "unit": "mmol/l",
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "potassium",
+    "canonical": 5.6,
+    "status": "high",
+    "rangeSource": "general",
+    "optimal": null,
+    "flag": [
+     "contact",
+     "high"
+    ]
+   }
+  },
+  {
+   "input": {
+    "id": "crp",
+    "value": 0.5,
+    "unit": "mg/dl",
+    "qualifier": "<",
+    "high": 0.5,
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "crp",
+    "canonical": 5.0,
+    "status": "inRange",
+    "rangeSource": "report",
+    "optimal": null,
+    "flag": null
+   }
+  },
+  {
+   "input": {
+    "id": "crp",
+    "value": 0.5,
+    "unit": "mg/dl",
+    "high": 0.5,
+    "hinc": false,
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "crp",
+    "canonical": 5.0,
+    "status": "high",
+    "rangeSource": "report",
+    "optimal": null,
+    "flag": null
+   }
+  },
+  {
+   "input": {
+    "id": "crp",
+    "value": 1.4,
+    "unit": "mg/dl",
+    "high": 0.5,
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "crp",
+    "canonical": 14.0,
+    "status": "high",
+    "rangeSource": "report",
+    "optimal": null,
+    "flag": [
+     "contact",
+     "high"
+    ]
+   }
+  },
+  {
+   "input": {
+    "id": "hba1c",
+    "value": 48,
+    "unit": "mmol/mol",
+    "low": 20,
+    "high": 42,
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "hba1c",
+    "canonical": 6.54304,
+    "status": "high",
+    "rangeSource": "report",
+    "optimal": false,
+    "flag": [
+     "contact",
+     "high"
+    ]
+   }
+  },
+  {
+   "input": {
+    "id": "ldl",
+    "value": 128,
+    "unit": "mg/dl",
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "ldl",
+    "canonical": 3.31049,
+    "status": "high",
+    "rangeSource": "general",
+    "optimal": false,
+    "flag": null
+   }
+  },
+  {
+   "input": {
+    "id": "ldl",
+    "value": 85,
+    "unit": "mg/dl",
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "ldl",
+    "canonical": 2.19837,
+    "status": "inRange",
+    "rangeSource": "general",
+    "optimal": true,
+    "flag": null
+   }
+  },
+  {
+   "input": {
+    "id": "ldl",
+    "value": 116,
+    "unit": "mg/dl",
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "ldl",
+    "canonical": 3.00013,
+    "status": "inRange",
+    "rangeSource": "general",
+    "optimal": false,
+    "flag": null
+   }
+  },
+  {
+   "input": {
+    "id": "ferritin",
+    "value": 22,
+    "unit": "ng/ml",
+    "low": 13,
+    "high": 150,
+    "sex": "female",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "ferritin",
+    "canonical": 22.0,
+    "status": "inRange",
+    "rangeSource": "report",
+    "optimal": false,
+    "flag": null
+   }
+  },
+  {
+   "input": {
+    "id": "ferritin",
+    "value": 14,
+    "unit": "ng/ml",
+    "low": 13,
+    "high": 150,
+    "sex": "female",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "ferritin",
+    "canonical": 14.0,
+    "status": "inRange",
+    "rangeSource": "report",
+    "optimal": false,
+    "flag": [
+     "contact",
+     "low"
+    ]
+   }
+  },
+  {
+   "input": {
+    "id": "alt",
+    "value": 38,
+    "unit": "U/l",
+    "high": 45,
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "alt",
+    "canonical": 38.0,
+    "status": "inRange",
+    "rangeSource": "report",
+    "optimal": false,
+    "flag": null
+   }
+  },
+  {
+   "input": {
+    "id": "egfr",
+    "value": 90,
+    "unit": "ml/min",
+    "qualifier": ">",
+    "low": 60,
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "egfr",
+    "canonical": 90.0,
+    "status": "inRange",
+    "rangeSource": "report",
+    "optimal": null,
+    "flag": null
+   }
+  },
+  {
+   "input": {
+    "id": "testosterone_total",
+    "value": 5.4,
+    "unit": "ng/ml",
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "testosterone_total",
+    "canonical": 18.7227,
+    "status": "inRange",
+    "rangeSource": "general",
+    "optimal": null,
+    "flag": null
+   }
+  },
+  {
+   "input": {
+    "id": "estradiol",
+    "value": 60,
+    "unit": "pg/ml",
+    "sex": "female",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "estradiol",
+    "canonical": 220.28,
+    "status": "noRange",
+    "rangeSource": "none",
+    "optimal": null,
+    "flag": null
+   }
+  },
+  {
+   "input": {
+    "id": "vitamin_d",
+    "value": 28.4,
+    "unit": "ng/ml",
+    "low": 30,
+    "high": 100,
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "vitamin_d",
+    "canonical": 70.8867,
+    "status": "low",
+    "rangeSource": "report",
+    "optimal": true,
+    "flag": null
+   }
+  },
+  {
+   "input": {
+    "id": "sodium",
+    "value": 5,
+    "unit": "mmol/l",
+    "qualifier": "<",
+    "low": 135,
+    "high": 145,
+    "sex": "male",
+    "age": 35
+   },
+   "expected": {
+    "markerId": "sodium",
+    "canonical": 5.0,
+    "status": "low",
+    "rangeSource": "report",
+    "optimal": null,
+    "flag": [
+     "urgent",
+     "low"
+    ]
+   }
+  }
+ ],
+ "derived": [
+  {
+   "name": "eGFR creatinine, male 35, 0.95 mg/dL",
+   "expected": 107.0473
+  },
+  {
+   "name": "eGFR creatinine, female 60, 1.10 mg/dL",
+   "expected": 57.5248
+  },
+  {
+   "name": "eGFR creatinine, male 70, 1.60 mg/dL",
+   "expected": 46.0643
+  },
+  {
+   "name": "eGFR cystatin C, male 35, 0.85 mg/L",
+   "expected": 106.6507
+  },
+  {
+   "name": "eGFR creatinine + cystatin C, male 35, 1.30 mg/dL and 0.85 mg/L",
+   "expected": 91.955
+  },
+  {
+   "name": "eGFR creatinine only, same person, 1.30 mg/dL",
+   "expected": 73.4703
+  },
+  {
+   "name": "non-HDL mmol/L, TC 200 HDL 50 mg/dL",
+   "expected": 3.8795
+  },
+  {
+   "name": "LDL Sampson mmol/L, TC 200 HDL 50 TG 150 mg/dL",
+   "expected": 3.1914
+  },
+  {
+   "name": "LDL Sampson mg/dL, same",
+   "expected": 123.3973
+  },
+  {
+   "name": "LDL Friedewald mg/dL, same",
+   "expected": 120.0
+  },
+  {
+   "name": "LDL Sampson mg/dL, TC 240 HDL 40 TG 500 mg/dL",
+   "expected": 112.9177
+  },
+  {
+   "name": "LDL Friedewald, TG 500 mg/dL",
+   "expected": null
+  },
+  {
+   "name": "LDL Sampson, TG 900 mg/dL",
+   "expected": null
+  },
+  {
+   "name": "VLDL mg/dL = TC - HDL - LDL, first example",
+   "expected": 26.6027
+  },
+  {
+   "name": "TG/HDL (mg/dL basis), TG 150 HDL 50 mg/dL",
+   "expected": 3.0
+  },
+  {
+   "name": "ApoB/ApoA1, 0.90 and 1.50 g/L",
+   "expected": 0.6
+  },
+  {
+   "name": "HOMA-IR, glucose 5.0 mmol/L insulin 9 mIU/L",
+   "expected": 2.0
+  },
+  {
+   "name": "HOMA-IR, glucose 100 mg/dL insulin 90 pmol/L",
+   "expected": 3.7005
+  },
+  {
+   "name": "eAG mmol/L, HbA1c 5.4 %",
+   "expected": 6.0154
+  },
+  {
+   "name": "eAG mg/dL, HbA1c 7.0 %",
+   "expected": 154.2
+  },
+  {
+   "name": "HbA1c % from 48 mmol/mol",
+   "expected": 6.543
+  },
+  {
+   "name": "HbA1c mmol/mol from 5.3 %",
+   "expected": 34.4119
+  },
+  {
+   "name": "corrected calcium mmol/L, Ca 2.20 albumin 30 g/L",
+   "expected": 2.4
+  },
+  {
+   "name": "globulin g/L, TP 72 albumin 45",
+   "expected": 27
+  },
+  {
+   "name": "A/G, TP 72 albumin 45",
+   "expected": 1.6667
+  },
+  {
+   "name": "De Ritis, AST 30 ALT 40",
+   "expected": 0.75
+  },
+  {
+   "name": "NLR, 3.6 and 1.9 G/L",
+   "expected": 1.8947
+  },
+  {
+   "name": "FIB-4, age 50 AST 40 ALT 45 platelets 220",
+   "expected": 1.3552
+  },
+  {
+   "name": "TIBC µmol/L, transferrin 2.5 g/L",
+   "expected": 62.75
+  },
+  {
+   "name": "TSAT %, iron 17.5 µmol/L transferrin 2.5 g/L",
+   "expected": 27.8884
+  },
+  {
+   "name": "TSAT %, iron 100 µg/dL TIBC 320 µg/dL",
+   "expected": 31.25
+  },
+  {
+   "name": "BUN/creatinine, urea 34 mg/dL creatinine 1.02 mg/dL",
+   "expected": 15.5488
+  },
+  {
+   "name": "anion gap, Na 140 Cl 102 HCO3 25",
+   "expected": 13
+  },
+  {
+   "name": "ACR mg/g, albumin 12 mg/L creatinine 9 mmol/L in urine",
+   "expected": 11.7869
+  },
+  {
+   "name": "free testosterone pmol/L, T 18 SHBG 35 albumin 45",
+   "expected": 350.9316
+  },
+  {
+   "name": "lymphocytes %, 1.9 of 6.2 G/L",
+   "expected": 30.6452
+  },
+  {
+   "name": "PhenoAge, man 30, printed as albumin 4.6 g/dL, creatinine 0.905 mg/dL, glucose 88.3 mg/dL, hs-CRP 0.5 mg/L, lymphocytes 33 %, MCV 89, RDW 12.6, ALP 65, WBC 6.0",
+   "expected": 20.4288
+  }
+ ],
+ "conversion": [
+  {
+   "id": "glucose",
+   "value": 90,
+   "unit": "mg/dl",
+   "canonical": 4.99567,
+   "canonicalUnit": "mmol/L"
+  },
+  {
+   "id": "creatinine",
+   "value": 1.0,
+   "unit": "mg/dl",
+   "canonical": 88.4017,
+   "canonicalUnit": "µmol/L"
+  },
+  {
+   "id": "ldl",
+   "value": 116,
+   "unit": "mg/dl",
+   "canonical": 3.00013,
+   "canonicalUnit": "mmol/L"
+  },
+  {
+   "id": "triglycerides",
+   "value": 150,
+   "unit": "mg/dl",
+   "canonical": 1.69409,
+   "canonicalUnit": "mmol/L"
+  },
+  {
+   "id": "hemoglobin",
+   "value": 9.3,
+   "unit": "mmol/l",
+   "canonical": 149.865,
+   "canonicalUnit": "g/L"
+  },
+  {
+   "id": "hba1c",
+   "value": 39,
+   "unit": "mmol/mol",
+   "canonical": 5.71972,
+   "canonicalUnit": "%"
+  },
+  {
+   "id": "vitamin_d",
+   "value": 30,
+   "unit": "ng/ml",
+   "canonical": 74.8803,
+   "canonicalUnit": "nmol/L"
+  },
+  {
+   "id": "vitamin_b12",
+   "value": 400,
+   "unit": "pg/ml",
+   "canonical": 295.122,
+   "canonicalUnit": "pmol/L"
+  },
+  {
+   "id": "testosterone_total",
+   "value": 5.0,
+   "unit": "ng/ml",
+   "canonical": 17.3359,
+   "canonicalUnit": "nmol/L"
+  },
+  {
+   "id": "ft4",
+   "value": 1.2,
+   "unit": "ng/dl",
+   "canonical": 15.4466,
+   "canonicalUnit": "pmol/L"
+  },
+  {
+   "id": "urea",
+   "value": 30,
+   "unit": "mg/dl",
+   "canonical": 4.99533,
+   "canonicalUnit": "mmol/L"
+  },
+  {
+   "id": "bun",
+   "value": 14,
+   "unit": "mg/dl",
+   "canonical": 4.9975,
+   "canonicalUnit": "mmol/L"
+  },
+  {
+   "id": "uric_acid",
+   "value": 6.0,
+   "unit": "mg/dl",
+   "canonical": 356.909,
+   "canonicalUnit": "µmol/L"
+  },
+  {
+   "id": "insulin",
+   "value": 60,
+   "unit": "pmol/l",
+   "canonical": 10.0,
+   "canonicalUnit": "mIU/L"
+  },
+  {
+   "id": "alt",
+   "value": 0.5,
+   "unit": "µkat/l",
+   "canonical": 30.0,
+   "canonicalUnit": "U/L"
+  },
+  {
+   "id": "crp",
+   "value": 0.5,
+   "unit": "mg/dl",
+   "canonical": 5.0,
+   "canonicalUnit": "mg/L"
+  },
+  {
+   "id": "urine_acr",
+   "value": 3,
+   "unit": "mg/mmol",
+   "canonical": 26.5205,
+   "canonicalUnit": "mg/g"
+  },
+  {
+   "id": "calcium",
+   "value": 9.6,
+   "unit": "mg/dl",
+   "canonical": 2.39532,
+   "canonicalUnit": "mmol/L"
+  }
+ ],
+ "trend": [
+  {
+   "id": "ldl",
+   "old": 3.4,
+   "new": 2.9,
+   "expected": {
+    "change": -14.7,
+    "up": 29.9,
+    "down": -23.0,
+    "verdict": "withinNoise"
+   }
+  },
+  {
+   "id": "creatinine",
+   "old": 85,
+   "new": 97,
+   "expected": {
+    "change": 14.1,
+    "up": 14.6,
+    "down": -12.7,
+    "verdict": "withinNoise"
+   }
+  },
+  {
+   "id": "tsh",
+   "old": 1.5,
+   "new": 2.2,
+   "expected": {
+    "change": 46.7,
+    "up": 78.8,
+    "down": -44.1,
+    "verdict": "withinNoise"
+   }
+  },
+  {
+   "id": "hs_crp",
+   "old": 0.8,
+   "new": 1.9,
+   "expected": {
+    "change": 137.5,
+    "up": 144.8,
+    "down": -59.1,
+    "verdict": "withinNoise"
+   }
+  },
+  {
+   "id": "hba1c",
+   "old": 5.3,
+   "new": 5.6,
+   "expected": {
+    "change": 5.7,
+    "up": 3.8,
+    "down": -3.7,
+    "verdict": "rise"
+   }
+  },
+  {
+   "id": "ferritin",
+   "old": 80,
+   "new": 40,
+   "expected": {
+    "change": -50.0,
+    "verdict": "noVariationData"
+   }
+  }
+ ]
+}

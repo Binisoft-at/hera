@@ -1,0 +1,77 @@
+import Foundation
+import HeraBase
+import HeraBio
+import HeraLabs
+import HeraSleep
+
+/// Everything about the person that only this device keeps: body, questionnaire, sleep plan, food goals.
+public struct Person: Codable, Equatable, Sendable {
+    public var profile: Profile
+    public var answers: BioAnswers
+    public var sleep: SleepSettings
+    public var nutrition: NutritionTargets
+    public var switchedOffNutrition: Set<NutritionPart>
+    /// Days whose food log was closed or marked as incomplete, by `DayKey.text`.
+    public var foodDays: [String: FoodDay]
+    public var caffeine: CaffeineModel
+    public var gramsPerDrink: Double
+    public var labs: LabSettings
+    /// Names a laboratory uses, learned when the person assigned them.
+    public var labNames: [String: String]
+    /// Finn's categories linked with a journal factor.
+    public var spendingFactors: [String: String]
+    public var startedOn: DayKey
+
+    public init(profile: Profile = Profile(), answers: BioAnswers = BioAnswers(), startedOn: DayKey) {
+        self.profile = profile
+        self.answers = answers
+        sleep = SleepSettings()
+        nutrition = NutritionTargets()
+        switchedOffNutrition = []
+        foodDays = [:]
+        caffeine = CaffeineModel()
+        gramsPerDrink = Alcohol.defaultGramsPerDrink
+        labs = LabSettings()
+        labNames = [:]
+        spendingFactors = [:]
+        self.startedOn = startedOn
+    }
+
+    private enum Keys: String, CodingKey {
+        case profile, answers, sleep, nutrition, switchedOffNutrition, foodDays, caffeine, gramsPerDrink, labs, labNames, spendingFactors, startedOn
+    }
+
+    /// Every part can be missing or unreadable after an update without losing the others.
+    public init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: Keys.self)
+        self.init(startedOn: try box.decode(DayKey.self, forKey: .startedOn))
+        func take<Value: Decodable>(_ key: Keys, _ value: inout Value) { if let known = try? box.decode(Value.self, forKey: key) { value = known } }
+        take(.profile, &profile)
+        take(.answers, &answers)
+        take(.sleep, &sleep)
+        take(.nutrition, &nutrition)
+        take(.switchedOffNutrition, &switchedOffNutrition)
+        take(.foodDays, &foodDays)
+        take(.caffeine, &caffeine)
+        take(.gramsPerDrink, &gramsPerDrink)
+        take(.labs, &labs)
+        take(.labNames, &labNames)
+        take(.spendingFactors, &spendingFactors)
+    }
+
+    /// Changes that move the scores of all days. The rest only touches a page or the days ahead.
+    public func changesHistory(from other: Person) -> Bool {
+        profile != other.profile || sleep != other.sleep || nutrition != other.nutrition || switchedOffNutrition != other.switchedOffNutrition
+            || caffeine != other.caffeine || gramsPerDrink != other.gramsPerDrink
+    }
+
+    /// What Apple Health knows fills in what is empty; an own entry stays. Weight and VO₂max always follow the newest reading.
+    public mutating func take(fromHealth health: Profile) {
+        profile.birthDay = profile.birthDay ?? health.birthDay
+        profile.sex = profile.sex ?? health.sex
+        profile.heightCm = health.heightCm ?? profile.heightCm
+        profile.weightKg = health.weightKg ?? profile.weightKg
+        profile.vo2Max = health.vo2Max ?? profile.vo2Max
+        profile.usesWheelchair = profile.usesWheelchair || health.usesWheelchair
+    }
+}

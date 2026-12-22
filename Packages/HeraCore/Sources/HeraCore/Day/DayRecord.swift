@@ -83,4 +83,11 @@ public struct DayMemory: Codable, Equatable, Sendable {
     public var workouts: [WorkoutRecord]
     /// Shift from UTC, to notice travel.
     public var utcOffset: Int
+    /// Awake minutes with a heart rate. Ten hours make a day the watch was worn.
+    public var wornMinutes: Int
+    /// Minutes per heart rate zone without the time inside strength workouts, for Biological Age.
+    public var cardioZones: [Double]
+    /// Sleep regularity over four weeks and the pairs of days behind it.
+    public var regularity: Double?
+    public var regularityPairs: Int
 }
