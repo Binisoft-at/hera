@@ -1,0 +1,79 @@
+import Foundation
+import HeraBase
+import HeraLoad
+import HeraReadiness
+import HeraSleep
+
+/// Every result of one day. Calculated once by `DayRun`; every screen, widget and answer of the buddy only reads it, so a
+/// score can never have two values.
+public struct DayRecord: Codable, Equatable, Identifiable, Sendable {
+    public var day: DayKey
+    public var timeZoneID: String
+    public var mode: DayMode
+    public var strain: StrainDay
+    public var target: StrainTarget
+    public var night: SleepNight?
+    public var naps: [SleepNap]
+    public var signals: NightSignals?
+    public var recovery: RecoveryDay
+    public var stress: StressDay
+    public var energy: EnergyDay
+    public var nutrition: NutritionDay
+    public var cardioLoad: LoadSummary
+    public var muscularLoad: LoadSummary
+    /// Health Monitor, one tile per signal.
+    public var tiles: [HealthMonitor.Tile]
+    public var body: BodyUpdate
+    public var fatigue: FatigueFlag?
+    public var workouts: [WorkoutRecord]
+    /// The day's value of every metric. Missing values are left out, never 0.
+    public var values: [MetricID: Double]
+
+    public var id: DayKey { day }
+    public var timeZone: TimeZone { TimeZone(identifier: timeZoneID) ?? .current }
+
+    public func result(_ kind: ScoreKind) -> ScoreResult {
+        switch kind {
+        case .strain: strain.score
+        case .recovery: recovery.score
+        case .sleep: night?.score ?? SleepEngine.missing
+        case .stress: stress.score
+        case .energy: energy.score
+        case .nutrition: nutrition.score
+        }
+    }
+
+    public subscript(metric: MetricID) -> Double? { values[metric] }
+
+    /// Nothing at all was recorded.
+    public var isEmpty: Bool { values.isEmpty && workouts.isEmpty && night == nil }
+}
+
+/// What later days need to know about a day. Small, so that a year of them loads quickly.
+public struct DayMemory: Codable, Equatable, Sendable {
+    public var day: DayKey
+    public var signals: NightSignals?
+    public var sleepScore: Double?
+    public var timeAsleep: Double?
+    public var recovery: Double?
+    /// Load points; nil when the day is unknown.
+    public var load: Double?
+    public var cardio: Double?
+    public var muscular: Double?
+    public var strain: Double?
+    public var restingHeartRate: Double?
+    /// Heart rate and HRV in quiet quarter hours, the reference for Stress.
+    public var still: StillStats?
+    public var sleepStress: Double?
+    public var energy: EnergyState?
+    public var body: BodyEpisode?
+    public var hasFatigueCard: Bool
+    /// Cardio load ratio, only where the load engine judges it.
+    public var loadRatio: Double?
+    /// kcal burned, only for finished days.
+    public var expenditure: Double?
+    public var strengthSessions: Int
+    public var workouts: [WorkoutRecord]
+    /// Shift from UTC, to notice travel.
+    public var utcOffset: Int
+}

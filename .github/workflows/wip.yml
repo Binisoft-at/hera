@@ -1,0 +1,62 @@
+name: Work in progress
+
+# Hera only (not synced from the handbook). Builds a branch "wip/<name>" on a Mac without touching main, so several
+# parts of the app can be checked on Apple's compiler at the same time. No secrets, nothing is signed or uploaded.
+# Results: git fetch origin wip-output && git show origin/wip-output:wip/<name>/status.txt (and errors.txt)
+
+on:
+  push:
+    branches: ["wip/**"]
+
+concurrency:
+  group: wip-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - run: scripts/ci/select-xcode.sh
+      - run: scripts/ci/xcodegen.sh generate
+      - run: scripts/ci/ensure-watchos.sh
+      - run: scripts/ci/build.sh all
+      - name: Screenshots
+        if: contains(github.event.head_commit.message, '[screenshots]')
+        continue-on-error: true
+        run: scripts/ci/screenshots.sh all
+      - name: Keep logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build
+          path: ci-logs/
+          if-no-files-found: ignore
+
+  report:
+    needs: build
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Publish status and errors
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTS: build=${{ needs.build.result }}
+          BRANCH: wip-output
+          SUBDIR: ${{ github.ref_name }}
+        run: scripts/ci/ci-report.sh artifacts
