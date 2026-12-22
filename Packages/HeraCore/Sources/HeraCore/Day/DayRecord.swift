@@ -1,5 +1,6 @@
 import Foundation
 import HeraBase
+import HeraJournal
 import HeraLoad
 import HeraReadiness
 import HeraSleep
@@ -26,6 +27,10 @@ public struct DayRecord: Codable, Equatable, Identifiable, Sendable {
     public var body: BodyUpdate
     public var fatigue: FatigueFlag?
     public var workouts: [WorkoutRecord]
+    /// What the journal answers by itself for this day. The part about the night fills in the next morning.
+    public var journal: [JournalReading]
+    /// Caffeine doses in mg with time, for the curve on the page.
+    public var caffeineDoses: [TimedSample]
     /// The day's value of every metric. Missing values are left out, never 0.
     public var values: [MetricID: Double]
 
@@ -55,6 +60,8 @@ public struct DayMemory: Codable, Equatable, Sendable {
     public var signals: NightSignals?
     public var sleepScore: Double?
     public var timeAsleep: Double?
+    /// Minutes around midnight, to notice a late night.
+    public var fellAsleep: Double?
     public var recovery: Double?
     /// Load points; nil when the day is unknown.
     public var load: Double?

@@ -25,6 +25,9 @@ public struct DayContext: Sendable {
     public var nightContext: [DayKey: Set<BodyContext>]
     /// Values typed in or imported, for example the waist.
     public var measurements: [DayKey: [MetricID: Double]]
+    /// How fast the person clears caffeine.
+    public var caffeine: CaffeineModel
+    public var gramsPerDrink: Double
     /// Recovery of mornings that are already final. Late data doesn't change them any more. Leave empty for a full
     /// recalculation.
     public var frozenRecovery: [DayKey: RecoveryDay]
@@ -38,7 +41,8 @@ public struct DayContext: Sendable {
                 checkIns: [DayKey: CheckIn] = [:], modes: [DayKey: DayMode] = [:],
                 nutritionTargets: NutritionTargets = NutritionTargets(), switchedOffNutrition: Set<NutritionPart> = [],
                 foodDays: [DayKey: FoodDay] = [:], nightContext: [DayKey: Set<BodyContext>] = [:],
-                measurements: [DayKey: [MetricID: Double]] = [:], frozenRecovery: [DayKey: RecoveryDay] = [:],
+                measurements: [DayKey: [MetricID: Double]] = [:], caffeine: CaffeineModel = CaffeineModel(),
+                gramsPerDrink: Double = Alcohol.defaultGramsPerDrink, frozenRecovery: [DayKey: RecoveryDay] = [:],
                 startedOn: DayKey, now: Date, timeZone: TimeZone = .current) {
         self.profile = profile
         self.sleepSettings = sleepSettings
@@ -53,6 +57,8 @@ public struct DayContext: Sendable {
         self.foodDays = foodDays
         self.nightContext = nightContext
         self.measurements = measurements
+        self.caffeine = caffeine
+        self.gramsPerDrink = gramsPerDrink
         self.frozenRecovery = frozenRecovery
         self.startedOn = startedOn
         self.now = now

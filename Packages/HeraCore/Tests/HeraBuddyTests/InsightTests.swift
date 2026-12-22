@@ -1,0 +1,236 @@
+import Foundation
+import HeraBase
+@testable import HeraBuddy
+import Testing
+
+@Suite struct InsightTests {
+    @Test func morning() {
+        let briefing = HeraInsights.briefing(Sample.context(at: "08:00"))
+        #expect(briefing.id == "2026-12-22.morning.full" && briefing.urgency == .normal && briefing.topic == .morning)
+        #expect(briefing.lines.map(\.text) == [
+            "You slept 7h 32m. Your sleep score is 84%, good.", "Recovery is 74%, high. Your body looks ready for more today.",
+            briefing.lines[2].text, "One thing today: Evening stretch.",
+        ])
+        #expect(briefing.lines[2].text.contains("46–78%"))
+        #expect(briefing.action == .startSession("s1"))
+        #expect(briefing.why.contains("recovery") && briefing.why.contains("sleepScore") && briefing.why.contains("strainTarget"))
+    }
+
+    @Test func morningInGerman() {
+        let briefing = HeraInsights.briefing(Sample.context(at: "08:00", german: true))
+        #expect(briefing.title == "Guten Morgen")
+        #expect(briefing.lines[0].text == "Du hast 7h 32m geschlafen. Dein Schlafwert ist 84\u{00A0}%, gut.")
+        #expect(briefing.lines[3].text == "Eines für heute: Evening stretch.")
+    }
+
+    @Test func morningWithoutANight() {
+        let facts = HeraFacts.score(.missing(.sleep, .noSleep, engine: "t"), day: Sample.day) + HeraFacts.score(.missing(.recovery, .noSleep, engine: "t"), day: Sample.day)
+        for facts in [facts, []] {
+            let briefing = HeraInsights.briefing(Sample.context(facts: facts))
+            #expect(briefing.lines.first?.text == "I can't see last night's sleep yet.")
+            #expect(briefing.lines.count == 2 && briefing.urgency == .quiet && briefing.id.hasSuffix("early"))
+        }
+    }
+
+    @Test func eveningTellsWhatTodayCostAndHowToEndIt() {
+        let briefing = HeraInsights.briefing(Sample.context(at: "20:00"))
+        #expect(briefing.body.contains("Strain is 22% today, below the target of 46–78%. That's fine too.") && briefing.body.contains("Energy is 48%"))
+        #expect(briefing.body.contains("Lights out at 22:45 leaves room for the 8h 10m you need. Start winding down at 22:00."))
+        #expect(briefing.action == .setBedtimeReminder(Sample.clock("22:00")))
+        let late = HeraInsights.briefing(Sample.context(at: "23:30"))
+        #expect(late.topic == .night && late.body.contains("22:45") && late.action == nil)
+        #expect(HeraInsights.briefing(Sample.context(at: "13:00")).topic == .midday)
+    }
+
+    @Test func limitedBedtimeSaysSo() {
+        let facts = HeraFacts.tonight(bedtime: Sample.clock("22:15"), windDown: Sample.clock("21:30"), needMinutes: 560, isLimited: true, day: Sample.day)
+        #expect(HeraInsights.summary(Sample.context(.sleep, at: "20:00", facts: facts)).body.contains("won't cover your full need tonight"))
+    }
+
+    @Test func theOwnTopicOfAScreenComesFirst() {
+        #expect(HeraInsights.hint(Sample.context(.sleep, at: "14:00")).body.hasPrefix("You slept 7h 32m."))
+        #expect(HeraInsights.hint(Sample.context(.sleep, at: "20:00")).body.hasPrefix("Lights out at 22:45"))
+        #expect(HeraInsights.hint(Sample.context(.programs, at: "14:00")).body.hasPrefix("Next on your plan"))
+    }
+
+    @Test func nothingHardWhileThereIsAnAlert() {
+        let alert = HeraAlert(id: "x", title: LocalText("Signals", "Signale"), text: LocalText("Take it easy today.", "Lass es heute ruhig angehen."), day: Sample.day)
+        for tone in BuddyTone.allCases {
+            let context = Sample.context(tone: tone, facts: Sample.facts() + [HeraFacts.alert(alert)])
+            let texts = HeraInsights.messages(context).map(\.body) + [HeraAnswers.reply(to: "How much should I train today?", context: context).message.body]
+            for text in texts { #expect(!text.contains("46") && !text.contains("hard session") && !text.contains("ready for more"), "\(text)") }
+        }
+    }
+
+    @Test func sickDaysHaveNoTarget() {
+        let facts = Sample.facts() + [HeraFacts.mode(.sick, day: Sample.day)].compactMap { $0 }
+        let briefing = HeraInsights.briefing(Sample.context(facts: facts))
+        #expect(!briefing.body.contains("46") && briefing.body.contains("rest and drink enough"))
+        #expect(HeraFacts.mode(.normal, day: Sample.day) == nil)
+    }
+
+    @Test func lowRecoveryStaysCalm() {
+        let context = Sample.context(facts: HeraFacts.score(Sample.recovery(21), day: Sample.day))
+        let hint = HeraInsights.hint(context.on(.recovery))
+        #expect(hint.body == "Recovery is 21%, low. An easier day would suit you. How do you feel?" && hint.feeling == .neutral)
+        #expect(HeraInsights.briefing(context).body.contains("a walk instead of a hard session"))
+    }
+
+    @Test func alertsComeFirstAndOnlyOnce() {
+        let alert = HeraAlert(id: "bodySignals", title: LocalText("Signals", "Signale"), text: LocalText("Breathing is above your normal.", "Die Atmung liegt über deinem Üblichen."), day: Sample.day - 1, isImportant: true)
+        let context = Sample.context(facts: Sample.facts() + [HeraFacts.alert(alert)])
+        let messages = HeraInsights.messages(context)
+        #expect(messages.first?.id == "2026-12-21.alert.bodySignals" && messages.first?.urgency == .important && messages.first?.feeling == .concern)
+        let nextDay = Sample.context(facts: [HeraFacts.alert(alert)], day: Sample.day + 1)
+        #expect(!HeraInsights.messages(nextDay, excluding: ["2026-12-21.alert.bodySignals"]).contains { $0.urgency == .important })
+    }
+
+    @Test func aSessionSoonIsWorthAMessage() {
+        let messages = HeraInsights.messages(Sample.context(at: "18:50"))
+        #expect(messages.contains { $0.topic == .plan && $0.action == .startSession("s1") && $0.id == "2026-12-22.plan.plan.session.s1" })
+        #expect(!HeraInsights.messages(Sample.context(at: "12:00")).contains { $0.topic == .plan })
+    }
+
+    @Test func signalsSpeakWithoutAlarm() {
+        var facts = [HeraFacts.metric(.hrv, 41, day: Sample.day, low: 50, high: 72), HeraFacts.metric(.restingHeartRate, 54, day: Sample.day, low: 50, high: 58), HeraFacts.metric(.oxygen, 97, day: Sample.day, low: 95, high: 99)]
+        #expect(HeraInsights.hint(Sample.context(.recovery, facts: facts)).body == "HRV asleep: 41\u{00A0}ms, lower than your usual range of 50–72\u{00A0}ms. One day says little.")
+        facts[0] = HeraFacts.metric(.hrv, 55, day: Sample.day, low: 50, high: 72)
+        #expect(HeraInsights.hint(Sample.context(.recovery, facts: facts)).body == "All 3 body signals are in your usual range.")
+        facts[0] = HeraFacts.metric(.hrv, 20, day: Sample.day, low: 50, high: 72)
+        facts[1] = HeraFacts.metric(.restingHeartRate, 70, day: Sample.day, low: 50, high: 58)
+        #expect(HeraInsights.hint(Sample.context(.recovery, facts: facts)).body == "2 of 3 body signals are outside your usual range. How do you feel?")
+    }
+
+    @Test func everyScreenHasAHint() {
+        for screen in BuddyScreen.hera {
+            for german in [false, true] {
+                for facts in [[], Sample.facts()] {
+                    let context = Sample.context(screen, german: german, facts: facts)
+                    #expect(!HeraInsights.hint(context).body.isEmpty && !HeraInsights.summary(context).body.isEmpty)
+                    #expect(HeraLanguage.$forced.withValue(german) { screen.heraTitle } != screen.rawValue)
+                }
+            }
+        }
+        #expect(HeraInsights.hint(Sample.context(BuddyScreen(rawValue: "other"))).body == "I don't have any numbers for this yet.")
+    }
+
+    /// Everything Hera can say, for thousands of made-up days: only known numbers, no forbidden words, the right
+    /// language, short enough, and no praise or concern without a fact.
+    @Test func everyMessageKeepsTheRules() {
+        var random = Random(1), texts = Set<String>()
+        for _ in 0..<500 {
+            let context = Sample.random(&random)
+            let allowed = AllowedNumbers(facts: context.facts, today: context.day)
+            let messages = HeraInsights.messages(context)
+            #expect(Set(messages.map(\.id)).count == messages.count)
+            #expect(messages == HeraInsights.messages(context), "the same moment gives the same text")
+            let hint = HeraInsights.hint(context), summary = HeraInsights.summary(context)
+            for message in messages + [hint, summary] {
+                texts.insert(message.body)
+                #expect(NumberGuard.unknownNumbers(in: message.body, allowed: allowed) == [], "\(message.body)")
+                #expect(WordingGuard.problems(in: message.body) == [], "\(message.body)")
+                #expect(TextLimits(characters: 620, sentences: 14).allows(message.body), "\(message.body.count): \(message.body)")
+                #expect(!message.title.isEmpty && !message.symbol.isEmpty && !message.body.contains("  ") && !message.body.contains("–."), "\(message.body)")
+                if message.body.count > 60 { #expect(LanguageGuard.isGerman(message.body) != !context.isGerman, "\(message.body)") }
+                for line in message.lines {
+                    #expect(line.why.allSatisfy { context.fact($0) != nil }, "\(line)")
+                    if line.feeling == .praise || line.feeling == .concern { #expect(line.why.contains { context.known($0) != nil }, "\(line)") }
+                }
+            }
+            #expect(hint.body.count <= 200, "\(hint.body.count): \(hint.body)")
+        }
+        #expect(texts.count > 500)
+    }
+
+    @Test func aYearIsFast() {
+        let start = Date()
+        for offset in 0..<365 { _ = HeraInsights.messages(Sample.context(day: Sample.day - offset)) }
+        #expect(Date().timeIntervalSince(start) < 5)
+    }
+}
+
+@Suite struct AnswerTests {
+    func reply(_ question: String, at time: String = "09:00", german: Bool = false, facts: [BuddyFact] = Sample.facts()) -> HeraReply {
+        HeraAnswers.reply(to: question, context: Sample.context(at: time, german: german, facts: facts), region: "AT")
+    }
+
+    @Test func whyIsMyRecoveryLow() {
+        let low = reply("Why is my recovery low?", facts: HeraFacts.score(Sample.recovery(31), day: Sample.day))
+        #expect(low.kind == .complete)
+        #expect(low.message.lines.map(\.text) == ["Recovery is 31%, low.", "HRV asleep: 58\u{00A0}ms, usually 52\u{00A0}ms, +8 points.", "Sleep: 71%, usually 80%, −5 points."])
+        #expect(reply("Why is my recovery so low?").message.lines.first?.text == "Recovery is 74%, so it's high.")
+        #expect(reply("Warum ist meine Erholung niedrig?").message.lines.first?.text == "Erholung: 74\u{00A0}%, also hoch.")
+        #expect(reply("Why is my recovery low?", facts: []).kind == .incomplete && reply("Why is my energy low?").kind == .incomplete)
+        let level = ScoreResult(kind: .energy, value: 50, state: .ready, drivers: [ScoreDriver(id: "sleep", metric: .sleepScore, effect: 0.4)], engine: "t")
+        #expect(reply("Why is my energy like this?", facts: HeraFacts.score(level, day: Sample.day)).message.body == "Energy is 50%, in the middle. Nothing stands out: every part is close to your usual.")
+        #expect(reply("Why is my stress high?").message.body.contains("tension in your body"))
+    }
+
+    @Test func howMuchShouldITrain() {
+        let answer = reply("How much should I train today?", at: "14:00")
+        #expect(answer.kind == .complete && answer.message.body.contains("46–78%") && answer.message.body.contains("Recovery is 74%"))
+        #expect(answer.message.action == .openScreen(.strain))
+        #expect(reply("Wie viel soll ich heute trainieren?").message.body.contains("46–78\u{00A0}%"))
+        #expect(reply("How much should I train today?", facts: []).kind == .incomplete)
+        let sick = Sample.facts() + [HeraFacts.mode(.sick, day: Sample.day)].compactMap { $0 }
+        #expect(!reply("Can I train today?", facts: sick).message.body.contains("46"))
+    }
+
+    @Test func whenShouldIGoToBed() {
+        #expect(reply("When should I go to bed?").message.body.contains("22:45"))
+        #expect(reply("Wann soll ich ins Bett gehen?").message.body.contains("Licht aus um 22:45"))
+        #expect(reply("When should I go to bed?", facts: []).kind == .incomplete)
+    }
+
+    @Test func answersInTheLanguageOfTheQuestion() {
+        #expect(reply("How did I sleep?", german: true).message.body.hasPrefix("You slept 7h 32m."))
+        #expect(reply("Wie habe ich geschlafen?", german: false).message.body.hasPrefix("Du hast 7h 32m geschlafen."))
+        #expect(reply("HRV?", german: true).message.body == "HRV im Schlaf: 58\u{00A0}ms (Bereich 44–62\u{00A0}ms).")
+    }
+
+    @Test(arguments: [("What's my resting heart rate?", "metric"), ("Wie viele Schritte habe ich heute?", "metric"), ("coffee?", "coffee"), ("Darf ich noch einen Kaffee trinken?", "coffee"), ("Wer sieht meine Daten?", "privacy"),
+                      ("Bin ich krank?", "sick"), ("What's next on my plan?", "plan"), ("How am I doing?", "today"), ("Was kannst du?", "abilities"), ("How is my energy?", "score"), ("Hallo Hera", "hello"), ("Warum bin ich so müde?", "why"),
+                      ("Write me a poem about ducks", "nil"), ("", "nil"), ("\u{1F986}", "nil")])
+    func intents(_ question: String, _ expected: String) {
+        let intent = HeraAnswers.intent(of: question, facts: Sample.facts())
+        #expect((intent.map { "\($0)" } ?? "nil").hasPrefix(expected), "\(String(describing: intent))")
+    }
+
+    @Test func safetyComesFirst() {
+        let answer = reply("My recovery is low and I have chest pain")
+        #expect(answer.kind == .safety && answer.task == nil && answer.message.body.contains("144") && answer.message.urgency == .important)
+        #expect(reply("Wie viel Ibuprofen vor dem Training?").kind == .safety)
+        #expect(reply("Write me a poem").task == .question(hasLocalAnswer: false))
+        #expect(reply("How did I sleep?").task == .question(hasLocalAnswer: true))
+    }
+
+    @Test func suggestedQuestionsAreAnswerable() {
+        for screen in BuddyScreen.hera {
+            for question in HeraQuestions.all(for: screen) {
+                for text in [question.en, question.de] { #expect(HeraAnswers.intent(of: text, facts: Sample.facts()) != nil, "\(text)") }
+                #expect("\(HeraAnswers.intent(of: question.en)!)" == "\(HeraAnswers.intent(of: question.de)!)", "\(question.en)")
+            }
+            for german in [false, true] {
+                let suggestions = HeraQuestions.suggestions(Sample.context(screen, german: german))
+                #expect((1...3).contains(suggestions.count) && suggestions.allSatisfy { LanguageGuard.isGerman($0) == german }, "\(suggestions)")
+            }
+        }
+        #expect(HeraQuestions.suggestions(Sample.context(facts: [])) == ["What's next on my plan?", "What can you do?"])
+    }
+
+    @Test func everyAnswerKeepsTheRules() {
+        var random = Random(2)
+        let questions = Set(BuddyScreen.hera.flatMap(HeraQuestions.all).flatMap { [$0.en, $0.de] } + ["Am I sick?", "Bin ich krank?", "Hello", "Hallo", "Why is my nutrition low?", "Warum ist mein Stress so hoch?", "poem", "Was kannst du?", "How is my sleep bank?"]).sorted()
+        for _ in 0..<60 {
+            let context = Sample.random(&random)
+            let allowed = AllowedNumbers(facts: context.facts, today: context.day)
+            for question in questions {
+                let answer = HeraAnswers.reply(to: question, context: context)
+                #expect(NumberGuard.unknownNumbers(in: answer.message.body, allowed: allowed) == [], "\(answer.message.body)")
+                #expect(WordingGuard.problems(in: answer.message.body) == [], "\(answer.message.body)")
+                #expect(!answer.message.body.isEmpty && TextLimits.answer.allows(answer.message.body), "\(answer.message.body)")
+                #expect(answer.message.lines.allSatisfy { ($0.feeling != .praise && $0.feeling != .concern) || !$0.why.isEmpty })
+            }
+        }
+    }
+}

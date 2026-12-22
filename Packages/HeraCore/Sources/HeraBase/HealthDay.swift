@@ -286,6 +286,8 @@ public struct HealthDay: Codable, Equatable, Sendable {
     public var caffeine: [TimedSample]
     /// Sound level (dBA) with time, for the night.
     public var sound: [TimedSample]
+    /// Minutes of daylight with time, for the morning light.
+    public var daylight: [TimedSample]
     /// When this was read, so a day can be read again while late samples may still arrive.
     public var readAt: Date?
 
@@ -309,6 +311,7 @@ public struct HealthDay: Codable, Equatable, Sendable {
         mood = []
         caffeine = []
         sound = []
+        daylight = []
         readAt = nil
     }
 

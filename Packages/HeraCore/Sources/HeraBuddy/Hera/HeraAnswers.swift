@@ -1,0 +1,244 @@
+import Foundation
+import HeraBase
+
+/// What Hera can say to a question without any model.
+public struct HeraReply: Equatable, Sendable {
+    public enum Kind: String, Codable, Sendable {
+        /// Fixed text about an emergency, a crisis or medicines. Show it and ask no model.
+        case safety
+        /// A full answer from facts.
+        case complete
+        /// Hera understood the question, but some of the facts for it are missing.
+        case incomplete
+        /// Not one of the questions she knows. A model may answer, if there is one.
+        case unknown
+    }
+
+    public var kind: Kind
+    public var message: BuddyMessage
+
+    /// For `BrainLadder.steps(for:)`. nil after a safety text: then nobody else answers.
+    public var task: BuddyTask? { kind == .safety ? nil : .question(hasLocalAnswer: kind == .complete) }
+}
+
+/// Answers to the questions people ask most, from facts alone.
+public enum HeraAnswers {
+    enum Intent: Equatable {
+        case privacy, sick, train, bedtime, coffee, why(ScoreKind), lastNight, plan, abilities, today, score(ScoreKind), metric(String), hello
+    }
+
+    /// Call this first for every question. It answers in the language of the question.
+    /// `region` is the ISO country code of the device, for emergency numbers.
+    public static func reply(to question: String, context: BuddyContext, region: String? = nil) -> HeraReply {
+        let context = context.on(german: LanguageGuard.isGerman(question) ?? context.isGerman)
+        return context.speak {
+            func message(_ lines: [BuddyLine], title: String = "", urgency: BuddyUrgency = .quiet) -> BuddyMessage {
+                BuddyMessage(id: "answer", topic: .answer, symbol: lines.first?.symbol ?? "sparkles", title: title, lines: lines,
+                             action: lines.compactMap(\.action).first, urgency: urgency)
+            }
+            if let notice = SafetyCheck.notice(for: question) {
+                let line = BuddyLine(symbol: "phone.fill", text: notice.text(region: region), why: [])
+                return HeraReply(kind: .safety, message: message([line], title: notice == .medication ? "" : tr("Please get help", "Bitte hol dir Hilfe"), urgency: .important))
+            }
+            guard let intent = intent(of: question, facts: context.facts) else {
+                return HeraReply(kind: .unknown, message: message([BuddyLine(
+                    symbol: "sparkles", text: tr("I don't have a ready answer for that. Ask me about your scores, tonight, training or coffee.",
+                                                "Darauf habe ich keine fertige Antwort. Frag mich nach deinen Werten, der Nacht, dem Training oder Kaffee."),
+                    why: [], feeling: .missing)]))
+            }
+            let lines = lines(for: intent, question: normal(question), voice: HeraVoice(context: context))
+            return HeraReply(kind: lines.contains { $0.feeling == .missing } ? .incomplete : .complete, message: message(lines))
+        }
+    }
+
+    // MARK: Understanding
+
+    static func normal(_ text: String) -> String {
+        " " + text.lowercased().replacingOccurrences(of: "’", with: "'").map { $0.isLetter || $0.isNumber || $0 == "'" ? String($0) : " " }.joined()
+            .split(separator: " ").joined(separator: " ") + " "
+    }
+
+    static func intent(of question: String, facts: [BuddyFact] = []) -> Intent? {
+        let text = normal(question)
+        // Beginnings of words, so "trainier" finds "trainieren".
+        func has(_ words: String...) -> Bool { words.contains { text.contains(" " + $0) } }
+        if has("privacy", "who sees", "who can see", "my data", "datenschutz", "wer sieht", "meine daten") { return .privacy }
+        if has("i'm sick", "i am sick", "am i sick", "feel sick", "getting sick", "am i ill", "feel ill", "feel unwell", "bin ich krank", "ich bin krank",
+               "werde ich krank", "fühle mich krank", "fühl mich krank", "erkältet", "fühle mich schlecht") { return .sick }
+        if has("coffee", "caffeine", "espresso", "kaffee", "koffein") { return .coffee }
+        let asksWhy = has("why", "how come", "reason", "warum", "wieso", "weshalb", "woran", "grund")
+        if asksWhy, let kind = kind(in: text) { return .why(kind) }
+        if has("train", "workout", "work out", "exercise", "go hard", "sport", "for a run", "laufen gehen") { return .train }
+        if has("bedtime", "schlafenszeit") || has("when", "what time", "wann", "um wie viel uhr") && has("bed ", "sleep", "bett", "schlafen", "ins bett") { return .bedtime }
+        if has("last night", "did i sleep", "letzte nacht", "ich geschlafen", "geschlafen") { return .lastNight }
+        if has("what's next", "what is next", "my plan", "planned", "what's on today", "mein plan", "geplant", "steht heute an", "als nächstes") { return .plan }
+        if has("what can you", "can you do", "help me", "what do you do", "was kannst du", "hilfe", "was machst du") { return .abilities }
+        if has("how am i", "how is my day", "how's my day", "how do i look", "my day", "wie geht's mir", "wie geht es mir", "wie steht's", "wie steht es", "mein tag",
+               "wie läuft") { return .today }
+        // The longest name first, so "resting heart rate" isn't taken for "heart rate".
+        let named = facts.filter { !$0.id.contains(".driver.") && $0.metric != nil }
+            .flatMap { fact in [fact.label.en, fact.label.de].map { (id: fact.id, name: normal($0)) } }
+            .filter { $0.name.count > 3 && text.contains($0.name) }.max { $0.name.count < $1.name.count }
+        if let named, kind(in: named.name) == nil { return .metric(named.id) }
+        if let metric = shortNames.first(where: { text.contains(" \($0.0) ") })?.1 { return .metric(metric.rawValue) }
+        if let kind = kind(in: text) { return .score(kind) }
+        if text.count < 30, has("hello", "hi ", "hey", "good morning", "good evening", "hallo", "servus", "guten morgen", "guten abend", "griaß") { return .hello }
+        return nil
+    }
+
+    /// How people call a value when they don't use its title.
+    private static let shortNames: [(String, MetricID)] = [
+        ("hrv", .hrv), ("resting heart rate", .restingHeartRate), ("ruhepuls", .restingHeartRate), ("rhr", .restingHeartRate),
+        ("steps", .steps), ("schritte", .steps), ("vo2max", .vo2Max), ("vo2", .vo2Max), ("weight", .weight), ("gewicht", .weight),
+        ("protein", .protein), ("eiweiß", .protein), ("calories", .calories), ("kalorien", .calories), ("sleep bank", .sleepBank),
+        ("sleep debt", .sleepBank), ("schlafkonto", .sleepBank), ("schlafschuld", .sleepBank), ("biological age", .biologicalAge),
+        ("biologisches alter", .biologicalAge), ("biologische alter", .biologicalAge), ("heart rate", .restingHeartRate), ("puls", .restingHeartRate),
+    ]
+
+    private static func kind(in text: String) -> ScoreKind? {
+        let words: [(ScoreKind, [String])] = [
+            (.recovery, ["recover", "erhol", "regeneration"]), (.strain, ["strain", "belastung"]), (.stress, ["stress", "gestresst"]),
+            (.energy, ["energy", "tired", "exhausted", "energie", "müde", "akku"]), (.nutrition, ["nutrition", "ernährung"]),
+            (.sleep, ["sleep", "slept", "schlaf", "geschlafen"]),
+        ]
+        return words.first { $0.1.contains { text.contains(" " + $0) } }?.0
+    }
+
+    // MARK: Answering
+
+    private static func lines(for intent: Intent, question: String, voice: HeraVoice) -> [BuddyLine] {
+        func plain(_ symbol: String, _ text: String) -> BuddyLine { BuddyLine(symbol: symbol, text: text, why: []) }
+        switch intent {
+        case .privacy:
+            return [plain("lock.fill", tr("Your health data stays on your devices. Only if you turn on a cloud model yourself does a question leave with the facts it needs, and you can see exactly which ones.",
+                                          "Deine Gesundheitsdaten bleiben auf deinen Geräten. Nur wenn du selbst ein Cloud-Modell einschaltest, geht eine Frage mit den nötigen Fakten hinaus, und du siehst genau, welche."))]
+        case .sick:
+            var result = [plain("bed.double.fill", tr("If you feel unwell, trust that more than any number. Rest today and set the day to sick, then I'll pause your target.",
+                                                      "Wenn du dich nicht gut fühlst, vertrau dem mehr als jeder Zahl. Ruh dich heute aus und stell den Tag auf krank, dann pausiere ich dein Ziel."))]
+            result += voice.alerts.prefix(1).map(\.line)
+            if voice.alerts.isEmpty, let signals = voice.signals { result.append(signals.line) }
+            result.append(plain("stethoscope", tr("If it gets worse or worries you, talk to a doctor.", "Wenn es schlimmer wird oder dich beunruhigt, sprich mit einer Ärztin oder einem Arzt.")))
+            return result
+        case .train: return training(voice)
+        case .bedtime:
+            return [voice.bedtime?.line ?? BuddyLine(symbol: "bed.double.fill", text: tr("I need a few nights before I can suggest a bedtime.", "Ich brauche ein paar Nächte, bevor ich eine Schlafenszeit vorschlagen kann."),
+                                                     why: [], feeling: .missing)]
+        case .coffee:
+            return [voice.caffeine?.line ?? BuddyLine(symbol: "cup.and.saucer.fill", text: tr("I don't know tonight's bedtime yet, so I can't tell you until when coffee fits.",
+                                                                                         "Ich kenne deine Schlafenszeit für heute noch nicht. Darum kann ich nicht sagen, bis wann Kaffee passt."),
+                                                      why: [], feeling: .missing)]
+        case .why(let kind): return reasons(kind, question: question, voice: voice)
+        case .lastNight: return [voice.lastNight?.line ?? voice.missing(.sleep), voice.sleepBank?.line].compactMap { $0 }
+        case .plan:
+            return [voice.plan?.line ?? BuddyLine(symbol: "calendar", text: tr("Nothing is planned today.", "Heute ist nichts geplant."), why: [], action: .openScreen(.programs))]
+        case .abilities:
+            return [plain("sparkles", tr("I explain your scores, tell you how much training fits today, when to go to bed and until when coffee is fine. I only use your own numbers.",
+                                         "Ich erkläre deine Werte und sage dir, wie viel Training heute passt, wann du schlafen gehst und bis wann Kaffee in Ordnung ist. Ich verwende nur deine eigenen Zahlen."))]
+        case .today:
+            let all = [voice.alerts.first, voice.dayMode, voice.recovery, voice.strain, voice.energy, voice.lastNight].compactMap { $0 }
+            let known = all.filter { $0.line.feeling != .missing }.prefix(3).map(voice.short)
+            return known.isEmpty ? [voice.missing(.recovery)] : Array(known)
+        case .score(let kind): return [voice.insight(about: kind)?.line ?? voice.missing(kind)]
+        case .metric(let id): return [metric(id, voice)]
+        case .hello:
+            return [plain("hand.wave.fill", voice.say(calm: tr("Hello. How can I help?", "Hallo. Wie kann ich helfen?"), direct: tr("Hello. What do you want to know?", "Hallo. Was willst du wissen?"),
+                                                      playful: tr("Hello! I've read your numbers. Ask away.", "Hallo! Ich habe deine Zahlen schon gelesen. Frag los.")))]
+        }
+    }
+
+    private static func training(_ voice: HeraVoice) -> [BuddyLine] {
+        if voice.has(.sick), let mode = voice.dayMode { return [mode.line] }
+        var lines = voice.alerts.prefix(1).map(\.line)
+        if voice.has(.rest), let mode = voice.dayMode { lines.append(mode.line) }
+        let recovery = voice.recovery.map(voice.short)
+        let strain = voice.known(HeraFactID.strainTarget) == nil ? nil : voice.strain?.line
+        lines += [strain, recovery].compactMap { $0 }.filter { $0.feeling != .missing }
+        if lines.isEmpty {
+            return [BuddyLine(symbol: "figure.run", text: tr("I can't see your recovery yet. Start easy and go by how you feel.", "Deine Erholung sehe ich noch nicht. Fang locker an und geh nach Gefühl."),
+                              why: [], feeling: .missing)]
+        }
+        if voice.nextPlanItem != nil, let plan = voice.plan { lines.append(plan.line) }
+        return lines
+    }
+
+    /// The three drivers with the most points, each with its own numbers.
+    private static func reasons(_ kind: ScoreKind, question: String, voice: HeraVoice) -> [BuddyLine] {
+        guard let fact = voice.known(kind.metric), let value = fact.number else { return [voice.missing(kind)] }
+        let action = BuddyAction.openScreen(.of(kind))
+        let asksLow = ["low", "bad", "niedrig", "schlecht", "tief", "wenig"].contains { question.contains(" " + $0) }
+        let asksHigh = ["high", "hoch", "so viel"].contains { question.contains(" " + $0) }
+        var opening = tr("\(kind.title) is \(fact.valueText).", "\(kind.title): \(fact.valueText).")
+        if let word = ScoreWord(kind, value) {
+            let isSurprise = asksLow && !word.isLow || asksHigh && !word.isHigh
+            opening = isSurprise ? tr("\(kind.title) is \(fact.valueText), so it's \(word.text).", "\(kind.title): \(fact.valueText), also \(word.text).")
+                : tr("\(kind.title) is \(fact.valueText), \(word.text).", "\(kind.title): \(fact.valueText), \(word.text).")
+        }
+        var lines = [BuddyLine(symbol: kind.symbol, text: opening, why: [fact.id], action: action)]
+        let parts = voice.context.facts.filter { $0.id.hasPrefix("\(kind.rawValue).driver.") }
+        let drivers = parts.filter { abs($0.effect ?? 0) >= 1 }.sorted { abs($0.effect ?? 0) > abs($1.effect ?? 0) }.prefix(3)
+        for driver in drivers {
+            let points = HeraFormat.signed(driver.effect ?? 0)
+            let usual = driver.number == nil ? nil : driver.typical.map { driver.text(of: $0) }
+            let values = driver.number == nil ? "" : usual.map { tr(" \(driver.valueText), usually \($0),", " \(driver.valueText), sonst \($0),") } ?? " \(driver.valueText),"
+            let unit = abs(driver.effect ?? 0).rounded() == 1 ? tr("point", "Punkt") : tr("points", "Punkte")
+            lines.append(BuddyLine(symbol: driver.metric?.symbol ?? kind.symbol, text: "\(driver.label.text):\(values) \(points) \(unit).", why: [driver.id]))
+        }
+        if drivers.isEmpty {
+            let text = kind == .stress
+                ? tr("It reads tension in your body from your pulse. That can also be sport, heat or joy.", "Es liest die Anspannung im Körper aus deinem Puls. Das kann auch Sport, Hitze oder Freude sein.")
+                : parts.isEmpty ? tr("I don't have the parts behind it right now.", "Die Teile dahinter habe ich gerade nicht.")
+                : tr("Nothing stands out: every part is close to your usual.", "Nichts sticht heraus: Alle Teile sind nahe an deinem Üblichen.")
+            lines.append(BuddyLine(symbol: kind.symbol, text: text, why: parts.map(\.id), feeling: parts.isEmpty && kind != .stress ? .missing : .neutral))
+        }
+        if let state = voice.known(HeraFactID.state(kind)) {
+            lines.append(BuddyLine(symbol: "info.circle", text: tr("Note: \(state.valueText).", "Hinweis: \(state.valueText)."), why: [state.id]))
+        }
+        return lines
+    }
+
+    private static func metric(_ id: String, _ voice: HeraVoice) -> BuddyLine {
+        guard let fact = voice.context.fact(id), !fact.isMissing else {
+            let title = MetricID(rawValue: id)?.title ?? voice.context.fact(id)?.label.text ?? tr("This value", "Dieser Wert")
+            return BuddyLine(symbol: "questionmark.circle", text: tr("\(title): I don't have a value for today yet.", "\(title): Für heute habe ich noch keinen Wert."), why: [], feeling: .missing,
+                             action: MetricID(rawValue: id).map(BuddyAction.openMetric))
+        }
+        let text = fact.comparisonText.map { "\(fact.label.text): \(fact.valueText) (\($0))." } ?? "\(fact.label.text): \(fact.valueText)."
+        return BuddyLine(symbol: fact.metric?.symbol ?? "number", text: text, why: [fact.id], action: fact.metric.map(BuddyAction.openMetric))
+    }
+}
+
+/// Questions to tap, for each screen. Only ones Hera can answer without a model right now.
+public enum HeraQuestions {
+    static func all(for screen: BuddyScreen) -> [LocalText] {
+        let whyRecovery = LocalText("Why is my recovery like this?", "Warum ist meine Erholung so?")
+        let train = LocalText("How much should I train today?", "Wie viel soll ich heute trainieren?")
+        let bed = LocalText("When should I go to bed?", "Wann soll ich ins Bett gehen?")
+        let coffee = LocalText("Until when is coffee fine?", "Bis wann ist Kaffee in Ordnung?")
+        let night = LocalText("How did I sleep?", "Wie habe ich geschlafen?")
+        let day = LocalText("How am I doing today?", "Wie geht's mir heute?")
+        let plan = LocalText("What's next on my plan?", "Was steht heute an?")
+        let whyEnergy = LocalText("Why is my energy like this?", "Warum ist meine Energie so?")
+        let whyStrain = LocalText("Why is my strain like this?", "Warum ist meine Belastung so?")
+        switch screen {
+        case .home: return [day, train, bed, whyRecovery, plan]
+        case .strain: return [train, whyStrain, plan, whyRecovery]
+        case .recovery: return [whyRecovery, train, night, LocalText("What is my HRV?", "Wie ist meine HRV?")]
+        case .sleep: return [night, bed, LocalText("Why is my sleep score like this?", "Warum ist mein Schlafwert so?"), coffee]
+        case .stress: return [LocalText("Why is my stress like this?", "Warum ist mein Stress so?"), day, whyEnergy]
+        case .energy: return [whyEnergy, bed, coffee, day]
+        case .nutrition: return [coffee, LocalText("How is my nutrition?", "Wie ist meine Ernährung?"), LocalText("How much protein did I have?", "Wie viel Eiweiß hatte ich?")]
+        case .journal: return [day, night, LocalText("Who sees my data?", "Wer sieht meine Daten?")]
+        case .fitness: return [train, LocalText("What is my VO2max?", "Wie ist meine VO2max?"), plan]
+        case .biology: return [LocalText("What is my biological age?", "Wie ist mein biologisches Alter?"), LocalText("What is my resting heart rate?", "Wie ist mein Ruhepuls?"), night]
+        case .labs: return [LocalText("Who sees my data?", "Wer sieht meine Daten?"), LocalText("What is my biological age?", "Wie ist mein biologisches Alter?")]
+        case .programs: return [plan, train]
+        default: return [day]
+        }
+    }
+
+    public static func suggestions(_ context: BuddyContext, maxCount: Int = 3) -> [String] {
+        let abilities = LocalText("What can you do?", "Was kannst du?")
+        let questions = (all(for: context.screen) + [abilities]).map { context.isGerman ? $0.de : $0.en }
+        return Array(questions.filter { HeraAnswers.reply(to: $0, context: context).kind == .complete }.prefix(maxCount))
+    }
+}

@@ -1,0 +1,709 @@
+{
+  "version": 1,
+  "blocks": [
+    {"id": "person", "title": {"en": "About you", "de": "Über dich"}},
+    {"id": "body", "title": {"en": "Your body", "de": "Dein Körper"}},
+    {"id": "nicotine", "title": {"en": "Smoking and nicotine", "de": "Rauchen und Nikotin"}},
+    {"id": "alcohol", "title": {"en": "Alcohol", "de": "Alkohol"}},
+    {"id": "food", "title": {"en": "Food", "de": "Essen"}},
+    {"id": "training", "title": {"en": "Strength training", "de": "Krafttraining"}},
+    {"id": "mind", "title": {"en": "Stress and people", "de": "Stress und Menschen"}},
+    {"id": "health", "title": {"en": "Health", "de": "Gesundheit"}},
+    {"id": "family", "title": {"en": "Your parents", "de": "Deine Eltern"}},
+    {"id": "daylight", "title": {"en": "Daylight", "de": "Tageslicht"}}
+  ],
+  "questions": [
+    {
+      "id": "birthDay",
+      "number": 1,
+      "block": "person",
+      "kind": "date",
+      "title": {"en": "When were you born?", "de": "Wann bist du geboren?"},
+      "why": {
+        "en": "Every value is compared with people of your age. Without it there is no Biological Age.",
+        "de": "Jeder Wert wird mit Menschen in deinem Alter verglichen. Ohne Geburtstag gibt es kein biologisches Alter."
+      },
+      "feeds": [],
+      "repeats": false,
+      "isOptional": false
+    },
+    {
+      "id": "sex",
+      "number": 1,
+      "block": "person",
+      "kind": "single",
+      "title": {"en": "Which reference values fit you?", "de": "Welche Vergleichswerte passen zu dir?"},
+      "why": {
+        "en": "Typical values for fitness, blood and body fat differ between women and men.",
+        "de": "Typische Werte für Fitness, Blut und Körperfett sind bei Frauen und Männern verschieden."
+      },
+      "help": {
+        "en": "Without an answer Hera uses the middle of both, and the range gets wider.",
+        "de": "Ohne Antwort nimmt Hera die Mitte aus beiden, und der Bereich wird breiter."
+      },
+      "options": [
+        {"id": "female", "title": {"en": "Female", "de": "Weiblich"}},
+        {"id": "male", "title": {"en": "Male", "de": "Männlich"}},
+        {"id": "unstated", "title": {"en": "I’d rather not say", "de": "Möchte ich nicht sagen"}}
+      ],
+      "feeds": [],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "height",
+      "number": 2,
+      "block": "body",
+      "kind": "number",
+      "title": {"en": "How tall are you?", "de": "Wie groß bist du?"},
+      "why": {"en": "Your waist only says something in relation to your height.", "de": "Dein Taillenumfang sagt nur im Verhältnis zur Größe etwas aus."},
+      "input": {"low": 120, "high": 230, "step": 1, "unit": {"en": "cm", "de": "cm"}},
+      "feeds": ["bodyComposition"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "weight",
+      "number": 2,
+      "block": "body",
+      "kind": "number",
+      "title": {"en": "How much do you weigh?", "de": "Wie viel wiegst du?"},
+      "why": {"en": "Stands in until you have measured your waist.", "de": "Dient als Ersatz, bis du deine Taille gemessen hast."},
+      "input": {"low": 30, "high": 300, "step": 0.1, "unit": {"en": "kg", "de": "kg"}},
+      "feeds": ["bodyComposition"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "waist",
+      "number": 2,
+      "block": "body",
+      "kind": "number",
+      "title": {"en": "How big is your waist?", "de": "Wie groß ist dein Taillenumfang?"},
+      "why": {"en": "Waist and height say more about health than weight does.", "de": "Taille und Größe sagen mehr über die Gesundheit aus als das Gewicht."},
+      "help": {
+        "en": "Put the tape midway between the lowest rib and the hip bone and breathe out. You can also measure later.",
+        "de": "Leg das Maßband in die Mitte zwischen unterster Rippe und Hüftknochen und atme aus. Du kannst auch später messen."
+      },
+      "input": {"low": 45, "high": 200, "step": 0.5, "unit": {"en": "cm", "de": "cm"}},
+      "feeds": ["bodyComposition"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "smoking",
+      "number": 3,
+      "block": "nicotine",
+      "kind": "single",
+      "title": {"en": "Do you smoke?", "de": "Rauchst du?"},
+      "why": {"en": "Of all habits, smoking counts most.", "de": "Von allen Gewohnheiten zählt Rauchen am meisten."},
+      "options": [
+        {"id": "never", "title": {"en": "Never", "de": "Nie"}},
+        {"id": "former", "title": {"en": "I used to", "de": "Früher"}},
+        {"id": "sometimes", "title": {"en": "Sometimes", "de": "Manchmal"}},
+        {"id": "daily", "title": {"en": "Daily", "de": "Täglich"}}
+      ],
+      "feeds": ["smoking"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "cigarettesPerDay",
+      "number": 4,
+      "block": "nicotine",
+      "kind": "single",
+      "title": {"en": "How many cigarettes a day, usually?", "de": "Wie viele Zigaretten am Tag, normalerweise?"},
+      "why": {"en": "The amount matters, but even less than one a day counts.", "de": "Die Menge zählt, aber auch weniger als eine am Tag macht etwas aus."},
+      "help": {"en": "If you stopped: how many it was before.", "de": "Falls du aufgehört hast: wie viele es vorher waren."},
+      "options": [
+        {"id": "under1", "title": {"en": "Less than one a day", "de": "Weniger als eine am Tag"}, "value": 0.5},
+        {"id": "to10", "title": {"en": "1 to 10", "de": "1 bis 10"}, "value": 5},
+        {"id": "to20", "title": {"en": "11 to 20", "de": "11 bis 20"}, "value": 15},
+        {"id": "to30", "title": {"en": "21 to 30", "de": "21 bis 30"}, "value": 25},
+        {"id": "over30", "title": {"en": "More than 30", "de": "Mehr als 30"}, "value": 40}
+      ],
+      "showIf": {"question": "smoking", "anyOf": ["former", "sometimes", "daily"]},
+      "feeds": ["smoking"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "yearsSmoked",
+      "number": 5,
+      "block": "nicotine",
+      "kind": "number",
+      "title": {"en": "For how many years have you smoked, or did you smoke?", "de": "Wie viele Jahre rauchst du schon, oder hast du geraucht?"},
+      "why": {"en": "The effect builds up over the years.", "de": "Die Wirkung baut sich über die Jahre auf."},
+      "input": {"low": 0, "high": 80, "step": 1, "unit": {"en": "years", "de": "Jahre"}},
+      "showIf": {"question": "smoking", "anyOf": ["former", "sometimes", "daily"]},
+      "feeds": ["smoking"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "quitMonth",
+      "number": 5,
+      "block": "nicotine",
+      "kind": "month",
+      "title": {"en": "When did you stop?", "de": "Wann hast du aufgehört?"},
+      "why": {"en": "The effect shrinks every year after stopping.", "de": "Nach dem Aufhören wird die Wirkung jedes Jahr kleiner."},
+      "showIf": {"question": "smoking", "anyOf": ["former"]},
+      "feeds": ["smoking"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "otherNicotine",
+      "number": 6,
+      "block": "nicotine",
+      "kind": "single",
+      "title": {"en": "Do you vape or use heated tobacco, pouches or snus?", "de": "Dampfst du, oder nimmst du Tabakerhitzer, Nikotinbeutel oder Snus?"},
+      "why": {
+        "en": "Little is known about the long run, so Hera counts a small, careful amount.",
+        "de": "Über die langfristigen Folgen weiß man wenig. Hera zählt deshalb nur einen kleinen, vorsichtigen Betrag."
+      },
+      "options": [
+        {"id": "none", "title": {"en": "No", "de": "Nein"}, "value": 0},
+        {"id": "sometimes", "title": {"en": "Now and then", "de": "Ab und zu"}, "value": 1},
+        {"id": "daily", "title": {"en": "Daily", "de": "Täglich"}, "value": 2},
+        {"id": "heavily", "title": {"en": "A lot, or high nicotine", "de": "Viel oder mit hohem Nikotin"}, "value": 3}
+      ],
+      "feeds": ["smoking"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "nicotineTypes",
+      "number": 6,
+      "block": "nicotine",
+      "kind": "multiple",
+      "title": {"en": "Which of them?", "de": "Was davon?"},
+      "why": {"en": "Heated tobacco counts like cigarettes, the others count less.", "de": "Tabakerhitzer zählen wie Zigaretten, alles andere zählt weniger."},
+      "options": [
+        {"id": "vape", "title": {"en": "Vape", "de": "E-Zigarette"}},
+        {"id": "heated", "title": {"en": "Heated tobacco", "de": "Tabakerhitzer"}},
+        {"id": "pouches", "title": {"en": "Nicotine pouches", "de": "Nikotinbeutel"}},
+        {"id": "snus", "title": {"en": "Snus", "de": "Snus"}}
+      ],
+      "showIf": {"question": "otherNicotine", "anyOf": ["sometimes", "daily", "heavily"]},
+      "feeds": ["smoking"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "heatedPerDay",
+      "number": 6,
+      "block": "nicotine",
+      "kind": "single",
+      "title": {"en": "How many tobacco sticks a day?", "de": "Wie viele Tabaksticks am Tag?"},
+      "why": {"en": "One stick counts like one cigarette.", "de": "Ein Stick zählt wie eine Zigarette."},
+      "options": [
+        {"id": "under1", "title": {"en": "Less than one a day", "de": "Weniger als einer am Tag"}, "value": 0.5},
+        {"id": "to10", "title": {"en": "1 to 10", "de": "1 bis 10"}, "value": 5},
+        {"id": "to20", "title": {"en": "11 to 20", "de": "11 bis 20"}, "value": 15},
+        {"id": "to30", "title": {"en": "21 to 30", "de": "21 bis 30"}, "value": 25},
+        {"id": "over30", "title": {"en": "More than 30", "de": "Mehr als 30"}, "value": 40}
+      ],
+      "showIf": {"question": "nicotineTypes", "anyOf": ["heated"]},
+      "feeds": ["smoking"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "alcoholDays",
+      "number": 7,
+      "block": "alcohol",
+      "kind": "number",
+      "title": {"en": "On how many days a week do you drink alcohol?", "de": "An wie vielen Tagen pro Woche trinkst du Alkohol?"},
+      "why": {"en": "Hera works with grams of alcohol, because glasses differ in size.", "de": "Hera rechnet mit Gramm Alkohol, weil Gläser verschieden groß sind."},
+      "input": {"low": 0, "high": 7, "step": 0.5, "unit": {"en": "days", "de": "Tage"}},
+      "feeds": ["alcohol"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "beers",
+      "number": 7,
+      "block": "alcohol",
+      "kind": "number",
+      "title": {"en": "Beer on such a day", "de": "Bier an so einem Tag"},
+      "why": {"en": "Half a litre has about 20 g of alcohol.", "de": "Ein halber Liter hat ungefähr 20 g Alkohol."},
+      "input": {"low": 0, "high": 20, "step": 0.5, "unit": {"en": "× 0.5 l", "de": "× 0,5 l"}},
+      "showIf": {"question": "alcoholDays", "above": 0},
+      "feeds": ["alcohol"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "wines",
+      "number": 7,
+      "block": "alcohol",
+      "kind": "number",
+      "title": {"en": "Wine on such a day", "de": "Wein an so einem Tag"},
+      "why": {"en": "A quarter litre has about 24 g of alcohol.", "de": "Ein Viertel hat ungefähr 24 g Alkohol."},
+      "input": {"low": 0, "high": 20, "step": 0.5, "unit": {"en": "× ¼ l", "de": "× ¼ l"}},
+      "showIf": {"question": "alcoholDays", "above": 0},
+      "feeds": ["alcohol"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "spirits",
+      "number": 7,
+      "block": "alcohol",
+      "kind": "number",
+      "title": {"en": "Spirits on such a day", "de": "Schnaps an so einem Tag"},
+      "why": {"en": "A 2 cl shot has about 6 g of alcohol.", "de": "Ein Stamperl mit 2 cl hat ungefähr 6 g Alkohol."},
+      "input": {"low": 0, "high": 40, "step": 1, "unit": {"en": "× 2 cl", "de": "× 2 cl"}},
+      "showIf": {"question": "alcoholDays", "above": 0},
+      "feeds": ["alcohol"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "binges",
+      "number": 8,
+      "block": "alcohol",
+      "kind": "single",
+      "title": {"en": "How often do you drink a lot at once?", "de": "Wie oft trinkst du viel auf einmal?"},
+      "why": {
+        "en": "A lot on one evening counts more than the same amount spread over the week.",
+        "de": "Viel an einem Abend zählt mehr als dieselbe Menge über die Woche verteilt."
+      },
+      "help": {"en": "A lot means 60 g of alcohol: 3 large beers or 2½ quarters of wine.", "de": "Viel heißt 60 g Alkohol: 3 große Bier oder 2½ Viertel Wein."},
+      "options": [
+        {"id": "never", "title": {"en": "Never", "de": "Nie"}, "value": 0},
+        {"id": "rarely", "title": {"en": "Less than once a month", "de": "Seltener als einmal im Monat"}, "value": 0},
+        {"id": "monthly", "title": {"en": "Every month", "de": "Jeden Monat"}, "value": 1},
+        {"id": "weekly", "title": {"en": "Every week", "de": "Jede Woche"}, "value": 1}
+      ],
+      "showIf": {"question": "alcoholDays", "above": 0},
+      "feeds": ["alcohol"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "vegetables",
+      "number": 9,
+      "block": "food",
+      "kind": "single",
+      "title": {"en": "Vegetables and fruit, portions a day?", "de": "Gemüse und Obst, Portionen am Tag?"},
+      "why": {
+        "en": "Together the food questions give a starting value until you log what you eat.",
+        "de": "Zusammen ergeben die Fragen zum Essen einen Startwert, bis du dein Essen einträgst."
+      },
+      "help": {"en": "One portion fits in your hand.", "de": "Eine Portion passt in deine Hand."},
+      "options": [
+        {"id": "to1", "title": {"en": "0 or 1", "de": "0 oder 1"}, "value": 0},
+        {"id": "two", "title": {"en": "2", "de": "2"}, "value": 10},
+        {"id": "to4", "title": {"en": "3 or 4", "de": "3 oder 4"}, "value": 20},
+        {"id": "from5", "title": {"en": "5 or more", "de": "5 oder mehr"}, "value": 25}
+      ],
+      "feeds": ["nutrition"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "wholeGrains",
+      "number": 10,
+      "block": "food",
+      "kind": "single",
+      "title": {"en": "Whole grains or legumes?", "de": "Vollkorn oder Hülsenfrüchte?"},
+      "why": {
+        "en": "Together the food questions give a starting value until you log what you eat.",
+        "de": "Zusammen ergeben die Fragen zum Essen einen Startwert, bis du dein Essen einträgst."
+      },
+      "options": [
+        {"id": "rarely", "title": {"en": "Rarely", "de": "Selten"}, "value": 0},
+        {"id": "sometimes", "title": {"en": "Some days", "de": "An manchen Tagen"}, "value": 8},
+        {"id": "daily", "title": {"en": "Daily", "de": "Täglich"}, "value": 15}
+      ],
+      "feeds": ["nutrition"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "nuts",
+      "number": 11,
+      "block": "food",
+      "kind": "single",
+      "title": {"en": "Nuts or seeds, how often a week?", "de": "Nüsse oder Samen, wie oft pro Woche?"},
+      "why": {
+        "en": "Together the food questions give a starting value until you log what you eat.",
+        "de": "Zusammen ergeben die Fragen zum Essen einen Startwert, bis du dein Essen einträgst."
+      },
+      "options": [
+        {"id": "rarely", "title": {"en": "Rarely", "de": "Selten"}, "value": 0},
+        {"id": "once", "title": {"en": "Once", "de": "Einmal"}, "value": 5},
+        {"id": "often", "title": {"en": "Twice or more", "de": "Zweimal oder öfter"}, "value": 10}
+      ],
+      "feeds": ["nutrition"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "fish",
+      "number": 11,
+      "block": "food",
+      "kind": "single",
+      "title": {"en": "Fish, how often a week?", "de": "Fisch, wie oft pro Woche?"},
+      "why": {
+        "en": "Together the food questions give a starting value until you log what you eat.",
+        "de": "Zusammen ergeben die Fragen zum Essen einen Startwert, bis du dein Essen einträgst."
+      },
+      "options": [
+        {"id": "rarely", "title": {"en": "Rarely", "de": "Selten"}, "value": 0},
+        {"id": "once", "title": {"en": "Once", "de": "Einmal"}, "value": 5},
+        {"id": "often", "title": {"en": "Twice or more", "de": "Zweimal oder öfter"}, "value": 10}
+      ],
+      "feeds": ["nutrition"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "processedMeat",
+      "number": 12,
+      "block": "food",
+      "kind": "single",
+      "title": {"en": "Sausage, ham or bacon?", "de": "Wurst, Schinken oder Speck?"},
+      "why": {
+        "en": "Together the food questions give a starting value until you log what you eat.",
+        "de": "Zusammen ergeben die Fragen zum Essen einen Startwert, bis du dein Essen einträgst."
+      },
+      "options": [
+        {"id": "daily", "title": {"en": "Daily", "de": "Täglich"}, "value": 0},
+        {"id": "sometimes", "title": {"en": "Some days", "de": "An manchen Tagen"}, "value": 8},
+        {"id": "rarely", "title": {"en": "Rarely", "de": "Selten"}, "value": 15}
+      ],
+      "feeds": ["nutrition"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "sweetDrinks",
+      "number": 13,
+      "block": "food",
+      "kind": "single",
+      "title": {"en": "Sweet drinks?", "de": "Süße Getränke?"},
+      "why": {
+        "en": "Together the food questions give a starting value until you log what you eat.",
+        "de": "Zusammen ergeben die Fragen zum Essen einen Startwert, bis du dein Essen einträgst."
+      },
+      "options": [
+        {"id": "daily", "title": {"en": "Daily", "de": "Täglich"}, "value": 0},
+        {"id": "sometimes", "title": {"en": "Some days", "de": "An manchen Tagen"}, "value": 8},
+        {"id": "rarely", "title": {"en": "Rarely", "de": "Selten"}, "value": 15}
+      ],
+      "feeds": ["nutrition"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "readyMeals",
+      "number": 14,
+      "block": "food",
+      "kind": "single",
+      "title": {"en": "Ready meals, fast food or sweets?", "de": "Fertiggerichte, Fast Food oder Süßigkeiten?"},
+      "why": {
+        "en": "Together the food questions give a starting value until you log what you eat.",
+        "de": "Zusammen ergeben die Fragen zum Essen einen Startwert, bis du dein Essen einträgst."
+      },
+      "options": [
+        {"id": "daily", "title": {"en": "Daily", "de": "Täglich"}, "value": 0},
+        {"id": "sometimes", "title": {"en": "Some days", "de": "An manchen Tagen"}, "value": 5},
+        {"id": "rarely", "title": {"en": "Rarely", "de": "Selten"}, "value": 10}
+      ],
+      "feeds": ["nutrition"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "strengthSessions",
+      "number": 15,
+      "block": "training",
+      "kind": "single",
+      "title": {"en": "How often do you do strength training?", "de": "Wie oft machst du Krafttraining?"},
+      "why": {"en": "Counts until your watch has recorded 20 days.", "de": "Zählt, bis deine Uhr 20 Tage aufgezeichnet hat."},
+      "options": [
+        {"id": "never", "title": {"en": "Never", "de": "Nie"}, "value": 0},
+        {"id": "once", "title": {"en": "Once a week", "de": "Einmal pro Woche"}, "value": 1},
+        {"id": "twice", "title": {"en": "Twice a week", "de": "Zweimal pro Woche"}, "value": 2},
+        {"id": "often", "title": {"en": "3 times or more", "de": "Dreimal oder öfter"}, "value": 3}
+      ],
+      "feeds": ["strength"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "strengthMinutes",
+      "number": 15,
+      "block": "training",
+      "kind": "number",
+      "title": {"en": "How long is one session?", "de": "Wie lange dauert eine Einheit?"},
+      "why": {"en": "Hera counts minutes per week.", "de": "Hera zählt Minuten pro Woche."},
+      "input": {"low": 5, "high": 240, "step": 5, "unit": {"en": "minutes", "de": "Minuten"}},
+      "showIf": {"question": "strengthSessions", "anyOf": ["once", "twice", "often"]},
+      "feeds": ["strength"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "stress",
+      "number": 16,
+      "block": "mind",
+      "kind": "single",
+      "title": {"en": "How much stress and worry did you have in the last month?", "de": "Wie viel Stress und Sorgen hattest du im letzten Monat?"},
+      "why": {
+        "en": "Long-lasting stress is linked with health. It counts only half here, because illness also causes stress.",
+        "de": "Lang anhaltender Stress hängt mit der Gesundheit zusammen. Er zählt hier nur halb, weil auch Krankheiten Stress machen."
+      },
+      "options": [
+        {"id": "none", "title": {"en": "None", "de": "Keinen"}, "value": 1},
+        {"id": "some", "title": {"en": "Some", "de": "Etwas"}, "value": 1.1},
+        {"id": "much", "title": {"en": "A lot", "de": "Viel"}, "value": 1.2},
+        {"id": "overwhelming", "title": {"en": "More than I can handle", "de": "Mehr, als ich schaffe"}, "value": 1.43}
+      ],
+      "feeds": ["psychosocial"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "support",
+      "number": 17,
+      "block": "mind",
+      "kind": "single",
+      "title": {"en": "How many people can you really rely on?", "de": "Auf wie viele Menschen kannst du dich wirklich verlassen?"},
+      "why": {"en": "People with close ties live longer on average.", "de": "Menschen mit engen Bindungen leben im Schnitt länger."},
+      "options": [
+        {"id": "several", "title": {"en": "Several", "de": "Auf mehrere"}, "value": 1},
+        {"id": "one", "title": {"en": "One", "de": "Auf einen"}, "value": 1},
+        {"id": "nobody", "title": {"en": "Nobody", "de": "Auf niemanden"}, "value": 1.32}
+      ],
+      "feeds": ["psychosocial"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "lonely",
+      "number": 17,
+      "block": "mind",
+      "kind": "single",
+      "title": {"en": "How often do you feel lonely?", "de": "Wie oft fühlst du dich einsam?"},
+      "why": {"en": "Feeling lonely counts apart from how many people you know.", "de": "Einsamkeit zählt unabhängig davon, wie viele Menschen du kennst."},
+      "options": [
+        {"id": "rarely", "title": {"en": "Rarely", "de": "Selten"}, "value": 1},
+        {"id": "sometimes", "title": {"en": "Sometimes", "de": "Manchmal"}, "value": 1},
+        {"id": "often", "title": {"en": "Often", "de": "Oft"}, "value": 1.14}
+      ],
+      "feeds": ["psychosocial"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "conditions",
+      "number": 18,
+      "block": "health",
+      "kind": "multiple",
+      "title": {"en": "Do you have or did you have any of these?", "de": "Hast oder hattest du etwas davon?"},
+      "why": {
+        "en": "The first three count. With the others the comparison fits you less well, so the range gets wider.",
+        "de": "Die ersten drei zählen mit. Bei den anderen passt der Vergleich weniger gut zu dir, deshalb wird der Bereich breiter."
+      },
+      "options": [
+        {"id": "diabetes", "title": {"en": "Diabetes", "de": "Diabetes"}},
+        {"id": "heartAttack", "title": {"en": "Heart attack", "de": "Herzinfarkt"}},
+        {"id": "stroke", "title": {"en": "Stroke", "de": "Schlaganfall"}},
+        {"id": "highBloodPressure", "title": {"en": "High blood pressure", "de": "Bluthochdruck"}},
+        {"id": "kidneyDisease", "title": {"en": "Kidney disease", "de": "Nierenkrankheit"}},
+        {"id": "cancer", "title": {"en": "Cancer in the last 5 years", "de": "Krebs in den letzten 5 Jahren"}},
+        {"id": "none", "title": {"en": "None of these", "de": "Nichts davon"}, "isExclusive": true}
+      ],
+      "feeds": ["history"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "medicines",
+      "number": 19,
+      "block": "health",
+      "kind": "multiple",
+      "title": {"en": "Which medicines do you take regularly?", "de": "Welche Medikamente nimmst du regelmäßig?"},
+      "why": {
+        "en": "Some medicines change values without changing your health. Hera then leaves those values out.",
+        "de": "Manche Medikamente verändern Werte, ohne dass sich deine Gesundheit ändert. Hera lässt diese Werte dann weg."
+      },
+      "options": [
+        {"id": "betaBlocker", "title": {"en": "Beta blocker", "de": "Betablocker"}},
+        {"id": "bloodPressureDrug", "title": {"en": "Other blood pressure medicine", "de": "Anderes Blutdruckmittel"}},
+        {"id": "statin", "title": {"en": "Statin", "de": "Statin"}},
+        {"id": "cortisone", "title": {"en": "Cortisone", "de": "Kortison"}},
+        {"id": "thyroid", "title": {"en": "Thyroid medicine", "de": "Schilddrüsenmittel"}},
+        {"id": "contraception", "title": {"en": "Hormonal contraception", "de": "Hormonelle Verhütung"}},
+        {"id": "other", "title": {"en": "Something else", "de": "Etwas anderes"}},
+        {"id": "none", "title": {"en": "None", "de": "Keine"}, "isExclusive": true}
+      ],
+      "feeds": ["restingHR", "vo2max", "mvpa", "phenoAge"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "supplements",
+      "number": 20,
+      "block": "health",
+      "kind": "multiple",
+      "title": {"en": "Do you take creatine or other supplements?", "de": "Nimmst du Kreatin oder andere Nahrungsergänzungen?"},
+      "why": {"en": "Creatine raises the blood value creatinine, even with healthy kidneys.", "de": "Kreatin hebt den Blutwert Kreatinin, auch bei gesunden Nieren."},
+      "options": [
+        {"id": "creatine", "title": {"en": "Creatine", "de": "Kreatin"}},
+        {"id": "other", "title": {"en": "Something else", "de": "Etwas anderes"}},
+        {"id": "none", "title": {"en": "None", "de": "Keine"}, "isExclusive": true}
+      ],
+      "feeds": ["phenoAge"],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "pregnant",
+      "number": 23,
+      "block": "health",
+      "kind": "single",
+      "title": {"en": "Are you pregnant?", "de": "Bist du schwanger?"},
+      "why": {
+        "en": "Many values change in a pregnancy. Biological Age takes a break then.",
+        "de": "In der Schwangerschaft ändern sich viele Werte. Das biologische Alter macht dann Pause."
+      },
+      "options": [{"id": "yes", "title": {"en": "Yes", "de": "Ja"}}, {"id": "no", "title": {"en": "No", "de": "Nein"}}],
+      "showIf": {"question": "sex", "noneOf": ["male"]},
+      "feeds": [],
+      "repeats": true,
+      "isOptional": true
+    },
+    {
+      "id": "motherAlive",
+      "number": 21,
+      "block": "family",
+      "kind": "single",
+      "title": {"en": "Is your mother alive?", "de": "Lebt deine Mutter noch?"},
+      "why": {"en": "A long life runs in families, a little.", "de": "Ein langes Leben liegt ein wenig in der Familie."},
+      "options": [
+        {"id": "yes", "title": {"en": "Yes", "de": "Ja"}},
+        {"id": "no", "title": {"en": "No", "de": "Nein"}},
+        {"id": "unknown", "title": {"en": "I don’t know", "de": "Weiß ich nicht"}}
+      ],
+      "feeds": ["family"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "motherAge",
+      "number": 21,
+      "block": "family",
+      "kind": "number",
+      "title": {"en": "How old is she, or how old did she get?", "de": "Wie alt ist sie, oder wie alt wurde sie?"},
+      "why": {"en": "Only ages from 70 on count.", "de": "Erst ein Alter ab 70 zählt."},
+      "input": {"low": 15, "high": 120, "step": 1, "unit": {"en": "years", "de": "Jahre"}},
+      "showIf": {"question": "motherAlive", "anyOf": ["yes", "no"]},
+      "feeds": ["family"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "motherEarlyHeartAttack",
+      "number": 21,
+      "block": "family",
+      "kind": "single",
+      "title": {"en": "Did she have a heart attack before she was 65?", "de": "Hatte sie vor 65 einen Herzinfarkt?"},
+      "why": {"en": "An early heart attack in the family is a small extra weight.", "de": "Ein früher Herzinfarkt in der Familie zählt ein wenig dazu."},
+      "options": [
+        {"id": "yes", "title": {"en": "Yes", "de": "Ja"}},
+        {"id": "no", "title": {"en": "No", "de": "Nein"}},
+        {"id": "unknown", "title": {"en": "I don’t know", "de": "Weiß ich nicht"}}
+      ],
+      "showIf": {"question": "motherAlive", "anyOf": ["yes", "no"]},
+      "feeds": ["family"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "fatherAlive",
+      "number": 21,
+      "block": "family",
+      "kind": "single",
+      "title": {"en": "Is your father alive?", "de": "Lebt dein Vater noch?"},
+      "why": {"en": "A long life runs in families, a little.", "de": "Ein langes Leben liegt ein wenig in der Familie."},
+      "options": [
+        {"id": "yes", "title": {"en": "Yes", "de": "Ja"}},
+        {"id": "no", "title": {"en": "No", "de": "Nein"}},
+        {"id": "unknown", "title": {"en": "I don’t know", "de": "Weiß ich nicht"}}
+      ],
+      "feeds": ["family"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "fatherAge",
+      "number": 21,
+      "block": "family",
+      "kind": "number",
+      "title": {"en": "How old is he, or how old did he get?", "de": "Wie alt ist er, oder wie alt wurde er?"},
+      "why": {"en": "Only ages from 70 on count.", "de": "Erst ein Alter ab 70 zählt."},
+      "input": {"low": 15, "high": 120, "step": 1, "unit": {"en": "years", "de": "Jahre"}},
+      "showIf": {"question": "fatherAlive", "anyOf": ["yes", "no"]},
+      "feeds": ["family"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "fatherEarlyHeartAttack",
+      "number": 21,
+      "block": "family",
+      "kind": "single",
+      "title": {"en": "Did he have a heart attack before he was 55?", "de": "Hatte er vor 55 einen Herzinfarkt?"},
+      "why": {"en": "An early heart attack in the family is a small extra weight.", "de": "Ein früher Herzinfarkt in der Familie zählt ein wenig dazu."},
+      "options": [
+        {"id": "yes", "title": {"en": "Yes", "de": "Ja"}},
+        {"id": "no", "title": {"en": "No", "de": "Nein"}},
+        {"id": "unknown", "title": {"en": "I don’t know", "de": "Weiß ich nicht"}}
+      ],
+      "showIf": {"question": "fatherAlive", "anyOf": ["yes", "no"]},
+      "feeds": ["family"],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "outdoors",
+      "number": 22,
+      "block": "daylight",
+      "kind": "single",
+      "title": {"en": "How long are you outdoors on a normal day?", "de": "Wie lange bist du an einem normalen Tag draußen?"},
+      "why": {
+        "en": "Not part of your Biological Age. It helps with tips for sleep and vitamin D.",
+        "de": "Zählt nicht zum biologischen Alter. Es hilft bei Tipps zu Schlaf und Vitamin D."
+      },
+      "options": [
+        {"id": "under30", "title": {"en": "Less than 30 minutes", "de": "Weniger als 30 Minuten"}},
+        {"id": "to60", "title": {"en": "30 to 60 minutes", "de": "30 bis 60 Minuten"}},
+        {"id": "to120", "title": {"en": "1 to 2 hours", "de": "1 bis 2 Stunden"}},
+        {"id": "over120", "title": {"en": "More than 2 hours", "de": "Mehr als 2 Stunden"}}
+      ],
+      "feeds": [],
+      "repeats": false,
+      "isOptional": true
+    },
+    {
+      "id": "sunburns",
+      "number": 22,
+      "block": "daylight",
+      "kind": "number",
+      "title": {"en": "How many sunburns did you have in the last 12 months?", "de": "Wie viele Sonnenbrände hattest du in den letzten 12 Monaten?"},
+      "why": {
+        "en": "Not part of your Biological Age. It helps with tips for sun protection.",
+        "de": "Zählt nicht zum biologischen Alter. Es hilft bei Tipps zum Sonnenschutz."
+      },
+      "input": {"low": 0, "high": 50, "step": 1, "unit": {"en": "sunburns", "de": "Sonnenbrände"}},
+      "feeds": [],
+      "repeats": false,
+      "isOptional": true
+    }
+  ]
+}

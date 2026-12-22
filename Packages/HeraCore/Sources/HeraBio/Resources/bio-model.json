@@ -1,0 +1,469 @@
+{
+  "algorithm": "bioage.v1",
+  "yearsScale": {
+    "why": "Rise of ln(mortality) per year of age inside PhenoAge itself, so blood and habits share one currency. NHANES gives 0.0908 and 0.0930.",
+    "value": 0.090165
+  },
+  "phenoAge": {
+    "why": "Levine 2018 with the correction Liu 2019 (PLoS Med 16(2):e1002760); full digits from the authors toolkit. CRP is ln(mg/dL).",
+    "intercept": -19.90667,
+    "gompertzNumerator": 1.51714,
+    "gompertzGamma": 0.007692696,
+    "ageModelFactor": 0.0055305,
+    "ageModelOffset": 141.50225,
+    "coefficients": {
+      "albumin": -0.03359355,
+      "creatinine": 0.009506491,
+      "glucose": 0.1953192,
+      "lymphocytes": -0.01199984,
+      "mcv": 0.02676401,
+      "rdw": 0.3306156,
+      "alp": 0.001868778,
+      "leukocytes": 0.05542406,
+      "crp": 0.09536762
+    },
+    "ageCoefficient": 0.08035356,
+    "worth": {
+      "why": "How much an extra PhenoAge year raises mortality at an age, divided by 0.0902 (NHANES III and IV agree).",
+      "points": [[35, 1.0], [50, 0.82], [70, 0.62]]
+    },
+    "medians": {
+      "why": "NHANES IV by sex and age band. sd is in years of PhenoAge. RDW has no sd because it is never filled.",
+      "bands": [
+        {
+          "sex": "male",
+          "from": 20,
+          "values": {
+            "albumin": {"median": 45, "sd": 1.12},
+            "creatinine": {"median": 83.1, "sd": 1.4},
+            "glucose": {"median": 5.0, "sd": 1.14},
+            "crp": {"median": 0.12, "sd": 1.24},
+            "lymphocytes": {"median": 31.2, "sd": 1.03},
+            "mcv": {"median": 88.9, "sd": 1.2},
+            "rdw": {"median": 12.6},
+            "alp": {"median": 68, "sd": 0.41},
+            "leukocytes": {"median": 6.9, "sd": 1.19}
+          }
+        },
+        {
+          "sex": "male",
+          "from": 40,
+          "values": {
+            "albumin": {"median": 43, "sd": 1.12},
+            "creatinine": {"median": 84.6, "sd": 1.54},
+            "glucose": {"median": 5.27, "sd": 1.8},
+            "crp": {"median": 0.178, "sd": 1.17},
+            "lymphocytes": {"median": 30.0, "sd": 1.04},
+            "mcv": {"median": 89.9, "sd": 1.32},
+            "rdw": {"median": 12.9},
+            "alp": {"median": 69, "sd": 0.4},
+            "leukocytes": {"median": 6.8, "sd": 1.2}
+          }
+        },
+        {
+          "sex": "male",
+          "from": 60,
+          "values": {
+            "albumin": {"median": 42, "sd": 1.12},
+            "creatinine": {"median": 90.2, "sd": 2.19},
+            "glucose": {"median": 5.55, "sd": 2.64},
+            "crp": {"median": 0.2, "sd": 1.19},
+            "lymphocytes": {"median": 26.7, "sd": 1.1},
+            "mcv": {"median": 91.5, "sd": 1.43},
+            "rdw": {"median": 13.3},
+            "alp": {"median": 70, "sd": 0.45},
+            "leukocytes": {"median": 6.8, "sd": 1.14}
+          }
+        },
+        {
+          "sex": "female",
+          "from": 20,
+          "values": {
+            "albumin": {"median": 42, "sd": 1.12},
+            "creatinine": {"median": 61.9, "sd": 1.12},
+            "glucose": {"median": 4.77, "sd": 1.08},
+            "crp": {"median": 0.2, "sd": 1.53},
+            "lymphocytes": {"median": 31.0, "sd": 1.03},
+            "mcv": {"median": 88.5, "sd": 1.53},
+            "rdw": {"median": 12.9},
+            "alp": {"median": 61, "sd": 0.4},
+            "leukocytes": {"median": 7.2, "sd": 1.26}
+          }
+        },
+        {
+          "sex": "female",
+          "from": 40,
+          "values": {
+            "albumin": {"median": 41, "sd": 1.12},
+            "creatinine": {"median": 64.5, "sd": 1.3},
+            "glucose": {"median": 5.11, "sd": 1.56},
+            "crp": {"median": 0.27, "sd": 1.42},
+            "lymphocytes": {"median": 31.0, "sd": 1.06},
+            "mcv": {"median": 89.1, "sd": 1.59},
+            "rdw": {"median": 13.1},
+            "alp": {"median": 70, "sd": 0.47},
+            "leukocytes": {"median": 6.9, "sd": 1.23}
+          }
+        },
+        {
+          "sex": "female",
+          "from": 60,
+          "values": {
+            "albumin": {"median": 41, "sd": 1.12},
+            "creatinine": {"median": 70.7, "sd": 1.89},
+            "glucose": {"median": 5.38, "sd": 2.22},
+            "crp": {"median": 0.26, "sd": 1.2},
+            "lymphocytes": {"median": 30.0, "sd": 1.13},
+            "mcv": {"median": 90.4, "sd": 1.38},
+            "rdw": {"median": 13.3},
+            "alp": {"median": 75, "sd": 0.48},
+            "leukocytes": {"median": 6.7, "sd": 1.14}
+          }
+        }
+      ]
+    },
+    "censoredCRP": {
+      "why": "Median of real people below a reporting limit (mg/dL), NHANES IV. sd is in years.",
+      "limits": [
+        {"limit": 0.02, "use": 0.01, "sd": 0.14},
+        {"limit": 0.03, "use": 0.02, "sd": 0.39},
+        {"limit": 0.05, "use": 0.03, "sd": 0.54},
+        {"limit": 0.1, "use": 0.05, "sd": 0.65},
+        {"limit": 0.2, "use": 0.08, "sd": 0.78},
+        {"limit": 0.3, "use": 0.1, "sd": 0.87},
+        {"limit": 0.5, "use": 0.14, "sd": 0.98},
+        {"limit": 0.6, "use": 0.15, "sd": 1.02},
+        {"limit": 1.0, "use": 0.17, "sd": 1.12}
+      ]
+    }
+  },
+  "hazardCurves": {
+    "stepsYoung": {
+      "why": "Up to 55. Paluch 2022, 15 cohorts, by quartile; middle knots and the start below 3,553 are shaped to its plateau of 8,000 to 10,000 steps.",
+      "points": [[2000, 1.3], [3553, 1.0], [5801, 0.66], [7842, 0.56], [10000, 0.49], [10901, 0.47]]
+    },
+    "stepsOld": {
+      "why": "From 65. Paluch 2022, plateau of 6,000 to 8,000 steps.",
+      "points": [[2000, 1.25], [3553, 1.0], [5801, 0.6], [7842, 0.52]]
+    },
+    "movement": {
+      "why": "MET-hours per week. Arem 2015 and Garcia 2023.",
+      "points": [[0, 1.0], [4.375, 0.77], [8.75, 0.69], [17.5, 0.63], [30, 0.61]]
+    },
+    "intensity": {
+      "why": "Minutes per week in zones 4 and 5, extra to the same volume. Direction from Wang 2021 and Ahmadi 2022; size is a careful choice because volume already counts.",
+      "points": [[0, 1.0], [10, 0.97], [20, 0.94], [55, 0.88], [75, 0.87]]
+    },
+    "strength": {
+      "why": "Minutes per week. Momma 2022, best around 40 to 60 minutes; only part of the benefit fades at high volume because that end is uncertain.",
+      "points": [[0, 1.0], [20, 0.9], [40, 0.84], [60, 0.83], [100, 0.85], [140, 0.88]]
+    },
+    "sleep": {
+      "why": "Hours asleep. Yin 2017, moved by -0.4 h because people report more sleep than a watch measures; flat up to 8 h because long sleep is often a sign of illness.",
+      "points": [[4, 1.16], [5, 1.1], [6, 1.04], [6.6, 1.0], [8.0, 1.0], [9.0, 1.1], [10.0, 1.24]]
+    },
+    "regularity": {
+      "why": "Sleep regularity index. Windred 2024 for the scale, Cribb 2023 for the shape, mapped by percentile.",
+      "points": [[50, 1.6], [60, 1.45], [70, 1.2], [75, 1.1], [81, 1.0], [86, 0.95], [92, 0.9]]
+    },
+    "waistToHeight": {
+      "why": "Jayedi 2020: +0.1 gives 1.24.",
+      "points": [[0.38, 1.1], [0.42, 1.0], [0.5, 1.0], [0.6, 1.24], [0.7, 1.54], [0.8, 1.9]]
+    },
+    "bodyFatMale": {
+      "why": "Percent. Jayedi 2022: +10 points give 1.11.",
+      "points": [[6, 1.05], [10, 1.0], [22, 1.0], [32, 1.11], [42, 1.28]]
+    },
+    "bodyFatFemale": {
+      "why": "Percent. Jayedi 2022: +10 points give 1.11.",
+      "points": [[14, 1.05], [18, 1.0], [32, 1.0], [42, 1.11], [52, 1.28]]
+    },
+    "bodyMassIndex": {
+      "why": "Global BMI Mortality Collaboration 2016.",
+      "points": [[17, 1.51], [19.2, 1.13], [20.5, 1.0], [25, 1.0], [26.2, 1.07], [28.7, 1.2], [32.5, 1.45], [37.5, 1.94]]
+    },
+    "nutrition": {
+      "why": "Hera score 0 to 100; a typical mixed diet scores about 60. Best against worst fifth about 0.80 (Shan 2023), spread over the score.",
+      "points": [[20, 1.12], [40, 1.05], [60, 1.0], [80, 0.94], [100, 0.89]]
+    },
+    "alcoholMale": {
+      "why": "Grams per day. Zhao 2023, 107 cohorts. Never below 1: no credit for a healthy glass.",
+      "points": [[0, 1.0], [10, 1.0], [20, 1.02], [35, 1.05], [55, 1.19], [80, 1.35], [120, 1.6]]
+    },
+    "alcoholFemale": {
+      "why": "Grams per day. Zhao 2023, women.",
+      "points": [[0, 1.0], [10, 1.0], [20, 1.05], [35, 1.21], [55, 1.34], [80, 1.61], [120, 1.9]]
+    },
+    "hba1c": {
+      "why": "Percent. Smoothed below NHANES 20 to 59.",
+      "points": [[5.4, 1.0], [5.7, 1.06], [6.0, 1.15], [6.5, 1.35], [7.0, 1.6], [8.0, 1.9], [9.0, 2.2]]
+    },
+    "systolic": {
+      "why": "mmHg. Ettehad 2016, with half the slope up to 125 because trials show no mortality benefit of treating below 140 (Brunstrom 2018).",
+      "points": [[115, 1.0], [125, 1.07], [135, 1.2], [145, 1.4], [155, 1.62], [165, 1.87], [175, 2.15]]
+    },
+    "lipoproteinMass": {
+      "why": "mg/dL. Langsted 2019: above 93 gives 1.20.",
+      "points": [[10, 1.0], [30, 1.02], [50, 1.06], [93, 1.2], [150, 1.25]]
+    },
+    "lipoproteinMolar": {
+      "why": "nmol/L. The same percentiles in the molar unit; the two units are never converted.",
+      "points": [[18, 1.0], [75, 1.02], [125, 1.06], [199, 1.2], [320, 1.25]]
+    },
+    "cigarettes": {
+      "why": "Per day. Inoue-Choi 2017 and Cho 2024. 0.5 stands for less than one.",
+      "points": [[0, 1.0], [0.5, 1.64], [5, 1.87], [15, 2.4], [25, 2.8], [40, 3.2]]
+    }
+  },
+  "shareCurves": {
+    "quitBefore40": {
+      "why": "Years since quitting, share of ln(HR) left. Cho 2024: most of the excess is gone within 3 years; Hera is slower on purpose.",
+      "points": [[0, 1.0], [1, 0.45], [3, 0.2], [5, 0.15], [10, 0.08], [15, 0.04], [20, 0.02]]
+    },
+    "quitAfter50": {
+      "why": "Years since quitting at 50 or later, share of ln(HR) left.",
+      "points": [[0, 1.0], [1, 0.85], [3, 0.65], [5, 0.5], [10, 0.25], [15, 0.12], [20, 0.05]]
+    }
+  },
+  "typical": {
+    "phenoGap": {
+      "why": "Median of PhenoAge minus age, NHANES IV, not pregnant.",
+      "male": [[22, -6.8], [35, -6.3], [45, -5.6], [55, -4.6], [65, -3.6], [75, -1.9], [80, -1.6]],
+      "female": [[22, -6.9], [35, -6.5], [45, -5.9], [55, -6.4], [65, -5.9], [75, -5.0], [80, -4.7]]
+    },
+    "systolic": {
+      "why": "NHANES medians.",
+      "male": [[25, 117], [35, 119], [45, 121], [55, 126], [65, 130], [75, 132]],
+      "female": [[25, 109], [35, 111], [45, 117], [55, 125], [65, 130], [75, 138]]
+    },
+    "waistToHeight": {
+      "why": "Midway between the NHANES 25th and 50th percentile, because US waists are larger than European ones.",
+      "male": [[25, 0.49], [35, 0.53], [45, 0.55], [55, 0.56], [65, 0.575], [75, 0.583]],
+      "female": [[25, 0.51], [35, 0.54], [45, 0.558], [55, 0.581], [65, 0.595], [75, 0.593]]
+    },
+    "bodyFat": {
+      "why": "NHANES; above 49 extrapolated.",
+      "male": [[25, 20], [35, 22], [45, 24], [55, 25], [65, 26], [75, 27]],
+      "female": [[25, 36], [35, 37], [45, 38], [55, 39], [65, 40], [75, 40]]
+    },
+    "ldl": {
+      "why": "NHANES medians, mmol/L.",
+      "male": [[25, 2.66], [35, 3.1], [45, 3.21], [55, 3.08], [65, 2.87], [75, 2.53]],
+      "female": [[25, 2.51], [35, 2.74], [45, 2.95], [55, 3.18], [65, 3.05], [75, 2.82]]
+    },
+    "hba1c": {
+      "why": "NHANES medians.",
+      "male": [[25, 5.2], [35, 5.3], [45, 5.5], [55, 5.6], [65, 5.7], [75, 5.8]],
+      "female": [[25, 5.2], [35, 5.3], [45, 5.4], [55, 5.6], [65, 5.7], [75, 5.8]]
+    },
+    "grip": {
+      "why": "NHANES 2011 to 2014, dominant hand, kg.",
+      "male": [[25, 45.3], [35, 46.8], [45, 45.1], [55, 41.8], [65, 39.0], [75, 33.1]],
+      "female": [[25, 29.1], [35, 29.8], [45, 29.2], [55, 27.2], [65, 25.1], [75, 20.7]]
+    },
+    "vo2Max": {
+      "why": "FRIEND registry medians, treadmill (the same table as the VO2max percentile).",
+      "male": [[25, 48.0], [35, 42.4], [45, 37.8], [55, 32.6], [65, 28.2], [75, 24.4]],
+      "female": [[25, 37.6], [35, 30.2], [45, 26.7], [55, 23.4], [65, 20.0], [75, 18.3]]
+    },
+    "restingHeartRate": {
+      "why": "Watch values run lower than clinic values; an estimate, no checked table exists.",
+      "male": [[25, 62]],
+      "female": [[25, 66]]
+    }
+  },
+  "items": {
+    "why": "credibility: 1 trials, genetics or a direct risk model, 0.8 to 0.9 strong marker, 0.6 habit known mainly from observation, 0.5 weak. spread: years the item usually spreads people. curveError: from the width of published intervals, rounded up. noise: input error in the unit of the item. points: share of the confidence, following the spread.",
+    "list": [
+      {"id": "sleepDuration", "credibility": 0.6, "spread": 0.3, "curveError": 0.4, "noise": 0.25, "points": 4},
+      {"id": "sleepRegularity", "credibility": 0.6, "spread": 0.8, "curveError": 0.4, "noise": 3, "points": 5},
+      {"id": "steps", "credibility": 0.6, "spread": 1.6, "curveError": 0.3, "noise": 500, "points": 7},
+      {"id": "mvpa", "credibility": 0.6, "spread": 0.9, "curveError": 0.3, "noise": 0.15, "points": 7},
+      {"id": "strength", "credibility": 0.6, "spread": 0.5, "curveError": 0.4, "noise": 10, "points": 4},
+      {"id": "vo2max", "credibility": 0.8, "spread": 2.8, "curveError": 0.25, "noise": 4, "points": 10},
+      {"id": "restingHR", "credibility": 0.8, "spread": 0.9, "curveError": 0.3, "noise": 1.5, "points": 6},
+      {"id": "bodyComposition", "credibility": 0.9, "spread": 1.2, "curveError": 0.3, "noise": 0.01, "points": 5},
+      {"id": "grip", "credibility": 0.7, "spread": 1.8, "curveError": 0.3, "noise": 2.5, "points": 0},
+      {"id": "nutrition", "credibility": 0.6, "spread": 0.3, "curveError": 0.4, "noise": 10, "points": 3},
+      {"id": "smoking", "credibility": 1.0, "spread": 3.7, "curveError": 0.2, "noise": 0, "points": 8},
+      {"id": "alcohol", "credibility": 0.8, "spread": 0.7, "curveError": 0.4, "noise": 0, "points": 3},
+      {"id": "psychosocial", "credibility": 0.5, "spread": 1.0, "curveError": 0.5, "noise": 0, "points": 0},
+      {"id": "phenoAge", "credibility": 1.0, "spread": 4.6, "curveError": 0.1, "noise": 1.6, "points": 26},
+      {"id": "bloodPressure", "credibility": 1.0, "spread": 1.6, "curveError": 0.2, "noise": 4, "points": 8},
+      {"id": "lipids", "credibility": 1.0, "spread": 1.0, "curveError": 0.3, "noise": 0.25, "points": 4},
+      {"id": "hba1c", "credibility": 1.0, "spread": 1.0, "curveError": 0.3, "noise": 0.15, "points": 0},
+      {"id": "lpa", "credibility": 1.0, "spread": 0.5, "curveError": 0.4, "noise": 0, "points": 0},
+      {"id": "history", "credibility": 0.8, "spread": 2.5, "curveError": 0.3, "noise": 0, "points": 0},
+      {"id": "family", "credibility": 0.5, "spread": 0.8, "curveError": 0.5, "noise": 0, "points": 0}
+    ]
+  },
+  "overlaps": {
+    "why": "How much two items describe the same thing, 0 to 1. Blood, waist and blood pressure measured in NHANES (age and sex adjusted); the rest plausible values.",
+    "pairs": [
+      {"a": "sleepDuration", "b": "sleepRegularity", "share": 0.2},
+      {"a": "mvpa", "b": "steps", "share": 0.5},
+      {"a": "steps", "b": "strength", "share": 0.1},
+      {"a": "mvpa", "b": "strength", "share": 0.2},
+      {"a": "mvpa", "b": "vo2max", "share": 0.4},
+      {"a": "steps", "b": "vo2max", "share": 0.3},
+      {"a": "restingHR", "b": "vo2max", "share": 0.4},
+      {"a": "bodyComposition", "b": "vo2max", "share": 0.25},
+      {"a": "strength", "b": "vo2max", "share": 0.1},
+      {"a": "grip", "b": "vo2max", "share": 0.15},
+      {"a": "phenoAge", "b": "vo2max", "share": 0.15},
+      {"a": "mvpa", "b": "restingHR", "share": 0.2},
+      {"a": "restingHR", "b": "steps", "share": 0.15},
+      {"a": "bodyComposition", "b": "restingHR", "share": 0.15},
+      {"a": "phenoAge", "b": "restingHR", "share": 0.15},
+      {"a": "bodyComposition", "b": "steps", "share": 0.2},
+      {"a": "bodyComposition", "b": "mvpa", "share": 0.15},
+      {"a": "bodyComposition", "b": "phenoAge", "share": 0.35},
+      {"a": "bloodPressure", "b": "bodyComposition", "share": 0.15},
+      {"a": "bodyComposition", "b": "lipids", "share": 0.15},
+      {"a": "bodyComposition", "b": "hba1c", "share": 0.3},
+      {"a": "bodyComposition", "b": "nutrition", "share": 0.15},
+      {"a": "grip", "b": "strength", "share": 0.25},
+      {"a": "nutrition", "b": "smoking", "share": 0.15},
+      {"a": "mvpa", "b": "nutrition", "share": 0.15},
+      {"a": "nutrition", "b": "phenoAge", "share": 0.1},
+      {"a": "alcohol", "b": "smoking", "share": 0.2},
+      {"a": "phenoAge", "b": "smoking", "share": 0.15},
+      {"a": "psychosocial", "b": "smoking", "share": 0.15},
+      {"a": "sleepRegularity", "b": "smoking", "share": 0.1},
+      {"a": "psychosocial", "b": "sleepDuration", "share": 0.15},
+      {"a": "psychosocial", "b": "sleepRegularity", "share": 0.1},
+      {"a": "psychosocial", "b": "steps", "share": 0.1},
+      {"a": "sleepRegularity", "b": "steps", "share": 0.15},
+      {"a": "bloodPressure", "b": "phenoAge", "share": 0.1},
+      {"a": "history", "b": "phenoAge", "share": 0.3},
+      {"a": "hba1c", "b": "history", "share": 0.5},
+      {"a": "bloodPressure", "b": "history", "share": 0.15},
+      {"a": "lipids", "b": "lpa", "share": 0.1},
+      {"a": "history", "b": "lpa", "share": 0.1}
+    ]
+  },
+  "bloodLimits": {
+    "why": "Accepted range in the canonical unit of the lab module, a little outside the NHANES range. A value outside that fits after another factor was most likely entered in that unit. The factors are those of the lab module.",
+    "list": [
+      {
+        "marker": "albumin",
+        "unit": "g/L",
+        "low": 20,
+        "high": 60,
+        "others": [{"unit": "g/dL", "factor": 10, "offset": 0}]
+      },
+      {
+        "marker": "creatinine",
+        "unit": "µmol/L",
+        "low": 20,
+        "high": 400,
+        "others": [{"unit": "mg/dL", "factor": 88.4017, "offset": 0}]
+      },
+      {
+        "marker": "glucose",
+        "unit": "mmol/L",
+        "low": 2.5,
+        "high": 25,
+        "others": [{"unit": "mg/dL", "factor": 0.0555074, "offset": 0}]
+      },
+      {
+        "marker": "hs_crp",
+        "unit": "mg/L",
+        "low": 0.01,
+        "high": 300,
+        "others": []
+      },
+      {
+        "marker": "crp",
+        "unit": "mg/L",
+        "low": 0.01,
+        "high": 300,
+        "others": []
+      },
+      {
+        "marker": "lymphocytes_pct",
+        "unit": "%",
+        "low": 3,
+        "high": 80,
+        "others": []
+      },
+      {
+        "marker": "lymphocytes",
+        "unit": "10^9/L",
+        "low": 0.1,
+        "high": 20,
+        "others": [{"unit": "/µL", "factor": 0.001, "offset": 0}]
+      },
+      {
+        "marker": "mcv",
+        "unit": "fL",
+        "low": 60,
+        "high": 125,
+        "others": []
+      },
+      {
+        "marker": "rdw_cv",
+        "unit": "%",
+        "low": 10,
+        "high": 25,
+        "others": []
+      },
+      {
+        "marker": "alp",
+        "unit": "U/L",
+        "low": 10,
+        "high": 400,
+        "others": [{"unit": "µkat/L", "factor": 60, "offset": 0}]
+      },
+      {
+        "marker": "leukocytes",
+        "unit": "10^9/L",
+        "low": 1.5,
+        "high": 25,
+        "others": [{"unit": "/µL", "factor": 0.001, "offset": 0}]
+      },
+      {
+        "marker": "apob",
+        "unit": "g/L",
+        "low": 0.2,
+        "high": 4,
+        "others": [{"unit": "mg/dL", "factor": 0.01, "offset": 0}]
+      },
+      {
+        "marker": "non_hdl",
+        "unit": "mmol/L",
+        "low": 0.5,
+        "high": 20,
+        "others": [{"unit": "mg/dL", "factor": 0.0258632, "offset": 0}]
+      },
+      {
+        "marker": "ldl",
+        "unit": "mmol/L",
+        "low": 0.2,
+        "high": 18,
+        "others": [{"unit": "mg/dL", "factor": 0.0258632, "offset": 0}]
+      },
+      {
+        "marker": "hba1c",
+        "unit": "%",
+        "low": 3,
+        "high": 20,
+        "others": [{"unit": "mmol/mol", "factor": 0.09148, "offset": 2.152}]
+      },
+      {
+        "marker": "lpa",
+        "unit": "nmol/L",
+        "low": 0,
+        "high": 1000,
+        "others": []
+      },
+      {
+        "marker": "lpa_mass",
+        "unit": "mg/dL",
+        "low": 0,
+        "high": 500,
+        "others": []
+      }
+    ]
+  }
+}

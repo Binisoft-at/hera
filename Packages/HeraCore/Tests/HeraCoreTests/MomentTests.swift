@@ -1,0 +1,123 @@
+import Foundation
+import Testing
+@testable import HeraCore
+import HeraBase
+import HeraBuddy
+import HeraJournal
+import HeraReadiness
+import HeraSleep
+
+@Suite("What the pages, the buddy, the widgets and the watch read")
+struct MomentTests {
+    static let zone = TimeZone(identifier: "Europe/Vienna") ?? .gmt
+    /// Tuesday, 15:00.
+    static let now = ISO8601DateFormatter().date(from: "2026-12-15T14:00:00Z") ?? Date()
+    static let demo = DemoHealth(count: 90, now: now, timeZone: zone)
+    static let records: [DayRecord] = {
+        let context = DayContext(profile: DemoHealth.profile, strength: demo.strength, startedOn: DayKey(now, timeZone: zone) - 60, now: now, timeZone: zone)
+        let first = demo.days[0].day, last = demo.days[demo.days.count - 1].day
+        var run = DayRun(range: first...last, slim: demo.days.map(\.slim), context: context)
+        return run.calculate(to: last, from: demo.days).map(\.record)
+    }()
+    static var today: DayRecord { records[records.count - 1] }
+    static let series: [MetricID: MetricSeries] = {
+        var values: [MetricID: [DayKey: Double]] = [:]
+        for record in records { for (metric, value) in record.values { values[metric, default: [:]][record.day] = value } }
+        return values.mapValues(MetricSeries.init)
+    }()
+
+    static func moment(_ record: DayRecord = today) -> HeraMoment {
+        let plan = SleepEngine.tonight(days: demo.days.map(\.slim), profile: DemoHealth.profile, now: now, timeZone: zone)
+        let forecast = record.energy.endState.flatMap { state in
+            plan.flatMap { EnergyEngine.forecast(from: state, now: now, bedtime: $0.lightsOut, stress: record.stress.daytimeStress) }
+        }
+        return HeraMoment(record: record, series: series, profile: DemoHealth.profile, bedtime: plan, forecast: forecast, openQuestions: 3, now: now, timeZone: zone)
+    }
+
+    @Test("Every score has a word, a sentence and reasons in both languages", arguments: ScoreKind.allCases)
+    func cards(_ kind: ScoreKind) {
+        for german in [true, false] {
+            HeraLanguage.$forced.withValue(german) {
+                let card = Self.today.card(kind)
+                #expect(card.result.value != nil)
+                #expect(!card.word.isEmpty && !card.summary.isEmpty)
+                #expect(!card.rows.isEmpty)
+                #expect(card.rows.allSatisfy { !$0.title.isEmpty })
+                #expect(card.result == Self.today.result(kind), "One score, one number")
+            }
+        }
+    }
+
+    @Test("The points of a card explain the whole score")
+    func points() throws {
+        for record in Self.records.suffix(20) {
+            let recovery = record.card(.recovery)
+            if let shown = recovery.result.rounded {
+                #expect(recovery.rows.compactMap(\.points).reduce(0, +) == shown - 60)
+            }
+            let strain = record.card(.strain)
+            if let shown = strain.result.rounded {
+                #expect(abs(strain.rows.compactMap(\.points).reduce(0, +) - shown) <= strain.rows.count)
+            }
+        }
+    }
+
+    @Test("A day without anything says so instead of showing zeros")
+    func empty() throws {
+        let day = DayKey(Self.now, timeZone: Self.zone)
+        let context = DayContext(profile: Profile(), startedOn: day, now: Self.now, timeZone: Self.zone)
+        var run = DayRun(range: day...day, slim: [], context: context)
+        let record = try #require(run.calculate(to: day, from: []).first?.record)
+        for kind in ScoreKind.allCases {
+            let card = record.card(kind)
+            #expect(card.result.value == nil && card.word.isEmpty)
+            #expect(!card.summary.isEmpty, "\(kind) needs a reason")
+            #expect(card.valueText == "–")
+        }
+        let snapshot = HeraMoment(record: record, now: Self.now, timeZone: Self.zone).snapshot(persona: .hera())
+        #expect(!snapshot.insight.isEmpty)
+        #expect(snapshot.energy.isEmpty)
+    }
+
+    @Test("The buddy talks about the numbers on the page")
+    func buddy() throws {
+        let moment = Self.moment()
+        let context = moment.context(.home, persona: .hera())
+        for kind in ScoreKind.allCases {
+            let fact = try #require(context.known(HeraFactID.score(kind)))
+            #expect(fact.number == Self.today.result(kind).value)
+        }
+        #expect(context.known(HeraFactID.bedtime) != nil)
+        for german in [true, false] {
+            let text = HeraInsights.briefing(context.on(german: german))
+            #expect(!text.lines.isEmpty)
+            #expect(NumberGuard.unknownNumbers(in: text.body, allowed: AllowedNumbers(facts: context.facts, today: context.day)).isEmpty)
+        }
+        for screen in BuddyScreen.hera { #expect(!HeraInsights.summary(context.on(screen)).body.isEmpty) }
+    }
+
+    @Test("Widgets and watch get the same numbers")
+    func snapshot() throws {
+        let snapshot = Self.moment().snapshot(persona: .hera())
+        #expect(snapshot.scores.count == ScoreKind.allCases.count)
+        for kind in ScoreKind.allCases { #expect(snapshot.score(kind)?.result == Self.today.result(kind)) }
+        #expect(snapshot.vitals.count >= 4)
+        #expect(snapshot.energy.contains { $0.isForecast } && snapshot.energy.contains { !$0.isForecast })
+        let dates = snapshot.energy.map(\.date)
+        #expect(dates == dates.sorted() && Set(dates).count == dates.count)
+        let data = try JSONEncoder().encode(snapshot)
+        #expect(data.count < 60_000, "The watch link takes 65 KB at most, not \(data.count)")
+        #expect(HeraSnapshot(message: snapshot.message) == snapshot)
+    }
+
+    @Test("The journal fills in what was measured")
+    func journal() throws {
+        let yesterday = try #require(Self.records.dropLast().last)
+        func answer(_ id: String) -> JournalValue? { yesterday.journal.first { $0.factorID == id }?.value }
+        #expect(answer("steps10k") == ((yesterday[.steps] ?? 0) >= 10_000 ? .yes : .no))
+        #expect(answer("lateBedtime") != nil, "The night after is known")
+        let strengthDay = try #require(Self.records.dropLast().last { ($0[.strengthMinutes] ?? 0) >= 20 })
+        #expect(strengthDay.journal.first { $0.factorID == "strength20" }?.value == .yes)
+        #expect(Self.today.journal.first { $0.factorID == "lateBedtime" }?.value == nil, "Tonight hasn't happened yet")
+    }
+}

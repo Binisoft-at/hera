@@ -88,6 +88,8 @@ public struct AppFacts: Codable, Hashable, Sendable {
     public var tasksDone: Int?
     /// Tasks finished after 21:00.
     public var lateTasks: Int?
+    /// When tasks were finished.
+    public var taskTimes: [Date]?
     public var powerHours: Double?
     // Finn
     public var spending: [Spending] = []
@@ -121,6 +123,7 @@ public struct AppFacts: Codable, Hashable, Sendable {
                     let hour = calendar.component(.hour, from: date)
                     return hour >= 21 || hour < 4
                 }.count
+                facts.taskTimes = own.filter { $0.knownKind == .taskDone }.compactMap(\.date)
                 facts.powerHours = own.filter { $0.knownKind == .powerHours }.compactMap(\.value).reduce(0, +)
             }
             for fact in own { facts.take(fact, from: app) }

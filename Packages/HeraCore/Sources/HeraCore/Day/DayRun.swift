@@ -1,5 +1,6 @@
 import Foundation
 import HeraBase
+import HeraJournal
 import HeraLoad
 import HeraReadiness
 import HeraSleep
@@ -81,6 +82,7 @@ public struct DayRun {
         past.nights[day] = signals
         past.sleepScores[day] = night?.score.value
         past.timeAsleep[day] = night?.asleepMinutes
+        past.fellAsleep[day] = night.map(Self.fellAsleep)
         let recovery = recovery(day)
         past.recovery[day] = recovery.score.value
 
@@ -145,9 +147,12 @@ public struct DayRun {
                                naps: naps, signals: signals, recovery: recovery, stress: stress, energy: energy, nutrition: nutrition,
                                cardioLoad: cardioLoad, muscularLoad: muscularLoad,
                                tiles: HealthMonitor.tiles(on: day, nights: past.nights, timeAsleep: past.timeAsleep), body: body,
-                               fatigue: fatigue, workouts: health.workouts, values: values)
+                               fatigue: fatigue, workouts: health.workouts,
+                               journal: JournalAutomatic.readings(journalFacts(day, health: health, near: near, strain: strain, target: target,
+                                                                               nutrition: nutrition, facts: facts, values: values, travelled: travelled)),
+                               caffeineDoses: health.caffeine, values: values)
         let memory = DayMemory(day: day, signals: signals, sleepScore: night?.score.value, timeAsleep: night?.asleepMinutes,
-                               recovery: recovery.score.value, load: strain.loadPoints, cardio: strain.cardioLoadPoints,
+                               fellAsleep: past.fellAsleep[day], recovery: recovery.score.value, load: strain.loadPoints, cardio: strain.cardioLoadPoints,
                                muscular: strain.muscularLoadPoints, strain: strain.score.value, restingHeartRate: health.restingHeartRate,
                                still: stress.still, sleepStress: stress.sleepStress, energy: energy.endState, body: body.episode,
                                hasFatigueCard: fatigue != nil, loadRatio: past.loadRatio[day], expenditure: past.expenditure[day],
@@ -246,6 +251,57 @@ public struct DayRun {
         return 10 * log10(mean)
     }
 
+    // MARK: Journal
+
+    /// What the journal can answer without asking. The night belongs to the day before it, so a day is complete one night later.
+    private func journalFacts(_ day: DayKey, health: HealthDay, near: [HealthDay], strain: StrainDay, target: StrainTarget, nutrition: NutritionDay,
+                              facts: AppFacts?, values: [MetricID: Double], travelled: Double) -> JournalDayFacts {
+        let following = nights[day + 1], zone = health.timeZone
+        // "Over" once the night is known, at the latest at noon of the next day.
+        let isOver = following != nil || context.now >= (day + 1).start(in: zone).addingTimeInterval(12 * 3_600)
+        var known = values
+        // A typed-in measurement comes from the person, and the journal must not confirm itself with it.
+        for metric in context.measurements[day]?.keys.map({ $0 }) ?? [] where health.totals[metric] == nil { known[metric] = nil }
+        let isWorn = strain.isKnown || health.totals[.steps] != nil
+        let doses = near.filter { $0.day <= day }.flatMap(\.caffeine)
+        let night = following.map { night in
+            JournalNight(fellAsleep: night.fellAsleep, minutesLaterThanUsual: laterThanUsual(night), noise: noise(during: night, near),
+                         caffeineLeft: doses.isEmpty ? nil : context.caffeine.remaining(doses, at: night.fellAsleep))
+        }
+        let morning = nights[day].flatMap { woke -> Double? in
+            guard !health.daylight.isEmpty else { return nil }
+            let span = DateInterval(start: woke.wokeUp, duration: 2 * 3_600)
+            return health.daylight.reduce(0) { sum, sample in
+                let whole = max(sample.end.timeIntervalSince(sample.start), 1)
+                let part = DateInterval(start: sample.start, end: max(sample.start, sample.end)).intersection(with: span)?.duration ?? 0
+                return sum + sample.value * min(1, part / whole)
+            }
+        }
+        let calmKinds = Set(facts?.calm.map(\.kind) ?? [])
+        return JournalDayFacts(
+            day: day, timeZone: zone, isOver: isOver, metrics: known, zone2Minutes: strain.isKnown ? strain.zoneMinutes[HeartZone.moderate.rawValue] : nil,
+            morningDaylight: morning, workouts: isWorn ? health.workouts.map { workout in
+                let part = strain.parts.first { $0.workoutID == workout.id }
+                return JournalWorkout(workout, hardMinutes: part.flatMap { $0.heartRateCoverage == nil ? nil : $0.zoneMinutes.dropFirst(HeartZone.hardAerobic.rawValue).reduce(0, +) })
+            } : nil,
+            night: night, caffeine: health.caffeine.isEmpty ? nil : health.caffeine, mindful: isWorn ? health.mindful : nil,
+            strainTarget: strain.isKnown && target.usesRecovery && !target.isPaused ? StrainEngine.strain(points: 1.05 * target.highPoints) : nil,
+            proteinTarget: nutrition.macros.proteinTarget, timeZoneChange: travelled, gramsPerDrink: context.gramsPerDrink,
+            taskTimes: facts?.taskTimes, calmMinutes: calmKinds.count == 1 ? facts?.mindfulMinutes.map { [calmKinds.first ?? "": $0] } : nil)
+    }
+
+    private static func fellAsleep(_ night: SleepNight) -> Double {
+        Double(ClockTime(night.fellAsleep, timeZone: night.timeZone).aroundMidnight)
+    }
+
+    /// Falling asleep against the middle of the four weeks before. nil with fewer than seven nights, or after a time zone change.
+    private func laterThanUsual(_ night: SleepNight) -> Double? {
+        let before = (night.day - 1).lastDays(28).compactMap { past.fellAsleep[$0] }
+        guard before.count >= 7, let usual = Stats.median(before), let offset = past.offsets[night.day - 1],
+              offset == night.timeZone.secondsFromGMT(for: night.fellAsleep) else { return nil }
+        return Self.fellAsleep(night) - usual
+    }
+
     // MARK: Memory
 
     /// What the days so far left behind.
@@ -253,6 +309,7 @@ public struct DayRun {
         var nights: [DayKey: NightSignals] = [:]
         var sleepScores: [DayKey: Double] = [:]
         var timeAsleep: [DayKey: Double] = [:]
+        var fellAsleep: [DayKey: Double] = [:]
         var recovery: [DayKey: Double] = [:]
         var loads: [DayKey: Double] = [:]
         var cardio: [DayKey: Double] = [:]
@@ -273,6 +330,7 @@ public struct DayRun {
             nights[day] = memory.signals
             sleepScores[day] = memory.sleepScore
             timeAsleep[day] = memory.timeAsleep
+            fellAsleep[day] = memory.fellAsleep
             recovery[day] = memory.recovery
             loads[day] = memory.load
             cardio[day] = memory.cardio
@@ -302,7 +360,7 @@ public struct DayRun {
             nights[old] = nil; sleepScores[old] = nil; timeAsleep[old] = nil; recovery[old] = nil
             loads[old] = nil; cardio[old] = nil; muscular[old] = nil; strain[old] = nil
             stress[old] = nil; energy[old] = nil; body[old] = nil; loadRatio[old] = nil
-            expenditure[old] = nil; strengthSessions[old] = nil; offsets[old] = nil
+            expenditure[old] = nil; strengthSessions[old] = nil; offsets[old] = nil; fellAsleep[old] = nil
         }
     }
 }
@@ -318,6 +376,7 @@ public extension HealthDay {
         day.respiratoryRate = []
         day.oxygen = []
         day.sound = []
+        day.daylight = []
         return day
     }
 }

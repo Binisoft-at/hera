@@ -1,0 +1,2505 @@
+{
+ "readme": {
+  "algorithm": "bioage.v1",
+  "spec": "06-biological-age.md",
+  "units": "CRP in mg/dL; albumin g/L; creatinine umol/L; glucose mmol/L; lipids mmol/L; mvpa = [z2,z3,z4+z5] min/week; alcohol g/day",
+  "items": "c=credibility, e=relative curve error, sx=input noise, pop=sigma in years, pts=confidence points, g=group",
+  "tolerance": "0.001 for years, 1e-4 for phenoAge"
+ },
+ "phenoAge": [
+  {
+   "name": "A healthy man 30",
+   "age": 30,
+   "in": {
+    "albumin": 46,
+    "creatinine": 80,
+    "glucose": 4.9,
+    "crp": 0.05,
+    "lymph": 33,
+    "mcv": 89,
+    "rdw": 12.6,
+    "alp": 65,
+    "wbc": 6.0
+   },
+   "xb": -11.003705,
+   "mortality10y": 0.00327632,
+   "phenoAge": 20.4257
+  },
+  {
+   "name": "B average woman 45",
+   "age": 45,
+   "in": {
+    "albumin": 41,
+    "creatinine": 64.5,
+    "glucose": 5.1,
+    "crp": 0.27,
+    "lymph": 31,
+    "mcv": 89.1,
+    "rdw": 13.1,
+    "alp": 70,
+    "wbc": 6.9
+   },
+   "xb": -9.326684,
+   "mortality10y": 0.01740256,
+   "phenoAge": 39.0251
+  },
+  {
+   "name": "C inflamed man 60",
+   "age": 60,
+   "in": {
+    "albumin": 40,
+    "creatinine": 100,
+    "glucose": 7.0,
+    "crp": 0.8,
+    "lymph": 22,
+    "mcv": 94,
+    "rdw": 14.5,
+    "alp": 95,
+    "wbc": 9.0
+   },
+   "xb": -6.410498,
+   "mortality10y": 0.27694296,
+   "phenoAge": 71.3679
+  },
+  {
+   "name": "D CRP below LOD man 30",
+   "age": 30,
+   "in": {
+    "albumin": 46,
+    "creatinine": 80,
+    "glucose": 4.9,
+    "crp": 0.005,
+    "lymph": 33,
+    "mcv": 89,
+    "rdw": 12.6,
+    "alp": 65,
+    "wbc": 6.0
+   },
+   "xb": -11.157194,
+   "mortality10y": 0.00281079,
+   "phenoAge": 18.7233
+  }
+ ],
+ "heraAge": [
+  {
+   "name": "H1 typical man 30",
+   "profile": {
+    "age": 30,
+    "sex": "m"
+   },
+   "inputs": {
+    "sleepDuration": 6.3,
+    "sleepRegularity": 81,
+    "steps": 7000,
+    "mvpa": [
+     90,
+     20,
+     10
+    ],
+    "strength": 10,
+    "vo2max": 45.2,
+    "restingHR": 62,
+    "bodyComposition": 0.51,
+    "nutrition": 60,
+    "smoking": {},
+    "alcohol": 5,
+    "phenoAge": 23.50769230769231,
+    "bloodPressure": 118.0,
+    "lipids": 2.88
+   },
+   "quality": {},
+   "expected": {
+    "raw": -0.001,
+    "delta": -0.001,
+    "heraAge": 30.0,
+    "range80": 2.7,
+    "confidence": 100.0,
+    "groups": {
+     "Sleep": -0.001,
+     "Activity": 0.0,
+     "Fitness": 0.0,
+     "Lifestyle": 0.0,
+     "Blood": 0.0,
+     "Background": 0.0
+    },
+    "items": {
+     "sleepDuration": -0.001,
+     "sleepRegularity": 0.0,
+     "steps": 0.0,
+     "mvpa": 0.0,
+     "strength": 0.0,
+     "vo2max": -0.0,
+     "restingHR": 0.0,
+     "bodyComposition": 0.0,
+     "nutrition": 0.0,
+     "smoking": 0.0,
+     "alcohol": 0.0,
+     "phenoAge": 0.0,
+     "bloodPressure": 0.0,
+     "lipids": 0.0
+    },
+    "weights": {
+     "sleepDuration": 0.714,
+     "sleepRegularity": 0.635,
+     "steps": 0.466,
+     "mvpa": 0.308,
+     "strength": 0.568,
+     "vo2max": 0.556,
+     "restingHR": 0.361,
+     "bodyComposition": 0.327,
+     "nutrition": 0.476,
+     "smoking": 0.795,
+     "alcohol": 0.714,
+     "phenoAge": 0.728,
+     "bloodPressure": 0.762,
+     "lipids": 0.847
+    },
+    "zones23": 0.0,
+    "zones45": 0.0
+   }
+  },
+  {
+   "name": "H2 fit man 30, everything measured",
+   "profile": {
+    "age": 30,
+    "sex": "m"
+   },
+   "inputs": {
+    "sleepDuration": 7.4,
+    "sleepRegularity": 88,
+    "steps": 10500,
+    "mvpa": [
+     150,
+     70,
+     40
+    ],
+    "strength": 100,
+    "vo2max": 52,
+    "restingHR": 52,
+    "bodyComposition": 0.46,
+    "nutrition": 75,
+    "smoking": {},
+    "alcohol": 3,
+    "phenoAge": 20.425652279589556,
+    "bloodPressure": 114,
+    "lipids": 2.3
+   },
+   "quality": {},
+   "expected": {
+    "raw": -6.779,
+    "delta": -6.779,
+    "heraAge": 23.22,
+    "range80": 2.76,
+    "confidence": 100.0,
+    "groups": {
+     "Sleep": -0.387,
+     "Activity": -1.46,
+     "Fitness": -1.795,
+     "Lifestyle": -0.147,
+     "Blood": -2.989,
+     "Background": 0.0
+    },
+    "items": {
+     "sleepDuration": -0.094,
+     "sleepRegularity": -0.293,
+     "steps": -0.696,
+     "mvpa": -0.349,
+     "strength": -0.415,
+     "vo2max": -1.334,
+     "restingHR": -0.391,
+     "bodyComposition": -0.07,
+     "nutrition": -0.147,
+     "smoking": 0.0,
+     "alcohol": 0.0,
+     "phenoAge": -2.243,
+     "bloodPressure": -0.172,
+     "lipids": -0.574
+    },
+    "weights": {
+     "sleepDuration": 0.714,
+     "sleepRegularity": 0.635,
+     "steps": 0.466,
+     "mvpa": 0.308,
+     "strength": 0.568,
+     "vo2max": 0.556,
+     "restingHR": 0.361,
+     "bodyComposition": 0.327,
+     "nutrition": 0.476,
+     "smoking": 0.795,
+     "alcohol": 0.714,
+     "phenoAge": 0.728,
+     "bloodPressure": 0.762,
+     "lipids": 0.847
+    },
+    "zones23": -0.161,
+    "zones45": -0.188
+   }
+  },
+  {
+   "name": "H3 same man, no labs / no blood pressure",
+   "profile": {
+    "age": 30,
+    "sex": "m"
+   },
+   "inputs": {
+    "sleepDuration": 7.4,
+    "sleepRegularity": 88,
+    "steps": 10500,
+    "mvpa": [
+     150,
+     70,
+     40
+    ],
+    "strength": 100,
+    "vo2max": 52,
+    "restingHR": 52,
+    "bodyComposition": 0.46,
+    "nutrition": 75,
+    "smoking": {},
+    "alcohol": 3
+   },
+   "quality": {},
+   "expected": {
+    "raw": -4.1,
+    "delta": -4.1,
+    "heraAge": 25.9,
+    "range80": 5.43,
+    "confidence": 62.0,
+    "groups": {
+     "Sleep": -0.387,
+     "Activity": -1.46,
+     "Fitness": -2.09,
+     "Lifestyle": -0.163,
+     "Blood": 0.0,
+     "Background": 0.0
+    },
+    "items": {
+     "sleepDuration": -0.094,
+     "sleepRegularity": -0.293,
+     "steps": -0.696,
+     "mvpa": -0.349,
+     "strength": -0.415,
+     "vo2max": -1.545,
+     "restingHR": -0.439,
+     "bodyComposition": -0.106,
+     "nutrition": -0.163,
+     "smoking": 0.0,
+     "alcohol": 0.0
+    },
+    "weights": {
+     "sleepDuration": 0.714,
+     "sleepRegularity": 0.635,
+     "steps": 0.466,
+     "mvpa": 0.308,
+     "strength": 0.568,
+     "vo2max": 0.644,
+     "restingHR": 0.405,
+     "bodyComposition": 0.493,
+     "nutrition": 0.526,
+     "smoking": 0.933,
+     "alcohol": 0.714
+    },
+    "zones23": -0.161,
+    "zones45": -0.188
+   }
+  },
+  {
+   "name": "H4 typical man 30, 15 cigarettes/day for 10 years",
+   "profile": {
+    "age": 30,
+    "sex": "m"
+   },
+   "inputs": {
+    "sleepDuration": 6.3,
+    "sleepRegularity": 81,
+    "steps": 7000,
+    "mvpa": [
+     90,
+     20,
+     10
+    ],
+    "strength": 10,
+    "vo2max": 45.2,
+    "restingHR": 62,
+    "bodyComposition": 0.51,
+    "nutrition": 60,
+    "smoking": {
+     "cigs": 15,
+     "yearsSmoked": 10
+    },
+    "alcohol": 5,
+    "phenoAge": 23.50769230769231,
+    "bloodPressure": 118.0,
+    "lipids": 2.88
+   },
+   "quality": {},
+   "expected": {
+    "raw": 5.208,
+    "delta": 5.208,
+    "heraAge": 35.21,
+    "range80": 3.01,
+    "confidence": 100.0,
+    "groups": {
+     "Sleep": -0.001,
+     "Activity": 0.0,
+     "Fitness": 0.0,
+     "Lifestyle": 5.209,
+     "Blood": 0.0,
+     "Background": 0.0
+    },
+    "items": {
+     "sleepDuration": -0.001,
+     "sleepRegularity": 0.0,
+     "steps": 0.0,
+     "mvpa": 0.0,
+     "strength": 0.0,
+     "vo2max": -0.0,
+     "restingHR": 0.0,
+     "bodyComposition": 0.0,
+     "nutrition": 0.0,
+     "smoking": 5.209,
+     "alcohol": 0.0,
+     "phenoAge": 0.0,
+     "bloodPressure": 0.0,
+     "lipids": 0.0
+    },
+    "weights": {
+     "sleepDuration": 0.714,
+     "sleepRegularity": 0.635,
+     "steps": 0.466,
+     "mvpa": 0.308,
+     "strength": 0.568,
+     "vo2max": 0.556,
+     "restingHR": 0.361,
+     "bodyComposition": 0.327,
+     "nutrition": 0.476,
+     "smoking": 0.795,
+     "alcohol": 0.714,
+     "phenoAge": 0.728,
+     "bloodPressure": 0.762,
+     "lipids": 0.847
+    },
+    "zones23": 0.0,
+    "zones45": 0.0
+   }
+  },
+  {
+   "name": "H5 as H4 but quit 5 years ago",
+   "profile": {
+    "age": 30,
+    "sex": "m"
+   },
+   "inputs": {
+    "sleepDuration": 6.3,
+    "sleepRegularity": 81,
+    "steps": 7000,
+    "mvpa": [
+     90,
+     20,
+     10
+    ],
+    "strength": 10,
+    "vo2max": 45.2,
+    "restingHR": 62,
+    "bodyComposition": 0.51,
+    "nutrition": 60,
+    "smoking": {
+     "cigs": 15,
+     "yearsSmoked": 10,
+     "yearsSinceQuit": 5
+    },
+    "alcohol": 5,
+    "phenoAge": 23.50769230769231,
+    "bloodPressure": 118.0,
+    "lipids": 2.88
+   },
+   "quality": {},
+   "expected": {
+    "raw": 0.78,
+    "delta": 0.78,
+    "heraAge": 30.78,
+    "range80": 2.71,
+    "confidence": 100.0,
+    "groups": {
+     "Sleep": -0.001,
+     "Activity": 0.0,
+     "Fitness": 0.0,
+     "Lifestyle": 0.781,
+     "Blood": 0.0,
+     "Background": 0.0
+    },
+    "items": {
+     "sleepDuration": -0.001,
+     "sleepRegularity": 0.0,
+     "steps": 0.0,
+     "mvpa": 0.0,
+     "strength": 0.0,
+     "vo2max": -0.0,
+     "restingHR": 0.0,
+     "bodyComposition": 0.0,
+     "nutrition": 0.0,
+     "smoking": 0.781,
+     "alcohol": 0.0,
+     "phenoAge": 0.0,
+     "bloodPressure": 0.0,
+     "lipids": 0.0
+    },
+    "weights": {
+     "sleepDuration": 0.714,
+     "sleepRegularity": 0.635,
+     "steps": 0.466,
+     "mvpa": 0.308,
+     "strength": 0.568,
+     "vo2max": 0.556,
+     "restingHR": 0.361,
+     "bodyComposition": 0.327,
+     "nutrition": 0.476,
+     "smoking": 0.795,
+     "alcohol": 0.714,
+     "phenoAge": 0.728,
+     "bloodPressure": 0.762,
+     "lipids": 0.847
+    },
+    "zones23": 0.0,
+    "zones45": 0.0
+   }
+  },
+  {
+   "name": "H6 high-risk man 60 (soft cap active)",
+   "profile": {
+    "age": 60,
+    "sex": "m"
+   },
+   "inputs": {
+    "sleepDuration": 5.4,
+    "sleepRegularity": 60,
+    "steps": 3000,
+    "mvpa": [
+     20,
+     0,
+     0
+    ],
+    "strength": 0,
+    "vo2max": 27,
+    "restingHR": 80,
+    "bodyComposition": 0.68,
+    "nutrition": 25,
+    "smoking": {
+     "cigs": 20,
+     "yearsSmoked": 30
+    },
+    "alcohol": 50,
+    "phenoAge": 71.36789015103469,
+    "bloodPressure": 150,
+    "lipids": 4.2
+   },
+   "quality": {},
+   "expected": {
+    "raw": 27.306,
+    "delta": 14.944,
+    "heraAge": 74.94,
+    "range80": 3.63,
+    "confidence": 100.0,
+    "groups": {
+     "Sleep": 0.997,
+     "Activity": 1.471,
+     "Fitness": 1.185,
+     "Lifestyle": 5.259,
+     "Blood": 6.032,
+     "Background": 0.0
+    },
+    "items": {
+     "sleepDuration": 0.138,
+     "sleepRegularity": 0.859,
+     "steps": 0.99,
+     "mvpa": 0.372,
+     "strength": 0.109,
+     "vo2max": 0.365,
+     "restingHR": 0.385,
+     "bodyComposition": 0.435,
+     "nutrition": 0.169,
+     "smoking": 4.595,
+     "alcohol": 0.495,
+     "phenoAge": 4.302,
+     "bloodPressure": 1.066,
+     "lipids": 0.664
+    },
+    "weights": {
+     "sleepDuration": 0.714,
+     "sleepRegularity": 0.635,
+     "steps": 0.466,
+     "mvpa": 0.308,
+     "strength": 0.568,
+     "vo2max": 0.556,
+     "restingHR": 0.361,
+     "bodyComposition": 0.327,
+     "nutrition": 0.476,
+     "smoking": 0.795,
+     "alcohol": 0.714,
+     "phenoAge": 0.728,
+     "bloodPressure": 0.762,
+     "lipids": 0.847
+    },
+    "zones23": 0.282,
+    "zones45": 0.09
+   }
+  },
+  {
+   "name": "H7 H2 with every quality 0.5",
+   "profile": {
+    "age": 30,
+    "sex": "m"
+   },
+   "inputs": {
+    "sleepDuration": 7.4,
+    "sleepRegularity": 88,
+    "steps": 10500,
+    "mvpa": [
+     150,
+     70,
+     40
+    ],
+    "strength": 100,
+    "vo2max": 52,
+    "restingHR": 52,
+    "bodyComposition": 0.46,
+    "nutrition": 75,
+    "smoking": {},
+    "alcohol": 3,
+    "phenoAge": 20.425652279589556,
+    "bloodPressure": 114,
+    "lipids": 2.3
+   },
+   "quality": {
+    "sleepDuration": 0.5,
+    "sleepRegularity": 0.5,
+    "steps": 0.5,
+    "mvpa": 0.5,
+    "strength": 0.5,
+    "vo2max": 0.5,
+    "restingHR": 0.5,
+    "bodyComposition": 0.5,
+    "nutrition": 0.5,
+    "smoking": 0.5,
+    "alcohol": 0.5,
+    "phenoAge": 0.5,
+    "bloodPressure": 0.5,
+    "lipids": 0.5
+   },
+   "expected": {
+    "raw": -4.244,
+    "delta": -4.244,
+    "heraAge": 25.76,
+    "range80": 4.43,
+    "confidence": 50.0,
+    "groups": {
+     "Sleep": -0.234,
+     "Activity": -1.007,
+     "Fitness": -1.198,
+     "Lifestyle": -0.1,
+     "Blood": -1.707,
+     "Background": 0.0
+    },
+    "items": {
+     "sleepDuration": -0.055,
+     "sleepRegularity": -0.179,
+     "steps": -0.475,
+     "mvpa": -0.267,
+     "strength": -0.265,
+     "vo2max": -0.857,
+     "restingHR": -0.287,
+     "bodyComposition": -0.053,
+     "nutrition": -0.1,
+     "smoking": 0.0,
+     "alcohol": 0.0,
+     "phenoAge": -1.298,
+     "bloodPressure": -0.097,
+     "lipids": -0.311
+    },
+    "weights": {
+     "sleepDuration": 0.833,
+     "sleepRegularity": 0.777,
+     "steps": 0.636,
+     "mvpa": 0.471,
+     "strength": 0.725,
+     "vo2max": 0.714,
+     "restingHR": 0.531,
+     "bodyComposition": 0.493,
+     "nutrition": 0.645,
+     "smoking": 0.886,
+     "alcohol": 0.833,
+     "phenoAge": 0.842,
+     "bloodPressure": 0.865,
+     "lipids": 0.917
+    },
+    "zones23": -0.123,
+    "zones45": -0.144
+   }
+  },
+  {
+   "name": "H9 woman 58, quit 5 years ago at 53",
+   "profile": {
+    "age": 58,
+    "sex": "f"
+   },
+   "inputs": {
+    "sleepDuration": 6.3,
+    "sleepRegularity": 81,
+    "steps": 6550.0,
+    "mvpa": [
+     90,
+     20,
+     10
+    ],
+    "strength": 10,
+    "vo2max": 22.38,
+    "restingHR": 66,
+    "bodyComposition": 0.5851999999999999,
+    "nutrition": 60,
+    "smoking": {
+     "cigs": 15,
+     "yearsSmoked": 30,
+     "yearsSinceQuit": 5
+    },
+    "alcohol": 5,
+    "phenoAge": 51.75,
+    "bloodPressure": 126.5,
+    "lipids": 3.141
+   },
+   "quality": {},
+   "expected": {
+    "raw": 3.858,
+    "delta": 3.858,
+    "heraAge": 61.86,
+    "range80": 2.7,
+    "confidence": 100.0,
+    "groups": {
+     "Sleep": -0.001,
+     "Activity": 0.0,
+     "Fitness": 0.0,
+     "Lifestyle": 3.859,
+     "Blood": 0.0,
+     "Background": 0.0
+    },
+    "items": {
+     "sleepDuration": -0.001,
+     "sleepRegularity": 0.0,
+     "steps": 0.0,
+     "mvpa": 0.0,
+     "strength": 0.0,
+     "vo2max": -0.0,
+     "restingHR": 0.0,
+     "bodyComposition": 0.0,
+     "nutrition": 0.0,
+     "smoking": 3.859,
+     "alcohol": 0.0,
+     "phenoAge": 0.0,
+     "bloodPressure": 0.0,
+     "lipids": 0.0
+    },
+    "weights": {
+     "sleepDuration": 0.714,
+     "sleepRegularity": 0.635,
+     "steps": 0.466,
+     "mvpa": 0.308,
+     "strength": 0.568,
+     "vo2max": 0.556,
+     "restingHR": 0.361,
+     "bodyComposition": 0.327,
+     "nutrition": 0.476,
+     "smoking": 0.795,
+     "alcohol": 0.714,
+     "phenoAge": 0.728,
+     "bloodPressure": 0.762,
+     "lipids": 0.847
+    },
+    "zones23": 0.0,
+    "zones45": 0.0
+   }
+  },
+  {
+   "name": "H8 typical woman 45",
+   "profile": {
+    "age": 45,
+    "sex": "f"
+   },
+   "inputs": {
+    "sleepDuration": 6.3,
+    "sleepRegularity": 81,
+    "steps": 7000,
+    "mvpa": [
+     90,
+     20,
+     10
+    ],
+    "strength": 10,
+    "vo2max": 26.7,
+    "restingHR": 66,
+    "bodyComposition": 0.558,
+    "nutrition": 60,
+    "smoking": {},
+    "alcohol": 5,
+    "phenoAge": 39.1,
+    "bloodPressure": 117.0,
+    "lipids": 2.95
+   },
+   "quality": {},
+   "expected": {
+    "raw": -0.001,
+    "delta": -0.001,
+    "heraAge": 45.0,
+    "range80": 2.6,
+    "confidence": 100.0,
+    "groups": {
+     "Sleep": -0.001,
+     "Activity": 0.0,
+     "Fitness": 0.0,
+     "Lifestyle": 0.0,
+     "Blood": 0.0,
+     "Background": 0.0
+    },
+    "items": {
+     "sleepDuration": -0.001,
+     "sleepRegularity": 0.0,
+     "steps": 0.0,
+     "mvpa": 0.0,
+     "strength": 0.0,
+     "vo2max": -0.0,
+     "restingHR": 0.0,
+     "bodyComposition": 0.0,
+     "nutrition": 0.0,
+     "smoking": 0.0,
+     "alcohol": 0.0,
+     "phenoAge": 0.0,
+     "bloodPressure": 0.0,
+     "lipids": 0.0
+    },
+    "weights": {
+     "sleepDuration": 0.714,
+     "sleepRegularity": 0.635,
+     "steps": 0.466,
+     "mvpa": 0.308,
+     "strength": 0.568,
+     "vo2max": 0.556,
+     "restingHR": 0.361,
+     "bodyComposition": 0.327,
+     "nutrition": 0.476,
+     "smoking": 0.795,
+     "alcohol": 0.714,
+     "phenoAge": 0.728,
+     "bloodPressure": 0.762,
+     "lipids": 0.847
+    },
+    "zones23": 0.0,
+    "zones45": 0.0
+   }
+  }
+ ],
+ "pace": [
+  {
+   "name": "P1 improving",
+   "weekly": [
+    -2.0,
+    -2.02,
+    -2.04,
+    -2.06,
+    -2.08,
+    -2.1,
+    -2.12,
+    -2.14,
+    -2.16,
+    -2.18,
+    -2.2,
+    -2.22,
+    -2.24,
+    -2.26,
+    -2.28,
+    -2.3,
+    -2.32,
+    -2.34,
+    -2.36,
+    -2.38,
+    -2.4,
+    -2.42,
+    -2.44,
+    -2.46,
+    -2.48,
+    -2.5
+   ],
+   "expected": {
+    "slope": -1.04355,
+    "se": 4.772308269415519e-16,
+    "pace": -0.04354999999999998,
+    "steady": false
+   }
+  },
+  {
+   "name": "P2 noise",
+   "weekly": [
+    -2.15,
+    -1.85,
+    -2.15,
+    -1.85,
+    -2.15,
+    -1.85,
+    -2.15,
+    -1.85,
+    -2.15,
+    -1.85,
+    -2.15,
+    -1.85,
+    -2.15,
+    -1.85,
+    -2.15,
+    -1.85,
+    -2.15,
+    -1.85,
+    -2.15,
+    -1.85,
+    -2.15,
+    -1.85,
+    -2.15,
+    -1.85,
+    -2.15,
+    -1.85
+   ],
+   "expected": {
+    "slope": 0.0,
+    "se": 0.6068489151200994,
+    "pace": 1.0,
+    "steady": true
+   }
+  },
+  {
+   "name": "P3 worsening",
+   "weekly": [
+    -3.05,
+    -2.92,
+    -2.99,
+    -2.86,
+    -2.93,
+    -2.8,
+    -2.87,
+    -2.74,
+    -2.81,
+    -2.68,
+    -2.75,
+    -2.62,
+    -2.69,
+    -2.56,
+    -2.63,
+    -2.5,
+    -2.57,
+    -2.44,
+    -2.51,
+    -2.38,
+    -2.45,
+    -2.32,
+    -2.39,
+    -2.26,
+    -2.33,
+    -2.2
+   ],
+   "expected": {
+    "slope": 1.5653250000000007,
+    "se": 0.20228297170669984,
+    "pace": 2.5653250000000005,
+    "steady": false
+   }
+  },
+  {
+   "name": "P4 too short",
+   "weekly": [
+    -2,
+    -2,
+    -2,
+    -2,
+    -2,
+    -2,
+    -2,
+    -2,
+    -2,
+    -2,
+    -2
+   ],
+   "expected": null
+  }
+ ],
+ "constants": {
+  "k": 0.090165,
+  "phenoBeta": {
+   "albumin": -0.03359355,
+   "creatinine": 0.009506491,
+   "glucose": 0.1953192,
+   "lnCRP": 0.09536762,
+   "lymph": -0.01199984,
+   "mcv": 0.02676401,
+   "rdw": 0.3306156,
+   "alp": 0.001868778,
+   "wbc": 0.05542406,
+   "age": 0.08035356
+  },
+  "phenoIntercept": -19.90667,
+  "phenoGamma": 0.007692696,
+  "phenoNumerator": 1.51714,
+  "phenoC1": 0.0055305,
+  "phenoC0": 141.50225,
+  "hrKnots": {
+   "steps_young": [
+    [
+     2000,
+     1.3
+    ],
+    [
+     3553,
+     1.0
+    ],
+    [
+     5801,
+     0.66
+    ],
+    [
+     7842,
+     0.56
+    ],
+    [
+     10000,
+     0.49
+    ],
+    [
+     10901,
+     0.47
+    ]
+   ],
+   "steps_old": [
+    [
+     2000,
+     1.25
+    ],
+    [
+     3553,
+     1.0
+    ],
+    [
+     5801,
+     0.6
+    ],
+    [
+     7842,
+     0.52
+    ]
+   ],
+   "mvpa": [
+    [
+     0,
+     1.0
+    ],
+    [
+     4.375,
+     0.77
+    ],
+    [
+     8.75,
+     0.69
+    ],
+    [
+     17.5,
+     0.63
+    ],
+    [
+     30,
+     0.61
+    ]
+   ],
+   "vigor": [
+    [
+     0,
+     1.0
+    ],
+    [
+     10,
+     0.97
+    ],
+    [
+     20,
+     0.94
+    ],
+    [
+     55,
+     0.88
+    ],
+    [
+     75,
+     0.87
+    ]
+   ],
+   "strength": [
+    [
+     0,
+     1.0
+    ],
+    [
+     20,
+     0.9
+    ],
+    [
+     40,
+     0.84
+    ],
+    [
+     60,
+     0.83
+    ],
+    [
+     100,
+     0.85
+    ],
+    [
+     140,
+     0.88
+    ]
+   ],
+   "sleep": [
+    [
+     4,
+     1.16
+    ],
+    [
+     5,
+     1.1
+    ],
+    [
+     6,
+     1.04
+    ],
+    [
+     6.6,
+     1.0
+    ],
+    [
+     8.0,
+     1.0
+    ],
+    [
+     9.0,
+     1.1
+    ],
+    [
+     10.0,
+     1.24
+    ]
+   ],
+   "sri": [
+    [
+     50,
+     1.6
+    ],
+    [
+     60,
+     1.45
+    ],
+    [
+     70,
+     1.2
+    ],
+    [
+     75,
+     1.1
+    ],
+    [
+     81,
+     1.0
+    ],
+    [
+     86,
+     0.95
+    ],
+    [
+     92,
+     0.9
+    ]
+   ],
+   "whtr": [
+    [
+     0.38,
+     1.1
+    ],
+    [
+     0.42,
+     1.0
+    ],
+    [
+     0.5,
+     1.0
+    ],
+    [
+     0.6,
+     1.24
+    ],
+    [
+     0.7,
+     1.54
+    ],
+    [
+     0.8,
+     1.9
+    ]
+   ],
+   "fat_m": [
+    [
+     6,
+     1.05
+    ],
+    [
+     10,
+     1.0
+    ],
+    [
+     22,
+     1.0
+    ],
+    [
+     32,
+     1.11
+    ],
+    [
+     42,
+     1.28
+    ]
+   ],
+   "fat_f": [
+    [
+     14,
+     1.05
+    ],
+    [
+     18,
+     1.0
+    ],
+    [
+     32,
+     1.0
+    ],
+    [
+     42,
+     1.11
+    ],
+    [
+     52,
+     1.28
+    ]
+   ],
+   "bmi": [
+    [
+     17,
+     1.51
+    ],
+    [
+     19.2,
+     1.13
+    ],
+    [
+     20.5,
+     1.0
+    ],
+    [
+     25,
+     1.0
+    ],
+    [
+     26.2,
+     1.07
+    ],
+    [
+     28.7,
+     1.2
+    ],
+    [
+     32.5,
+     1.45
+    ],
+    [
+     37.5,
+     1.94
+    ]
+   ],
+   "nutrition": [
+    [
+     20,
+     1.12
+    ],
+    [
+     40,
+     1.05
+    ],
+    [
+     60,
+     1.0
+    ],
+    [
+     80,
+     0.94
+    ],
+    [
+     100,
+     0.89
+    ]
+   ],
+   "alcohol_m": [
+    [
+     0,
+     1.0
+    ],
+    [
+     10,
+     1.0
+    ],
+    [
+     20,
+     1.02
+    ],
+    [
+     35,
+     1.05
+    ],
+    [
+     55,
+     1.19
+    ],
+    [
+     80,
+     1.35
+    ],
+    [
+     120,
+     1.6
+    ]
+   ],
+   "alcohol_f": [
+    [
+     0,
+     1.0
+    ],
+    [
+     10,
+     1.0
+    ],
+    [
+     20,
+     1.05
+    ],
+    [
+     35,
+     1.21
+    ],
+    [
+     55,
+     1.34
+    ],
+    [
+     80,
+     1.61
+    ],
+    [
+     120,
+     1.9
+    ]
+   ],
+   "a1c": [
+    [
+     5.4,
+     1.0
+    ],
+    [
+     5.7,
+     1.06
+    ],
+    [
+     6.0,
+     1.15
+    ],
+    [
+     6.5,
+     1.35
+    ],
+    [
+     7.0,
+     1.6
+    ],
+    [
+     8.0,
+     1.9
+    ],
+    [
+     9.0,
+     2.2
+    ]
+   ],
+   "sbp": [
+    [
+     115,
+     1.0
+    ],
+    [
+     125,
+     1.07
+    ],
+    [
+     135,
+     1.2
+    ],
+    [
+     145,
+     1.4
+    ],
+    [
+     155,
+     1.62
+    ],
+    [
+     165,
+     1.87
+    ],
+    [
+     175,
+     2.15
+    ]
+   ],
+   "lpa_mgdl": [
+    [
+     10,
+     1.0
+    ],
+    [
+     30,
+     1.02
+    ],
+    [
+     50,
+     1.06
+    ],
+    [
+     93,
+     1.2
+    ],
+    [
+     150,
+     1.25
+    ]
+   ],
+   "lpa_nmol": [
+    [
+     18,
+     1.0
+    ],
+    [
+     75,
+     1.02
+    ],
+    [
+     125,
+     1.06
+    ],
+    [
+     199,
+     1.2
+    ],
+    [
+     320,
+     1.25
+    ]
+   ],
+   "cigs": [
+    [
+     0,
+     1.0
+    ],
+    [
+     0.5,
+     1.64
+    ],
+    [
+     5,
+     1.87
+    ],
+    [
+     15,
+     2.4
+    ],
+    [
+     25,
+     2.8
+    ],
+    [
+     40,
+     3.2
+    ]
+   ],
+   "quit_u40": [
+    [
+     0,
+     1.0
+    ],
+    [
+     1,
+     0.45
+    ],
+    [
+     3,
+     0.2
+    ],
+    [
+     5,
+     0.15
+    ],
+    [
+     10,
+     0.08
+    ],
+    [
+     15,
+     0.04
+    ],
+    [
+     20,
+     0.02
+    ]
+   ],
+   "quit_o50": [
+    [
+     0,
+     1.0
+    ],
+    [
+     1,
+     0.85
+    ],
+    [
+     3,
+     0.65
+    ],
+    [
+     5,
+     0.5
+    ],
+    [
+     10,
+     0.25
+    ],
+    [
+     15,
+     0.12
+    ],
+    [
+     20,
+     0.05
+    ]
+   ]
+  },
+  "references": {
+   "pheno": {
+    "m": [
+     [
+      22,
+      -6.8
+     ],
+     [
+      35,
+      -6.3
+     ],
+     [
+      45,
+      -5.6
+     ],
+     [
+      55,
+      -4.6
+     ],
+     [
+      65,
+      -3.6
+     ],
+     [
+      75,
+      -1.9
+     ],
+     [
+      80,
+      -1.6
+     ]
+    ],
+    "f": [
+     [
+      22,
+      -6.9
+     ],
+     [
+      35,
+      -6.5
+     ],
+     [
+      45,
+      -5.9
+     ],
+     [
+      55,
+      -6.4
+     ],
+     [
+      65,
+      -5.9
+     ],
+     [
+      75,
+      -5.0
+     ],
+     [
+      80,
+      -4.7
+     ]
+    ]
+   },
+   "sbp": {
+    "m": [
+     [
+      25,
+      117
+     ],
+     [
+      35,
+      119
+     ],
+     [
+      45,
+      121
+     ],
+     [
+      55,
+      126
+     ],
+     [
+      65,
+      130
+     ],
+     [
+      75,
+      132
+     ]
+    ],
+    "f": [
+     [
+      25,
+      109
+     ],
+     [
+      35,
+      111
+     ],
+     [
+      45,
+      117
+     ],
+     [
+      55,
+      125
+     ],
+     [
+      65,
+      130
+     ],
+     [
+      75,
+      138
+     ]
+    ]
+   },
+   "whtr": {
+    "m": [
+     [
+      25,
+      0.49
+     ],
+     [
+      35,
+      0.53
+     ],
+     [
+      45,
+      0.55
+     ],
+     [
+      55,
+      0.56
+     ],
+     [
+      65,
+      0.575
+     ],
+     [
+      75,
+      0.583
+     ]
+    ],
+    "f": [
+     [
+      25,
+      0.51
+     ],
+     [
+      35,
+      0.54
+     ],
+     [
+      45,
+      0.558
+     ],
+     [
+      55,
+      0.581
+     ],
+     [
+      65,
+      0.595
+     ],
+     [
+      75,
+      0.593
+     ]
+    ]
+   },
+   "fat": {
+    "m": [
+     [
+      25,
+      20
+     ],
+     [
+      35,
+      22
+     ],
+     [
+      45,
+      24
+     ],
+     [
+      55,
+      25
+     ],
+     [
+      65,
+      26
+     ],
+     [
+      75,
+      27
+     ]
+    ],
+    "f": [
+     [
+      25,
+      36
+     ],
+     [
+      35,
+      37
+     ],
+     [
+      45,
+      38
+     ],
+     [
+      55,
+      39
+     ],
+     [
+      65,
+      40
+     ],
+     [
+      75,
+      40
+     ]
+    ]
+   },
+   "ldl": {
+    "m": [
+     [
+      25,
+      2.66
+     ],
+     [
+      35,
+      3.1
+     ],
+     [
+      45,
+      3.21
+     ],
+     [
+      55,
+      3.08
+     ],
+     [
+      65,
+      2.87
+     ],
+     [
+      75,
+      2.53
+     ]
+    ],
+    "f": [
+     [
+      25,
+      2.51
+     ],
+     [
+      35,
+      2.74
+     ],
+     [
+      45,
+      2.95
+     ],
+     [
+      55,
+      3.18
+     ],
+     [
+      65,
+      3.05
+     ],
+     [
+      75,
+      2.82
+     ]
+    ]
+   },
+   "a1c": {
+    "m": [
+     [
+      25,
+      5.2
+     ],
+     [
+      35,
+      5.3
+     ],
+     [
+      45,
+      5.5
+     ],
+     [
+      55,
+      5.6
+     ],
+     [
+      65,
+      5.7
+     ],
+     [
+      75,
+      5.8
+     ]
+    ],
+    "f": [
+     [
+      25,
+      5.2
+     ],
+     [
+      35,
+      5.3
+     ],
+     [
+      45,
+      5.4
+     ],
+     [
+      55,
+      5.6
+     ],
+     [
+      65,
+      5.7
+     ],
+     [
+      75,
+      5.8
+     ]
+    ]
+   },
+   "grip": {
+    "m": [
+     [
+      25,
+      45.3
+     ],
+     [
+      35,
+      46.8
+     ],
+     [
+      45,
+      45.1
+     ],
+     [
+      55,
+      41.8
+     ],
+     [
+      65,
+      39.0
+     ],
+     [
+      75,
+      33.1
+     ]
+    ],
+    "f": [
+     [
+      25,
+      29.1
+     ],
+     [
+      35,
+      29.8
+     ],
+     [
+      45,
+      29.2
+     ],
+     [
+      55,
+      27.2
+     ],
+     [
+      65,
+      25.1
+     ],
+     [
+      75,
+      20.7
+     ]
+    ]
+   },
+   "vo2": {
+    "m": [
+     [
+      25,
+      48.0
+     ],
+     [
+      35,
+      42.4
+     ],
+     [
+      45,
+      37.8
+     ],
+     [
+      55,
+      32.6
+     ],
+     [
+      65,
+      28.2
+     ],
+     [
+      75,
+      24.4
+     ]
+    ],
+    "f": [
+     [
+      25,
+      37.6
+     ],
+     [
+      35,
+      30.2
+     ],
+     [
+      45,
+      26.7
+     ],
+     [
+      55,
+      23.4
+     ],
+     [
+      65,
+      20.0
+     ],
+     [
+      75,
+      18.3
+     ]
+    ]
+   },
+   "rhr": {
+    "m": [
+     [
+      25,
+      62
+     ]
+    ],
+    "f": [
+     [
+      25,
+      66
+     ]
+    ]
+   }
+  },
+  "items": {
+   "sleepDuration": {
+    "g": "Sleep",
+    "c": 0.6,
+    "e": 0.4,
+    "sx": 0.25,
+    "pop": 0.3,
+    "pts": 4
+   },
+   "sleepRegularity": {
+    "g": "Sleep",
+    "c": 0.6,
+    "e": 0.4,
+    "sx": 3,
+    "pop": 0.8,
+    "pts": 5
+   },
+   "steps": {
+    "g": "Activity",
+    "c": 0.6,
+    "e": 0.3,
+    "sx": 500,
+    "pop": 1.6,
+    "pts": 7
+   },
+   "mvpa": {
+    "g": "Activity",
+    "c": 0.6,
+    "e": 0.3,
+    "sx": 0.15,
+    "pop": 0.9,
+    "pts": 7
+   },
+   "strength": {
+    "g": "Activity",
+    "c": 0.6,
+    "e": 0.4,
+    "sx": 10,
+    "pop": 0.5,
+    "pts": 4
+   },
+   "vo2max": {
+    "g": "Fitness",
+    "c": 0.8,
+    "e": 0.25,
+    "sx": 4,
+    "pop": 2.8,
+    "pts": 10
+   },
+   "restingHR": {
+    "g": "Fitness",
+    "c": 0.8,
+    "e": 0.3,
+    "sx": 1.5,
+    "pop": 0.9,
+    "pts": 6
+   },
+   "bodyComposition": {
+    "g": "Fitness",
+    "c": 0.9,
+    "e": 0.3,
+    "sx": 0.01,
+    "pop": 1.2,
+    "pts": 5
+   },
+   "grip": {
+    "g": "Fitness",
+    "c": 0.7,
+    "e": 0.3,
+    "sx": 2.5,
+    "pop": 1.8,
+    "pts": 0
+   },
+   "nutrition": {
+    "g": "Lifestyle",
+    "c": 0.6,
+    "e": 0.4,
+    "sx": 10,
+    "pop": 0.3,
+    "pts": 3
+   },
+   "smoking": {
+    "g": "Lifestyle",
+    "c": 1.0,
+    "e": 0.2,
+    "sx": 0,
+    "pop": 3.7,
+    "pts": 8
+   },
+   "alcohol": {
+    "g": "Lifestyle",
+    "c": 0.8,
+    "e": 0.4,
+    "sx": 0,
+    "pop": 0.7,
+    "pts": 3
+   },
+   "psychosocial": {
+    "g": "Lifestyle",
+    "c": 0.5,
+    "e": 0.5,
+    "sx": 0,
+    "pop": 1.0,
+    "pts": 0
+   },
+   "phenoAge": {
+    "g": "Blood",
+    "c": 1.0,
+    "e": 0.1,
+    "sx": 1.6,
+    "pop": 4.6,
+    "pts": 26
+   },
+   "bloodPressure": {
+    "g": "Blood",
+    "c": 1.0,
+    "e": 0.2,
+    "sx": 4,
+    "pop": 1.6,
+    "pts": 8
+   },
+   "lipids": {
+    "g": "Blood",
+    "c": 1.0,
+    "e": 0.3,
+    "sx": 0.25,
+    "pop": 1.0,
+    "pts": 4
+   },
+   "hba1c": {
+    "g": "Blood",
+    "c": 1.0,
+    "e": 0.3,
+    "sx": 0.15,
+    "pop": 1.0,
+    "pts": 0
+   },
+   "lpa": {
+    "g": "Blood",
+    "c": 1.0,
+    "e": 0.4,
+    "sx": 0,
+    "pop": 0.5,
+    "pts": 0
+   },
+   "history": {
+    "g": "Background",
+    "c": 0.8,
+    "e": 0.3,
+    "sx": 0,
+    "pop": 2.5,
+    "pts": 0
+   },
+   "family": {
+    "g": "Background",
+    "c": 0.5,
+    "e": 0.5,
+    "sx": 0,
+    "pop": 0.8,
+    "pts": 0
+   }
+  },
+  "overlap": [
+   [
+    "sleepDuration",
+    "sleepRegularity",
+    0.2
+   ],
+   [
+    "mvpa",
+    "steps",
+    0.5
+   ],
+   [
+    "steps",
+    "strength",
+    0.1
+   ],
+   [
+    "mvpa",
+    "strength",
+    0.2
+   ],
+   [
+    "mvpa",
+    "vo2max",
+    0.4
+   ],
+   [
+    "steps",
+    "vo2max",
+    0.3
+   ],
+   [
+    "restingHR",
+    "vo2max",
+    0.4
+   ],
+   [
+    "bodyComposition",
+    "vo2max",
+    0.25
+   ],
+   [
+    "strength",
+    "vo2max",
+    0.1
+   ],
+   [
+    "grip",
+    "vo2max",
+    0.15
+   ],
+   [
+    "phenoAge",
+    "vo2max",
+    0.15
+   ],
+   [
+    "mvpa",
+    "restingHR",
+    0.2
+   ],
+   [
+    "restingHR",
+    "steps",
+    0.15
+   ],
+   [
+    "bodyComposition",
+    "restingHR",
+    0.15
+   ],
+   [
+    "phenoAge",
+    "restingHR",
+    0.15
+   ],
+   [
+    "bodyComposition",
+    "steps",
+    0.2
+   ],
+   [
+    "bodyComposition",
+    "mvpa",
+    0.15
+   ],
+   [
+    "bodyComposition",
+    "phenoAge",
+    0.35
+   ],
+   [
+    "bloodPressure",
+    "bodyComposition",
+    0.15
+   ],
+   [
+    "bodyComposition",
+    "lipids",
+    0.15
+   ],
+   [
+    "bodyComposition",
+    "hba1c",
+    0.3
+   ],
+   [
+    "bodyComposition",
+    "nutrition",
+    0.15
+   ],
+   [
+    "grip",
+    "strength",
+    0.25
+   ],
+   [
+    "nutrition",
+    "smoking",
+    0.15
+   ],
+   [
+    "mvpa",
+    "nutrition",
+    0.15
+   ],
+   [
+    "nutrition",
+    "phenoAge",
+    0.1
+   ],
+   [
+    "alcohol",
+    "smoking",
+    0.2
+   ],
+   [
+    "phenoAge",
+    "smoking",
+    0.15
+   ],
+   [
+    "psychosocial",
+    "smoking",
+    0.15
+   ],
+   [
+    "sleepRegularity",
+    "smoking",
+    0.1
+   ],
+   [
+    "psychosocial",
+    "sleepDuration",
+    0.15
+   ],
+   [
+    "psychosocial",
+    "sleepRegularity",
+    0.1
+   ],
+   [
+    "psychosocial",
+    "steps",
+    0.1
+   ],
+   [
+    "sleepRegularity",
+    "steps",
+    0.15
+   ],
+   [
+    "bloodPressure",
+    "phenoAge",
+    0.1
+   ],
+   [
+    "history",
+    "phenoAge",
+    0.3
+   ],
+   [
+    "hba1c",
+    "history",
+    0.5
+   ],
+   [
+    "bloodPressure",
+    "history",
+    0.15
+   ],
+   [
+    "lipids",
+    "lpa",
+    0.1
+   ],
+   [
+    "history",
+    "lpa",
+    0.1
+   ]
+  ],
+  "medians": {
+   "m": {
+    "20": {
+     "albumin": 45,
+     "creatinine": 83.1,
+     "glucose": 5.0,
+     "crp": 0.12,
+     "lymph": 31.2,
+     "mcv": 88.9,
+     "rdw": 12.6,
+     "alp": 68,
+     "wbc": 6.9
+    },
+    "40": {
+     "albumin": 43,
+     "creatinine": 84.6,
+     "glucose": 5.27,
+     "crp": 0.178,
+     "lymph": 30.0,
+     "mcv": 89.9,
+     "rdw": 12.9,
+     "alp": 69,
+     "wbc": 6.8
+    },
+    "60": {
+     "albumin": 42,
+     "creatinine": 90.2,
+     "glucose": 5.55,
+     "crp": 0.2,
+     "lymph": 26.7,
+     "mcv": 91.5,
+     "rdw": 13.3,
+     "alp": 70,
+     "wbc": 6.8
+    }
+   },
+   "f": {
+    "20": {
+     "albumin": 42,
+     "creatinine": 61.9,
+     "glucose": 4.77,
+     "crp": 0.2,
+     "lymph": 31.0,
+     "mcv": 88.5,
+     "rdw": 12.9,
+     "alp": 61,
+     "wbc": 7.2
+    },
+    "40": {
+     "albumin": 41,
+     "creatinine": 64.5,
+     "glucose": 5.11,
+     "crp": 0.27,
+     "lymph": 31.0,
+     "mcv": 89.1,
+     "rdw": 13.1,
+     "alp": 70,
+     "wbc": 6.9
+    },
+    "60": {
+     "albumin": 41,
+     "creatinine": 70.7,
+     "glucose": 5.38,
+     "crp": 0.26,
+     "lymph": 30.0,
+     "mcv": 90.4,
+     "rdw": 13.3,
+     "alp": 75,
+     "wbc": 6.7
+    }
+   }
+  },
+  "imputedSD": {
+   "m": {
+    "20": {
+     "albumin": 1.12,
+     "creatinine": 1.4,
+     "glucose": 1.14,
+     "crp": 1.24,
+     "lymph": 1.03,
+     "mcv": 1.2,
+     "alp": 0.41,
+     "wbc": 1.19
+    },
+    "40": {
+     "albumin": 1.12,
+     "creatinine": 1.54,
+     "glucose": 1.8,
+     "crp": 1.17,
+     "lymph": 1.04,
+     "mcv": 1.32,
+     "alp": 0.4,
+     "wbc": 1.2
+    },
+    "60": {
+     "albumin": 1.12,
+     "creatinine": 2.19,
+     "glucose": 2.64,
+     "crp": 1.19,
+     "lymph": 1.1,
+     "mcv": 1.43,
+     "alp": 0.45,
+     "wbc": 1.14
+    }
+   },
+   "f": {
+    "20": {
+     "albumin": 1.12,
+     "creatinine": 1.12,
+     "glucose": 1.08,
+     "crp": 1.53,
+     "lymph": 1.03,
+     "mcv": 1.53,
+     "alp": 0.4,
+     "wbc": 1.26
+    },
+    "40": {
+     "albumin": 1.12,
+     "creatinine": 1.3,
+     "glucose": 1.56,
+     "crp": 1.42,
+     "lymph": 1.06,
+     "mcv": 1.59,
+     "alp": 0.47,
+     "wbc": 1.23
+    },
+    "60": {
+     "albumin": 1.12,
+     "creatinine": 1.89,
+     "glucose": 2.22,
+     "crp": 1.2,
+     "lymph": 1.13,
+     "mcv": 1.38,
+     "alp": 0.48,
+     "wbc": 1.14
+    }
+   }
+  },
+  "crpCensored": [
+   [
+    0.02,
+    0.01,
+    0.14
+   ],
+   [
+    0.03,
+    0.02,
+    0.39
+   ],
+   [
+    0.05,
+    0.03,
+    0.54
+   ],
+   [
+    0.1,
+    0.05,
+    0.65
+   ],
+   [
+    0.2,
+    0.08,
+    0.78
+   ],
+   [
+    0.3,
+    0.1,
+    0.87
+   ],
+   [
+    0.5,
+    0.14,
+    0.98
+   ],
+   [
+    0.6,
+    0.15,
+    1.02
+   ],
+   [
+    1.0,
+    0.17,
+    1.12
+   ]
+  ]
+ }
+}

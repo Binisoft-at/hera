@@ -1,0 +1,153 @@
+import Foundation
+import HeraBase
+
+/// A chat with Claude as the API sees it. It only ever grows at the end: the models check that nothing before
+/// their own thinking was changed, and prompt caching needs the same bytes. So instructions, tools and earlier
+/// messages can't be edited here. Another tone, model or tool list means a new conversation.
+public struct ClaudeConversation: Equatable, Sendable {
+    public let model: ClaudeModel
+    public let system: String
+    public let tools: [ToolSpec]
+    /// Names that are taken out of everything that is sent, such as the owner's.
+    public let hiddenNames: [String]
+    public private(set) var messages: [JSONValue] = []
+    /// Tool rounds since the last question.
+    public private(set) var toolRounds = 0
+    /// Calls that still need a result.
+    public private(set) var openCalls: [ToolCall] = []
+    /// Lines of facts the model already has, by id.
+    private var sentFacts: [String: String] = [:]
+    private var checkpoint: Checkpoint?
+
+    /// State before the last question, to take it back.
+    private struct Checkpoint: Equatable, Sendable {
+        var messageCount: Int
+        var sentFacts: [String: String]
+    }
+
+    /// Looking things up five times is enough for one question; then it has to answer (design choice).
+    public static let maxToolRounds = 5
+    /// About this many tokens the chat starts afresh, to keep the price of a question small (design choice).
+    public static let restartTokens = 24_000
+
+    public init(model: ClaudeModel, system: String, tools: [ToolSpec] = [], hiddenNames: [String] = []) {
+        self.model = model
+        self.system = system
+        self.tools = tools
+        self.hiddenNames = hiddenNames
+    }
+
+    /// Adds a question with the facts that are new or changed since the last one.
+    public mutating func ask(_ question: String, facts: [BuddyFact]) {
+        checkpoint = Checkpoint(messageCount: messages.count, sentFacts: sentFacts)
+        var content = openCalls.map { Self.block(ToolResult(callID: $0.id, text: "Not done: the owner went on with another question.", isError: true)) }
+        openCalls = []
+        toolRounds = 0
+        let fresh = facts.compactMap { fact -> String? in
+            let line = clean(FactSheet.line(fact))
+            guard sentFacts[fact.id] != line else { return nil }
+            sentFacts[fact.id] = line
+            return line
+        }
+        if !fresh.isEmpty {
+            let title = messages.isEmpty ? "FACTS" : "FACTS (new or changed)"
+            content.append(Self.text(([title] + fresh).joined(separator: "\n")))
+        }
+        let question = clean(question).trimmingCharacters(in: .whitespacesAndNewlines)
+        content.append(Self.text(question.isEmpty ? "?" : question))
+        messages.append(["role": "user", "content": .array(content)])
+    }
+
+    /// Asks for the answer again after a check failed.
+    public mutating func askAgain(_ instruction: String) {
+        messages.append(["role": "user", "content": [Self.text(instruction)]])
+    }
+
+    /// Adds the model's answer. False when there is nothing to keep, as after a refusal; then call `takeBack()`.
+    @discardableResult
+    public mutating func add(_ turn: ClaudeTurn) -> Bool {
+        switch turn.next {
+        case .giveUp: return false
+        case .show, .showCutOff, .runTools: break
+        }
+        messages.append(["role": "assistant", "content": .array(turn.echo)])
+        openCalls = turn.toolCalls
+        if !turn.toolCalls.isEmpty { toolRounds += 1 }
+        return true
+    }
+
+    /// Results of all open calls, in one message as the API wants it. A call without a result gets an error,
+    /// so the chat stays valid.
+    public mutating func add(results: [ToolResult]) {
+        guard !openCalls.isEmpty else { return }
+        let content = openCalls.map { call in
+            var result = results.first { $0.callID == call.id } ?? ToolResult(callID: call.id, text: "This didn't work.", isError: true)
+            result.text = clean(result.text)
+            return Self.block(result)
+        }
+        openCalls = []
+        messages.append(["role": "user", "content": .array(content)])
+    }
+
+    /// Takes the last question and everything after it back, so the chat can go on after an error.
+    public mutating func takeBack() {
+        guard let checkpoint else { return }
+        messages.removeSubrange(checkpoint.messageCount...)
+        sentFacts = checkpoint.sentFacts
+        openCalls = []
+        toolRounds = 0
+        self.checkpoint = nil
+    }
+
+    public func request(effort: ClaudeRequest.Effort = .low, maxTokens: Int = ClaudeRequest.defaultMaxTokens,
+                        allowsFallback: Bool = true) -> ClaudeRequest {
+        ClaudeRequest(model: model, system: system, tools: tools, messages: messages, effort: effort, maxTokens: maxTokens,
+                      allowsTools: toolRounds < Self.maxToolRounds, allowsFallback: allowsFallback)
+    }
+
+    /// All text the model has seen or written into a tool so far. Its answer may use these numbers, and no others.
+    public var knownText: String {
+        messages.flatMap { message -> [String] in
+            let isPerson = message["role"]?.string == "user"
+            return (message["content"]?.array ?? []).compactMap { block in
+                switch block["type"]?.string {
+                case "text": isPerson ? block["text"]?.string : nil
+                case "tool_result": block["content"]?.string
+                // A plan it wrote for the person may be described afterwards.
+                case "tool_use": block["input"]?.object?.values.compactMap(\.string).joined(separator: "\n")
+                default: nil
+                }
+            }
+        }.joined(separator: "\n")
+    }
+
+    public var estimatedTokens: Int {
+        HeraBuddy.estimatedTokens(system) + tools.reduce(0) { $0 + HeraBuddy.estimatedTokens($1.description + $1.schema.text()) }
+            + messages.reduce(0) { $0 + HeraBuddy.estimatedTokens($1.text()) }
+    }
+
+    /// Check before a new question, never between a tool call and its result.
+    public var shouldRestart: Bool { openCalls.isEmpty && estimatedTokens > Self.restartTokens }
+
+    /// A new conversation that knows the last exchanges as plain text. Without the old thinking blocks, which
+    /// only fit the old conversation; and without facts, so the next question brings a full set.
+    public func restarted(with exchanges: [BuddyChat.Exchange]) -> ClaudeConversation {
+        var result = ClaudeConversation(model: model, system: system, tools: tools, hiddenNames: hiddenNames)
+        for exchange in exchanges where !exchange.answer.allSatisfy(\.isWhitespace) {
+            result.messages.append(["role": "user", "content": [Self.text(clean(exchange.question.isEmpty ? "?" : exchange.question))]])
+            result.messages.append(["role": "assistant", "content": [Self.text(clean(exchange.answer))]])
+        }
+        return result
+    }
+
+    private func clean(_ text: String) -> String { PrivacyFilter.scrub(text, names: hiddenNames) }
+
+    private static func text(_ text: String) -> JSONValue { ["type": "text", "text": .string(text)] }
+
+    private static func block(_ result: ToolResult) -> JSONValue {
+        var block: [String: JSONValue] = ["type": "tool_result", "tool_use_id": .string(result.callID),
+                                          "content": .string(result.text.isEmpty ? "Nothing." : result.text)]
+        if result.isError { block["is_error"] = true }
+        return .object(block)
+    }
+}

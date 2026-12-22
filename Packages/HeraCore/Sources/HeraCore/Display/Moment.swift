@@ -1,0 +1,182 @@
+import Foundation
+import HeraBase
+import HeraBio
+import HeraBuddy
+import HeraLoad
+import HeraReadiness
+import HeraSleep
+
+/// Everything Hera knows at one moment. The buddy's facts, the widgets and the watch are made from it, so they always agree
+/// with what the pages show.
+public struct HeraMoment: Sendable {
+    /// The latest confirmed lab report in numbers.
+    public struct Labs: Equatable, Sendable {
+        public var total: Int
+        /// Outside the range printed on the report.
+        public var outside: Int
+        public var day: DayKey
+
+        public init(total: Int, outside: Int, day: DayKey) {
+            self.total = total
+            self.outside = outside
+            self.day = day
+        }
+    }
+
+    public var record: DayRecord
+    public var series: [MetricID: MetricSeries]
+    public var profile: Profile
+    public var bedtime: BedtimePlan?
+    public var caffeine: CaffeineDay?
+    public var forecast: EnergyForecast?
+    public var plan: [HeraPlanItem]
+    /// Journal questions for the watch.
+    public var questions: [HeraSnapshot.Question]
+    /// Programs' items for the watch and widgets.
+    public var planItems: [HeraSnapshot.PlanItem]
+    public var openQuestions: Int
+    public var bioAge: BioAgeResult?
+    public var labs: Labs?
+    public var workoutNames: [UUID: String]
+    public var now: Date
+    public var timeZone: TimeZone
+
+    public init(record: DayRecord, series: [MetricID: MetricSeries] = [:], profile: Profile = Profile(), bedtime: BedtimePlan? = nil,
+                caffeine: CaffeineDay? = nil, forecast: EnergyForecast? = nil, plan: [HeraPlanItem] = [],
+                questions: [HeraSnapshot.Question] = [], planItems: [HeraSnapshot.PlanItem] = [], openQuestions: Int = 0,
+                bioAge: BioAgeResult? = nil, labs: Labs? = nil, workoutNames: [UUID: String] = [:], now: Date, timeZone: TimeZone = .current) {
+        self.record = record
+        self.series = series
+        self.profile = profile
+        self.bedtime = bedtime
+        self.caffeine = caffeine
+        self.forecast = forecast
+        self.plan = plan
+        self.questions = questions
+        self.planItems = planItems
+        self.openQuestions = openQuestions
+        self.bioAge = bioAge
+        self.labs = labs
+        self.workoutNames = workoutNames
+        self.now = now
+        self.timeZone = timeZone
+    }
+
+    public var day: DayKey { record.day }
+    private var isToday: Bool { day == DayKey(now, timeZone: timeZone) }
+
+    // MARK: Facts for the buddy
+
+    public func context(_ screen: BuddyScreen, persona: BuddyPersona) -> BuddyContext {
+        let night = record.night
+        return BuddyContext(screen: screen, day: day, time: isToday ? ClockTime(now, timeZone: timeZone) : ClockTime(minutes: 20 * 60), facts: facts,
+                            persona: persona, wake: night.map { ClockTime($0.wokeUp, timeZone: timeZone) },
+                            bedtime: bedtime.map { ClockTime($0.lightsOut, timeZone: timeZone) })
+    }
+
+    public var facts: [BuddyFact] {
+        var facts: [BuddyFact] = []
+        for kind in ScoreKind.allCases {
+            let titles = Dictionary(record.card(kind, workoutNames: workoutNames).rows.map { ($0.id, $0.id) }) { a, _ in a }
+            facts += HeraFacts.score(record.result(kind), day: day, typical: usual(kind.metric)) { id in
+                titles[id].map { id in .both { record.card(kind, workoutNames: workoutNames).rows.first { $0.id == id }?.title ?? id } }
+            }
+        }
+        // The Health Monitor's values come with the range their engine worked out.
+        for tile in record.tiles where tile.range.value != nil {
+            facts.append(HeraFacts.metric(tile.metric, tile.range.value, day: day, typical: tile.range.median, low: tile.range.low, high: tile.range.high))
+        }
+        let known = Set(facts.compactMap(\.metric))
+        for metric in Self.extraMetrics where !known.contains(metric) {
+            guard let value = record[metric] else { continue }
+            facts.append(HeraFacts.metric(metric, value, day: day, typical: usual(metric)))
+        }
+        for metric in Self.weekly {
+            guard let series = series[metric], let fact = HeraFacts.week(metric, values: series.dictionary(from: day - 14, to: day), until: day) else { continue }
+            facts.append(fact)
+        }
+        facts += [HeraFacts.goal(.protein, record.nutrition.macros.proteinTarget, day: day),
+                  HeraFacts.goal(.calories, record.nutrition.calorieTarget, day: day),
+                  HeraFacts.goal(.water, record.nutrition.waterTarget, day: day), HeraFacts.mode(record.mode, day: day)].compactMap { $0 }
+        if record.strain.isKnown, !record.target.isPaused {
+            facts.append(HeraFacts.strainTarget(low: record.target.low, high: record.target.high, day: day))
+        }
+        if let alert = record.alert { facts.append(HeraFacts.alert(alert)) }
+        if let note = record.fatigueAlert { facts.append(HeraFacts.alert(note)) }
+        if isToday {
+            if let bedtime {
+                facts += HeraFacts.tonight(bedtime: ClockTime(bedtime.lightsOut, timeZone: timeZone), windDown: ClockTime(bedtime.windDown, timeZone: timeZone),
+                                           needMinutes: Double(bedtime.need.totalMinutes), day: day)
+            }
+            if let caffeine {
+                switch caffeine.cutOff {
+                case .until(let time): facts.append(HeraFacts.caffeineCutoff(time > now ? ClockTime(time, timeZone: timeZone) : nil, day: day))
+                case .notToday: facts.append(HeraFacts.caffeineCutoff(nil, day: day))
+                }
+            }
+            if openQuestions > 0 { facts.append(HeraFacts.journalOpen(openQuestions, day: day)) }
+            facts += HeraFacts.plan(plan, day: day)
+        }
+        if let bioAge {
+            facts += HeraFacts.biologicalAge(bioAge.heraAge, exactAge: profile.exactAge(on: day), low: bioAge.likelyRange?.lowerBound,
+                                            high: bioAge.likelyRange?.upperBound, day: day)
+        }
+        if let labs { facts += HeraFacts.labs(total: labs.total, outside: labs.outside, reportDay: labs.day) }
+        return facts
+    }
+
+    /// What the buddy may talk about besides the scores.
+    private static let extraMetrics: [MetricID] = [
+        .timeAsleep, .sleepNeed, .sleepBank, .sleepRegularity, .bedtime, .wakeTime, .deepMinutes, .remMinutes, .awakeMinutes, .napMinutes,
+        .hrv, .sleepingHeartRate, .restingHeartRate, .respiratoryRate, .oxygen, .wristTemperature, .steps, .exerciseMinutes, .activeEnergy,
+        .cardioLoad, .muscularLoad, .strengthMinutes, .cardioMinutes, .vo2Max, .heartRateRecovery, .calories, .protein, .carbs, .fat, .fiber,
+        .water, .caffeine, .alcohol, .weight, .bodyFat, .mindfulMinutes, .mood, .daylight, .tasksDone, .focusUnits,
+    ]
+    private static let weekly: [MetricID] = [.steps, .timeAsleep, .hrv, .sleepingHeartRate, .protein, .weight, .mindfulMinutes]
+
+    /// The person's own middle over the 60 days before, for metrics no engine gives a range for.
+    private func usual(_ metric: MetricID) -> Double? {
+        guard let series = series[metric] else { return nil }
+        let values = series.values(from: day - 60, to: day - 1).compactMap { $0 }
+        return values.count >= 7 ? Stats.median(values) : nil
+    }
+
+    // MARK: Widgets and watch
+
+    public func snapshot(persona: BuddyPersona) -> HeraSnapshot {
+        let context = context(.home, persona: persona)
+        let briefing = HeraInsights.briefing(context)
+        let scores = ScoreKind.allCases.map { kind in
+            let card = record.card(kind, workoutNames: workoutNames)
+            return HeraSnapshot.Score(result: card.result, word: card.word, reasons: card.rows.filter(\.isAvailable).prefix(5).map {
+                .init(id: $0.id, title: $0.title, detail: [$0.value, $0.typical].compactMap { $0 }.joined(separator: " · "), effect: Double($0.points ?? 0))
+            })
+        }
+        let past = record.energy.curve.filter { $0.date <= now }
+        // A point every half hour is enough for a face as small as a complication.
+        let thin = past.enumerated().filter { $0.offset % 2 == 0 || $0.offset == past.count - 1 }.map(\.element)
+        let curve = thin.map { HeraSnapshot.CurvePoint(date: $0.date, value: $0.value) }
+            + (forecast?.curve.dropFirst().enumerated().filter { $0.offset % 2 == 1 }.map { HeraSnapshot.CurvePoint(date: $0.element.date, value: $0.element.value, isForecast: true) } ?? [])
+        return HeraSnapshot(day: day, updatedAt: now, isGerman: HeraLanguage.isGerman, scores: scores,
+                            strainTarget: record.target.isPaused ? nil : min(record.target.low, record.target.high)...max(record.target.low, record.target.high),
+                            headline: briefing.title, insight: briefing.lines.first?.text ?? "", energy: curve,
+                            vitals: record.tiles.compactMap { tile in
+                                tile.range.value.map { .init(metric: tile.metric, value: $0, word: tile.range.status.title, isUsual: !tile.range.status.isOutside) }
+                            },
+                            questions: questions, plan: planItems, wokeAt: record.night?.wokeUp, windDownAt: bedtime?.windDown, bedtime: bedtime?.lightsOut,
+                            lastWorkoutEnd: record.workouts.map(\.end).max())
+    }
+}
+
+public extension DayRecord {
+    /// The body-signal card, when there is one today.
+    var alert: HeraAlert? {
+        guard body.level != nil, body.title != nil, body.text != nil else { return nil }
+        return HeraAlert(id: "bodySignals", title: .both { body.title ?? "" }, text: .both { body.text ?? "" },
+                         day: body.episode.startedOn ?? day, isImportant: body.isPush)
+    }
+
+    var fatigueAlert: HeraAlert? {
+        fatigue.map { flag in HeraAlert(id: "fatigue", title: .both { flag.title }, text: .both { flag.text }, day: day) }
+    }
+}
