@@ -113,7 +113,7 @@ struct BioAgeDial: View {
                 let years = Double(step) / 10
                 let isMajor = step % 10 == 0
                 let isLit = delta.map { $0 >= 0 ? (0...$0).contains(years) : ($0...0).contains(years) } ?? false
-                let color = isLit ? (years < 0 ? Palette.better : Palette.worse) : Palette.track
+                let color = isLit ? ((delta ?? 0) < 0 ? Palette.better : Palette.worse) : Palette.track
                 let length: CGFloat = isMajor ? 16 : 9
                 context.stroke(line(years, radius - length, radius, middle), with: .color(color),
                                style: StrokeStyle(lineWidth: isMajor ? 2.4 : 1.4, lineCap: .round))

@@ -112,7 +112,7 @@ private struct WorkoutContent: View {
             effort
             recovery
             if let session { WorkoutSetsCard(session: session) }
-            WorkoutMusclesCard(freshness: affected(session), end: workout.end)
+            WorkoutMusclesCard(worked: WorkedMuscles(workout, session: session, freshness: freshness), end: workout.end)
             source
             MetricFooter()
         }
@@ -260,13 +260,5 @@ private struct WorkoutContent: View {
         }.value
         guard !Task.isCancelled else { return }
         freshness = result
-    }
-
-    /// The muscles this workout used, most tired first. Without sets, those that are not fresh afterwards.
-    private func affected(_ session: StrengthSession?) -> [MuscleFreshness] {
-        let sorted = freshness.sorted { $0.freshness < $1.freshness }
-        guard let session else { return Array(sorted.filter { $0.state != .recovered }.prefix(6)) }
-        let used = Set(MuscleWork.of(session).map(\.muscle))
-        return sorted.filter { used.contains($0.muscle) }
     }
 }

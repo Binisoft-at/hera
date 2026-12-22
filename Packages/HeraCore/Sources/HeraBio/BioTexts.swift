@@ -17,16 +17,25 @@ public enum BioTexts {
 
     /// "About 7 years younger than your age". When the lowest value of 18 is shown, it says so instead.
     public static func comparison(_ result: BioAgeResult) -> String? {
+        comparison(result, age: tr("your age", "dein Alter"), realAge: tr("your real age", "dein echtes Alter"))
+    }
+
+    /// The same sentence for a picture the person shows to others: "About 7 years younger than my age".
+    public static func ownComparison(_ result: BioAgeResult) -> String? {
+        comparison(result, age: tr("my age", "mein Alter"), realAge: tr("my real age", "mein echtes Alter"))
+    }
+
+    private static func comparison(_ result: BioAgeResult, age word: String, realAge: String) -> String? {
         guard let age = result.calendarAge, let heraAge = result.heraAge, let delta = result.delta else { return nil }
         if age + delta < BioAgeEngine.minimumAge { return tr("18 is the lowest value Hera shows", "18 ist der niedrigste Wert, den Hera zeigt") }
         let years = Int(abs(heraAge - age).rounded())
-        if years == 0 { return tr("About your real age", "Ungefähr dein echtes Alter") }
+        if years == 0 { return tr("About \(realAge)", "Ungefähr \(realAge)") }
         if years == 1 {
-            return delta < 0 ? tr("About 1 year younger than your age", "Ungefähr 1 Jahr jünger als dein Alter")
-                : tr("About 1 year older than your age", "Ungefähr 1 Jahr älter als dein Alter")
+            return delta < 0 ? tr("About 1 year younger than \(word)", "Ungefähr 1 Jahr jünger als \(word)")
+                : tr("About 1 year older than \(word)", "Ungefähr 1 Jahr älter als \(word)")
         }
-        return delta < 0 ? tr("About \(years) years younger than your age", "Ungefähr \(years) Jahre jünger als dein Alter")
-            : tr("About \(years) years older than your age", "Ungefähr \(years) Jahre älter als dein Alter")
+        return delta < 0 ? tr("About \(years) years younger than \(word)", "Ungefähr \(years) Jahre jünger als \(word)")
+            : tr("About \(years) years older than \(word)", "Ungefähr \(years) Jahre älter als \(word)")
     }
 
     /// "−0.7 years", "typical" for less than 0.05, "–" when the item doesn't count.

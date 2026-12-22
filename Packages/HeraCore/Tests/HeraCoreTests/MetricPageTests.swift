@@ -129,6 +129,34 @@ struct MetricPageTests {
         #expect(HeraLanguage.$forced.withValue(true) { exercises.last?.bestText } == "12 Wiederholungen")
     }
 
+    @Test("The muscles of a workout come from its sets, from the sport, or stay unknown")
+    func workedMuscles() {
+        func workout(_ kind: ActivityKind, minutes: Double = 40) -> WorkoutRecord {
+            let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
+            return WorkoutRecord(kind: kind, start: start, end: start.addingTimeInterval(minutes * 60))
+        }
+        // Everything is a little tired, the chest most of all: that was yesterday.
+        let freshness = MuscleGroup.allCases.enumerated().map { index, muscle in
+            MuscleFreshness(muscle: muscle, freshness: 0.1 + 0.04 * Double(index), state: index < 8 ? .depleted : .recovering)
+        }
+        let run = WorkedMuscles(workout(.running), session: nil, freshness: freshness)
+        #expect(run.origin == .sport && run.list.map(\.muscle) == [.glutes, .hipFlexors, .quads, .hamstrings, .calves])
+
+        let sets = [Self.set("Row", 60, 8, [MuscleShare(.lats, 1), MuscleShare(.biceps, 0.5)]), Self.set("Squat", 40, 8, [MuscleShare(.quads, 1)], .warmup)]
+        let session = StrengthSession(title: "Pull", start: Date(), end: Date(), sets: sets)
+        let gym = WorkedMuscles(workout(.functionalStrength), session: session, freshness: freshness)
+        #expect(gym.origin == .sets && gym.list.map(\.muscle) == [.biceps, .lats], "the sets say more than the sport, and warm-ups don't count")
+        let empty = WorkedMuscles(workout(.strength), session: StrengthSession(title: "", start: Date(), end: Date(), sets: []), freshness: freshness)
+        #expect(empty.list.isEmpty)
+
+        let walk = WorkedMuscles(workout(.walking), session: nil, freshness: freshness)
+        #expect(walk.origin == .unknown && walk.list.map(\.muscle) == Array(MuscleGroup.allCases.prefix(6)))
+        #expect(WorkedMuscles(workout(.running, minutes: 3), session: nil, freshness: freshness).origin == .unknown)
+        let rested = MuscleGroup.allCases.map { MuscleFreshness(muscle: $0, freshness: 1, state: .recovered) }
+        #expect(WorkedMuscles(workout(.walking), session: nil, freshness: rested).list.isEmpty)
+        #expect(WorkedMuscles(workout(.running), session: nil, freshness: []).list.isEmpty, "nothing from George yet")
+    }
+
     @Test("The heart rate of a workout across midnight, thinned out")
     func heartRate() throws {
         let day = DayKey(Date()) - 3

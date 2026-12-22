@@ -4,6 +4,8 @@ import HeraCore
 /// The Biology tab: the Biological Age, how sure it is, what it is made of, and the values of the body and the lab.
 struct BiologyView: View {
     @Environment(AppModel.self) private var app
+    /// Kept as it was when "Share" was tapped, so the picture that is sent is the one on the screen.
+    @State private var picture: BioAgePicture?
 
     var body: some View {
         // Calculated once per redraw and handed down; the groups open and close in their own view.
@@ -19,6 +21,8 @@ struct BiologyView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) { menu(result) }
         }
+        .sheet(item: $picture) { picture in ShareBioAgeSheet(picture: picture) }
+        .task(id: result?.id) { if AppModel.opensBioAgePicture { picture = result.flatMap(BioAgePicture.init) } }
     }
 
     // MARK: Biological Age
@@ -193,20 +197,13 @@ struct BiologyView: View {
                 Button(tr("My answers", "Meine Antworten"), systemImage: "checklist") { app.open(.questionnaire) }
                 Divider()
             }
-            if let result, let text = shareText(result) {
-                ShareLink(item: text) { Label(tr("Share", "Teilen"), systemImage: "square.and.arrow.up") }
+            if let new = result.flatMap(BioAgePicture.init) {
+                Button(tr("Share", "Teilen"), systemImage: "square.and.arrow.up") { picture = new }
             }
             Button(tr("What the numbers mean", "Was die Zahlen bedeuten"), systemImage: "questionmark.circle") { app.open(.guide) }
         } label: {
             Label(tr("More", "Mehr"), systemImage: "ellipsis")
         }
-    }
-
-    /// Only what is on the card, and only when the person shares it.
-    private func shareText(_ result: BioAgeResult) -> String? {
-        guard !result.isUrgent, let number = BioTexts.headline(result) else { return nil }
-        let title = tr("My Biological Age: \(number)", "Mein biologisches Alter: \(number)")
-        return ([title] + [BioTexts.comparison(result), BioTexts.range(result)].compactMap { $0 }).joined(separator: "\n")
     }
 }
 

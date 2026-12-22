@@ -22,6 +22,8 @@ struct FactorPage: View {
                 .padding(.vertical, Space.small)
             }
             .listRowBackground(Color.clear)
+            // First, because the mark in the journal leads here.
+            FactorFindings(factor: factor)
             Section {
                 LabeledContent(tr("Group", "Gruppe"), value: factor.group.title)
                 LabeledContent(tr("Answer", "Antwort"), value: FactorDraft.Kind(factor.answer).title)
@@ -30,7 +32,6 @@ struct FactorPage: View {
             .listRowBackground(Palette.card)
             FactorSwitches(factor: factor)
             FactorHistory(factor: factor)
-            FactorFindings(factor: factor)
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
@@ -173,7 +174,7 @@ struct FactorFindings: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        let results = (app.health.insights?.results(for: factor.id) ?? []).filter { $0.tier.isFinding }
+        let results = app.health.insights?.findings(for: factor.id) ?? []
         if !results.isEmpty {
             Section(tr("What stood out", "Was aufgefallen ist")) {
                 ForEach(results) { result in

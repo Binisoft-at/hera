@@ -63,13 +63,17 @@ struct FitnessMuscles: Equatable, Sendable {
     subscript(muscle: MuscleGroup) -> MuscleFreshness? { list.first { $0.muscle == muscle } }
 }
 
-/// The big muscles first, all of them on request. Tap one to see when it was trained and when it is ready again.
+/// The body in colours, then the big muscles as a list, all of them on request. Tap one, here or there, to see when it was
+/// trained and when it is ready again.
 private struct FitnessFreshnessCard: View {
     let muscles: FitnessMuscles
 
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsAll = false
     @State private var opened: MuscleGroup?
+    /// Chosen on the figure. Its row comes first, so the answer stands right below the finger.
+    @State private var picked: MuscleGroup?
 
     private static let main: [MuscleGroup] = [.chest, .lats, .biceps, .triceps, .quads, .glutes]
 
@@ -91,12 +95,35 @@ private struct FitnessFreshnessCard: View {
     }
 
     private var shown: [MuscleFreshness] {
-        guard !showsAll else { return muscles.list }
-        return Self.main.compactMap { muscles[$0] }
+        let list = showsAll ? muscles.list : Self.main.compactMap { muscles[$0] }
+        guard let picked, let first = muscles[picked] else { return list }
+        return [first] + list.filter { $0.muscle != picked }
+    }
+
+    private var states: [MuscleGroup: FreshnessState] {
+        Dictionary(muscles.list.map { ($0.muscle, $0.state) }) { first, _ in first }
+    }
+
+    private func pick(_ muscle: MuscleGroup) {
+        let isOpen = opened == muscle
+        withAnimation(reduceMotion ? nil : .snappy) {
+            picked = isOpen ? nil : muscle
+            opened = isOpen ? nil : muscle
+        }
+    }
+
+    private func toggle(_ muscle: MuscleGroup) {
+        let isOpen = opened == muscle
+        withAnimation(reduceMotion ? nil : .snappy) {
+            opened = isOpen ? nil : muscle
+            if isOpen, picked == muscle { picked = nil }
+        }
     }
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 4) {
+            BodyFigureView(states: states, selected: opened) { muscle in pick(muscle) }
+            FreshnessLegend().padding(.vertical, Space.small)
             ForEach(shown) { muscle in row(muscle) }
             Button { withAnimation(.snappy) { showsAll.toggle() } } label: {
                 Label(showsAll ? tr("Show fewer", "Weniger anzeigen") : tr("Show all muscles", "Alle Muskeln anzeigen"), systemImage: showsAll ? "chevron.up" : "chevron.down")
@@ -107,11 +134,12 @@ private struct FitnessFreshnessCard: View {
             }
             .buttonStyle(.plain)
         }
+        .sensoryFeedback(.selection, trigger: opened)
     }
 
     private func row(_ muscle: MuscleFreshness) -> some View {
         let isOpen = opened == muscle.muscle
-        return Button { withAnimation(.snappy) { opened = isOpen ? nil : muscle.muscle } } label: {
+        return Button { toggle(muscle.muscle) } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(muscle.muscle.title).font(.subheadline).foregroundStyle(Palette.body)
@@ -120,7 +148,7 @@ private struct FitnessFreshnessCard: View {
                     Text(MetricID.strain.text(muscle.freshness * 100)).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
                         .frame(minWidth: 48, alignment: .trailing)
                 }
-                SegmentBar(share: muscle.freshness, tint: tint(muscle.state))
+                SegmentBar(share: muscle.freshness, tint: muscle.state.tint)
                 if isOpen { details(muscle) }
             }
             .padding(.vertical, 6)
@@ -130,14 +158,6 @@ private struct FitnessFreshnessCard: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityHint(tr("Shows when it was trained", "Zeigt, wann er trainiert wurde"))
-    }
-
-    private func tint(_ state: FreshnessState) -> Color {
-        switch state {
-        case .recovered: Palette.better
-        case .recovering: ScoreKind.energy.gradient[1]
-        case .depleted: ScoreKind.strain.gradient[1]
-        }
     }
 
     private func details(_ muscle: MuscleFreshness) -> some View {

@@ -187,18 +187,27 @@ struct WorkoutSetsCard: View {
 
 /// How fresh the used muscles were right after the workout and how long they need.
 struct WorkoutMusclesCard: View {
-    let freshness: [MuscleFreshness]
+    let worked: WorkedMuscles
     let end: Date
 
     var body: some View {
-        if !freshness.isEmpty {
+        if !worked.list.isEmpty {
             MetricPanel(LoadInfo.freshness.title, detail: tr("Right after the workout", "Direkt nach dem Training"), info: LoadInfo.freshness.text) {
-                ForEach(freshness) { muscle in row(muscle) }
-                if freshness.contains(where: \.isCalibrating) {
+                // Without knowing what worked, a figure would only claim something.
+                if worked.origin != .unknown { BodyFigureView(states: states, height: 150).padding(.bottom, 4) }
+                ForEach(worked.list) { muscle in row(muscle) }
+                if worked.origin == .sport {
+                    MetricNote(tr("Hera goes by the muscles this sport usually works.", "Hera geht von den Muskeln aus, die bei dieser Sportart meistens arbeiten."))
+                }
+                if worked.list.contains(where: \.isCalibrating) {
                     MetricNote(tr("Hera is still learning how much your muscles are used to.", "Hera lernt noch, wie viel deine Muskeln gewohnt sind."))
                 }
             }
         }
+    }
+
+    private var states: [MuscleGroup: FreshnessState] {
+        Dictionary(worked.list.map { ($0.muscle, $0.state) }) { first, _ in first }
     }
 
     private func row(_ muscle: MuscleFreshness) -> some View {
@@ -211,7 +220,7 @@ struct WorkoutMusclesCard: View {
                 Text(tr("\(percent)%", "\(percent)\u{00A0}%")).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
             }
             .font(.subheadline)
-            SegmentBar(share: muscle.freshness, tint: muscle.state == .recovered ? Palette.better : ScoreKind.strain.ink, segments: 20)
+            SegmentBar(share: muscle.freshness, tint: muscle.state.tint, segments: 20)
         }
         .accessibilityElement(children: .combine)
     }

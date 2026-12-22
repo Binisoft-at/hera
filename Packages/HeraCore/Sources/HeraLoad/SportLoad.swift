@@ -54,3 +54,11 @@ enum SportLoad {
         return muscles.map { MuscleShare($0.muscle, base * $0.share * 3 / Double(muscles.count)) }
     }
 }
+
+public extension WorkoutRecord {
+    /// The muscles this sport usually works: those the freshness counts, unless the workout belongs to a session from George.
+    /// Empty when the sport says nothing about them.
+    var usualMuscles: [MuscleGroup] {
+        SportLoad.muscleLoads(kind, minutes: activeMinutes, effort: bestEffort).map(\.muscle)
+    }
+}

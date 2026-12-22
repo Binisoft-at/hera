@@ -86,6 +86,16 @@ struct MuscleTests {
         #expect(near(hours(50) / hours(nil), 1.16, 1e-9) && near(hours(120) / hours(nil), 1.35, 1e-9) && hours(20) == hours(nil))
     }
 
+    @Test func theUsualMusclesOfASportAreThoseTheFreshnessCounts() {
+        let run = Make.workout(.running, from: 600, minutes: 60)
+        let old = session(1, hoursAgo: 900, now: Make.time(600))
+        let engine = MuscleEngine(strength: StrengthLog([old]), workouts: [run])
+        let tired = engine.freshness(at: Make.time(660)).filter { $0.freshness < 0.99 }.map(\.muscle)
+        #expect(!tired.isEmpty && Set(tired) == Set(run.usualMuscles))
+        #expect(Make.workout(.strength, from: 600, minutes: 60).usualMuscles.isEmpty && Make.workout(.walking, from: 600, minutes: 60).usualMuscles.isEmpty)
+        #expect(Make.workout(.running, from: 600, minutes: 3).usualMuscles.isEmpty, "too short to count")
+    }
+
     @Test func sportLoadsMusclesButAddsNoSets() throws {
         let tennis = Make.workout(.tennis, from: 600, minutes: 120, effort: 5)
         #expect(near(SportLoad.muscleLoads(.tennis, minutes: 120, effort: 5).first { $0.muscle == .quads }?.share, 4, 1e-9))

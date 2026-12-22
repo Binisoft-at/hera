@@ -1,6 +1,5 @@
 import SwiftUI
 import CoreTransferable
-import ImageIO
 import UniformTypeIdentifiers
 import HeraCore
 
@@ -24,8 +23,6 @@ struct DayPicture: Transferable, Sendable {
         var id: ScoreKind { kind }
     }
 
-    enum Failure: Error { case noImage }
-
     let title: String
     let parts: [Part]
 
@@ -43,16 +40,7 @@ struct DayPicture: Transferable, Sendable {
             .suggestedFileName("Hera.png")
     }
 
-    @MainActor private func png() throws -> Data {
-        let renderer = ImageRenderer(content: DayPictureView(picture: self))
-        renderer.scale = 3
-        guard let image = renderer.cgImage else { throw Failure.noImage }
-        let data = NSMutableData()
-        guard let target = CGImageDestinationCreateWithData(data as CFMutableData, UTType.png.identifier as CFString, 1, nil) else { throw Failure.noImage }
-        CGImageDestinationAddImage(target, image, nil)
-        guard CGImageDestinationFinalize(target) else { throw Failure.noImage }
-        return data as Data
-    }
+    @MainActor private func png() throws -> Data { try SharedPicture.png(of: DayPictureView(picture: self)) }
 }
 
 private struct DayPictureView: View {

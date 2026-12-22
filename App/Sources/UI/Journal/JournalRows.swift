@@ -33,9 +33,7 @@ struct JournalQuestionRow: View {
             HStack(spacing: Space.medium) {
                 SymbolBadge(symbol: row.factor.symbol, tint: row.factor.group.rowTint)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(row.factor.title.text)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Palette.text)
+                    JournalRowTitle(factor: row.factor)
                     if let detail {
                         Text(detail).font(.caption).foregroundStyle(Palette.label)
                     }
@@ -105,7 +103,7 @@ struct JournalMeasuredRow: View {
         HStack(spacing: Space.medium) {
             JournalRingBadge(symbol: row.factor.symbol, tint: row.factor.group.rowTint, progress: row.reading?.progress)
             VStack(alignment: .leading, spacing: 1) {
-                Text(row.factor.title.text).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
+                JournalRowTitle(factor: row.factor)
                 Text(detail).font(.caption).foregroundStyle(Palette.label).monospacedDigit()
             }
             .multilineTextAlignment(.leading)
@@ -167,6 +165,27 @@ struct JournalMeasuredRow: View {
         if let value = row.value { return value }
         if case .time = row.factor.answer { return .time(row.factor.suggestedTime) }
         return row.factor.stepped(nil, up: true) ?? .amount(0)
+    }
+}
+
+/// The name of a question, with a small mark when Hera has a reliable finding about it. The row opens the question's page,
+/// and there the finding comes first.
+private struct JournalRowTitle: View {
+    let factor: JournalFactor
+
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(factor.title.text).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
+            if app.health.insights?.findings(for: factor.id).isEmpty == false {
+                Image(systemName: "point.3.connected.trianglepath.dotted")
+                    .font(.caption)
+                    .foregroundStyle(Palette.info)
+                    .help(tr("Hera found a pattern", "Hera hat ein Muster gefunden"))
+                    .accessibilityLabel(tr("Hera found a pattern", "Hera hat ein Muster gefunden"))
+            }
+        }
     }
 }
 

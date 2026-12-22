@@ -204,8 +204,15 @@ public struct InsightRun: Codable, Equatable, Sendable {
     public func results(for metric: MetricID) -> [InsightResult] { results.filter { $0.metric == metric } }
 
     /// Likely and strong links, the most important first.
-    public var findings: [InsightResult] {
-        results.filter { $0.tier.isFinding }.sorted { ($0.importance, $1.id) > ($1.importance, $0.id) }
+    public var findings: [InsightResult] { Self.ranked(results.filter { $0.tier.isFinding }) }
+
+    /// The same for one question. The mark in the journal and the question's page both go by this.
+    public func findings(for factorID: String) -> [InsightResult] {
+        Self.ranked(results.filter { $0.factorID == factorID && $0.tier.isFinding })
+    }
+
+    private static func ranked(_ results: [InsightResult]) -> [InsightResult] {
+        results.sorted { ($0.importance, $1.id) > ($1.importance, $0.id) }
     }
 
     /// The findings as cards: factors that can't be told apart share one card. Each card starts with its largest effect.

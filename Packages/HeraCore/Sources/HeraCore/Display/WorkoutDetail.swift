@@ -25,6 +25,28 @@ public struct MuscleWork: Equatable, Identifiable, Sendable {
     }
 }
 
+/// The muscles a workout used, with their freshness right after it. Most tired first.
+public struct WorkedMuscles: Equatable, Sendable {
+    /// How Hera knows which muscles worked: from the sets in George, from what the sport usually works, or not at all.
+    public enum Origin: Sendable { case sets, sport, unknown }
+
+    public let origin: Origin
+    /// When the muscles are unknown: up to six that are not fresh afterwards, for whatever reason.
+    public let list: [MuscleFreshness]
+
+    public init(_ workout: WorkoutRecord, session: StrengthSession?, freshness: [MuscleFreshness]) {
+        let usual = workout.usualMuscles
+        origin = session != nil ? .sets : usual.isEmpty ? .unknown : .sport
+        let sorted = freshness.sorted { ($0.freshness, $0.muscle) < ($1.freshness, $1.muscle) }
+        guard origin != .unknown else {
+            list = Array(sorted.filter { $0.state != .recovered }.prefix(6))
+            return
+        }
+        let used = Set(session.map { MuscleWork.of($0).map(\.muscle) } ?? usual)
+        list = sorted.filter { used.contains($0.muscle) }
+    }
+}
+
 /// One exercise of a gym session.
 public struct ExerciseWork: Equatable, Identifiable, Sendable {
     public var name: String

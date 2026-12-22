@@ -82,6 +82,11 @@ extension AppModel {
     }
 }
 
+extension AppModel {
+    /// "biology:share" shows the picture of the Biological Age as it is before sharing.
+    static var opensBioAgePicture: Bool { LaunchOptions.current.isDemo && LaunchOptions.current.screen == "biology:share" }
+}
+
 /// One page of the settings, opened directly for a picture.
 struct DemoSettingsPage: View {
     let name: String

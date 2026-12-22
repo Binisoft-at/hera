@@ -322,6 +322,17 @@ struct InsightTests {
         #expect(Demo.result("d", .sleepingHeartRate, -2).isGood == true)
     }
 
+    @Test func onlyReliableResultsMarkAQuestion() {
+        let run = InsightRun(today: Demo.monday, windowDays: 90, testCount: 3, results: [
+            Demo.result("a", .recovery, 9), Demo.result("a", .timeAsleep, 30, tier: .noClearLink), Demo.result("b", .recovery, 9, tier: .early),
+        ])
+        #expect(run.findings(for: "a").map(\.metric) == [.recovery])
+        #expect(run.findings(for: "b").isEmpty && run.findings(for: "unknown").isEmpty)
+        // On the question's page the biggest effect comes first, in the same order as on the page of all patterns.
+        let two = InsightRun(today: Demo.monday, windowDays: 90, testCount: 2, results: [Demo.result("a", .recovery, 4), Demo.result("a", .sleepingHeartRate, -9)])
+        #expect(two.findings(for: "a").map(\.metric) == [.sleepingHeartRate, .recovery] && two.findings(for: "a") == two.findings)
+    }
+
     @Test func emptyAndAbsurdRequests() throws {
         let nothing = InsightRequest(today: Demo.monday, factors: [], answers: JournalBook(), values: [:])
         #expect(InsightEngine.run(nothing)?.results.isEmpty == true)

@@ -55,6 +55,8 @@ private struct FactorForm: View {
 
     var body: some View {
         Form {
+            // First, because the mark in the journal leads here.
+            if let factor { FactorFindings(factor: factor) }
             naming
             kind
             time
@@ -62,7 +64,6 @@ private struct FactorForm: View {
             if let factor {
                 FactorSwitches(factor: factor)
                 FactorHistory(factor: factor)
-                FactorFindings(factor: factor)
                 delete(factor)
             }
         }
