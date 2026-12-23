@@ -184,6 +184,25 @@ struct DemoScroll: ViewModifier {
     }
 }
 
+/// The same for a form, which only scrolls to one of its rows: `-DemoScroll 1` goes to the first of `stops`, and so on.
+struct DemoFormScroll: ViewModifier {
+    let stops: [String]
+
+    func body(content: Content) -> some View {
+        let screens = LaunchOptions.current.isDemo ? UserDefaults.standard.integer(forKey: "DemoScroll") : 0
+        if screens > 0, let stop = stops.prefix(screens).last {
+            ScrollViewReader { form in
+                content.task {
+                    try? await Task.sleep(for: .seconds(2.5))
+                    form.scrollTo(stop, anchor: .top)
+                }
+            }
+        } else {
+            content
+        }
+    }
+}
+
 /// `-Demo -DemoAppearance dark` (or `light`), for the pictures of the Mac: a script can't switch the whole Mac over. It counts as if it
 /// had been chosen in the settings, but only for this run. Nothing is stored, and a choice made in the settings of this device comes first.
 enum DemoAppearance {

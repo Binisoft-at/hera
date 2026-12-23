@@ -30,7 +30,7 @@ struct MorningSettingsView: View {
                 punctual
             }
         }
-        .modifier(DemoScroll())
+        .modifier(DemoFormScroll(stops: [MorningPart.recovery.id, "watch"]))
         .animation(.snappy, value: morning.isOn)
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -93,7 +93,7 @@ struct MorningSettingsView: View {
     private var parts: some View {
         Section {
             ForEach(MorningPart.allCases) { part in
-                Toggle(isOn: contains(part)) { SettingsTitle(part.title) }
+                Toggle(isOn: contains(part)) { SettingsTitle(part.title) }.id(part.id)
             }
         } header: {
             SettingsHeader(tr("What's in it", "Was drinsteht"))
@@ -129,7 +129,7 @@ struct MorningSettingsView: View {
                               note: tr("Without it, I only notice your morning when you open Hera.", "Ohne sie merke ich deinen Morgen erst, wenn du Hera öffnest."))
                 Button { open(UIApplication.openSettingsURLString) } label: { SettingsActionLabel(tr("Open the settings", "Einstellungen öffnen"), symbol: "gear") }
             }
-            tip("applewatch", tr("Wear your watch at night", "Trag deine Uhr in der Nacht"), tr("Your sleep reaches your iPhone a few minutes after you get up.", "Dein Schlaf kommt ein paar Minuten nach dem Aufstehen auf dein iPhone."))
+            tip("applewatch", tr("Wear your watch at night", "Trag deine Uhr in der Nacht"), tr("Your sleep reaches your iPhone a few minutes after you get up.", "Dein Schlaf kommt ein paar Minuten nach dem Aufstehen auf dein iPhone.")).id("watch")
             tip("lock.open", tr("Unlock your iPhone once", "Entsperr dein iPhone einmal"), tr("Until then, Apple keeps your health data locked, for me too.", "Bis dahin hält Apple deine Gesundheitsdaten verschlossen, auch für mich."))
             tip("square.stack", tr("Leave Hera open in the background", "Lass Hera im Hintergrund offen"), tr("If you swipe her away in the app switcher, iOS doesn't wake her any more.", "Wischst du sie im App-Umschalter weg, weckt iOS sie nicht mehr."))
             tip("moon.zzz", tr("If you use the Sleep Focus", "Wenn du den Schlaf-Fokus nutzt"), tr("It holds messages back until it ends. Allow Hera there if you get up earlier.", "Er hält Mitteilungen zurück, bis er endet. Erlaub Hera dort, wenn du früher aufstehst."))
