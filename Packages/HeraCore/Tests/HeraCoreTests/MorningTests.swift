@@ -131,6 +131,10 @@ struct MorningTests {
         try Data(#"{"v":1,"source":"serena","day":"2026-12-10","awakeAt":"2026-12-10T06:49:00+01:00","by":"alarmWatch","writtenAt":"2026-12-10T06:49:03+01:00","nextAlarm":"2026-12-11T06:45:00+01:00","new":[1]}"#.utf8).write(to: file)
         #expect(SerenaWake.read(in: folder) == SerenaWake(day: Self.today, awakeAt: Self.at("06:49"), isAlarm: true, nextAlarm: Self.at("06:45", Self.today + 1)))
         func read(_ text: String) -> SerenaWake? { SerenaWake.read(Data(text.utf8)) }
+        // Byte for byte the file from Serena's own tests (docs/HERA.md in her repository).
+        let hers = try #require(read(#"{"awakeAt":"2026-12-23T06:49:00+01:00","by":"alarmWatch","day":"2026-12-23","nextAlarm":"2026-12-24T06:45:00+01:00","source":"serena","v":1,"writtenAt":"2026-12-23T06:49:02+01:00"}"#))
+        let day = try #require(DayKey("2026-12-23"))
+        #expect(hers == SerenaWake(day: day, awakeAt: Self.at("06:49", day), isAlarm: true, nextAlarm: Self.at("06:45", day + 1)))
         #expect(read(#"{"v":1,"source":"serena","day":"2026-12-10"}"#) == SerenaWake(day: Self.today))
         #expect(read(#"{"v":1,"source":"serena","day":"2026-12-10","awakeAt":"soon","by":"opened"}"#) == SerenaWake(day: Self.today))
         for broken in ["", "[]", #"{"v":2,"source":"serena","day":"2026-12-10"}"#, #"{"v":1,"source":"nina","day":"2026-12-10"}"#, #"{"v":1,"source":"serena","day":"2026-13-10"}"#] {
