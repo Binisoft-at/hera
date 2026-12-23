@@ -62,17 +62,18 @@ public struct MorningMessage: Equatable, Sendable {
         var times = [tr("\(from) to \(to)", "\(from) bis \(to)")]
         if parts.contains(.stages), let stages = night.stages {
             let deep = HeraFormat.duration(minutes: stages.deepMinutes), rem = HeraFormat.duration(minutes: stages.remMinutes)
-            times.append(tr("deep \(deep), REM \(rem)", "tief \(deep), REM \(rem)"))
+            times += [tr("deep \(deep)", "tief \(deep)"), "REM \(rem)"]
         }
 
-        /// "HRV 54 ms (usually 49 ms)", against the same middle as on the Health Monitor.
-        func signal(_ part: MorningPart, _ metric: MetricID, _ name: String) -> String? {
+        /// "HRV 54 (usually 49)", against the same middle as on the Health Monitor. Everybody knows these units, and a line on the lock screen is short.
+        func signal(_ part: MorningPart, _ metric: MetricID, _ name: String, withUnit: Bool = false) -> String? {
             guard parts.contains(part), let range = record.tiles.first(where: { $0.metric == metric })?.range, let value = range.value else { return nil }
             let usual = range.low == nil ? nil : range.median.map { tr(" (usually \(metric.text($0, withUnit: false)))", " (sonst \(metric.text($0, withUnit: false)))") }
-            return name + " " + metric.text(value) + (usual ?? "")
+            return name + " " + metric.text(value, withUnit: withUnit) + (usual ?? "")
         }
         let heart = [signal(.hrv, .hrv, "HRV"), signal(.heartRate, .sleepingHeartRate, tr("Heart rate", "Puls"))]
-        let others = [signal(.breathing, .respiratoryRate, tr("Breathing", "Atmung")), signal(.temperature, .wristTemperature, tr("Wrist", "Handgelenk"))]
+        let breathing = signal(.breathing, .respiratoryRate, tr("Breathing", "Atmung"))
+        let temperature = signal(.temperature, .wristTemperature, tr("Wrist", "Handgelenk"), withUnit: true)
         let bank = parts.contains(.sleepBank) ? record[.sleepBank].map { MetricID.sleepBank.title + " " + MetricID.sleepBank.text($0) } : nil
 
         var target: String?
@@ -82,11 +83,12 @@ public struct MorningMessage: Equatable, Sendable {
         }
         // A clear hint of the body is worth more than any number, so it comes first.
         let alert = record.body.level.flatMap { $0 == .notice ? nil : record.alert?.title.text }
-        body = [alert, Self.line(times), Self.line(heart), Self.line(others), bank, target].compactMap { $0 }.joined(separator: "\n")
+        body = [alert, Self.line(times), Self.line(heart), breathing, temperature, bank, target].compactMap { $0 }.joined(separator: "\n")
     }
 
+    /// Where a line is too long, it breaks between two values and never inside one.
     private static func line(_ parts: [String?]) -> String? {
-        let known = parts.compactMap { $0 }
-        return known.isEmpty ? nil : known.joined(separator: " · ")
+        let known = parts.compactMap { $0?.replacingOccurrences(of: " ", with: "\u{00A0}") }
+        return known.isEmpty ? nil : known.joined(separator: "\u{00A0}· ")
     }
 }

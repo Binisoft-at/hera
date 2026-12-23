@@ -252,7 +252,17 @@ struct MorningTests {
             record.recovery.score = .missing(.recovery, .notEnoughHistory, engine: "test")
             let message = try #require(MorningMessage(record))
             #expect(message.title == "Schlaf " + record.card(.sleep).valueText)
-            #expect(message.body == "23:13 bis 06:48")
+            #expect(message.body == "23:13\u{00A0}bis\u{00A0}06:48")
+        }
+    }
+
+    @Test("A line breaks between two values, never inside one")
+    func breaks() throws {
+        try HeraLanguage.$forced.withValue(true) {
+            let lines = try #require(MorningMessage(Self.record())).body.split(separator: "\n").map(String.init)
+            #expect(lines[0].split(separator: " ").count == 3 && lines[0].split(separator: " ")[1].hasPrefix("tief"))
+            #expect(lines[1].split(separator: " ").count == 2 && lines[1].split(separator: " ")[1].hasPrefix("Puls"))
+            #expect(lines.allSatisfy { $0.count <= 42 }, "\(lines)")
         }
     }
 }

@@ -30,6 +30,7 @@ struct MorningSettingsView: View {
                 punctual
             }
         }
+        .modifier(DemoScroll())
         .animation(.snappy, value: morning.isOn)
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -60,7 +61,8 @@ struct MorningSettingsView: View {
     private var preview: some View {
         Section {
             if let message = morning.lastMessage {
-                MorningPreview(message: message)
+                // The row is as wide as a message on the lock screen, so lines break where they will.
+                MorningPreview(message: message).alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                 Button(action: sendSample) { SettingsActionLabel(tr("Send it to me now", "Jetzt probeweise schicken"), symbol: "paperplane") }
             } else {
                 Text(tr("After your first night with your watch you see here how it looks.", "Nach deiner ersten Nacht mit Uhr siehst du hier, wie sie aussieht.")).foregroundStyle(Palette.label)
@@ -164,8 +166,6 @@ private struct MorningPreview: View {
             .contentTransition(.opacity)
             .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(Space.medium)
-        .background(Palette.raised, in: .rect(cornerRadius: Space.corner, style: .continuous))
         .padding(.vertical, Space.small)
         .accessibilityElement(children: .combine)
     }
