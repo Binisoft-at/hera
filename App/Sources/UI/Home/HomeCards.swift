@@ -180,7 +180,8 @@ struct HomeMonitorCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HomeSection(title: HomeCard.monitor.title, detail: HealthMonitor.summary(record.tiles)) {
+        HomeSection(title: HomeCard.monitor.title, detail: record.isNightRunning == true ? tr("They come in the morning.", "Sie kommen am Morgen.")
+            : HealthMonitor.summary(record.tiles)) {
             LazyVGrid(columns: HomeGrid.columns(typeSize), spacing: Space.medium) {
                 ForEach(HealthMonitor.metrics, id: \.self) { metric in MetricTile(metric: metric, showsRail: true) }
             }
