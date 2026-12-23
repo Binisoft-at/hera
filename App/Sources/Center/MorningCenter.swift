@@ -183,7 +183,7 @@ final class MorningCenter {
     private func withdraw() {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [Self.message])
-        center.removeDeliveredNotifications(withIdentifiers: [Self.message, Self.sample])
+        center.removeDeliveredNotifications(withIdentifiers: [Self.message])
     }
 
     /// The last night as a message, at once. False when there is none, or iOS doesn't allow it.
@@ -203,6 +203,7 @@ final class MorningCenter {
     func forget() {
         guard !isDemo else { return }
         withdraw()
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.sample])
         keep(nil)
     }
 
