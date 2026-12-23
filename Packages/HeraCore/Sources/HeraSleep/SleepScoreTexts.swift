@@ -133,15 +133,15 @@ public extension SleepNight {
         let goodFrom = tr(" From 85% on a night counts as good.", " Ab 85\u{00A0}% gilt eine Nacht als gut.")
         // Serena's curve for each of the three parts, taken out of her weighted sum (40, 35 and 25 percent).
         let forShare = (SleepScore.continuityScore(efficiency: efficiency / 100, wasoMinutes: 0, awakenings: 0) - 60) / 0.4
+        guard knowsTimeInBed else {
+            return ScoreRowText(title: title, value: "–", explanation:
+                tr("Only your sleep is known for this night, not the time in bed and not whether you woke up. So this part doesn't count, and the others count more.",
+                   "Für diese Nacht ist nur dein Schlaf bekannt, nicht die Zeit im Bett und nicht, ob du aufgewacht bist. Darum zählt dieser Teil nicht mit, und die anderen zählen mehr."))
+        }
         guard let awakeMinutes else {
-            let explanation = if latencyMinutes == nil {
-                tr("Only your sleep is known for this night, not the time in bed and not whether you woke up. So this part costs no points.",
-                   "Für diese Nacht ist nur dein Schlaf bekannt, nicht die Zeit im Bett und nicht, ob du aufgewacht bist. Darum kostet dieser Teil keine Punkte.")
-            } else {
-                ofBed + (forShare >= 85 ? "" : goodFrom)
-                    + tr(" Nobody recorded whether you woke up, so only this share counts here.",
-                         " Ob du aufgewacht bist, hat niemand aufgezeichnet, darum zählt hier nur dieser Anteil.")
-            }
+            let explanation = ofBed + (forShare >= 85 ? "" : goodFrom)
+                + tr(" Nobody recorded whether you woke up, so only this share counts here.",
+                     " Ob du aufgewacht bist, hat niemand aufgezeichnet, darum zählt hier nur dieser Anteil.")
             return ScoreRowText(title: title, value: "\(share) · " + tr("time awake not measured", "Wachphasen nicht gemessen"), explanation: explanation)
         }
         let awake = HeraFormat.duration(minutes: awakeMinutes)

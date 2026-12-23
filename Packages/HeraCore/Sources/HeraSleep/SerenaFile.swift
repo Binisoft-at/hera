@@ -67,10 +67,6 @@ public enum SerenaFile {
         switch HeraSleepReader.read(data) {
         case .failure(let error): return .unreadable(error.explanation)
         case .success(let read):
-            // The reader takes a list it can't read for an empty one, and that would delete every night here.
-            guard let all = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], all["nights"] is [Any] else {
-                return .unreadable(HeraSleepReadError.missingField("nights").explanation)
-            }
             guard let zone = TimeZone(identifier: read.file.timeZone) else { return .unreadable(HeraSleepReadError.missingField("timeZone").explanation) }
             let writtenAt = read.file.generatedDate ?? changedAt
             let nights = read.file.nights.compactMap { SerenaNight($0, formula: read.file.scoreVersion, timeZone: zone, writtenAt: writtenAt) }

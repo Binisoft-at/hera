@@ -61,7 +61,7 @@ struct SleepDayTests {
         let store = MemoryDayStore(days: demo.days), calculator = DayCalculator(store: store), today = DayCalculatorTests.today
         let fresh = try await calculator.run(from: nil, inputs: inputs)
         let before = DayRun.engines.replacingOccurrences(of: SleepEngine.version, with: "sleep.serena.v1")
-        #expect(SleepEngine.version == "sleep.serena.v2" && before != DayRun.engines)
+        #expect(SleepEngine.version == "sleep.serena.v3" && before != DayRun.engines)
 
         let records = await store.records(from: today - 29, to: today), memories = await store.memories(from: today - 29, to: today)
         let old = zip(records, memories).map { record, memory in

@@ -12,6 +12,9 @@ extension NightMetrics {
         inBedStart = min(inBedStart, sleepOnset)
         inBedEnd = max(inBedEnd, finalWake)
         inBedMinutes = max(asleepMinutes, inBedEnd.timeIntervalSince(inBedStart) / 60)
+        // Her whole minutes next to the seconds here are no time in bed.
+        if !interruptionsMeasured, inBedMinutes - asleepMinutes < 1 { inBedMinutes = asleepMinutes }
+        efficiencyMeasured = interruptionsMeasured || inBedMinutes > asleepMinutes
         efficiency = min(1, asleepMinutes / inBedMinutes)
         // Asleep before Hera saw anybody lie down: then she doesn't know how long it took.
         latencyMinutes = latencyMinutes == nil || sleepOnset < knownBed ? nil : sleepOnset.timeIntervalSince(knownBed) / 60

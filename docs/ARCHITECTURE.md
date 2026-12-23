@@ -33,6 +33,8 @@ they win: score and parts, asleep, need, base need, debt, bank, falling asleep a
 a night stays Hera's, from Apple Health.
 - `SerenaFile` reads and checks, `SerenaBook` keeps, `SleepNight.take` puts the numbers into the night. A part she left out is
   missing, not zero. Where Hera's own reason comes to another grade, the page says that Serena rated the part.
+- Serena only writes once `<app group>/Hera/` exists. `WidgetBridge.makeFolder` makes it at the first start.
+- A night of one block with nothing around it has no time in bed (`SleepNight.knowsTimeInBed`), so sleeping through isn't rated.
 - Hera looks at launch, when she comes to the front, on `at.binisoft.serena.hera.changed` and before every calculation, and reads
   only a file with a new date.
 - The file reaches back 62 days. Older nights stay in the book as they were, so no number changes because of its age. A night that is

@@ -188,8 +188,8 @@ public struct ScoreGuide: Hashable, Sendable, Identifiable {
                       both("Full points from your sleep need up to two hours more. Every tenth that is missing costs 15 points of this part.",
                            "Volle Punkte ab deinem Schlafbedarf bis zwei Stunden darüber. Jedes fehlende Zehntel kostet 15 Punkte dieses Teils.")),
             ScorePart("continuity", both("Sleeping through", "Durchschlafen"), weight: 25,
-                      both("Efficiency from 85%, up to 20 minutes awake and at most one longer awakening are very good. If nobody recorded your awakenings, only the efficiency counts.",
-                           "Effizienz ab 85 %, bis 20 Minuten wach und höchstens einmal länger aufgewacht sind sehr gut. Hat niemand dein Aufwachen aufgezeichnet, zählt nur die Effizienz.")),
+                      both("Efficiency from 85%, up to 20 minutes awake and at most one longer awakening are very good. If nobody recorded your awakenings, only the efficiency counts. If only the sleep itself is known, this part is left out.",
+                           "Effizienz ab 85 %, bis 20 Minuten wach und höchstens einmal länger aufgewacht sind sehr gut. Hat niemand dein Aufwachen aufgezeichnet, zählt nur die Effizienz. Ist nur der Schlaf selbst bekannt, bleibt dieser Teil draußen.")),
             ScorePart("timing", both("Timing", "Zeitpunkt"), weight: 25,
                       both("The middle of the night and your wake-up time against your usual ones, and your bedtime against the plan. The middle half an hour off gives 88, an hour 61. Waking up has 15 minutes for free. Earlier to bed costs nothing when you wake up as usual.",
                            "Die Mitte der Nacht und deine Aufwachzeit im Vergleich zu sonst, dazu deine Bettzeit im Vergleich zum Plan. Liegt die Mitte eine halbe Stunde daneben, gibt das 88, eine Stunde 61. Beim Aufwachen sind 15 Minuten frei. Früher ins Bett kostet nichts, wenn du wie sonst aufwachst.")),
@@ -213,7 +213,7 @@ public struct ScoreGuide: Hashable, Sendable, Identifiable {
         ],
         example: both("7 h 30 min of sleep with a need of 8 h, 15 minutes awake and everything else as it should be give about 95%.",
                       "7 h 30 min Schlaf bei 8 h Bedarf, 15 Minuten wach und alles andere in Ordnung ergeben ungefähr 95 %."),
-        version: "sleep.serena.v2")
+        version: "sleep.serena.v3")
 
     // MARK: Stress
 

@@ -83,8 +83,7 @@ private struct NightCard: View {
     private var facts: [MetricFact] {
         let sleep = [MetricFact(title: tr("Fell asleep", "Eingeschlafen"), value: time(night.fellAsleep), metric: .bedtime),
                      MetricFact(title: tr("Woke up", "Aufgewacht"), value: time(night.wokeUp), metric: .wakeTime)]
-        // Serena doesn't say how long somebody was in bed.
-        guard night.serena?.isAlone != true else { return sleep }
+        guard night.knowsTimeInBed else { return sleep }
         return sleep + [MetricFact(title: tr("In bed", "Im Bett"), value: HeraFormat.duration(minutes: night.inBedMinutes), metric: .timeInBed)]
     }
 

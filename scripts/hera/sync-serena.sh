@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Copies Serena's sleep engine into Hera, so both apps always show the same sleep score. The one difference is
-# serena-compile.patch: a formula in steps, because a slow Mac can't type-check it in one line. The result is the same.
+# Copies Serena's sleep engine into Hera unchanged, so both apps always show the same sleep score.
 # Usage: scripts/hera/sync-serena.sh /path/to/serena [commit]   (never edit Packages/SerenaCore by hand)
 #
 # Only what Hera needs comes along: the files HeraSleep uses, what those need to compile, and their tests. Serena's alarms,
@@ -21,7 +20,8 @@ sources=(
   # Needed by the tests, the ones here and Hera's own.
   DemoSleep Habits
 )
-tests=(DayAnalysisTests HeraTests NightBuilderTests RhythmTests ScoreTimingTests ScoringTests SourceSelectionTests)
+# ScoreMeasuredTests needs her trends and her coach. What it says about the score is in SleepRulesTests of HeraCore.
+tests=(DayAnalysisTests HeraReaderTests HeraTests NightBuilderTests RhythmTests ScoreTimingTests ScoringTests SourceSelectionTests)
 
 files=(Packages/SerenaCore/Package.swift Packages/SerenaCore/Tests/SerenaCoreTests/Fixtures/hera)
 for name in "${sources[@]}"; do files+=("Packages/SerenaCore/Sources/SerenaCore/$name.swift"); done
@@ -32,8 +32,6 @@ new="$(mktemp -d)"
 trap 'rm -rf "$new"' EXIT
 git -C "$src" archive "$commit" "${files[@]}" | tar -x -C "$new"
 echo "$commit" > "$new/Packages/SerenaCore/SOURCE_COMMIT"
-# When this fails, that formula has changed: make the patch anew, or delete it if Serena has the steps herself by now.
-(cd "$new" && patch -p1 --no-backup-if-mismatch < "$root/scripts/hera/serena-compile.patch")
 rm -rf "$root/Packages/SerenaCore"
 mv "$new/Packages/SerenaCore" "$root/Packages/SerenaCore"
 echo "SerenaCore copied from $commit"

@@ -20,7 +20,7 @@ internal import SerenaCore
 /// The regularity index and the heart rate dip are still shown, each with its own chart, but don't enter the score.
 public enum SleepEngine {
     /// Goes into `ScoreResult.engine`.
-    public static let version = "sleep.serena.v2"
+    public static let version = "sleep.serena.v3"
     /// A night needs this many days before it to be judged like in Serena.
     public static let historyDays = SleepHistory.lookBackDays
     /// Nights before the usual middle of the night is known. Until then the score says it is still learning.
@@ -108,8 +108,8 @@ public enum SleepEngine {
                                  wokeUp: onClock(metrics.finalWake), middle: onClock(metrics.midpoint),
                                  usualMiddle: usualMiddle, usualWake: usualWake, targetBedtime: plan.bedtime)
         let recorded = history.healthNights[entry.number]
-        // Who enters the time awake knows how long it was, but not how often. The engine counts it as one break.
-        let seesBreaks = metrics.interruptionsMeasured, countsBreaks = seesBreaks && recorded != nil
+        // Who enters the time awake knows how long it was, but not how often.
+        let seesBreaks = metrics.interruptionsMeasured, countsBreaks = metrics.awakeningsMeasured
         let fortnight = history.regularity(endingOn: entry.number, days: 14)
         let month = history.regularity(endingOn: entry.number, days: 28)
         var night = SleepNight(
@@ -164,7 +164,7 @@ public enum SleepEngine {
             let value: Double?, typical: Double?
             switch driver {
             case .duration: (value, typical) = (metrics.asleepMinutes, usual(\.asleepMinutes))
-            case .continuity: (value, typical) = (metrics.efficiency * 100, usual { $0.efficiency * 100 })
+            case .continuity: (value, typical) = (metrics.efficiencyMeasured ? metrics.efficiency * 100 : nil, usual { $0.efficiencyMeasured ? $0.efficiency * 100 : nil })
             case .timing: (value, typical) = (Double(timing.fellAsleep), usualOnset)
             case .depth: (value, typical) = (metrics.hasStages ? metrics.deepMinutes : nil, usual { $0.hasStages ? $0.deepMinutes : nil })
             case .latency: (value, typical) = (metrics.latencyMinutes, usual(\.latencyMinutes))
@@ -175,14 +175,12 @@ public enum SleepEngine {
             return ScoreDriver(id: driver.rawValue, metric: driver.metric, value: value, typical: typical,
                                effect: -Double(100 - part.score) * part.weight, weight: part.weight)
         }
-        let state: ScoreState
-        if before.count < calibrationNights {
-            state = .calibrating(have: before.count, need: calibrationNights)
-        } else if !metrics.hasStages {
-            // An unknown time to fall asleep is normal with Apple Watch and no reason for a warning.
-            state = .partial(missing: [SleepDriver.depth.rawValue])
+        // An unknown time to fall asleep is normal with Apple Watch and no reason for a warning.
+        let missing = SleepDriver.allCases.filter { $0 != .latency && score.contributor($0.factor) == nil }
+        let state: ScoreState = if before.count < calibrationNights {
+            .calibrating(have: before.count, need: calibrationNights)
         } else {
-            state = .ready
+            missing.isEmpty ? .ready : .partial(missing: missing.map(\.rawValue))
         }
         let confidence: Confidence = !isRecorded || before.count < calibrationNights || metrics.asleepMinutes < shortNightMinutes ? .low
             : metrics.hasStages && known >= SleepNeed.personalMinimumNights ? .high : .medium
@@ -239,7 +237,7 @@ public extension SleepNight {
             .bedtime: Double(timing.fellAsleep), .wakeTime: Double(timing.wokeUp),
             .sleepNeed: Double(need.totalMinutes), .sleepBank: bank.balanceHours,
         ]
-        if serena?.isAlone == true { (result[.timeInBed], result[.sleepEfficiency]) = (nil, nil) }
+        if !knowsTimeInBed { (result[.timeInBed], result[.sleepEfficiency]) = (nil, nil) }
         result[.sleepScore] = score.value
         result[.sleepLatency] = latencyMinutes
         result[.awakeMinutes] = awakeMinutes

@@ -51,7 +51,7 @@ struct SerenaFileTests {
         #expect(night.asleepMinutes == 437 && night.needMinutes == 495 && night.baseNeedMinutes == 480 && night.debtMinutes == 148 && night.bankMinutes == -148)
         #expect(night.fellAsleep == F.at(Self.day - 1, "23:12") && night.wokeUp == F.at(Self.day, "06:49") && night.takenAt == Self.written)
         // What she couldn't judge is missing and not zero.
-        #expect(delivery.nights[0].parts == ["duration": 83, "continuity": 100, "timing": 86])
+        #expect(delivery.nights[0].parts == ["duration": 83, "timing": 86])
         #expect(delivery.tonight == SerenaTonight(day: Self.day + 1, needMinutes: 501, baseNeedMinutes: 480, debtMinutes: 148))
     }
 
@@ -79,7 +79,7 @@ struct SerenaFileTests {
         #expect(reason(try Self.changed(top: ["source": "nina"])) == "Die Datei ist nicht von Serena")
         // Taken for an empty list it would delete every night in Hera.
         #expect(reason(try Self.changed(top: ["nights": nil])) == "„nights“ fehlt")
-        #expect(reason(try Self.changed(top: ["nights": "none"])) == "„nights“ fehlt")
+        #expect(reason(try Self.changed(top: ["nights": "none"])) == "„nights“ hat den falschen Typ")
         #expect(reason(try Self.changed(top: ["timeZone": "Mars"])) == "„timeZone“ fehlt")
         #expect(reason(try Self.changed(top: ["nights": [Any]()])) == nil)
     }
@@ -159,23 +159,38 @@ struct SerenaFileTests {
 
     @Test func aNightOnlyInHerDiaryBecomesANight() throws {
         let night = try night(Self.fixture(), days: [], on: Self.day - 1)
-        #expect(night.score.value == 89 && night.asleepMinutes == 435 && night.bank.debtMinutes == 105 && night.need.totalMinutes == 489)
+        #expect(night.score.value == 84 && night.asleepMinutes == 435 && night.bank.debtMinutes == 105 && night.need.totalMinutes == 489)
         #expect(night.serena?.isAlone == true && night.serena?.isDiary == true && !night.usesNote && night.sourceName == nil && !night.chartDiffers)
         // Nobody knows the time in bed, the stages or whether there were breaks.
         #expect(night.metrics[.timeInBed] == nil && night.metrics[.sleepEfficiency] == nil && night.awakeMinutes == nil && night.stages == nil && night.latencyMinutes == nil)
-        #expect(night.quality(.continuity) == 100 && night.text(for: .continuity).value == "–" && night.driver(.continuity)?.value == nil)
+        #expect(!night.knowsTimeInBed && night.quality(.continuity) == nil && night.driver(.continuity)?.value == nil)
+        HeraLanguage.$forced.withValue(true) {
+            let text = night.text(for: .continuity)
+            #expect(text.value == "–" && text.explanation.contains("ist nur dein Schlaf bekannt"))
+        }
+        // Graded before version 2 of her score, or with a time in bed that only she knows: still no share of the bed.
+        let graded = try self.night(Self.changed(night: ["asleepMin": 457, "components": ["duration": 82, "continuity": 100, "timing": 74], "score": 84]), days: [])
+        #expect(graded.quality(.continuity) == 100 && graded.driver(.continuity)?.value == nil)
+        HeraLanguage.$forced.withValue(true) {
+            let text = graded.text(for: .continuity)
+            #expect(text.value == "–" && text.explanation.hasPrefix("Diesen Teil hat Serena bewertet"))
+        }
         let restless = try self.night(Self.changed(night: ["asleepMin": 400]), days: [])
         #expect(restless.asleepMinutes == 400 && restless.awakeMinutes == 57 && restless.awakenings == nil)
     }
 
     @Test func anotherFormulaHasNoPoints() throws {
-        let night = try night(Self.changed(night: ["score": 60], top: ["scoreVersion": 2]))
+        let known = SerenaFile.knownFormula
+        let night = try night(Self.changed(night: ["score": 60], top: ["scoreVersion": known + 1]))
         #expect(night.score.value == 60 && night.quality(.timing) == 74 && night.score.drivers.allSatisfy { $0.effect == 0 && $0.weight == 0 } && night.weakest == nil)
         let earlier = try self.night(Self.fixture()), odd = try self.night(Self.changed(night: ["score": 60]))
         HeraLanguage.$forced.withValue(true) {
-            #expect(night.formulaNote(newest: 2)?.contains("zählt schon so") == true)
-            #expect(earlier.formulaNote(newest: 2)?.contains("früheren Rechnung") == true && earlier.formulaNote(newest: 1) == nil)
+            #expect(night.formulaNote(newest: known + 1)?.contains("zählt schon so") == true)
+            #expect(earlier.formulaNote(newest: known + 1)?.contains("früheren Rechnung") == true && earlier.formulaNote(newest: known) == nil)
         }
+        // A Serena that wasn't updated yet: the same weights, so her points can be explained.
+        let before = try self.night(Self.changed(top: ["scoreVersion": known - 1]))
+        #expect(before.score == earlier.score && before.pointsLine != nil && before.formulaNote(newest: known - 1) == nil)
         // The version she has now, but the parts don't lead to the score: no made-up points either.
         #expect(odd.driver(.duration)?.weight == 0)
     }

@@ -328,15 +328,16 @@ public struct SleepNight: Codable, Equatable, Sendable, Identifiable {
     public var wokeUp: Date
 
     public var asleepMinutes: Double
+    /// Only worth showing when `knowsTimeInBed`.
     public var inBedMinutes: Double
-    /// Percent of the time in bed.
+    /// Percent of the time in bed, and like it.
     public var efficiency: Double
     /// nil when nobody knows when the lights went out, which is normal with Apple Watch alone.
     public var latencyMinutes: Double?
     /// Awake between falling asleep and the last waking up. nil when the source wrote one block of sleep and nothing else:
     /// then nobody knows about breaks, and that isn't the same as sleeping through.
     public var awakeMinutes: Double?
-    /// Times awake for at least two minutes. nil like `awakeMinutes`, and when the time awake was only entered.
+    /// Times awake for at least two minutes. nil like `awakeMinutes`, and when the time awake was entered as one number.
     public var awakenings: Int?
     /// nil like `awakenings`.
     public var longestStretchMinutes: Double?
@@ -389,6 +390,10 @@ public struct SleepNight: Codable, Equatable, Sendable, Identifiable {
 
     public var id: DayKey { day }
     public var timeZone: TimeZone { TimeZone(identifier: timeZoneID) ?? .current }
+
+    /// Whether anybody measured the time in bed. One block of sleep with nothing around it says nothing about it (it would always come to
+    /// 100 percent asleep), and Serena alone doesn't tell.
+    public var knowsTimeInBed: Bool { serena?.isAlone != true && (awakeMinutes != nil || inBedMinutes > asleepMinutes) }
 
     /// The moments asleep in the main sleep, without gaps between touching stages. Recovery and Stress read these.
     public var asleepIntervals: [DateInterval] {

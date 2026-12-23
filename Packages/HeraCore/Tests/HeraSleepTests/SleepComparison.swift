@@ -28,7 +28,8 @@ extension SleepFixture {
             #expect(night.inBedStart == metrics.inBedStart && night.inBedEnd == metrics.inBedEnd, "\(day)", sourceLocation: location)
             // "0 times awake" is only true when somebody could have noticed.
             #expect(night.awakeMinutes == (metrics.interruptionsMeasured ? metrics.wasoMinutes : nil), "\(day)", sourceLocation: location)
-            #expect(night.awakenings == (metrics.interruptionsMeasured && !other.isDiaryOnly ? metrics.awakenings : nil), "\(day)", sourceLocation: location)
+            #expect(night.awakenings == (metrics.awakeningsMeasured ? metrics.awakenings : nil), "\(day)", sourceLocation: location)
+            #expect(night.knowsTimeInBed == metrics.efficiencyMeasured, "\(day)", sourceLocation: location)
             #expect(night.sourceName == other.night?.source.displayName, "\(day)", sourceLocation: location)
             #expect(night.otherSourceNames == other.night?.otherSources.map(\.displayName) ?? [], sourceLocation: location)
             HeraLanguage.$forced.withValue(true) {
@@ -48,6 +49,7 @@ extension SleepFixture {
     /// How each app words the same reason. The first match counts.
     private static let reasons: [SleepDriver: [(serena: String, hera: String)]] = [
         .continuity: [("nicht aufgezeichnet", "aufgewacht bist"), ("ruhig durchgeschlafen", "ruhig geschlafen"),
+                      ("insgesamt nur", "ruhig geschlafen"),
                       ("Zeit im Bett hast du geschlafen", "Zeit im Bett hast du geschlafen"), ("insgesamt", "zwischendurch"),
                       ("aufgewacht", "-mal aufgewacht")],
         .timing: [("Ziel-Schlafenszeit", "nach deiner geplanten Zeit"), ("später aufgewacht", "später aufgewacht"),

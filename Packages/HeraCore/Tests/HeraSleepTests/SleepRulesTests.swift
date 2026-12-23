@@ -203,7 +203,14 @@ struct SleepRulesTests {
             #expect(night.metrics[.awakeMinutes] == nil && night.metrics[.awakenings] == nil)
         }
         // Lying awake for two hours costs points, nobody knowing about breaks doesn't.
-        #expect((inBed.quality(.continuity) ?? 100) < 70 && alone.quality(.continuity) == 100)
+        #expect((inBed.quality(.continuity) ?? 100) < 70 && inBed.knowsTimeInBed)
+        // With nothing around the sleep the part isn't rated, and nothing claims 100 percent of the time in bed.
+        #expect(alone.quality(.continuity) == nil && !alone.knowsTimeInBed && alone.driver(.continuity)?.value == nil)
+        #expect(alone.metrics[.sleepEfficiency] == nil && alone.metrics[.timeInBed] == nil && inBed.metrics[.sleepEfficiency] != nil)
+        #expect(alone.score.state == .partial(missing: ["continuity", "depth"]) && inBed.score.state == .partial(missing: ["depth"]))
+        // The parts that are left share its points: 40 for the duration and 25 for the timing.
+        let left = (40 * (alone.quality(.duration) ?? 0) + 25 * (alone.quality(.timing) ?? 0)) / 65
+        #expect(abs((alone.score.value ?? 0) - left) < 1.01)
         HeraLanguage.$forced.withValue(true) {
             #expect(inBed.text(for: .continuity).explanation.contains("hat niemand aufgezeichnet"))
             #expect(alone.text(for: .continuity).explanation.contains("ist nur dein Schlaf bekannt"))

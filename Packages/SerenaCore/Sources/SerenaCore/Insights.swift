@@ -599,13 +599,13 @@ enum InsightMath {
     static func incompleteBeta(_ a: Double, _ b: Double, _ x: Double) -> Double {
         if x <= 0 { return 0 }
         if x >= 1 { return 1 }
-        // In steps: one long expression takes a slow Mac too long to type-check.
-        var exponent: Double = lgamma(a + b)
-        exponent -= lgamma(a)
-        exponent -= lgamma(b)
-        exponent += a * log(x)
-        exponent += b * log(1 - x)
-        let front = exp(exponent)
+        // front = x^a · (1 − x)^b / B(a, b), in logs. Named steps (the one-line form is slow for the type
+        // checker); summed left to right in the same order as before, so the result is the same to the bit.
+        let lnGammas: Double = lgamma(a + b) - lgamma(a) - lgamma(b)
+        let lnXPower: Double = a * log(x)
+        let lnRestPower: Double = b * log(1 - x)
+        let lnFront: Double = lnGammas + lnXPower + lnRestPower
+        let front: Double = exp(lnFront)
         if x < (a + 1) / (a + b + 2) { return front * betaFraction(a, b, x) / a }
         return 1 - front * betaFraction(b, a, 1 - x) / b
     }
