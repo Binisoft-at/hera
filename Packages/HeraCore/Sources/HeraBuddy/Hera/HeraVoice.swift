@@ -95,6 +95,10 @@ struct HeraVoice {
         case .missing(.noSleep):
             text = kind == .sleep ? tr("I can't see last night's sleep yet.", "Ich sehe den Schlaf der letzten Nacht noch nicht.")
                 : tr("\(name) is still missing: I can't see last night's sleep yet.", "\(name) fehlt noch: Ich sehe den Schlaf der letzten Nacht noch nicht.")
+        case .missing(.nightRunning):
+            text = tr("The night isn't over yet. \(name) comes in the morning.", "Die Nacht läuft noch. \(kind == .sleep ? "Dein Schlafwert" : name) kommt am Morgen.")
+        case .missing(.fewQuietHours):
+            text = tr("\(name) comes after about two quiet hours with your watch on.", "\(name) kommt nach etwa zwei ruhigen Stunden mit Uhr am Handgelenk.")
         case .missing(.noHeartRate): text = tr("\(name) is still missing: no heart rate was recorded.", "\(name) fehlt noch: Es wurde kein Puls aufgezeichnet.")
         case .missing(.noFoodLogged): text = tr("Nothing logged yet today. A rough entry is enough.", "Heute ist noch nichts eingetragen. Ein grober Eintrag reicht.")
         case .missing(.noCalories): text = tr("The food you logged has no calories, so there is no score.", "Zu deinem Essen fehlen die Kalorien, darum gibt es keinen Wert.")

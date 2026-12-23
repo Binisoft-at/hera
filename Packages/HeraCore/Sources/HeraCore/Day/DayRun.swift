@@ -81,8 +81,9 @@ public struct DayRun {
     private mutating func calculate(_ day: DayKey, _ days: [DayKey: HealthDay]) -> (record: DayRecord, memory: DayMemory) {
         let health = days[day] ?? HealthDay(day: day, timeZoneID: context.timeZone.identifier)
         let near = [day - 1, day, day + 1].compactMap { days[$0] }
-        let night = nights[day], naps = naps[day] ?? []
         let isToday = day >= context.today
+        let isRunning = isToday && isRunning(day)
+        let night = isRunning ? nil : nights[day], naps = naps[day] ?? []
         let mode = context.modes[day] ?? .normal
 
         // The night
@@ -91,7 +92,7 @@ public struct DayRun {
         past.sleepScores[day] = night?.score.value
         past.timeAsleep[day] = night?.asleepMinutes
         past.fellAsleep[day] = night.flatMap(Self.fellAsleep)
-        let recovery = recovery(day)
+        let recovery = isRunning ? RecoveryDay(day: day, score: .missing(.recovery, .nightRunning, engine: RecoveryEngine.version)) : recovery(day)
         past.recovery[day] = recovery.score.value
 
         // The day. The target looks only at earlier loads.
@@ -108,12 +109,13 @@ public struct DayRun {
                                               gauge: .muscular(highestSets: highestSets), today: context.today)
         past.loadRatio[day] = cardioLoad.highRatio
 
-        let stress = stress(day, night: night, naps: naps, near: near)
+        // Stress and Energy need every hour of sleep there is, also of a night that goes on.
+        let stress = stress(day, night: nights[day], naps: naps, near: near)
         past.stress[day] = StressDay(day: day, window: stress.window, score: stress.score, sleepStress: stress.sleepStress, still: stress.still)
         let facts = context.facts[day]
         let energy = EnergyEngine.day(EnergyInput(
             stress: stress, strain: near.compactMap { item in strains[item.day].map { StrainCurve(start: item.start, values: $0.day.curve) } },
-            sleepDebtHours: max(0, night?.bank.debtHours ?? 0),
+            sleepDebtHours: max(0, (isRunning ? nights[day - 1] : night)?.bank.debtHours ?? 0),
             focus: facts?.powerHours.map { $0 > 0 ? [FocusBlock(units: $0)] : [] } ?? [],
             untimedMindfulMinutes: health.mindful.isEmpty ? facts?.mindfulMinutes ?? 0 : 0), from: past.energy[day - 1])
         past.energy[day] = energy.endState
@@ -168,7 +170,7 @@ public struct DayRun {
                                tiles: HealthMonitor.tiles(on: day, nights: past.nights, timeAsleep: past.timeAsleep), body: body,
                                fatigue: fatigue, workouts: workouts,
                                journal: journal,
-                               caffeineDoses: health.caffeine, values: values)
+                               caffeineDoses: health.caffeine, values: values, isNightRunning: isRunning ? true : nil)
         let memory = DayMemory(day: day, signals: signals, sleepScore: night?.score.value, timeAsleep: night?.asleepMinutes,
                                fellAsleep: past.fellAsleep[day], recovery: recovery.score.value, load: strain.loadPoints, cardio: strain.cardioLoadPoints,
                                muscular: strain.muscularLoadPoints, strain: strain.score.value, restingHeartRate: health.restingHeartRate,
@@ -185,6 +187,13 @@ public struct DayRun {
     // MARK: Parts
 
     private func timeZone(_ day: DayKey) -> TimeZone { timeZones[day] ?? context.timeZone }
+
+    /// Before five in the morning, less than half of the needed sleep is a night that goes on and not a bad one. From five
+    /// on it counts as it is, the same hour at which Serena's evening ends.
+    private func isRunning(_ day: DayKey) -> Bool {
+        guard let night = nights[day], context.now < ClockTime(minutes: 300).date(on: day, timeZone: timeZone(day)) else { return false }
+        return night.asleepMinutes < Double(night.need.totalMinutes) / 2
+    }
 
     /// A night that went on this much longer than a stored Recovery knew makes it a value from the middle of the night.
     private static let unseenSleep: TimeInterval = 30 * 60

@@ -318,6 +318,43 @@ struct DayEveningTests {
         SleepSegmentRecord(start: from, end: to, stage: .core, sourceID: "com.apple.health.demo", sourceName: "Demo Watch", productType: "Watch7,3")
     }
 
+    // MARK: A night that goes on
+
+    /// Asleep since 23:15. At ten past midnight that is no short night, and nobody gets a bad Recovery for it.
+    @Test func aNightThatHasJustBegunIsNotJudged() throws {
+        let start = Self.at(-0.75, Self.today)
+        func records(asleepUntil end: Double, now: Double) -> [DayKey: DayRecord] {
+            Self.run(now: Self.at(now, Self.today)) { days in
+                for index in days.indices where days[index].day >= Self.today - 1 {
+                    days[index].sleep.removeAll { $0.end > Self.at(-10, Self.today) }
+                    if days[index].day == Self.today { days[index].sleep.append(Self.sleep(start, Self.at(end, Self.today))) }
+                }
+            }
+        }
+        let begun = records(asleepUntil: 0.1, now: 0.2), record = try #require(begun[Self.today])
+        #expect(record.isNightRunning == true && record.night == nil && record.inBedOnly == nil && record.signals == nil)
+        #expect(record.result(.sleep).state == .noData(.nightRunning) && record.recovery.score.state == .noData(.nightRunning))
+        #expect([MetricID.timeAsleep, .sleepScore, .recovery, .sleepBank].allSatisfy { record.values[$0] == nil })
+        // The hour of sleep still counts for the energy.
+        #expect(record.energy.score.value != nil)
+        // Awake for a moment after three hours: still going on, and the evening before ends where the sleep began.
+        let later = records(asleepUntil: 2.25, now: 2.5)
+        #expect(later[Self.today]?.isNightRunning == true && later[Self.today - 1]?.stress.window.end == start)
+        HeraLanguage.$forced.withValue(true) {
+            #expect(record.card(.sleep).summary == "Schlaf und Erholung kommen am Morgen." && record.card(.recovery).summary == "Die Nacht läuft noch.")
+        }
+        // Up at four after five and a half hours: that is a night, even if it goes on later.
+        #expect(records(asleepUntil: 4.75, now: 4.9)[Self.today]?.night?.asleepMinutes == 330)
+        // From five on a short night is a short night.
+        let short = records(asleepUntil: 1, now: 5.1)[Self.today]
+        #expect(short?.isNightRunning == nil && short?.night?.asleepMinutes == 105 && short?.recovery.score.value != nil)
+    }
+
+    @Test func anUnknownReasonFromANewerAppIsNoFault() throws {
+        let reasons = try JSONDecoder().decode([NoDataReason].self, from: Data(#"["nightRunning","somethingNew"]"#.utf8))
+        #expect(reasons == [.nightRunning, .nothingRecorded])
+    }
+
     // MARK: Nina
 
     private func nina(_ day: DayKey, kcal: Double? = nil, protein: Double? = nil, water: Double? = nil, isLogged: Bool = true) -> AppFacts {

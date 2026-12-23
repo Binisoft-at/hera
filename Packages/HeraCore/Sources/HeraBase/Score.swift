@@ -61,8 +61,17 @@ public enum NoDataReason: String, Codable, Sendable {
     /// Nothing recorded, or reading is not allowed. Apple Health doesn't tell apps which of the two it is.
     case nothingRecorded
     case noSleep, noHeartRate, noFoodLogged, noCalories, notEnoughHistory
+    /// The night has only just begun. Its first hour is no short night.
+    case nightRunning
+    /// Stress compares quiet quarter hours, and today has too few of them so far.
+    case fewQuietHours
     /// This device can't read Apple Health (Mac without a linked iPhone).
     case notOnThisDevice
+
+    /// A watch or Mac with an older version still shows the rest when a newer iPhone knows more reasons.
+    public init(from decoder: Decoder) throws {
+        self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .nothingRecorded
+    }
 
     public var text: String {
         switch self {
@@ -72,6 +81,8 @@ public enum NoDataReason: String, Codable, Sendable {
         case .noFoodLogged: tr("No food logged", "Kein Essen eingetragen")
         case .noCalories: tr("No calories known", "Keine Kalorien bekannt")
         case .notEnoughHistory: tr("Not enough history yet", "Noch zu wenig Verlauf")
+        case .nightRunning: tr("The night isn't over yet", "Die Nacht läuft noch")
+        case .fewQuietHours: tr("Not enough quiet time yet", "Noch zu wenig Ruhezeit")
         case .notOnThisDevice: tr("Only on your iPhone", "Nur auf deinem iPhone")
         }
     }

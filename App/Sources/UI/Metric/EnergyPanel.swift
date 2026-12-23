@@ -56,7 +56,7 @@ struct EnergyPanel: View {
 
     private var facts: [MetricFact] {
         var facts: [MetricFact] = []
-        if let value = energy.wakeValue {
+        if let value = energy.wakeValue, record.isNightRunning != true {
             let time = wokeUp.map { ClockTime($0, timeZone: record.timeZone).text }
             facts.append(MetricFact(title: tr("When you woke up", "Beim Aufwachen"), value: MetricID.energy.text(value), detail: time.map { tr("at \($0)", "um \($0)") }))
         }

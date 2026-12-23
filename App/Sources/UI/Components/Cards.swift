@@ -113,18 +113,21 @@ struct ChipRow<Item: Hashable>: View {
     let title: (Item) -> String
     var symbol: ((Item) -> String?)?
 
+    /// The chip in the middle. A position keeps its place while the page is still being laid out, a single `scrollTo` doesn't.
+    @State private var middle: Item?
+
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                HStack(spacing: Space.small) {
-                    ForEach(items, id: \.self) { item in chip(item) }
-                }
-                .padding(.horizontal, Space.large)
+        ScrollView(.horizontal) {
+            HStack(spacing: Space.small) {
+                ForEach(items, id: \.self) { item in chip(item) }
             }
-            .scrollIndicators(.never)
-            .onAppear { proxy.scrollTo(selection, anchor: .center) }
-            .onChange(of: selection) { _, new in withAnimation(.snappy) { proxy.scrollTo(new, anchor: .center) } }
+            .scrollTargetLayout()
+            .padding(.horizontal, Space.large)
         }
+        .scrollIndicators(.never)
+        .scrollPosition(id: $middle, anchor: .center)
+        .onAppear { middle = selection }
+        .onChange(of: selection) { _, new in withAnimation(.snappy) { middle = new } }
         .sensoryFeedback(.selection, trigger: selection)
     }
 

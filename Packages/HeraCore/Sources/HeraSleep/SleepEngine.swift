@@ -76,9 +76,6 @@ public enum SleepEngine {
                            wake: advice.wake, hasAlarm: plan.alarmOn, need: need, latencyMinutes: advice.latencyMinutes, bank: bank)
     }
 
-    /// The result for a day without a night.
-    public static var missing: ScoreResult { .missing(.sleep, .noSleep, engine: version) }
-
     // MARK: One night
 
     private static func night(_ entry: SleepHistory.Entry, in history: SleepHistory) -> SleepNight? {

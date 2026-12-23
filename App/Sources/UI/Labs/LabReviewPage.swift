@@ -107,10 +107,10 @@ struct LabReviewPage: View {
     private func detail(_ group: LabReviewGroup, _ count: Int) -> String {
         let number = count == 1 ? tr("1 row", "1 Zeile") : tr("\(count) rows", "\(count) Zeilen")
         switch group {
-        case .check: return number + ". " + tr("Compare them with the paper.", "Vergleich sie mit dem Papier.")
+        case .check: return number + ". " + tr("Compare with the paper.", "Vergleich sie mit dem Papier.")
         case .conflict: return number + ". " + tr("Which value is right?", "Welcher Wert stimmt?")
-        case .asPrinted: return number + ". " + tr("Not in my list. I save them the way they are printed, and you don't have to do anything.",
-                                                   "Nicht in meiner Liste. Ich sichere sie so, wie sie gedruckt sind. Du musst nichts tun.")
+        case .asPrinted: return number + ". " + tr("Not in my list. I save it the way it is printed, and you don't have to do anything.",
+                                                   "Nicht in meiner Liste. Ich sichere alles so, wie es gedruckt ist. Du musst nichts tun.")
         case .ready: return number
         case .same: return number + ". " + tr("Nothing to do.", "Nichts zu tun.")
         }

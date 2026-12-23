@@ -35,6 +35,8 @@ public struct DayRecord: Codable, Equatable, Identifiable, Sendable {
     public var caffeineDoses: [TimedSample]
     /// The day's value of every metric. Missing values are left out, never 0.
     public var values: [MetricID: Double]
+    /// Tonight's sleep has begun and goes on, so there is no `night` yet and nothing is judged. nil in older records.
+    public var isNightRunning: Bool?
 
     public var id: DayKey { day }
     public var timeZone: TimeZone { TimeZone(identifier: timeZoneID) ?? .current }
@@ -43,7 +45,7 @@ public struct DayRecord: Codable, Equatable, Identifiable, Sendable {
         switch kind {
         case .strain: strain.score
         case .recovery: recovery.score
-        case .sleep: night?.score ?? SleepEngine.missing
+        case .sleep: night?.score ?? .missing(.sleep, isNightRunning == true ? .nightRunning : .noSleep, engine: SleepEngine.version)
         case .stress: stress.score
         case .energy: energy.score
         case .nutrition: nutrition.score

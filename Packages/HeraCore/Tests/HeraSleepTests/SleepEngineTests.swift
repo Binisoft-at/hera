@@ -18,7 +18,6 @@ struct SleepEngineTests {
         #expect(SleepEngine.analyse(days: [HealthDay(day: F.last)], profile: Profile(), timeZone: F.vienna).isEmpty)
         #expect(SleepEngine.aside(days: [], timeZone: F.vienna) == SleepAside(naps: [:], inBedOnly: [:]))
         #expect(SleepEngine.metrics(naps: []).isEmpty)
-        #expect(SleepEngine.missing.value == nil && SleepEngine.missing.state == .noData(.noSleep))
     }
 
     @Test func aSingleNightIsStillLearning() throws {

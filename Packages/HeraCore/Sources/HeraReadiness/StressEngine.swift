@@ -292,7 +292,7 @@ public enum StressEngine {
         switch day.gap {
         case .noHeartRate: return .noData(.noHeartRate)
         case .noReference: return .tooEarly(have: day.referenceDays, need: ReadinessConstants.Stress.minimumReferenceDays)
-        case .fewQuietBins: return .noData(.notEnoughHistory)
+        case .fewQuietBins: return .noData(.fewQuietHours)
         case .fewSleepBins: return .noData(.noSleep)
         case nil: break
         }

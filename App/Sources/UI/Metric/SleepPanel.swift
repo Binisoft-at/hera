@@ -15,6 +15,10 @@ struct SleepPanel: View {
             SleepDetailsCard(night: night)
             SleepBankCard(night: night)
             SleepRhythmCard(night: night)
+        } else if record.isNightRunning == true {
+            HeraCard {
+                EmptyHint(symbol: "moon.zzz", title: NoDataReason.nightRunning.text, message: app.scoreCard(.sleep, in: record).summary)
+            }
         } else if let inBed = record.inBedOnly {
             HeraCard {
                 let from = ClockTime(inBed.start, timeZone: record.timeZone).text, to = ClockTime(inBed.end, timeZone: record.timeZone).text

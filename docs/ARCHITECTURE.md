@@ -27,6 +27,9 @@ result. Sleep belongs to Serena, Recovery to Hera. Recovery is fixed from noon o
 another check-in changes it later. When the night's sleep score changes after that, the page says which one Recovery counts with
 (`DayRecord.sleepScoreNote`).
 
+**A night that goes on.** Before five in the morning, less than half of the needed sleep is no night yet (`DayRecord.isNightRunning`):
+no sleep score, no Recovery, no debt. Stress and Energy still use the hours there are.
+
 **Sleep from Serena.** Hera has Serena's engine, but Serena also knows her diary, her goal and her week. So on iPhone and iPad she
 leaves her numbers in `<app group>/Serena/hera/sleep.json` (format: docs/HERA.md in her repository), and for a night in that file
 they win: score and parts, asleep, need, base need, debt, bank, falling asleep and waking up, and tonight's need. Everything else about

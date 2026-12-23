@@ -64,7 +64,7 @@ enum Sample {
         for kind in ScoreKind.allCases where random.chance(0.8) {
             let value = random.double(0...100)
             let states: [ScoreState] = [.ready, .provisional, .calibrating(have: 5, need: 14), .partial(missing: ["hrv"]), .partial(missing: ["zzz"]),
-                                        .tooEarly(have: 2, need: 4), .noData(.noSleep), .noData(.noHeartRate), .noData(.nothingRecorded), .noData(.notEnoughHistory)]
+                                        .tooEarly(have: 2, need: 4), .noData(.noSleep), .noData(.noHeartRate), .noData(.nothingRecorded), .noData(.notEnoughHistory), .noData(.nightRunning), .noData(.fewQuietHours)]
             let state = states[Int(random.double(0...Double(states.count) - 0.001))]
             let drivers = [ScoreDriver(id: "hrv", metric: .hrv, value: random.double(15...120), typical: random.double(15...120), effect: random.double(-30...30)),
                            ScoreDriver(id: "debt", value: nil, effect: random.double(-15...2)),
