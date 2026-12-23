@@ -15,13 +15,19 @@ struct WelcomeView: View {
         static func all(isMac: Bool) -> [Step] {
             isMac ? [.hello, .mac, .notifications, .person, .progress] : [.hello, .health, .notifications, .person, .progress]
         }
+
+        /// `-Demo -DemoScreen welcome:notifications`, for the pictures.
+        static var demo: Step? {
+            guard LaunchOptions.current.isDemo, let screen = LaunchOptions.current.screen, screen.hasPrefix("welcome:") else { return nil }
+            return Step(rawValue: String(screen.dropFirst("welcome:".count)))
+        }
     }
 
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var steps: [Step] = Step.all(isMac: PlatformInfo.isMac)
-    @State private var step: Step = .hello
+    @State private var step: Step = Step.demo ?? .hello
     @State private var isForward = true
     @State private var hasStarted = false
     /// A page's own button does the asking; the bar only moves on.
