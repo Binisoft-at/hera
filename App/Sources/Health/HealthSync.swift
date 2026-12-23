@@ -378,6 +378,8 @@ final class HealthSync {
         (HKCategoryType(.sleepAnalysis), .immediate), (HKObjectType.workoutType(), .immediate),
         (HKQuantityType(.heartRateVariabilitySDNN), .hourly), (HKQuantityType(.restingHeartRate), .hourly),
         (HKQuantityType(.activeEnergyBurned), .hourly),
+        // The first steps of the day, and a value that only comes once, after the night.
+        (HKQuantityType(.stepCount), .hourly), (HKQuantityType(.appleSleepingWristTemperature), .hourly),
     ]
 
     /// Has to run at every launch, before it has finished: HealthKit wakes Hera and expects the observers right away.
@@ -408,8 +410,8 @@ final class HealthSync {
     private func moment(of type: HKSampleType) -> Date {
         // Every observer reports once when it starts.
         if heard.insert(type.identifier).inserted { return listeningSince }
-        // Energy arrives all day long. A few minutes more or less don't matter there.
-        return type == HKQuantityType(.activeEnergyBurned) ? Date(timeIntervalSinceNow: -10 * 60) : Date()
+        // Energy and steps arrive all day long. A few minutes more or less don't matter there.
+        return type == HKQuantityType(.activeEnergyBurned) || type == HKQuantityType(.stepCount) ? Date(timeIntervalSinceNow: -10 * 60) : Date()
     }
 
     /// Built outside the main actor: HealthKit calls the handler on a queue of its own.
@@ -428,7 +430,10 @@ final class HealthSync {
     private func delivered(_ done: OnceOnly, since moment: Date) {
         pending.append((done, moment))
         guard pending.count == 1 else { return }
+        // Reading, calculating and the message of the morning belong together, so iOS is asked for the time all of it needs.
+        let time = BackgroundTime("hera.health")
         Task {
+            defer { time.end() }
             try? await Task.sleep(for: .seconds(2))
             let batch = pending
             pending = []
@@ -464,9 +469,9 @@ final class HealthSync {
     }
 
     /// Has to be asked for again each time. `needsLong`: a part of the past still has to be read or calculated.
-    static func scheduleBackgroundTasks(needsLong: Bool) {
+    static func scheduleBackgroundTasks(needsLong: Bool, next: Date) {
         let refresh = BGAppRefreshTaskRequest(identifier: refreshTask)
-        refresh.earliestBeginDate = Date(timeIntervalSinceNow: 60 * 60)
+        refresh.earliestBeginDate = next
         submit(refresh)
         guard needsLong else { return BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: historyTask) }
         let history = BGProcessingTaskRequest(identifier: historyTask)
@@ -491,6 +496,22 @@ final class HealthSync {
         do { try await store.save(sample) } catch {
             AppLog.notice("Health: a mindful session wasn't saved: \(error.localizedDescription)", category: "health")
         }
+    }
+}
+
+/// Keeps Hera running for a few more seconds after iOS would have stopped her.
+@MainActor
+private final class BackgroundTime {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init(_ name: String) {
+        id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in self?.end() }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }
 

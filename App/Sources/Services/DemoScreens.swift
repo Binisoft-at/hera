@@ -137,6 +137,9 @@ struct DemoSettingsPage: View {
         case "export": ExportSettingsView()
         case "erase": EraseSettingsView()
         case "reminders": ReminderSettingsView()
+        #if os(iOS)
+        case "morning": MorningSettingsView()
+        #endif
         case "devices": DeviceTipsView()
         case "places": DataPlacesView()
         default: TrashView()

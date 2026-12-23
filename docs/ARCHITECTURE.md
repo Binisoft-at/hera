@@ -49,6 +49,19 @@ a night stays Hera's, from Apple Health.
 - After "Delete health data" the file is left alone until the person lets Hera read Apple Health again.
 - Never in the demo, on the tour, in previews or on the Mac, which gets the finished nights from the iPhone.
 
+**The message in the morning.** One of the two apps tells the person about the night, and that is Hera. Serena owns the alarm and the
+question on the watch, and speaks about the night only where Hera doesn't. They leave each other word in the App Group, without any
+health value:
+- `Serena/hera/wake.json` (Serena writes, `SerenaWake` reads): the day, the first sign of being up and what it was, her next alarm.
+- `Hera/morning.json` (Hera writes, `MorningFile`): `sends` is true when the message is switched on and iOS allows it. Written on every
+  day Hera runs, so an old file means that Hera is gone.
+- `WakeState` decides whether the night is over, from the sleep in Apple Health, Serena's file, steps, workouts and whether the iPhone is
+  in use. In doubt somebody is asleep. `MorningStep` makes sure there is one message, takes back one that is waiting when the night goes
+  on, and changes one that is still lying there without a sound. `MorningMessage` words it with the numbers of the pages.
+- `MorningCenter` in the app collects the signs and sends. It looks when a calculation has ended, when Hera comes to the front and when
+  Serena has written. iOS decides when Hera may run in the background, and Apple Health can only be read while the iPhone is unlocked.
+- Whoever has had the finished night on the screen for twenty seconds gets no message about it.
+
 Hera makes `<app group>/Hera/` at her first start on iPhone and iPad (`WidgetBridge.makeFolder`). Serena may rely on it as the sign
 that Hera is on the device.
 
@@ -73,6 +86,7 @@ When an update calculates differently, or the first six weeks are over, the whol
 | Snapshot for the watch | WatchConnectivity, the watch app's own folder, excluded from backup | No |
 | What widgets and complications show | shared App Group of each device: scores in words, the main reason, energy curve, plan. No journal answers | No |
 | Sleep numbers from Serena | read from her file in the shared App Group, kept in the device-only database (`local.serena.nights`), excluded from backup, not in the export | Only as part of the finished nights, like the scores |
+| The message about the night | made on the iPhone, a local notification; iOS shows it on the watch too. What is remembered about it (day, time, what gave it away) has no health value | No |
 | Day files of the other apps | `iCloud.at.binisoft.shared`, read only | The owner's iCloud |
 | Claude and ElevenLabs keys | iCloud Keychain (shared access group) | Only to the service they belong to |
 

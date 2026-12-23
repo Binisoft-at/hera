@@ -31,6 +31,8 @@ final class AppModel {
     let macLink: MacLink?
     #if os(iOS)
     @ObservationIgnored private let watch = WatchLink()
+    /// Notices when somebody is up, and says how the night was.
+    let morning: MorningCenter
     #endif
     /// A model is looking up lab tests without a marker (see LabNamer).
     @ObservationIgnored var namingTask: Task<Void, Never>?
@@ -66,6 +68,9 @@ final class AppModel {
         health = HealthCenter(container: container, store: store, isDemo: isDemo)
         buddy = BuddyCenter(isDemo: isDemo)
         macLink = health.realArchive.map { MacLink(archive: $0) }
+        #if os(iOS)
+        morning = MorningCenter(isDemo: isDemo)
+        #endif
         buddy.app = self
         store.onChange = { [weak self] change in self?.changed(change) }
         health.onResult = { [weak self] in
@@ -78,7 +83,14 @@ final class AppModel {
             store.reload()
             await health.reloadCopies(startedOver: startedOver)
         }
+        #if os(iOS)
+        morning.app = self
+        health.onSettled = { [weak self] in await self?.morning.look() }
+        #endif
         guard !isSandbox else { return }
+        #if os(iOS)
+        NotificationDelegate.onMorning = { [weak self] in self?.showToday() }
+        #endif
         followTheClock()
         store.applyGlucoseUnit()
         applyLaunchOptions()
@@ -105,6 +117,9 @@ final class AppModel {
     /// The app came to the front.
     func becameActive() async {
         guard !isSandbox else { return }
+        #if os(iOS)
+        morning.opened()
+        #endif
         followToday()
         await health.refresh()
         #if os(macOS)
@@ -288,6 +303,12 @@ final class AppModel {
         if sheet != nil { sheet = nil }
         self.tab = tab
         paths[tab] = []
+    }
+
+    /// The message about the night leads to the rings of today.
+    private func showToday() {
+        day = DayKey(Date())
+        show(.home)
     }
 
     /// The day the journal is about: until 04:00 still the evening before.

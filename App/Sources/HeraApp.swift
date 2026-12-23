@@ -51,6 +51,7 @@ struct HeraApp: App {
             if phase == .background { app.buddy.sessionEnded() }
             #if os(iOS)
             if phase == .background { app.health.planBackgroundWork() }
+            if phase != .active { app.morning.left() }
             #endif
         }
         #if os(macOS)

@@ -27,7 +27,7 @@ public struct HeraTourSnapshot: Equatable {
 /// Hera's tour. She leads through it herself, so she says "I"; only the app and its buttons are called Hera. New steps get `since` = the new
 /// version, so people who know the tour only see what is new.
 public enum HeraTour {
-    public static let version = 2
+    public static let version = 3
 
     public static func catalog() -> TourCatalog<HeraTourSnapshot> {
         TourCatalog(
@@ -89,6 +89,11 @@ public enum HeraTour {
                      macBody: tr("Click the gear on Home, then Hera Buddy. There you choose how much of me you see: visible, small or quiet. When I am quiet, I only speak if you ask me.",
                                  "Klicke auf der Startseite auf das Zahnrad und dann auf „Hera Buddy“. Dort wählst du, wie viel du von mir siehst: sichtbar, klein oder ruhig. Bin ich ruhig, spreche ich nur, wenn du mich fragst."),
                      goal: .isTrue(\.isSettingsOpen)),
+            TourStep(id: "morning", since: 3, symbol: "sun.horizon", title: tr("Your night, once you're up", "Deine Nacht, sobald du wach bist"),
+                     body: tr("I notice by myself when you wake up. A few minutes later I send you one message with your sleep, your recovery and your body signals. In Settings under Notifications you choose what's in it.",
+                              "Ich merke selbst, wenn du aufwachst. Ein paar Minuten später schicke ich dir eine einzige Mitteilung mit Schlaf, Erholung und Körpersignalen. Was drinsteht, wählst du in den Einstellungen unter „Mitteilungen“."),
+                     macBody: tr("Your iPhone notices when you wake up. A few minutes later it sends you one message with your sleep, your recovery and your body signals.",
+                                 "Dein iPhone merkt, wenn du aufwachst. Ein paar Minuten später schickt es dir eine einzige Mitteilung mit Schlaf, Erholung und Körpersignalen.")),
             TourStep(id: "yours", symbol: "star.fill", title: tr("Make it yours", "Mach es zu deinem"),
                      body: tr("On any metric, tap the star to keep it on Home. “Arrange” at the end of Home moves or hides cards.",
                               "Tippe bei einem Messwert auf den Stern, dann bleibt er auf der Startseite. Mit „Anordnen“ ganz unten verschiebst oder versteckst du Karten."),

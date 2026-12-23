@@ -89,7 +89,7 @@ struct WelcomeHealth: View {
     }
 }
 
-/// Only for reminders the person sets. Hera never knocks by herself.
+/// For the night in the morning and for reminders the person sets. Hera never knocks for anything else.
 struct WelcomeNotifications: View {
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
@@ -98,8 +98,11 @@ struct WelcomeNotifications: View {
 
     var body: some View {
         WelcomePage(mood: permission == .authorized ? .encouraging : .idle, title: tr("I only speak up when you ask me to", "Ich melde mich nur, wenn du willst"),
-                    text: tr("“Remind me of my magnesium at nine in the evening.” You tell me, I remember. There are no other notifications, and everything else works without them.",
-                             "„Erinnere mich um neun am Abend an mein Magnesium.“ Du sagst es mir, ich denke daran. Andere Mitteilungen gibt es nicht, und alles andere geht auch ohne.")) {
+                    text: PlatformInfo.isMac
+                        ? tr("“Remind me of my magnesium at nine in the evening.” You tell me, I remember. There are no other notifications, and everything else works without them.",
+                             "„Erinnere mich um neun am Abend an mein Magnesium.“ Du sagst es mir, ich denke daran. Andere Mitteilungen gibt es nicht, und alles andere geht auch ohne.")
+                        : tr("In the morning, once you're up, I send you your night with your sleep, recovery and body signals. And I remind you of whatever you like. There are no other notifications, and everything else works without them.",
+                             "Am Morgen, sobald du wach bist, schicke ich dir deine Nacht mit Schlaf, Erholung und Körpersignalen. Und ich erinnere dich, woran du magst. Andere Mitteilungen gibt es nicht, und alles andere geht auch ohne.")) {
             HeraCard { content.frame(maxWidth: .infinity) }
         }
         .task(id: scenePhase) { await look() }
@@ -127,7 +130,7 @@ struct WelcomeNotifications: View {
                          detail: tr("You can allow them at any time in the system settings under Notifications, Hera.", "Du kannst sie jederzeit in den Systemeinstellungen unter Mitteilungen, Hera, erlauben."), trailing: nil)
             default:
                 StartRow(symbol: "bell.fill", tint: Palette.better, title: tr("Allowed", "Erlaubt"),
-                         detail: tr("Set a reminder in the chat, for example.", "Erinnerungen stellst du zum Beispiel im Chat."), trailing: nil)
+                         detail: tr("You can change everything in the settings under Notifications.", "Alles dazu änderst du in den Einstellungen unter Mitteilungen."), trailing: nil)
             }
         }
     }

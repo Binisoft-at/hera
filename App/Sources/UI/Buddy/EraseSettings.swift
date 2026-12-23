@@ -103,6 +103,9 @@ struct EraseSettingsView: View {
         done = nil
         Task {
             left = await app.health.eraseHealthData() ? [] : [Self.healthName]
+            #if os(iOS)
+            app.morning.forget()
+            #endif
             // What the person entered stays, and its days need their results again.
             if left.isEmpty { app.health.recalculateEverything() }
             isWorking = false
@@ -157,6 +160,9 @@ struct EraseSettingsView: View {
             if takesKeys { VoiceCenter.shared.deleteKey() }
             await VoiceCenter.shared.deleteFiles()
             await ReminderList.removeAll()
+            #if os(iOS)
+            app.morning.forget()
+            #endif
             if !app.store.eraseEverything() { left.append(tr("your entries", "deine Einträge")) }
             OpenedFiles.removeAll()
             self.left = left

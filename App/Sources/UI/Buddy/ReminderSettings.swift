@@ -82,6 +82,9 @@ struct ReminderSettingsView: View {
     var body: some View {
         SettingsForm(title: tr("Notifications", "Mitteilungen")) {
             if !app.buddy.isDemo { allowed }
+            #if os(iOS)
+            night
+            #endif
             list
         }
         .task(id: scenePhase) { await load() }
@@ -116,12 +119,23 @@ struct ReminderSettingsView: View {
             case .some(.notDetermined):
                 SettingsLabel(title: tr("Not asked yet", "Noch nicht gefragt"), symbol: "bell.badge", tint: Palette.info,
                               note: tr("Hera asks when you set the first reminder.", "Hera fragt, wenn du die erste Erinnerung stellst."))
+                Button(action: ask) { SettingsActionLabel(tr("Allow notifications", "Mitteilungen erlauben"), symbol: "bell.badge") }
             default:
                 SettingsLabel(title: tr("Allowed", "Erlaubt"), symbol: "bell.fill", tint: Palette.better)
             }
         } footer: {
-            SettingsFooter(tr("Hera only notifies you of what you asked her to. She never sends a score or a tip to the lock screen.",
-                              "Hera meldet sich nur mit dem, worum du sie gebeten hast. Sie schickt nie einen Wert oder Tipp auf den Sperrbildschirm."))
+            SettingsFooter(PlatformInfo.isMac
+                ? tr("On the Mac, Hera only notifies you of your own reminders. The message about your night comes from your iPhone.",
+                     "Am Mac meldet sich Hera nur mit deinen Erinnerungen. Die Mitteilung zu deiner Nacht kommt vom iPhone.")
+                : tr("Hera only speaks up about your night in the morning and with your own reminders. Nothing else ever comes.",
+                     "Hera meldet sich nur am Morgen mit deiner Nacht und mit deinen eigenen Erinnerungen. Sonst kommt nie etwas."))
+        }
+    }
+
+    private func ask() {
+        Task {
+            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            await load()
         }
     }
 
@@ -135,6 +149,19 @@ struct ReminderSettingsView: View {
     private func openSystemSettings() {
         guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
         openURL(url)
+    }
+    #endif
+
+    // MARK: The night
+
+    #if os(iOS)
+    private var night: some View {
+        Section {
+            NavigationLink { MorningSettingsView() } label: {
+                SettingsLabel(title: tr("Your night in the morning", "Deine Nacht am Morgen"), symbol: "sun.horizon.fill", tint: ScoreKind.energy.ink,
+                              value: app.morning.isOn ? tr("On", "Ein") : tr("Off", "Aus"))
+            }
+        }
     }
     #endif
 

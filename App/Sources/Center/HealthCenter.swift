@@ -50,6 +50,8 @@ final class HealthCenter {
     /// nil in demos.
     @ObservationIgnored let realArchive: Archive?
     @ObservationIgnored var onResult: (() -> Void)?
+    /// Everything that was wanted has been calculated. In the background Hera waits for this before iOS may stop her again.
+    @ObservationIgnored var onSettled: (() async -> Void)?
 
     // One run at a time; what is asked meanwhile is combined into the next one.
     @ObservationIgnored private var wanted: Wanted?
@@ -241,14 +243,20 @@ final class HealthCenter {
         sync.startListening()
         SerenaSignal.start()
         NotificationCenter.default.addObserver(forName: SerenaSignal.arrived, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in await self?.readSerena() }
+            Task { @MainActor in
+                guard let self else { return }
+                await self.readSerena()
+                // Her alarm may have been stopped without anything to calculate yet.
+                if self.worker == nil { await self.onSettled?() }
+            }
         }
     }
 
     /// Asks iOS for time while nobody uses Hera.
     func planBackgroundWork() {
         guard let sync, sync.hasAccessBeenAsked else { return }
-        HealthSync.scheduleBackgroundTasks(needsLong: sync.hasOpenHistory || isCalculating)
+        HealthSync.scheduleBackgroundTasks(needsLong: sync.hasOpenHistory || isCalculating,
+                                           next: WakeHabit.nextLook(self[.wakeTime], alarm: MorningCenter.wake?.nextAlarm, now: Date()))
     }
 
     /// iOS gives Hera time while nobody uses her: seconds, or with `isLong` minutes on the charger.
@@ -347,17 +355,22 @@ final class HealthCenter {
         worker = Task { [weak self] in
             // Several quick taps become one run.
             try? await Task.sleep(for: .milliseconds(250))
-            while let self, self.wanted != nil {
-                // Also in the background: what Serena has written since then belongs to the same run.
-                await self.readSerena()
-                guard let job = self.wanted else { break }
-                self.wanted = nil
-                self.running = job
-                await self.run(job)
-                self.running = nil
-            }
+            repeat {
+                while let self, self.wanted != nil {
+                    self.isCalculating = true
+                    // Also in the background: what Serena has written since then belongs to the same run.
+                    await self.readSerena()
+                    guard let job = self.wanted else { break }
+                    self.wanted = nil
+                    self.running = job
+                    await self.run(job)
+                    self.running = nil
+                }
+                self?.isCalculating = false
+                await self?.onSettled?()
+                // Whoever waits for this task also waits for what has come in the meantime.
+            } while self?.wanted != nil && !Task.isCancelled
             self?.worker = nil
-            self?.isCalculating = false
             if self?.wanted != nil { self?.recalculate(from: self?.wanted?.from) }
         }
     }

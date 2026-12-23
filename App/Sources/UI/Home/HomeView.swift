@@ -18,6 +18,9 @@ struct HomeView: View {
                 HomeHeader()
                 HomeStatus()
                 HomeChangedScores()
+                #if os(iOS)
+                MorningAskCard()
+                #endif
                 top
             }
             if record != nil {
