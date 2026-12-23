@@ -170,6 +170,11 @@ public extension BedtimePlan {
         return text
     }
 
+    /// After midnight the evening is over, and the plan is about the night that is running.
+    func title(now: Date) -> String {
+        DayKey(now, timeZone: timeZone) == day ? tr("This night", "Diese Nacht") : tr("Tonight", "Heute Abend")
+    }
+
     /// After lights out: how much sleep is still possible. nil before that, and once the night is over.
     func lateHint(now: Date) -> String? {
         let left = wake.timeIntervalSince(now) / 60 - latencyMinutes

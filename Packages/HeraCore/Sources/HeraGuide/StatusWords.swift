@@ -257,6 +257,8 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
         w("Learning", "Lernphase", "", "", "There is a number, but Hera is still getting to know your normal.", "Es gibt eine Zahl, aber Hera lernt dein Normal noch kennen."),
         w("Not yet", "Noch nicht", "", "", "A few more nights or days are needed. Hera shows how many.", "Es fehlen noch ein paar Nächte oder Tage. Hera zeigt, wie viele."),
         w("Partly", "Teilweise", "", "", "One input was missing. The others count more.", "Eine Angabe hat gefehlt. Die anderen zählen mehr."),
+        w("In the morning", "Am Morgen", "", "", "The night isn't over yet, so Sleep and Recovery wait. From five on they count with what is there.",
+          "Die Nacht läuft noch, darum warten Schlaf und Erholung. Ab fünf Uhr zählt, was da ist."),
         w("No data", "Keine Daten", "", "", "Nothing was recorded or Hera may not read it. Hera never guesses a number.",
           "Es wurde nichts aufgezeichnet, oder Hera darf es nicht lesen. Hera erfindet nie eine Zahl."),
     ]

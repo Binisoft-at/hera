@@ -116,6 +116,9 @@ struct TextTests {
         let plan = try #require(SleepEngine.tonight(days: F.days(F.nights(20)), profile: Profile(), now: F.at(F.last, "20:00"), timeZone: F.vienna))
         let out = ClockTime(plan.lightsOut, timeZone: F.vienna).text
         #expect(plan.explanation.contains("lights out is at \(out)"))
+        HeraLanguage.$forced.withValue(true) {
+            #expect(plan.title(now: plan.wake.addingTimeInterval(-12 * 3_600)) == "Heute Abend" && plan.title(now: plan.wake.addingTimeInterval(-4 * 3_600)) == "Diese Nacht")
+        }
         #expect(plan.lateHint(now: plan.lightsOut) == nil && plan.lateHint(now: plan.wake) == nil)
         #expect(plan.lateHint(now: plan.lightsOut.addingTimeInterval(3_600)) != nil)
     }

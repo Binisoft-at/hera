@@ -112,6 +112,7 @@ struct RingsCard: View {
         if !card.word.isEmpty { return card.word }
         switch card.result.state {
         case .tooEarly, .calibrating: return tr("Still learning", "Lernt noch")
+        case .noData(.nightRunning): return tr("In the morning", "Am Morgen")
         default: return tr("No data", "Keine Daten")
         }
     }

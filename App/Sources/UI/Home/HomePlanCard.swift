@@ -129,7 +129,7 @@ struct TonightCard: View {
 
     var body: some View {
         if app.isToday {
-            HomeSection(title: HomeCard.tonight.title) {
+            HomeSection(title: app.health.tonight.bedtime?.title(now: Date()) ?? HomeCard.tonight.title) {
                 if let plan = app.health.tonight.bedtime { card(plan) } else { learning }
             }
         }

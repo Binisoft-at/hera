@@ -142,7 +142,7 @@ struct BedtimeCard: View {
     let plan: BedtimePlan
 
     var body: some View {
-        MetricPanel(tr("Tonight", "Heute Abend")) {
+        MetricPanel(plan.title(now: Date())) {
             MetricFacts(facts: [
                 MetricFact(title: tr("Wind down", "Runterkommen"), value: time(plan.windDown)),
                 MetricFact(title: tr("Lights out", "Licht aus"), value: time(plan.lightsOut)),

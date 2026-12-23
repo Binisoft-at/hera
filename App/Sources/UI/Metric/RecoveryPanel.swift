@@ -32,7 +32,8 @@ struct RecoveryPanel: View {
                     info: tr("Hera compares each value with your own last 60 days, never with other people. A single night outside the band is normal.",
                              "Hera vergleicht jeden Wert mit deinen eigenen letzten 60 Tagen, nie mit anderen Menschen. Eine einzelne Nacht außerhalb des Bandes ist normal.")) {
             if shown.isEmpty {
-                Label(tr("No signals from this night. They come when you wear your watch to bed.",
+                Label(record.isNightRunning == true ? tr("They come in the morning.", "Sie kommen am Morgen.")
+                    : tr("No signals from this night. They come when you wear your watch to bed.",
                          "Aus dieser Nacht gibt es keine Signale. Sie kommen, wenn du deine Uhr im Bett trägst."), systemImage: "applewatch")
                     .font(.subheadline)
                     .foregroundStyle(Palette.label)

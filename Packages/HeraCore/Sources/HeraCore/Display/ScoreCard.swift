@@ -101,7 +101,7 @@ public extension DayRecord {
         switch kind {
         case .strain: strainCard(workoutNames)
         case .recovery:
-            ScoreCard(result: recovery.score, word: recovery.band?.title ?? "", summary: recovery.summary,
+            ScoreCard(result: recovery.score, word: recovery.band?.title ?? "", summary: isNightRunning == true ? Self.inTheMorning : recovery.summary,
                       rows: recoveryRows)
         case .sleep: sleepCard
         case .stress:
@@ -162,10 +162,12 @@ public extension DayRecord {
         return ScoreCard(result: score, word: score.value.map { StrainLevel(strain: $0).title } ?? "", summary: summary, rows: rows)
     }
 
+    private static var inTheMorning: String { tr("Sleep and Recovery come in the morning.", "Schlaf und Erholung kommen am Morgen.") }
+
     private var sleepCard: ScoreCard {
         guard let night else {
             let missing = result(.sleep)
-            let summary = isNightRunning == true ? tr("Sleep and Recovery come in the morning.", "Schlaf und Erholung kommen am Morgen.")
+            let summary = isNightRunning == true ? Self.inTheMorning
                 : inBedOnly?.explanation ?? tr("No sleep was recorded last night.", "Für letzte Nacht wurde kein Schlaf aufgezeichnet.")
             return ScoreCard(result: missing, word: "", summary: summary, rows: [])
         }

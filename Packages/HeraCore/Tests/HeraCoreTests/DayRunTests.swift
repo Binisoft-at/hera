@@ -341,7 +341,7 @@ struct DayEveningTests {
         let later = records(asleepUntil: 2.25, now: 2.5)
         #expect(later[Self.today]?.isNightRunning == true && later[Self.today - 1]?.stress.window.end == start)
         HeraLanguage.$forced.withValue(true) {
-            #expect(record.card(.sleep).summary == "Schlaf und Erholung kommen am Morgen." && record.card(.recovery).summary == "Die Nacht läuft noch.")
+            #expect(record.card(.sleep).summary == "Schlaf und Erholung kommen am Morgen." && record.card(.recovery).summary == record.card(.sleep).summary)
         }
         // Up at four after five and a half hours: that is a night, even if it goes on later.
         #expect(records(asleepUntil: 4.75, now: 4.9)[Self.today]?.night?.asleepMinutes == 330)
