@@ -73,7 +73,11 @@ final class MorningCenter {
 
     // MARK: Looking
 
-    func opened() { openedAt = Date() }
+    /// Also called when the date has changed, and iOS says that in the background too. Then nobody has opened anything.
+    func opened() {
+        guard UIApplication.shared.applicationState != .background else { return }
+        openedAt = Date()
+    }
 
     func left() {
         shownSince = nil
