@@ -47,14 +47,16 @@ public struct RunningTotal: Equatable, Sendable {
         return total / previousTotal - 1
     }
 
-    /// "12% more than before", "About the same as before". No judgement: less can be a good week too.
-    public var changeText: String? {
+    /// "12%" with an arrow, spoken "12% more than before". No judgement: less can be a good week too.
+    public var changeDelta: MetricDelta? {
         guard let change else { return nil }
-        if abs(change) < 0.05 { return tr("About the same as before", "Etwa wie davor") }
+        func delta(_ text: String, _ symbol: String, _ spoken: String) -> MetricDelta { MetricDelta(difference: change, text: text, symbol: symbol, spoken: spoken) }
+        if abs(change) < 0.05 { return delta("", "equal", tr("About the same as before", "Etwa wie davor")) }
         // "340% more" only says that there was hardly anything before.
-        if change > 2 { return tr("Much more than before", "Viel mehr als davor") }
-        let percent = HeraFormat.number(abs(change) * 100)
-        return change > 0 ? tr("\(percent)% more than before", "\(percent)\u{00A0}% mehr als davor") : tr("\(percent)% less than before", "\(percent)\u{00A0}% weniger als davor")
+        if change > 2 { return delta(tr("> 200%", ">\u{00A0}200\u{00A0}%"), "arrow.up", tr("Much more than before", "Viel mehr als davor")) }
+        let number = HeraFormat.number(abs(change) * 100), percent = tr("\(number)%", "\(number)\u{00A0}%")
+        return change > 0 ? delta(percent, "arrow.up", tr("\(percent) more than before", "\(percent) mehr als davor"))
+            : delta(percent, "arrow.down", tr("\(percent) less than before", "\(percent) weniger als davor"))
     }
 }
 

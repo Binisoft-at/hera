@@ -45,8 +45,8 @@ public struct ScoreGuide: Hashable, Sendable, Identifiable {
     /// "Version strain.v1", small at the end of the page.
     public var versionText: String { "Version \(version)" }
 
-    /// The six scores and Biological Age, in the order of the app.
-    public static let all: [ScoreGuide] = ScoreKind.allCases.map { guide(for: $0) } + [biologicalAge]
+    /// The six scores, Biological Age and the Health Score, in the order of the app.
+    public static let all: [ScoreGuide] = ScoreKind.allCases.map { guide(for: $0) } + [biologicalAge, healthScore]
 
     public static func guide(for kind: ScoreKind) -> ScoreGuide {
         switch kind {

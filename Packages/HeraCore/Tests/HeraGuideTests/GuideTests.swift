@@ -42,7 +42,7 @@ struct GuideTests {
 
     @Test("Each score explains itself")
     func scores() {
-        #expect(ScoreGuide.all.map(\.id) == ScoreKind.allCases.map(\.metric) + [.biologicalAge])
+        #expect(ScoreGuide.all.map(\.id) == ScoreKind.allCases.map(\.metric) + [.biologicalAge, .healthScore])
         for guide in ScoreGuide.all {
             #expect(guide.steps.count >= 3, "\(guide.id)")
             #expect(!guide.parts.isEmpty, "\(guide.id)")

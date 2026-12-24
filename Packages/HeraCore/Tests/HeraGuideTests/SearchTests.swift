@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Search in the guide")
 struct SearchTests {
-    @Test("Every metric is found by its title in both languages", arguments: MetricID.allCases)
+    @Test("Every metric is found by its title in both languages", arguments: MetricID.allCases.filter { !MetricID.unfinished.contains($0) })
     func everyTitle(id: MetricID) {
         for title in [id.info.title.en, id.info.title.de] {
             // Some titles are shared with a glossary entry, so the first few count.

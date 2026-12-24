@@ -20,5 +20,6 @@ public extension MetricID {
         [.systolic, .diastolic, .bodyTemperature],
         [.tasksDone, .focusUnits, .spending],
         [.biologicalAge],
+        [.healthScore, .bodyScore, .mindScore, .soulScore],
     ]
 }

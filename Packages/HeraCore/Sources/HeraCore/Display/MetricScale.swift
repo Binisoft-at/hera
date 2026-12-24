@@ -80,6 +80,8 @@ public struct MetricScale: Equatable, Sendable {
             return words(range, tones: [.low, .middle, .good]) { SleepBand(score: $0).title }
         case .nutrition:
             return words(range, rounds: false, tones: [.low, .middle, .good]) { NutritionBand(score: $0).title }
+        case .healthScore, .bodyScore, .mindScore, .soulScore:
+            return words(range, tones: [.middle, .good]) { HealthWord($0).title }
         case .sleepRegularity:
             return words(range, tones: [.low, .middle, .good]) { SleepRhythm(index: $0).level?.title ?? "" }
         case .heartRateRecovery:

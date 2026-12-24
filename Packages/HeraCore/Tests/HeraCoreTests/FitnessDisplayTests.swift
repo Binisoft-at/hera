@@ -17,7 +17,7 @@ struct FitnessDisplayTests {
         #expect(total.current.count == 28 && total.total == 2_800 && total.current.first == 100)
         #expect(total.previousTotal == 2_240)
         #expect(abs((total.change ?? 0) - 0.25) < 1e-9)
-        #expect(total.changeText?.contains("25") == true)
+        #expect(total.changeDelta?.text == "25%" && total.changeDelta?.spoken == "25% more than before")
         let short = MetricSeries(Dictionary(uniqueKeysWithValues: (0..<35).map { (today - $0, 100) }))
         #expect(try #require(RunningTotal(short, metric: .activeEnergy, endingOn: today, days: 28)).previous == nil)
         #expect(RunningTotal(MetricSeries(), metric: .steps, endingOn: today, days: 7) == nil)

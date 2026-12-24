@@ -54,7 +54,7 @@ struct VocabularyTests {
         for kind in [SessionKind.breathing, .meditation, .audio, .routine, .sauna, .cold, .reading, .measurement] { #expect(SessionKind(code: kind.code) == kind) }
         for zone in 1...5 { #expect(Intensity(code: "zone\(zone)") == .zone(zone) && Intensity(code: "Zone \(zone)") == .zone(zone)) }
         #expect(Intensity(code: "zone6") == nil && Intensity(code: "z2") == .zone(2))
-        for metric in MetricID.allCases { #expect(PlanMetric.find(metric.rawValue) == metric) }
+        for metric in MetricID.allCases { #expect(PlanMetric.find(metric.rawValue) == (metric.canBeGoal ? metric : nil)) }
         for bell in [BellRule(atStart: true), BellRule(atEnd: true, every: 300), BellRule()] { #expect(BellRule(code: bell.code) == bell) }
         for change in [ExperimentChange.include, .avoid, .atLeast(2), .atMost(0.5), .notAfter(ClockTime(minutes: 840))] { #expect(ExperimentChange(code: change.code) == change) }
         for start in [StartRule.today, .tomorrow, .weekday(7), .date(day("2027-02-28"))] { #expect(StartRule(code: start.code) == start) }

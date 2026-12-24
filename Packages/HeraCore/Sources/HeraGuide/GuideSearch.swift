@@ -26,7 +26,7 @@ public enum GuideSearch {
         let text: String
     }
 
-    private static let rows: [Row] = MetricID.allCases.map { metric in
+    private static let rows: [Row] = MetricID.allCases.filter { !MetricID.unfinished.contains($0) }.map { metric in
         let title = metric.info.title, guide = MetricGuide.guide(for: metric)
         return Row(hit: GuideHit(target: .metric(metric), title: title, preview: guide.whatItIs),
                    names: [fold(title.en), fold(title.de)], text: "")

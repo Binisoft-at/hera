@@ -4,7 +4,7 @@ import HeraGuide
 
 /// Everything the guide can open.
 public enum GuideTopic: Hashable, Sendable {
-    /// One of the six scores or Biological Age: how it is made.
+    /// One of the six scores, Biological Age or the Health Score: how it is made.
     case score(MetricID)
     case metric(MetricID)
     case group(MetricGroup)
@@ -57,7 +57,7 @@ public struct GuideFinds: Hashable, Identifiable, Sendable {
 /// The table of contents of "What the numbers mean", and one search over all of it.
 public enum GuideIndex {
     public static var scores: [GuideRow] {
-        ScoreGuide.all.map { GuideRow(.score($0.id), symbol: $0.id.symbol, title: $0.id.title, preview: $0.question.text) }
+        ScoreGuide.all.filter { !MetricID.unfinished.contains($0.id) }.map { GuideRow(.score($0.id), symbol: $0.id.symbol, title: $0.id.title, preview: $0.question.text) }
     }
 
     public static var groups: [GuideRow] {
@@ -95,7 +95,7 @@ public enum GuideIndex {
         let scores = scores.filter { row in fits(names(row.topic)) || fits(row.preview) }
         let basics = (basics + more + setupParts).filter { fits(names($0.topic) + " " + $0.title + " " + $0.preview + " " + text($0.topic)) }
         let metrics = hits.compactMap { hit -> GuideRow? in
-            guard case .metric(let metric) = hit.target, !scoreIDs.contains(metric) else { return nil }
+            guard case .metric(let metric) = hit.target, !scoreIDs.contains(metric), !MetricID.unfinished.contains(metric) else { return nil }
             return GuideRow(.metric(metric), symbol: metric.symbol, title: hit.title.text, preview: hit.preview.text)
         }
         let glossary = hits.compactMap { hit -> GuideRow? in

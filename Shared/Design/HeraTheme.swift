@@ -112,8 +112,28 @@ extension MetricGroup {
 
 extension MetricID {
     var scoreKind: ScoreKind? { ScoreKind.allCases.first { $0.metric == self } }
-    var tint: Color { scoreKind?.ink ?? info.group.tint }
-    var gradient: [Color] { scoreKind?.gradient ?? info.group.gradient }
+    private var pillar: HealthPillar? { HealthPillar.allCases.first { $0.metric == self } }
+    var tint: Color { scoreKind?.ink ?? pillar?.ink ?? info.group.tint }
+    var gradient: [Color] { scoreKind?.gradient ?? pillar?.gradient ?? info.group.gradient }
+}
+
+extension HealthPillar {
+    /// For text and symbols. A pillar always has its symbol too, never only the colour.
+    var ink: Color {
+        switch self {
+        case .body: ScoreKind.recovery.ink
+        case .mind: Color(light: 0x2459AE, dark: 0xA8C8FF)
+        case .soul: Color(light: 0x9C3A68, dark: 0xF5AFCB)
+        }
+    }
+
+    var gradient: [Color] {
+        switch self {
+        case .body: ScoreKind.recovery.gradient
+        case .mind: [Color(light: 0x7DB2F2, dark: 0xB9D9FF), Color(light: 0x2F6BC4, dark: 0x5E9BEA)]
+        case .soul: [Color(light: 0xEFA0BD, dark: 0xFFC9DB), Color(light: 0xB84A7D, dark: 0xE0769F)]
+        }
+    }
 }
 
 extension Color {

@@ -199,7 +199,7 @@ struct MetricPicker: View {
     }
 
     private func metrics(in group: MetricGroup) -> [MetricID] {
-        let all = MetricCatalog.metrics(in: group).filter { $0.matches(search) }
+        let all = MetricCatalog.metrics(in: group).filter { $0.matches(search) && !MetricID.unfinished.contains($0) }
         return all.filter { !app.health[$0].isEmpty } + all.filter { app.health[$0].isEmpty }
     }
 

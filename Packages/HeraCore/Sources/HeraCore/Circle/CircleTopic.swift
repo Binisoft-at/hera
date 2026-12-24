@@ -26,11 +26,10 @@ public enum CircleTopic: String, CaseIterable, Sendable, Identifiable {
     /// The daily numbers behind it. Night, workouts and goals have a part of their own in the card.
     public var metrics: [MetricID] {
         switch self {
-        // Come with the Health Score (request 9). Until these cases exist, the switches aren't offered.
-        case .health: [MetricID(rawValue: "healthScore")].compactMap { $0 }
-        case .body: [MetricID(rawValue: "bodyScore")].compactMap { $0 }
-        case .mind: [MetricID(rawValue: "mindScore")].compactMap { $0 }
-        case .soul: [MetricID(rawValue: "soulScore")].compactMap { $0 }
+        case .health: [.healthScore]
+        case .body: [.bodyScore]
+        case .mind: [.mindScore]
+        case .soul: [.soulScore]
         case .recovery: [.recovery]
         case .sleep: [.sleepScore]
         case .strain: [.strain]

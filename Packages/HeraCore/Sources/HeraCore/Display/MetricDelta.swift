@@ -9,6 +9,15 @@ public struct MetricDelta: Equatable, Sendable {
     public var text: String
     /// Arrow for the direction, never a judgement.
     public var symbol: String
+    /// The same as a sentence, for VoiceOver and for places with room.
+    public var spoken: String
+
+    init(difference: Double, text: String, symbol: String, spoken: String) {
+        self.difference = difference
+        self.text = text
+        self.symbol = symbol
+        self.spoken = spoken
+    }
 
     /// nil while there is no usual value to compare with, see `MetricGlance.baseline`.
     public init?(_ glance: MetricGlance) {
@@ -34,6 +43,7 @@ public struct MetricDelta: Equatable, Sendable {
         }
         symbol = isSame ? "equal" : gap > 0 ? "arrow.up" : "arrow.down"
         if isSame { text = tr("As usual", "Wie sonst") }
+        spoken = text
     }
 
     /// The number people read, in its own unit or in minutes. The difference is taken between two of these: "56" next to
@@ -48,16 +58,25 @@ public struct MetricDelta: Equatable, Sendable {
 }
 
 public extension MetricDelta {
-    /// "3 more than before", "12m later than before": the average of a chart next to the one before it.
-    static func comparedWithBefore(_ gap: Double, _ metric: MetricID) -> String {
-        guard gap.isFinite else { return "" }
+    /// The average of a chart next to the one before it: "3" with an arrow, spoken "3 more than before". The arrow says the direction, so the
+    /// text has no sign. Empty when both read the same.
+    static func comparedWithBefore(_ gap: Double, _ metric: MetricID) -> MetricDelta {
+        guard gap.isFinite else { return MetricDelta(difference: 0, text: "", symbol: "equal", spoken: "") }
         let amount = switch metric.info.format {
         case .number, .signed:
             metric.isHoursAsTime ? HeraFormat.duration(minutes: abs(gap) * 60)
                 : HeraFormat.number(abs(gap) * metric.shownFactor, decimals: metric.shownDecimals)
         case .duration, .clock: HeraFormat.duration(minutes: abs(gap))
         }
-        guard amount.contains(where: { $0.isNumber && $0 != "0" }) else { return tr("the same as before", "wie davor") }
+        guard amount.contains(where: { $0.isNumber && $0 != "0" }) else {
+            return MetricDelta(difference: gap, text: "", symbol: "equal", spoken: tr("the same as before", "wie davor"))
+        }
+        let isClock = if case .clock = metric.info.format { true } else { false }
+        let symbol = isClock ? (gap > 0 ? "arrow.right" : "arrow.left") : (gap > 0 ? "arrow.up" : "arrow.down")
+        return MetricDelta(difference: gap, text: amount, symbol: symbol, spoken: sentence(amount, gap, metric))
+    }
+
+    private static func sentence(_ amount: String, _ gap: Double, _ metric: MetricID) -> String {
         if case .clock = metric.info.format {
             return gap > 0 ? tr("\(amount) later than before", "\(amount) später als davor") : tr("\(amount) earlier than before", "\(amount) früher als davor")
         }
