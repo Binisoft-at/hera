@@ -8,3 +8,4 @@
 @_exported import HeraPrograms
 @_exported import HeraBuddy
 @_exported import HeraGuide
+@_exported import CircleCore

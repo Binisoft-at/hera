@@ -36,15 +36,18 @@ let package = Package(
         .target(name: "HeraBuddy", dependencies: ["HeraBase"]),
         // What every number means and how to improve it.
         .target(name: "HeraGuide", dependencies: ["HeraBase"]),
+        // Keys and parcels for sharing with people.
+        .target(name: "CircleCore"),
         // Puts the modules together.
         .target(name: "HeraCore", dependencies: [
             "HeraBase", "HeraLoad", "HeraReadiness", "HeraSleep", "HeraBio", "HeraLabs", "HeraJournal",
-            "HeraPrograms", "HeraBuddy", "HeraGuide",
+            "HeraPrograms", "HeraBuddy", "HeraGuide", "CircleCore",
             .product(name: "BinisoftKitCore", package: "BinisoftKit"),
             .product(name: "SerenaCore", package: "SerenaCore"),
         ]),
         // Measures computing time for the speed limits in the tests.
         .target(name: "TestClock", path: "Tests/Support"),
+        .testTarget(name: "CircleCoreTests", dependencies: ["CircleCore"]),
         .testTarget(name: "HeraBaseTests", dependencies: ["HeraBase"]),
         .testTarget(name: "HeraLoadTests", dependencies: ["HeraLoad", "TestClock"], resources: [.copy("Fixtures")]),
         .testTarget(name: "HeraReadinessTests", dependencies: ["HeraReadiness", "TestClock"], resources: [.copy("Fixtures")]),
