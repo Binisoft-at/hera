@@ -36,7 +36,7 @@ struct ScoreRing: View {
         .onChange(of: percent) { _, new in animate(to: new) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(score.kind.title)
-        .accessibilityValue(isAbout && score.state.hasNumber ? tr("About \(spokenValue)", "Ungefähr \(spokenValue)") : spokenValue)
+        .accessibilityValue(isAbout && score.state.hasNumber ? AboutText.spoken(score.kind.metric.text(score.value)) : spokenValue)
     }
 
     private func animate(to value: Double) {
@@ -105,16 +105,31 @@ struct ScoreRing: View {
     }
 }
 
+/// What is said about a number that may still move, because the night might not be over.
+enum AboutText {
+    /// Under the word of a score.
+    static var note: String { tr("≈ for now", "≈ vorläufig") }
+    static func spoken(_ value: String) -> String {
+        tr("about \(value), the night may not be over", "ungefähr \(value), die Nacht ist vielleicht noch nicht vorbei")
+    }
+}
+
 extension ScoreState {
     /// The short line under a ring. nil when everything is fine.
     var note: String? {
         switch self {
         case .ready: nil
         case .provisional: tr("so far", "bis jetzt")
-        case .tooEarly(let have, let need): tr("\(have) of \(need) nights", "\(have) von \(need) Nächten")
+        case .tooEarly(let have, let need): tr("\(have)/\(need) nights", "\(have)/\(need) Nächte")
         case .calibrating(let have, let need): tr("learning \(have)/\(need)", "lernt \(have)/\(need)")
         case .partial: tr("some data missing", "Daten fehlen")
         case .noData(let reason): reason.text
         }
+    }
+
+    /// The same for VoiceOver, which would read "3/7" as a fraction.
+    var spokenNote: String? {
+        if case .tooEarly(let have, let need) = self { return tr("\(have) of \(need) nights", "\(have) von \(need) Nächten") }
+        return note
     }
 }

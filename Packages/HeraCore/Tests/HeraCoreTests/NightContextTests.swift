@@ -117,6 +117,12 @@ struct NightContextTests {
         #expect(!other.isUsable(now: Self.morning, timeZone: Self.zone))
     }
 
+    @Test("The watch asks for it in a message nothing else is mistaken for")
+    func needed() {
+        #expect(NightContext.isNeeded(in: NightContext.neededMessage) && !NightContext.isNeeded(in: WatchAction.refresh.message))
+        #expect(WatchAction(message: NightContext.neededMessage) == nil && HeraSnapshot(message: NightContext.neededMessage) == nil)
+    }
+
     @Test("Small enough, and without what is nobody's business on the watch")
     func size() async throws {
         let context = try await Self.pair().context, data = try JSONEncoder().encode(context)

@@ -41,6 +41,9 @@ struct FaceEntry: TimelineEntry {
     /// Today's number, or the last one Hera knows. Only for a face with room for `age`.
     func lastResult(_ kind: ScoreKind) -> ScoreResult { isCurrent ? result(kind) : snapshot?.lastResult(kind, at: date) ?? result(kind) }
 
+    /// The night may not be over, so the number can still move. Faces write "≈" before it, and nothing else.
+    func isAbout(_ kind: ScoreKind) -> Bool { snapshot?.isAbout(kind, at: date) ?? false }
+
     func word(_ kind: ScoreKind) -> String { snapshot?.word(kind, at: date) ?? "" }
 
     var isCurrent: Bool { snapshot?.isCurrent(at: date) ?? false }
@@ -61,15 +64,16 @@ struct FaceEntry: TimelineEntry {
         return .older(age: age)
     }
 
-    /// Now, every half hour while energy changes, and every midnight until the age of the numbers is a date ("yesterday" is only true for a day).
+    /// Now, every half hour while energy changes, when the night counts as over, and every midnight until the age of the numbers is a date ("yesterday" is only true for a day).
     static func timeline(_ snapshot: HeraSnapshot?, _ kind: ScoreKind, now: Date = Date()) -> Timeline<FaceEntry> {
         let midnight = DayKey(now).end()
         var dates = [now]
         if snapshot?.isCurrent(at: now) == true {
             dates += stride(from: 1_800.0, to: midnight.timeIntervalSince(now), by: 1_800).map { now.addingTimeInterval($0) }
+            if let settlesAt = snapshot?.settlesAt, settlesAt > now, settlesAt < midnight { dates.append(settlesAt) }
         }
         dates += (0...7).map { (DayKey(now) + $0).end() }
-        return Timeline(entries: dates.map { FaceEntry(date: $0, snapshot: snapshot, kind: kind) }, policy: .never)
+        return Timeline(entries: dates.sorted().map { FaceEntry(date: $0, snapshot: snapshot, kind: kind) }, policy: .never)
     }
 }
 

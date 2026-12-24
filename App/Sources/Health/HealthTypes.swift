@@ -1,4 +1,4 @@
-#if os(iOS)
+#if os(iOS) || os(watchOS)
 import Foundation
 import HealthKit
 import HeraCore
@@ -93,6 +93,19 @@ enum HealthTypes {
         ]
         for item in daily { types.insert(item.type) }
         for id in detailed { types.insert(HKQuantityType(id)) }
+        if let native = nativeRMSSD { types.insert(native) }
+        return types
+    }
+
+    /// What the watch asks for: the types behind `HealthPart.night`.
+    static var night: Set<HKObjectType> {
+        var types: Set<HKObjectType> = [HKCategoryType(.sleepAnalysis), HKCategoryType(.mindfulSession), HKObjectType.workoutType(), HKSeriesType.heartbeat()]
+        let quantities: [HKQuantityTypeIdentifier] = [
+            .heartRate, .restingHeartRate, .heartRateVariabilitySDNN, .respiratoryRate, .oxygenSaturation, .appleSleepingWristTemperature,
+            .appleSleepingBreathingDisturbances, .physicalEffort, .stepCount, .activeEnergyBurned, .basalEnergyBurned, .appleExerciseTime,
+            .workoutEffortScore, .estimatedWorkoutEffortScore,
+        ]
+        for id in quantities { types.insert(HKQuantityType(id)) }
         if let native = nativeRMSSD { types.insert(native) }
         return types
     }

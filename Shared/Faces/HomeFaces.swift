@@ -37,7 +37,7 @@ struct SmallFace: View {
     }
 
     private func ring(isOlder: Bool) -> some View {
-        StillRing(result: entry.lastResult(entry.kind), isOlder: isOlder)
+        StillRing(result: entry.lastResult(entry.kind), isOlder: isOlder, isAbout: entry.isAbout(entry.kind))
             .frame(minHeight: 40, maxHeight: 76)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -46,19 +46,21 @@ struct SmallFace: View {
         let word = entry.word(entry.kind)
         return VStack(alignment: .leading, spacing: 1) {
             if !word.isEmpty { Text(word).font(.footnote.weight(.semibold)).foregroundStyle(Palette.text) }
-            details(result.state).font(.caption2).foregroundStyle(Palette.label)
+            details(result.state, isAbout: entry.isAbout(entry.kind)).font(.caption2).foregroundStyle(Palette.label)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.8)
     }
 
     /// The name of the reason above its value.
-    @ViewBuilder private func details(_ state: ScoreState) -> some View {
-        if let first = reason(state) {
+    @ViewBuilder private func details(_ state: ScoreState, isAbout: Bool) -> some View {
+        if isAbout {
+            Text(AboutText.note).accessibilityHidden(true)
+        } else if let first = reason(state) {
             Text(first.title)
             Text(first.detail)
         } else if let note = state.note {
-            Text(note).lineLimit(2)
+            Text(note).lineLimit(2).accessibilityLabel(state.spokenNote ?? note)
         }
     }
 
@@ -126,7 +128,7 @@ struct TodayFace: View {
         // Yesterday's "ready for more" is no advice for today.
         let word = entry.word(kind)
         return VStack(spacing: 3) {
-            StillRing(result: entry.lastResult(kind), isOlder: isOlder).frame(minHeight: 40, maxHeight: isLarge ? 84 : 64)
+            StillRing(result: entry.lastResult(kind), isOlder: isOlder, isAbout: entry.isAbout(kind)).frame(minHeight: 40, maxHeight: isLarge ? 84 : 64)
             VStack(spacing: 0) {
                 Text(kind.title).font((isLarge ? Font.footnote : .caption2).weight(.semibold)).foregroundStyle(Palette.text).accessibilityHidden(true)
                 if !word.isEmpty { Text(word).font(isLarge ? Font.caption : .caption2).foregroundStyle(kind.ink) }
@@ -242,6 +244,8 @@ private struct StillRing: View {
     let result: ScoreResult
     /// From an earlier day: paler, so nobody takes it for today's at a glance.
     let isOlder: Bool
+    /// The night may not be over: "≈" before the number, as on every other face.
+    let isAbout: Bool
 
     private var isLearning: Bool {
         switch result.state {
@@ -255,7 +259,7 @@ private struct StillRing: View {
             .aspectRatio(1, contentMode: .fit)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(result.kind.title)
-            .accessibilityValue(FaceText.spoken(result))
+            .accessibilityValue(FaceText.spoken(result, isAbout: isAbout))
     }
 
     private func ring(_ size: CGFloat) -> some View {
@@ -280,8 +284,9 @@ private struct StillRing: View {
     @ViewBuilder private func number(_ size: CGFloat) -> some View {
         if let rounded = result.rounded, result.state.hasNumber {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
+                if isAbout { Text(verbatim: "≈").font(.system(size: size * 0.29, weight: .semibold, design: .rounded)).foregroundStyle(Palette.label) }
                 Text(verbatim: "\(rounded)").font(.system(size: size * 0.29, weight: .semibold, design: .rounded)).monospacedDigit()
-                if !result.kind.metric.info.unit.en.isEmpty { Text(verbatim: "%").font(.system(size: size * 0.16, weight: .medium, design: .rounded)) }
+                if !isAbout, !result.kind.metric.info.unit.en.isEmpty { Text(verbatim: "%").font(.system(size: size * 0.16, weight: .medium, design: .rounded)) }
             }
             .foregroundStyle(isOlder ? Palette.label : Palette.text)
         } else if case .tooEarly(let have, let need) = result.state {

@@ -81,6 +81,18 @@ struct SnapshotTests {
         #expect(recovery.reasons.map(\.effect).reduce(60, +) == recovery.result.value, "The reasons add up, as on the page")
     }
 
+    @Test("The made-up day has everything a page of the watch draws")
+    func samplePhases() throws {
+        let noon = DayKey(now).start() + 14 * 3_600, sample = HeraSnapshot.sample(now: noon), ribbon = DayRibbon(snapshot: sample, now: noon)
+        #expect(ribbon.phases.map(\.kind) == [.sleep, .mindful, .sleep] && ribbon.phases.map(\.isPlanned) == [false, false, true])
+        #expect(ribbon.pieces.compactMap(\.phase?.kind) == [.sleep, .mindful] && ribbon.pieces.last?.isForecast == true)
+        let health = try #require(sample.health)
+        let parts: [Double] = [health.body, health.mind, health.soul].map { Double($0 ?? 0) }, weights: [Double] = HealthPillar.allCases.map(\.weight)
+        let total: Double = zip(weights, parts).reduce(0) { $0 + $1.0 * $1.1 } / 100
+        #expect(health.value == Int(total.rounded()))
+        #expect(sample.forWidgets.health == health && sample.forWidgets.phases == nil)
+    }
+
     @Test("Widgets reload only when something visible changed")
     func looks() {
         let sample = HeraSnapshot.sample(now: now)

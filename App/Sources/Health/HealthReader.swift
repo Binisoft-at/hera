@@ -1,4 +1,4 @@
-#if os(iOS)
+#if os(iOS) || os(watchOS)
 import Foundation
 import HealthKit
 import HeraCore
@@ -10,14 +10,16 @@ struct HealthStretch: Sendable {
     var missing: [HealthPart: String] = [:]
     /// The types these parts come from.
     var missingTypes: Set<String> = []
+    /// Parts nobody asked for this time. Empty in `days` too.
+    var skipped: Set<HealthPart> = []
     /// False when so much failed that something bigger must be wrong.
     var isUsable = true
-    /// Apple Health can't be read while the iPhone is locked.
+    /// Apple Health can't be read while the device is locked.
     var isLocked = false
 }
 
 /// Turns Apple Health into `HealthDay`s. Reads a stretch of days with one query per type, so years of history stay quick.
-/// Nothing here decides anything about scores, and nothing is written.
+/// Nothing here decides anything about scores, and nothing is written. The watch reads the night with it too.
 struct HealthReader: Sendable {
     let store: HKHealthStore
     var timeZone: TimeZone = .current
@@ -51,21 +53,25 @@ struct HealthReader: Sendable {
     }
 
     /// All days from `first` to `last`.
-    /// `known`: time zones of days that were read before, one day on each side included. They stay as they were.
-    func read(_ first: DayKey, _ last: DayKey, known: [DayKey: TimeZone]) async -> HealthStretch {
+    /// - Parameters:
+    ///   - known: time zones of days that were read before, one day on each side included. They stay as they were.
+    ///   - scope: only what brings one of these parts. nil = everything.
+    func read(_ first: DayKey, _ last: DayKey, known: [DayKey: TimeZone], scope: Set<HealthPart>? = nil) async -> HealthStretch {
         var reader = self
         let spans = DaySpans(from: first, to: last, known: known, today: DayKey(Date(), timeZone: timeZone), current: timeZone)
         reader.spans = spans
-        return await reader.read(spans)
+        return await reader.read(spans, scope)
     }
 
-    private func read(_ spans: DaySpans) async -> HealthStretch {
+    private func read(_ spans: DaySpans, _ scope: Set<HealthPart>?) async -> HealthStretch {
         var result = HealthStretch()
         guard let span = spans.interval else { return result }
         var days = Dictionary(uniqueKeysWithValues: spans.spans.map {
             ($0.day, HealthDay(day: $0.day, timeZoneID: $0.timeZone.identifier, minuteCount: $0.minuteCount))
         })
-        let queries = totals(span, spans) + minutes(span) + nights(span) + moments(span)
+        let all = totals(span, spans) + minutes(span) + nights(span) + moments(span)
+        let queries = all.filter { query in scope.map { !$0.isDisjoint(with: query.parts) } ?? true }
+        result.skipped = Set(all.flatMap(\.parts)).subtracting(queries.flatMap(\.parts))
         var open = queries
         for attempt in 0..<2 where !open.isEmpty {
             // Apple Health sometimes restarts in between. A moment later it answers again.

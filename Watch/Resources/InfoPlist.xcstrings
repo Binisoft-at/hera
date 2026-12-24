@@ -1,0 +1,40 @@
+{
+  "sourceLanguage": "de",
+  "strings": {
+    "NSHealthShareUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hera liest Schlaf, Puls, HRV, Atmung, Handgelenktemperatur, Bewegung und Trainings, damit deine Nacht schon beim Aufwachen auf der Uhr steht. Alles wird auf deinen eigenen Geräten berechnet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hera reads sleep, heart rate, HRV, breathing, wrist temperature, activity and workouts, so your night is on the watch when you wake up. Everything is calculated on your own devices."
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hera schreibt auf der Uhr nichts in Apple Health."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the watch, Hera writes nothing to Apple Health."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

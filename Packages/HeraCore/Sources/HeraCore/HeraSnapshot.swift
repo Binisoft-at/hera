@@ -4,8 +4,8 @@ import HeraBuddy
 import HeraReadiness
 import HeraSleep
 
-/// Everything the widgets, the watch and the complications show. The iPhone writes it; nobody else calculates anything.
-/// It goes from device to device directly and is never put into iCloud.
+/// Everything the widgets, the watch and the complications show. The iPhone writes it, and the watch writes one of its own for the night
+/// (`NightContext`). It goes from device to device directly and is never put into iCloud.
 public struct HeraSnapshot: Codable, Equatable, Sendable {
     public static let fileName = "snapshot.json"
     public static let currentVersion = 1
@@ -287,7 +287,8 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         func usually(_ value: String, _ usual: String) -> String { tr("\(value) · usually \(usual)", "\(value) · sonst \(usual)") }
         let start = day.start()
         func time(_ hour: Double) -> Date { start.addingTimeInterval(hour * 3_600) }
-        let curve: [(hour: Double, value: Double)] = [(7, 79), (9, 68), (11, 56), (13, 50), (15, 45), (17, 40), (19, 35), (21, 30), (22.75, 26)]
+        let curve: [(hour: Double, value: Double)] = [(-1, 34), (1, 48), (3, 61), (5, 71), (7, 79), (9, 68), (11, 56), (13, 50), (13.25, 51), (15, 45), (17, 40), (19, 35), (21, 30),
+                                                      (22.75, 26)]
         let program = "sample"
         var sample = HeraSnapshot(
             day: day, updatedAt: now, isGerman: HeraLanguage.isGerman,
@@ -322,6 +323,13 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
                 PlanItem(program: program, key: "light", title: tr("Lights low, screens away", "Licht dimmen, Bildschirme weg"), symbol: "moon.fill", time: time(21.75)),
             ],
             bedtime: time(22.75))
+        // The night before, a few quiet minutes after lunch, and the night to come.
+        sample.phases = [
+            Phase(kind: DayRibbon.Phase.Kind.sleep.rawValue, from: time(-1), to: time(7), symbol: "moon.zzz.fill"),
+            Phase(kind: DayRibbon.Phase.Kind.mindful.rawValue, from: time(13), to: time(13.25), symbol: "brain.head.profile"),
+            Phase(kind: DayRibbon.Phase.Kind.sleep.rawValue, from: time(22.75), to: time(23.5), symbol: "moon.fill"),
+        ]
+        sample.health = Health(value: 71, body: 76, mind: 71, soul: 64, word: HealthWord(71).title, change: 2, day: day)
         // The ring and the curve show the same number at every hour.
         if let energy = sample.energyNow(at: now), let index = sample.scores.firstIndex(where: { $0.id == .energy }) {
             sample.scores[index].result.value = energy
