@@ -183,6 +183,9 @@ public actor DayCalculator {
                                  tonight: TonightPlan(kept.last, slim: before, context: context), isFull: isFull)
     }
 
+    /// The Health Score alone, after an answer or a corrected value that no other score needs.
+    public func refreshStanding(inputs: CalculationInputs) async throws -> HealthHistory { .empty }
+
     /// Bedtime, caffeine and energy for the hours ahead. Cheap; asked again whenever the app opens.
     public func tonight(_ record: DayRecord?, inputs: CalculationInputs) async throws -> TonightPlan {
         let slim = try await slimDays(from: inputs.today - SleepEngine.historyDays, to: inputs.today + 1)

@@ -12,6 +12,8 @@ struct DataChange: Equatable {
     var isFull = false
     /// Patterns between habits and results may look different.
     var touchesPatterns = false
+    /// The Health Score stands on it, for example an answer about people or nature.
+    var touchesStanding = false
 
     static let display = DataChange()
     static func scores(from day: DayKey) -> DataChange { DataChange(from: day, touchesPatterns: true) }

@@ -10,6 +10,7 @@ public extension Person {
             let value = edited[keyPath: path]
             if value != base[keyPath: path] { self[keyPath: path] = value }
         }
+        take(\.name)
         take(\.profile.birthDay)
         take(\.profile.sex)
         take(\.profile.heightCm)
@@ -29,6 +30,7 @@ public extension Person {
         take(\.sleep.sourcePriority)
         take(\.sleep.ignoredSources)
         take(\.sleep.ageForStageRanges)
+        take(\.sleep.weekIsSuggested)
         take(\.sleepNotes)
         take(\.nutrition.calories)
         take(\.nutrition.protein)
@@ -43,6 +45,7 @@ public extension Person {
         take(\.labs)
         take(\.labNames)
         take(\.spendingFactors)
+        take(\.health)
     }
 }
 
