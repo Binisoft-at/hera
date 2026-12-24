@@ -39,6 +39,41 @@ words on it is `softTint`: 12 % on the colour of a card, whatever lies behind, b
 Text uses the system font and grows with the person's setting. Numbers have equal digits (`monospacedDigit`). Nothing that can be tapped is
 smaller than 44 points.
 
+## Charts
+
+`Shared/Design/ChartStyle.swift` and `RibbonCanvas.swift`, `App/Sources/UI/Charts`. A day is a ribbon (`DayRibbon`), weeks and months are a
+`TrendChart`.
+
+- The line is cut where something begins or ends. Every phase is a stroke of its own, with its symbol in the lane above. Never words there.
+- A phase has one colour everywhere: sleep indigo, movement red-orange, calm green, tense teal. Everything else has the colour of the topic.
+- What charges glows, what drains doesn't. What is known is solid, what is guessed is dotted, and the dot with a halo is now.
+- The finger reads in a bubble above the chart, never under the finger, and nothing jumps. On the Mac the pointer does the same.
+- Text never has the colour of the data, and a colour is never the only sign. VoiceOver gets the facts in full words and the audio graph.
+
+## Short labels
+
+One small number needs a sign, not a sentence. Building blocks: `StatSign` and `Stat` in Core, and `StatMark`, `StatStrip`, `DeltaLabel`,
+`UsualNote` and `ShortText` for the pages.
+
+- "Ø" only for real averages. What is usual for a person is a median and has its own sign, the little green bar, like the band in a chart.
+- "≈" means estimated, or that it may still move, for example while the night isn't surely over. "±" is "varies by". Arrows are more and less,
+  for clock times later and earlier. "=" is as usual.
+- Ranges have an en dash: "48–69 ms". With spaces when one end has a sign, a unit or a word of its own: "7h 25m – 8h 40m".
+- "3/5" for a number of a number, "1.820 / 2.400 kcal" for amounts, with the unit once. Clock times without "um". "7 T" only next to a sign.
+- Words for a state (Normal, Higher, Excellent) stay words. Sentences, reasons, buttons, empty pages, messages and Hera's answers stay long.
+- VoiceOver always hears the whole word: `Stat.spoken`, or `ShortText`.
+- **A new sign needs an entry in `SignGuide`.** A test fails without one.
+
+## What goes on in the background
+
+Only the sign in the bar says it (`WorkSignItem`), at the top left, on the Mac in the bar of the window. Never a card, a banner or a line on a
+page, and nothing moves because of it.
+
+- It comes after 0.6 seconds of work, so most updates pass unseen. A problem or news is there at once.
+- One sign for everything (`HeraWork`): a problem before work, work before news. A ring when the end is known, else the wheel.
+- Tapping it says in one or two sentences what goes on and what helps. News is gone once it was read.
+- Pulling a page down lets go after 0.4 seconds; the sign takes over.
+
 ## Hera
 
 A soft coral heart with two equal lobes, two small dark eyes, a small closed smile, a warm band from the lower left to the upper right, a small
@@ -86,7 +121,8 @@ Warm, grown-up, concrete, short. German with "du". One sentence says what the nu
 - A missing number is missing. It is neither zero nor a good sign, and never a story about motivation.
 - Two things after each other are not cause and effect.
 - "Saved" is only said after it was saved.
-- No diagnosis, no change of medicine, no promise, no score for a person.
+- No diagnosis, no change of medicine, no promise.
+- **A score describes how things stand, never the person:** no grade, no red, no ranking among people.
 
 ## Watch, complications, widgets and Mac
 
