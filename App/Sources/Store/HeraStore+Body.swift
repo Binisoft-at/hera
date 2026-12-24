@@ -80,7 +80,7 @@ extension HeraStore {
         let before = person.sleepNotes[day.text]
         guard note != before else { return }
         put(note, on: day)
-        tell(note == nil ? tr("Night removed", "Nacht entfernt") : tr("Night saved", "Nacht gespeichert"), symbol: "bed.double.fill") { [weak self] in
+        tell(note == nil ? tr("Your times are removed", "Deine Zeiten sind entfernt") : tr("Night saved", "Nacht gespeichert"), symbol: "bed.double.fill") { [weak self] in
             self?.put(before, on: day)
         }
     }
