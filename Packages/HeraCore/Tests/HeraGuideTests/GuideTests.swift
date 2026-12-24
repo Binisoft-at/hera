@@ -73,11 +73,11 @@ struct GuideTests {
         #expect(zones.map(\.number) == Array(0...5))
         #expect(zones.first?.lower == 0 && zones.last?.upper == 1)
         for (zone, next) in zip(zones, zones.dropFirst()) { #expect(zone.upper == next.lower) }
-        #expect(zones[2].rangeText == "40 to 60%")
+        #expect(zones[2].rangeText == "40–60%")
         HeraLanguage.$forced.withValue(true) {
-            #expect(zones[2].rangeText == "40 bis 60\u{00A0}%")
-            #expect(zones[0].rangeText == "Unter 30\u{00A0}%")
-            #expect(zones[5].rangeText == "Ab 90\u{00A0}%")
+            #expect(zones[2].rangeText == "40–60\u{00A0}%")
+            #expect(zones[0].rangeText == "<\u{00A0}30\u{00A0}%")
+            #expect(zones[5].rangeText == "≥\u{00A0}90\u{00A0}%")
         }
     }
 
@@ -129,8 +129,8 @@ struct GuideTests {
         #expect(HealthReading.groups.allSatisfy { !$0.items.isEmpty })
         #expect(Set(DataPlaces.facts.map(\.id)).count == DataPlaces.facts.count)
         #expect(Set(SetupGuide.sections.map(\.id)).count == SetupGuide.sections.count)
-        #expect(SetupGuide.apps.map(\.id) == ["george", "serena", "nina", "maria", "theo", "finn", "thalia"])
-        #expect(SetupGuide.sections.allSatisfy { !$0.steps.isEmpty })
+        #expect(SetupGuide.allApps.map(\.id) == ["george", "serena", "nina", "maria", "theo", "finn", "thalia"])
+        #expect((SetupGuide.devices + SetupGuide.allApps).allSatisfy { !$0.steps.isEmpty })
     }
 
     @Test("The glossary is unique and sorted in the language it is read in")
@@ -145,7 +145,7 @@ struct GuideTests {
             let terms = GlossaryEntry.sorted.map(\.term.de)
             // "Ü" belongs to U, not behind Z.
             #expect(terms.last?.hasPrefix("Z") == true || terms.last?.hasPrefix("W") == true)
-            #expect(terms.count == GlossaryEntry.all.count)
+            #expect(terms.count == GlossaryEntry.all.shown.count)
         }
     }
 }

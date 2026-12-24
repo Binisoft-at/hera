@@ -2,21 +2,26 @@ import HeraBase
 import Testing
 @testable import HeraGuide
 
+// Without our other apps their numbers and words are left out, so here all of them are known.
 @Suite("Search in the guide")
 struct SearchTests {
     @Test("Every metric is found by its title in both languages", arguments: MetricID.allCases.filter { !MetricID.unfinished.contains($0) })
     func everyTitle(id: MetricID) {
-        for title in [id.info.title.en, id.info.title.de] {
-            // Some titles are shared with a glossary entry, so the first few count.
-            #expect(GuideSearch.hits(for: title).prefix(4).contains { $0.target == .metric(id) }, "\(title)")
+        SiblingApps.$forced.withValue(Set(SiblingApp.allCases)) {
+            for title in [id.info.title.en, id.info.title.de] {
+                // Some titles are shared with a glossary entry, so the first few count.
+                #expect(GuideSearch.hits(for: title).prefix(4).contains { $0.target == .metric(id) }, "\(title)")
+            }
         }
     }
 
     @Test("Every glossary entry is found by its term")
     func everyTerm() {
-        for entry in GlossaryEntry.all {
-            for term in [entry.term.en, entry.term.de] + entry.aliases {
-                #expect(GuideSearch.hits(for: term).contains { $0.target == .glossary(entry.id) }, "\(term)")
+        SiblingApps.$forced.withValue(Set(SiblingApp.allCases)) {
+            for entry in GlossaryEntry.all {
+                for term in [entry.term.en, entry.term.de] + entry.aliases {
+                    #expect(GuideSearch.hits(for: term).contains { $0.target == .glossary(entry.id) }, "\(term)")
+                }
             }
         }
     }

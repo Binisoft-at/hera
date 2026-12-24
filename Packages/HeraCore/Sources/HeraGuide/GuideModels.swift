@@ -100,7 +100,31 @@ func both(_ english: String, _ german: String) -> LocalText {
     LocalText(english, german.replacingOccurrences(of: " %", with: "\u{00A0}%"))
 }
 
+/// `alone` is what people without `app` read instead.
+func both(_ english: String, _ german: String, _ app: SiblingApp, alone: (en: String, de: String)) -> LocalText {
+    var text = both(english, german)
+    let other = both(alone.en, alone.de)
+    text.alone = LocalText.Alone(app, other.en, other.de)
+    return text
+}
+
 /// The tables below stay readable when a tip is one short call.
 func tip(_ symbol: String, _ titleEN: String, _ titleDE: String, _ textEN: String, _ textDE: String) -> GuideTip {
     GuideTip(symbol, both(titleEN, titleDE), both(textEN, textDE))
+}
+
+func tip(_ symbol: String, _ titleEN: String, _ titleDE: String, _ textEN: String, _ textDE: String, _ app: SiblingApp,
+         alone: (en: String, de: String)) -> GuideTip {
+    GuideTip(symbol, both(titleEN, titleDE), both(textEN, textDE, app, alone: alone))
+}
+
+/// A part of the guide that only makes sense with one of our other apps.
+public protocol SiblingPart {
+    /// nil when it holds for everybody.
+    var app: SiblingApp? { get }
+}
+
+public extension Sequence where Element: SiblingPart {
+    /// Without the parts about apps this person doesn't have.
+    var shown: [Element] { filter { $0.app.map(SiblingApps.knows) ?? true } }
 }

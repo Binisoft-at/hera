@@ -20,7 +20,10 @@ public struct StatusWord: Hashable, Sendable, Identifiable {
 public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
     case strain, recovery, sleep, stress, energy, nutrition
     case usualRange, usualTime, trainingLoad, weeklySets, muscleFreshness, vo2Max, heartRateRecovery, bloodPressure
-    case sleepBank, sleepRegularity, confidence, biologicalAgeConfidence, scoreState
+    case sleepBank, sleepRegularity, health, confidence, biologicalAgeConfidence, scoreState
+
+    /// Without the words of numbers that nothing calculates yet.
+    public static var shown: [StatusTopic] { allCases.filter { $0 != .health || !MetricID.unfinished.contains(.healthScore) } }
 
     public var id: String { rawValue }
 
@@ -42,6 +45,7 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
         case .bloodPressure: tr("Blood pressure at home", "Blutdruck daheim")
         case .sleepBank: MetricID.sleepBank.title
         case .sleepRegularity: MetricID.sleepRegularity.title
+        case .health: MetricID.healthScore.title
         case .confidence: tr("How sure a number is", "Wie sicher eine Zahl ist")
         case .biologicalAgeConfidence: tr("How sure Biological Age is", "Wie sicher das biologische Alter ist")
         case .scoreState: tr("Why a number is missing or lighter", "Warum eine Zahl fehlt oder blasser ist")
@@ -58,6 +62,7 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
         case .energy: .energy
         case .nutrition: .nutrition
         case .biologicalAge: .biologicalAgeConfidence
+        case .healthScore, .bodyScore, .mindScore, .soulScore: .health
         case .cardioLoad, .muscularLoad: .trainingLoad
         case .hardSets: .weeklySets
         case .vo2Max: .vo2Max
@@ -88,6 +93,7 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
         case .bloodPressure: Self.pressureWords
         case .sleepBank: Self.bankWords
         case .sleepRegularity: Self.regularityWords
+        case .health: Self.healthWords
         case .confidence: Self.confidenceWords
         case .biologicalAgeConfidence: Self.bioWords
         case .scoreState: Self.stateWords
@@ -97,6 +103,11 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
     private static func w(_ en: String, _ de: String, _ rangeEN: String, _ rangeDE: String,
                           _ meaningEN: String, _ meaningDE: String) -> StatusWord {
         StatusWord(both(en, de), range: rangeEN.isEmpty ? nil : both(rangeEN, rangeDE), both(meaningEN, meaningDE))
+    }
+
+    private static func w(_ en: String, _ de: String, _ rangeEN: String, _ rangeDE: String, _ meaningEN: String, _ meaningDE: String,
+                          _ app: SiblingApp, alone: (en: String, de: String)) -> StatusWord {
+        StatusWord(both(en, de), range: both(rangeEN, rangeDE), both(meaningEN, meaningDE, app, alone: alone))
     }
 
     private static let strainWords = [
@@ -180,7 +191,8 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
         w("Below minimum", "Unter dem Minimum", "Fewer than 4", "Weniger als 4", "Little for this muscle. A start would be 4 to 6 sets.",
           "Wenig für diesen Muskel. Ein Anfang wären 4 bis 6 Sätze."),
         w("Building", "Im Aufbau", "From 4", "Ab 4", "Enough for progress, still below your target.", "Genug für Fortschritt, noch unter deinem Ziel."),
-        w("On target", "Im Zielbereich", "Usually 10 to 16", "Meist 10 bis 16", "Your target range from George.", "Dein Zielbereich aus George."),
+        w("On target", "Im Zielbereich", "Usually 10 to 16", "Meist 10 bis 16", "Your target range from George.", "Dein Zielbereich aus George.", .george,
+          alone: ("The usual target range for one week.", "Der übliche Zielbereich für eine Woche.")),
         w("High", "Viel", "Above the target", "Über dem Ziel", "More than planned. Extra sets bring less from here on.",
           "Mehr als geplant. Ab hier bringen weitere Sätze weniger."),
     ]
@@ -233,6 +245,15 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
         w("Somewhat irregular", "Etwas unregelmäßig", "70 to 79", "70 bis 79", "A steadier wake-up time would help.", "Eine festere Aufwachzeit würde helfen."),
         w("Irregular", "Unregelmäßig", "Below 70", "Unter 70", "Typical for shift work, travel or very different weekends.",
           "Typisch bei Schichtarbeit, auf Reisen oder bei ganz anderen Wochenenden."),
+    ]
+
+    /// The words of `HealthWord`. They say where the number stands, never how healthy someone is.
+    private static let healthWords = [
+        w("Strong", "Stark", "From 85", "Ab 85", "Nearly everything I know about is in a good place.", "Fast alles, was ich kenne, steht gut da."),
+        w("Stable", "Stabil", "70 to 84", "70 bis 84", "Most of it is in place, with room in some parts.", "Das meiste passt, in einigen Teilen ist noch Luft."),
+        w("Mixed", "Gemischt", "50 to 69", "50 bis 69", "Some parts are going well, others less. That is common.", "Manches läuft gut, anderes weniger. So geht es vielen."),
+        w("Room to grow", "Luft nach oben", "Below 50", "Unter 50", "Several parts have room. One small step is enough to begin with.",
+          "In mehreren Teilen ist Luft. Für den Anfang reicht ein kleiner Schritt."),
     ]
 
     private static let confidenceWords = Confidence.allCases.reversed().map { level -> StatusWord in

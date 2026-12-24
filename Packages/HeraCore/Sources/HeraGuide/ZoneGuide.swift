@@ -22,12 +22,12 @@ public struct ZoneGuide: Hashable, Sendable, Identifiable {
 
     public var id: Int { number }
 
-    /// "40 to 60%".
+    /// "40–60%".
     public var rangeText: String {
         let low = HeraFormat.number(lower * 100), high = HeraFormat.number(upper * 100)
-        if number == 0 { return tr("Below \(high)%", "Unter \(high)\u{00A0}%") }
-        if number == 5 { return tr("From \(low)%", "Ab \(low)\u{00A0}%") }
-        return tr("\(low) to \(high)%", "\(low) bis \(high)\u{00A0}%")
+        if number == 0 { return tr("< \(high)%", "<\u{00A0}\(high)\u{00A0}%") }
+        if number == 5 { return tr("≥ \(low)%", "≥\u{00A0}\(low)\u{00A0}%") }
+        return tr("\(low)–\(high)%", "\(low)–\(high)\u{00A0}%")
     }
 
     public static let all: [ZoneGuide] = [

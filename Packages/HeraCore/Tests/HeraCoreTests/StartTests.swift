@@ -246,10 +246,17 @@ struct FileContentsTests {
 @Suite("The guide's table of contents and search")
 struct GuideIndexTests {
     @Test("Finds scores, metrics, words and pages", arguments: [
-        ("Erholung", GuideFinds.Kind.scores), ("recovery", .scores), ("ruhepuls", .metrics), ("HRV", .metrics), ("zone 2", .basics), ("Oura", .basics), ("George", .basics), ("nüchtern", .basics), ("blood test", .basics),
+        ("Erholung", GuideFinds.Kind.scores), ("recovery", .scores), ("ruhepuls", .metrics), ("HRV", .metrics), ("zone 2", .basics), ("Oura", .basics), ("Ø", .basics), ("Abkürzungen", .basics), ("≈", .basics), ("nüchtern", .basics), ("blood test", .basics),
     ])
     func finds(_ query: String, _ kind: GuideFinds.Kind) {
         #expect(GuideIndex.finds(for: query).contains { $0.kind == kind }, "\(query)")
+    }
+
+    @Test("An app of ours is found by those who have it")
+    func siblings() {
+        func isFound() -> Bool { GuideIndex.finds(for: "George").contains { $0.kind == .basics } }
+        #expect(SiblingApps.$forced.withValue([.george]) { isFound() } && !SiblingApps.$forced.withValue([]) { isFound() })
+        SiblingApps.$forced.withValue([]) { #expect(GuideIndex.groups.allSatisfy { !$0.preview.isEmpty }) }
     }
 
     @Test("Nothing for an empty or senseless question")
@@ -260,6 +267,7 @@ struct GuideIndexTests {
     @Test("Every line leads somewhere and every source is there once")
     func contents() {
         let rows = GuideIndex.scores + GuideIndex.groups + GuideIndex.basics + GuideIndex.more
+        #expect(rows.contains { $0.topic == .signs })
         #expect(Set(rows.map(\.topic)).count == rows.count && rows.allSatisfy { !$0.title.isEmpty && !$0.preview.isEmpty })
         #expect(Set(GuideIndex.sources.map(\.address)).count == GuideIndex.sources.count && GuideIndex.sources.count > 50)
     }
@@ -299,7 +307,9 @@ struct AppsBoardTests {
 
     @Test("Every app has its page in the guide and addresses are valid")
     func guide() {
-        #expect(Set(SetupGuide.apps.map(\.id)) == Set(SiblingApp.allCases.map(\.rawValue)))
+        #expect(Set(SetupGuide.allApps.map(\.id)) == Set(SiblingApp.allCases.map(\.rawValue)))
+        SiblingApps.$forced.withValue([.nina]) { #expect(SetupGuide.apps.map(\.id) == ["nina"]) }
+        SiblingApps.$forced.withValue([]) { #expect(SetupGuide.apps.isEmpty && GuideIndex.finds(for: "Power-Hour").isEmpty) }
         #expect(SiblingApp.nina.url?.scheme == "nina" && SiblingApp.george.url == nil)
     }
 }

@@ -30,7 +30,7 @@ struct ImportChoosePage: View {
             }
             sources
             prompts
-            george
+            if SiblingApps.knows(.george) { george }
             more
         }
         .navigationTitle(tr("Import my data", "Meine Daten importieren"))

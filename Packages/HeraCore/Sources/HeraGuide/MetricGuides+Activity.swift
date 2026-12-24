@@ -284,7 +284,9 @@ extension MetricGuide {
         howToImprove: [
             tip("dumbbell", "Twice a week is plenty", "Zweimal pro Woche reicht",
                 "Two full-body sessions reach every muscle. George has templates for that.",
-                "Zwei Einheiten für den ganzen Körper erreichen jeden Muskel. George hat Vorlagen dafür."),
+                "Zwei Einheiten für den ganzen Körper erreichen jeden Muskel. George hat Vorlagen dafür.", .george,
+                alone: ("Two full-body sessions reach every muscle. The program “Strength basics” in Hera has both.",
+                        "Zwei Einheiten für den ganzen Körper erreichen jeden Muskel. Beide stehen im Programm „Kraft-Grundlagen“ in Hera.")),
             tip("figure.strengthtraining.functional", "Start with your own weight", "Fang mit dem eigenen Gewicht an",
                 "Squats, push-ups against a table and rows with a band are enough for the first weeks.",
                 "Kniebeugen, Liegestütze am Tisch und Rudern mit einem Band reichen für die ersten Wochen."),
@@ -295,7 +297,9 @@ extension MetricGuide {
         howFast: both("You get stronger within three to four weeks. Visible muscle takes two to three months.",
                       "Stärker wirst du in drei bis vier Wochen. Sichtbare Muskeln brauchen zwei bis drei Monate."),
         howHeraGetsIt: both("Apple Health: workouts marked as strength training, for example from George or your watch.",
-                            "Apple Health: Trainings, die als Krafttraining eingetragen sind, zum Beispiel aus George oder von deiner Uhr."),
+                            "Apple Health: Trainings, die als Krafttraining eingetragen sind, zum Beispiel aus George oder von deiner Uhr.", .george,
+                            alone: ("Apple Health: workouts marked as strength training, for example from your watch.",
+                                    "Apple Health: Trainings, die als Krafttraining eingetragen sind, zum Beispiel von deiner Uhr.")),
         goodToKnow: both("Minutes say little about effort, because long breaks count too. For Strain Hera uses your hard sets. The studies on strength and health are still small in number.",
                          "Minuten sagen wenig über die Anstrengung, denn auch lange Pausen zählen mit. Für die Belastung nimmt Hera deine harten Sätze. Zu Kraft und Gesundheit gibt es noch nicht viele Studien."),
         sources: [.strengthDose, .weeklySets])

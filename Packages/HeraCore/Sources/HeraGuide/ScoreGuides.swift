@@ -1,19 +1,21 @@
 import HeraBase
 
 /// One ingredient of a score and how much it counts.
-public struct ScorePart: Hashable, Sendable, Identifiable {
+public struct ScorePart: SiblingPart, Hashable, Sendable, Identifiable {
     /// The same code as the `ScoreDriver.id` where a driver of that name exists, so a view can link both.
     public var id: String
     public var title: LocalText
     /// Points of 100. nil where the part works differently, for example by subtracting only.
     public var weight: Int?
     public var text: LocalText
+    public var app: SiblingApp?
 
-    public init(_ id: String, _ title: LocalText, weight: Int?, _ text: LocalText) {
+    public init(_ id: String, _ title: LocalText, weight: Int?, _ text: LocalText, app: SiblingApp? = nil) {
         self.id = id
         self.title = title
         self.weight = weight
         self.text = text
+        self.app = app
     }
 }
 
@@ -97,7 +99,9 @@ public struct ScoreGuide: Hashable, Sendable, Identifiable {
                            "Punkte aus jeder Minute mit erhöhtem Puls und Bewegung, im Training und im Alltag.")),
             ScorePart("muscular", both("Muscles", "Muskeln"), weight: nil,
                       both("Points from your hard sets in George. Without sets Hera estimates from length and effort.",
-                           "Punkte aus deinen harten Sätzen in George. Ohne Sätze schätzt Hera aus Dauer und Anstrengung.")),
+                           "Punkte aus deinen harten Sätzen in George. Ohne Sätze schätzt Hera aus Dauer und Anstrengung.", .george,
+                           alone: ("Points for strength training, estimated from length and effort.",
+                                   "Punkte für Krafttraining, geschätzt aus Dauer und Anstrengung."))),
         ],
         notIncluded: [
             tip("cup.and.saucer", "A racing pulse at the desk", "Herzklopfen am Schreibtisch",
@@ -287,7 +291,7 @@ public struct ScoreGuide: Hashable, Sendable, Identifiable {
             ScorePart("stress", both("Stress", "Stress"), weight: nil,
                       both("Only the part above 25, so a calm day costs nothing extra.", "Nur der Teil über 25, darum kostet ein ruhiger Tag nichts extra.")),
             ScorePart("focus", both("Focus time", "Fokuszeit"), weight: nil,
-                      both("About 2% per power hour from Theo, at most eight a day.", "Ungefähr 2 % pro Power-Hour aus Theo, höchstens acht am Tag.")),
+                      both("About 2% per power hour from Theo, at most eight a day.", "Ungefähr 2 % pro Power-Hour aus Theo, höchstens acht am Tag."), app: .theo),
             ScorePart("mindful", both("Mindful minutes", "Achtsame Minuten"), weight: nil,
                       both("A small plus, at most 3 points a day.", "Ein kleines Plus, höchstens 3 Punkte am Tag.")),
         ],
@@ -311,7 +315,9 @@ public struct ScoreGuide: Hashable, Sendable, Identifiable {
         steps: [
             tip("tray.and.arrow.down", "Collect your food", "Dein Essen sammeln",
                 "From Nina or Apple Health, never both for the same day.",
-                "Aus Nina oder Apple Health, für denselben Tag nie aus beiden."),
+                "Aus Nina oder Apple Health, für denselben Tag nie aus beiden.", .nina,
+                alone: ("From the food app you use, through Apple Health.",
+                        "Aus deiner Ernährungs-App, über Apple Health.")),
             tip("divide", "Make days comparable", "Tage vergleichbar machen",
                 "Most parts are rated per 1,000 kcal or as a share of your energy. So a big eater isn't better or worse off.",
                 "Die meisten Teile zählen pro 1.000 kcal oder als Anteil deiner Energie. So hat niemand Vor- oder Nachteile, der viel isst."),

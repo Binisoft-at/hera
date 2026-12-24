@@ -7,7 +7,7 @@ struct GuideSetupPage: View {
         HeraPage(spacing: Space.section) {
             StartText(SetupGuide.intro)
             section(tr("Watch and iPhone", "Uhr und iPhone"), nil, SetupGuide.devices)
-            section(tr("Binisoft apps", "Binisoft-Apps"), SetupGuide.appsNote, SetupGuide.apps)
+            if !SetupGuide.apps.isEmpty { section(tr("Binisoft apps", "Binisoft-Apps"), SetupGuide.appsNote, SetupGuide.apps) }
         }
         .navigationTitle(SetupGuide.title)
         .inlineNavigationTitle()
