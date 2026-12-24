@@ -6,7 +6,7 @@ import HeraCore
 /// Something that was deleted and can still come back.
 struct TrashEntry: Identifiable, Equatable {
     enum Kind: Hashable, CaseIterable {
-        case program, goal, experiment, session, question, report, measurement
+        case program, goal, experiment, session, question, report, measurement, chat
     }
 
     let id: UUID
@@ -99,6 +99,8 @@ extension HeraStore {
             guard let row = fetch(#Predicate<MeasurementRow> { $0.uuid == id }).first else { return }
             row.restoreFromTrash()
             change = .scores(from: DayKey(row.day) ?? DayKey(Date()))
+        // Chats have a store of their own (see TrashView).
+        case .chat: return
         }
         reload()
         save(change)
@@ -131,6 +133,7 @@ extension HeraStore {
                 guard let row = fetch(#Predicate<MeasurementRow> { $0.uuid == id }).first else { continue }
                 let metric = row.metric, day = row.day
                 fetch(#Predicate<MeasurementRow> { $0.metric == metric && $0.day == day && $0.deletedAt != nil }).forEach { context.delete($0) }
+            case .chat: continue
             }
         }
         save(.display)

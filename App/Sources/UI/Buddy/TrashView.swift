@@ -12,8 +12,8 @@ struct TrashView: View {
             if entries.isEmpty {
                 Section {
                     EmptyHint(hera: .idle, symbol: "trash", title: tr("The trash is empty", "Der Papierkorb ist leer"),
-                              message: tr("Deleted programs, goals, own questions, lab reports and measurements wait here for 30\u{00A0}days.",
-                                          "Gelöschte Programme, Ziele, eigene Fragen, Laborbefunde und Messwerte warten hier 30\u{00A0}Tage lang."))
+                              message: tr("Deleted chats, programs, goals, own questions, lab reports and measurements wait here for 30\u{00A0}days.",
+                                          "Gelöschte Chats, Programme, Ziele, eigene Fragen, Laborbefunde und Messwerte warten hier 30\u{00A0}Tage lang."))
                 }
             } else {
                 Section {
@@ -27,16 +27,45 @@ struct TrashView: View {
                 }
             }
         }
-        .task { entries = app.store.trash() }
+        .task { await reload() }
         .animation(.snappy, value: entries)
         .confirmationDialog(tr("Empty the trash?", "Papierkorb leeren?"), isPresented: $asksToEmpty, titleVisibility: .visible) {
             Button(tr("Delete for good", "Endgültig löschen"), role: .destructive) {
-                app.store.deleteForGood(entries)
-                entries = app.store.trash()
+                deleteForGood(entries)
             }
             Button(tr("Cancel", "Abbrechen"), role: .cancel) {}
         } message: {
             Text(tr("This can't be undone. Programs, goals and questions disappear on all your devices.", "Das lässt sich nicht rückgängig machen. Programme, Ziele und Fragen verschwinden auf allen deinen Geräten."))
+        }
+    }
+
+    // MARK: Entries and chats
+
+    private func reload() async {
+        let policy = app.store.trashPolicy
+        let chats = await app.buddy.shelf.deleted().map { chat in
+            TrashEntry(id: chat.id, kind: .chat, title: chat.title, detail: "", deletedAt: chat.deletedAt, daysLeft: policy.daysLeft(deletedAt: chat.deletedAt))
+        }
+        entries = (app.store.trash() + chats).sorted { $0.deletedAt > $1.deletedAt }
+    }
+
+    private func restore(_ entry: TrashEntry) {
+        app.store.restore(entry)
+        Task {
+            if entry.kind == .chat {
+                await app.buddy.shelf.restore(entry.id)
+                app.store.tell(tr("“\(entry.title)” is back", "„\(entry.title)“ ist wieder da"), symbol: "arrow.uturn.backward.circle.fill")
+            }
+            await reload()
+        }
+    }
+
+    private func deleteForGood(_ gone: [TrashEntry]) {
+        app.store.deleteForGood(gone)
+        let chats = gone.filter { $0.kind == .chat }.map(\.id)
+        Task {
+            if !chats.isEmpty { await app.buddy.shelf.deleteForGood(chats) }
+            await reload()
         }
     }
 
@@ -45,8 +74,7 @@ struct TrashView: View {
             SettingsLabel(title: entry.title.isEmpty ? name(entry.kind) : entry.title, symbol: symbol(entry.kind), tint: Palette.label, note: note(entry))
             Spacer(minLength: 0)
             Button(tr("Restore", "Wiederherstellen"), systemImage: "arrow.uturn.backward") {
-                app.store.restore(entry)
-                entries = app.store.trash()
+                restore(entry)
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.hera)
@@ -54,16 +82,10 @@ struct TrashView: View {
             .accessibilityLabel(tr("Restore \(entry.title)", "\(entry.title) wiederherstellen"))
         }
         .swipeActions(edge: .trailing) {
-            Button(tr("Delete", "Löschen"), systemImage: "trash", role: .destructive) {
-                app.store.deleteForGood([entry])
-                entries = app.store.trash()
-            }
+            Button(tr("Delete", "Löschen"), systemImage: "trash", role: .destructive) { deleteForGood([entry]) }
         }
         .contextMenu {
-            Button(tr("Delete for good", "Endgültig löschen"), systemImage: "trash", role: .destructive) {
-                app.store.deleteForGood([entry])
-                entries = app.store.trash()
-            }
+            Button(tr("Delete for good", "Endgültig löschen"), systemImage: "trash", role: .destructive) { deleteForGood([entry]) }
         }
     }
 
@@ -85,6 +107,7 @@ struct TrashView: View {
         case .question: tr("Journal question", "Journal-Frage")
         case .report: tr("Lab report", "Laborbefund")
         case .measurement: tr("Measurement", "Messwert")
+        case .chat: "Chat"
         }
     }
 
@@ -97,6 +120,7 @@ struct TrashView: View {
         case .question: "book"
         case .report: "testtube.2"
         case .measurement: "ruler"
+        case .chat: "bubble.left.and.bubble.right"
         }
     }
 }

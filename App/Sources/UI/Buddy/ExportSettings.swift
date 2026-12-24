@@ -8,7 +8,7 @@ struct ExportSettingsView: View {
     @Environment(AppModel.self) private var app
 
     fileprivate enum Part: String, CaseIterable, Identifiable {
-        case entries, labs, strength, values
+        case entries, labs, strength, values, chats
         var id: String { rawValue }
     }
 
@@ -24,6 +24,7 @@ struct ExportSettingsView: View {
             section(.strength, footer: tr("Your gym sessions with every set. Hera can read this file again.", "Deine Krafttrainings mit jedem Satz. Hera kann diese Datei wieder einlesen."))
             section(.values, footer: tr("One row per day with all scores and measured values, for Numbers or Excel. In Hera they come from Apple Health again.",
                                         "Eine Zeile pro Tag mit allen Scores und Messwerten, für Numbers oder Excel. In Hera kommen sie wieder aus Apple Health."))
+            section(.chats, footer: tr("All chats as one text file, to read and keep. Hera can't read this file again.", "Alle Chats als eine Textdatei zum Lesen und Aufheben. Hera kann diese Datei nicht wieder einlesen."))
             Section {} footer: {
                 // Without the stack only the first one would be shown.
                 VStack(alignment: .leading, spacing: Space.small) {
@@ -60,6 +61,7 @@ struct ExportSettingsView: View {
         case .labs: SettingsLabel(title: tr("Lab values", "Laborwerte"), symbol: "testtube.2", tint: ScoreKind.stress.ink, note: note)
         case .strength: SettingsLabel(title: ImportReview.Kind.strength.title, symbol: "dumbbell.fill", tint: ScoreKind.strain.ink, note: note)
         case .values: SettingsLabel(title: tr("Daily values", "Tageswerte"), symbol: "tablecells", tint: ScoreKind.energy.ink, note: note)
+        case .chats: SettingsLabel(title: "Chats", symbol: "bubble.left.and.bubble.right.fill", tint: Palette.info, note: note)
         }
     }
 
@@ -71,6 +73,8 @@ struct ExportSettingsView: View {
         take(.labs, reports.isEmpty ? nil : LabCSV.export(reports, library: app.store.labLibrary), name: tr("Hera lab values", "Hera Laborwerte"))
         let strength = app.store.strength
         take(.strength, strength.isEmpty ? nil : StrengthFile.write(strength), name: tr("Hera gym sessions", "Hera Krafttrainings"))
+        await makeChats()
+        guard !Task.isCancelled else { return }
 
         // Years of entries, and of days with a hundred columns, take a moment.
         var everything = app.store.everythingAsFile
@@ -90,8 +94,13 @@ struct ExportSettingsView: View {
         take(.values, table, name: tr("Hera daily values", "Hera Tageswerte"))
     }
 
-    private func take(_ part: Part, _ text: String?, name: String) {
-        guard let text, let file = ExportFile(name: "\(name) \(DayKey(Date()).text)", text: text) else {
+    private func makeChats() async {
+        let chats = (try? await app.buddy.store.allChats(includesTrash: false)) ?? []
+        take(.chats, chats.isEmpty ? nil : ChatTranscript.text(chats), name: "Hera Chats", type: .plainText)
+    }
+
+    private func take(_ part: Part, _ text: String?, name: String, type: UTType = .commaSeparatedText) {
+        guard let text, let file = ExportFile(name: "\(name) \(DayKey(Date()).text)", text: text, type: type) else {
             empty.insert(part)
             return
         }
@@ -103,13 +112,13 @@ struct ExportSettingsView: View {
 private struct ExportFile: Equatable {
     let url: URL
     let text: String
+    let type: UTType
 
     private static var folder: URL { FileManager.default.temporaryDirectory.appending(path: "Export", directoryHint: .isDirectory) }
 
-    init?(name: String, text: String) {
-        let url = Self.folder.appending(path: name + ".csv", directoryHint: .notDirectory)
-        // With this mark Excel shows umlauts correctly.
-        let data = Data("\u{FEFF}".utf8) + Data(text.utf8)
+    init?(name: String, text: String, type: UTType) {
+        let url = Self.folder.appending(path: name + (type == .plainText ? ".txt" : ".csv"), directoryHint: .notDirectory)
+        let data = Self.data(text, type)
         do {
             try FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
             #if os(iOS)
@@ -123,6 +132,12 @@ private struct ExportFile: Equatable {
         }
         self.url = url
         self.text = text
+        self.type = type
+    }
+
+    static func data(_ text: String, _ type: UTType) -> Data {
+        // With this mark Excel shows umlauts correctly.
+        (type == .commaSeparatedText ? Data("\u{FEFF}".utf8) : Data()) + Data(text.utf8)
     }
 
     static func cleanUp() { try? FileManager.default.removeItem(at: folder) }
@@ -141,7 +156,7 @@ private struct ExportRow: View {
         #if os(macOS)
         Button { isSaving = true } label: { row("square.and.arrow.down") }
             .buttonStyle(.plain)
-            .fileExporter(isPresented: $isSaving, document: ExportDocument(text: file.text), contentType: .commaSeparatedText,
+            .fileExporter(isPresented: $isSaving, document: ExportDocument(text: file.text, type: file.type), contentType: file.type,
                           defaultFilename: file.url.deletingPathExtension().lastPathComponent) { result in
                 if case .failure(let error) = result { AppLog.error("An export couldn't be saved: \(error.localizedDescription)", category: "export") }
             }
@@ -161,17 +176,22 @@ private struct ExportRow: View {
 
 #if os(macOS)
 private struct ExportDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.commaSeparatedText] }
+    static var readableContentTypes: [UTType] { [.commaSeparatedText, .plainText] }
     let text: String
+    let type: UTType
 
-    init(text: String) { self.text = text }
+    init(text: String, type: UTType) {
+        self.text = text
+        self.type = type
+    }
 
     init(configuration: ReadConfiguration) throws {
         text = String(decoding: configuration.file.regularFileContents ?? Data(), as: UTF8.self)
+        type = configuration.contentType
     }
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: Data("\u{FEFF}".utf8) + Data(text.utf8))
+        FileWrapper(regularFileWithContents: ExportFile.data(text, type))
     }
 }
 #endif

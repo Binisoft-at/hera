@@ -8,7 +8,7 @@ struct ClaudeConsentView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var report: SentReport?
 
-    private var model: ClaudeModel { ClaudeModel.known(app.buddy.settings.cloudModelID) ?? .standard }
+    private var model: ClaudeModel { app.buddy.model(app.buddy.settings.cloudModelID) }
     private var hides: Bool { app.buddy.settings.hidesHealthDataFromCloud }
     /// Claude was on, and the person changed the model or what is held back.
     private var isRenewal: Bool { app.buddy.settings.usesCloud }
@@ -38,7 +38,9 @@ struct ClaudeConsentView: View {
                 BuddyFigure(mood: .explaining, size: 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(HeraCloud.consentTitle()).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
-                    Text(tr("Model: \(model.name)", "Modell: \(model.name)")).font(.footnote).foregroundStyle(Palette.label)
+                    Text(model.id.isEmpty ? tr("No model yet. Test your key first.", "Noch kein Modell. Teste zuerst deinen Schlüssel.") : tr("Model: \(model.name)", "Modell: \(model.name)"))
+                        .font(.footnote)
+                        .foregroundStyle(Palette.label)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -48,20 +50,24 @@ struct ClaudeConsentView: View {
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Palette.worse)
             }
-            ForEach(Array(HeraCloud.consentText(model: model, hidesHealthData: hides).enumerated()), id: \.offset) { index, paragraph in
-                row(symbol(index), paragraph)
+            let paragraphs = HeraCloud.consentText(hidesHealthData: hides)
+            ForEach(Array(paragraphs.enumerated()), id: \.offset) { index, paragraph in row(symbol(paragraphs.count - index), paragraph) }
+            if let url = ClaudeConsole.retention {
+                Link(destination: url) { Label(tr("How long Anthropic keeps what", "Wie lange Anthropic was behält"), systemImage: "arrow.up.right.square").frame(minHeight: 44).contentShape(.rect) }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Palette.accent)
             }
         }
         .padding(.vertical, Space.small)
     }
 
-    /// The paragraphs come in this order: what is sent, what never is, how long it is kept, who pays.
-    private func symbol(_ index: Int) -> String {
-        switch index {
-        case 0: "paperplane"
-        case 1: "person.crop.circle.badge.xmark"
+    /// The last three are always: what is never sent, how long it is kept, who pays. Before them stands what is sent.
+    private func symbol(_ fromEnd: Int) -> String {
+        switch fromEnd {
+        case 1: "creditcard"
         case 2: "clock.arrow.circlepath"
-        default: "creditcard"
+        case 3: "person.crop.circle.badge.xmark"
+        default: "paperplane"
         }
     }
 
@@ -91,10 +97,9 @@ struct ClaudeConsentView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var canAgree: Bool { BuddyCenter.allowsCloud && !app.buddy.isDemo }
+    private var canAgree: Bool { BuddyCenter.allowsCloud && !app.buddy.isDemo && !model.id.isEmpty }
 
     private func agree() {
-        app.buddy.settings.cloudModelID = model.id
         app.buddy.agreeToCloud()
         dismiss()
     }
@@ -106,13 +111,18 @@ struct ClaudeConsentView: View {
     }
 }
 
-/// The models with everything that matters for the choice.
+/// The models of the person's own account. The app knows none by itself, so nothing here gets old.
 struct ClaudeModelSection: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
         Section {
-            ForEach(ClaudeModel.all) { model in
+            if models.isEmpty {
+                Text(tr("The models of your account appear here once your key works.", "Hier erscheinen die Modelle deines Kontos, sobald dein Schlüssel funktioniert."))
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.label)
+            }
+            ForEach(models) { model in
                 Button { withAnimation(.snappy) { app.buddy.settings.cloudModelID = model.id } } label: { row(model) }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(isChosen(model) ? .isSelected : [])
@@ -120,20 +130,35 @@ struct ClaudeModelSection: View {
         } header: {
             SettingsHeader(tr("Model", "Modell"))
         } footer: {
-            SettingsFooter(tr("Prices in dollars for a million text pieces, read and written. A piece is a bit shorter than a word. A question with its answer usually costs a few cents or less.",
-                              "Preise in Dollar für eine Million Textstücke, gelesen und geschrieben. Ein Stück ist etwas kürzer als ein Wort. Eine Frage samt Antwort kostet meist wenige Cent oder weniger."))
+            SettingsFooter(tr("The list comes from your account, the newest model on top. What each one costs is in the Claude Console.",
+                              "Die Liste kommt aus deinem Konto, das neueste Modell steht oben. Was jedes kostet, steht in der Claude Console."))
         }
         .sensoryFeedback(.selection, trigger: app.buddy.settings.cloudModelID)
     }
 
+    private var listed: [ClaudeModel] { app.buddy.models?.models ?? [] }
+
+    /// The chosen one stays chosen, also when the list doesn't have it any more.
+    private var models: [ClaudeModel] {
+        let chosen = app.buddy.settings.cloudModelID
+        return chosen.isEmpty || listed.contains { $0.id == chosen } ? listed : [ClaudeModel(id: chosen)] + listed
+    }
+
     private func isChosen(_ model: ClaudeModel) -> Bool { app.buddy.settings.cloudModelID == model.id }
+
+    private func note(_ model: ClaudeModel) -> String? {
+        if !listed.isEmpty, !listed.contains(where: { $0.id == model.id }) { return tr("Not in the list of your account any more", "Nicht mehr in der Liste deines Kontos") }
+        return model.retiresOn.map { day in
+            let day = HeraFormat.day(day, withYear: true)
+            return tr("Available until \(day)", "Verfügbar bis \(day)")
+        }
+    }
 
     private func row(_ model: ClaudeModel) -> some View {
         HStack(spacing: Space.medium) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(model.name).foregroundStyle(Palette.text)
-                Text(model.summary.text).font(.footnote).foregroundStyle(Palette.label)
-                Text(price(model)).font(.footnote.weight(.medium)).foregroundStyle(Palette.body).monospacedDigit()
+                Text(verbatim: model.name).foregroundStyle(Palette.text)
+                if let note = note(model) { Text(note).font(.footnote).foregroundStyle(Palette.label) }
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Space.small)
@@ -142,13 +167,9 @@ struct ClaudeModelSection: View {
                 .foregroundStyle(isChosen(model) ? Palette.accent : Palette.control)
                 .accessibilityHidden(true)
         }
+        .frame(minHeight: 34)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-    }
-
-    private func price(_ model: ClaudeModel) -> String {
-        let input = ClaudeSpending.text(dollars: model.prices.input), output = ClaudeSpending.text(dollars: model.prices.output)
-        return tr("\(input) read · \(output) written", "\(input) gelesen · \(output) geschrieben")
     }
 }
 

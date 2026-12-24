@@ -21,6 +21,7 @@ struct ClaudeSettingsView: View {
                 off
             }
         }
+        .task { await app.buddy.refreshModels() }
         .navigationDestination(isPresented: $asksForConsent) { ClaudeConsentView() }
         // Another model, or health values that weren't covered: Claude waits, so Hera asks right away.
         .onChange(of: needsNewConsent) { _, needs in if needs { asksForConsent = true } }
@@ -30,8 +31,10 @@ struct ClaudeSettingsView: View {
             }
             Button(tr("Cancel", "Abbrechen"), role: .cancel) {}
         } message: {
-            Text(tr("The key goes from your keychain, for your other Binisoft apps too. Claude's answers are taken out of the chat. In the Claude Console the key stays until you delete it there.",
-                    "Der Schlüssel verschwindet aus deinem Schlüsselbund, auch für deine anderen Binisoft-Apps. Claudes Antworten werden aus dem Chat entfernt. In der Claude Console bleibt der Schlüssel, bis du ihn dort löschst."))
+            Text((SiblingApps.known.isEmpty ? tr("The key goes from your keychain.", "Der Schlüssel verschwindet aus deinem Schlüsselbund.")
+                    : tr("The key goes from your keychain, for your other Binisoft apps too.", "Der Schlüssel verschwindet aus deinem Schlüsselbund, auch für deine anderen Binisoft-Apps."))
+                 + " " + tr("Claude's answers are taken out of all your chats. In the Claude Console the key stays until you delete it there.",
+                            "Claudes Antworten werden aus allen deinen Chats entfernt. In der Claude Console bleibt der Schlüssel, bis du ihn dort löschst."))
         }
     }
 
@@ -114,11 +117,14 @@ struct ClaudeSettingsView: View {
         }
     }
 
-    // MARK: Costs
+    // MARK: What it uses
 
     private var costs: some View {
         Section {
-            SettingsLabel(title: tr("This month", "Dieser Monat"), symbol: "creditcard", tint: ScoreKind.energy.ink, note: spent)
+            used
+            if let url = ClaudeConsole.costs.url {
+                Link(destination: url) { SettingsActionLabel(tr("See what it cost", "Kosten ansehen"), symbol: "arrow.up.right.square") }
+            }
             if let url = ClaudeConsole.limits.url {
                 Link(destination: url) { SettingsActionLabel(tr("Set a monthly limit", "Monatslimit festlegen"), symbol: "arrow.up.right.square") }
             }
@@ -126,18 +132,18 @@ struct ClaudeSettingsView: View {
                 Link(destination: url) { SettingsActionLabel(tr("Credit and bills", "Guthaben und Rechnungen"), symbol: "arrow.up.right.square") }
             }
         } header: {
-            SettingsHeader(tr("Costs", "Kosten"))
+            SettingsHeader(tr("Use and costs", "Verbrauch und Kosten"))
         } footer: {
-            SettingsFooter(tr("Hera's own estimate for this device. Your bill comes from Anthropic. When the limit of your workspace is reached, Claude pauses and Hera goes on with the model on this device.",
-                              "Heras eigene Schätzung für dieses Gerät. Die Rechnung kommt von Anthropic. Ist das Limit deines Workspace erreicht, macht Claude Pause und Hera antwortet mit dem Modell auf diesem Gerät weiter."))
+            SettingsFooter(tr("A token is a piece of text, a bit shorter than a word. Hera only counts what this device used. Your bill comes from Anthropic. When the limit of your workspace is reached, Claude pauses and Hera goes on with the model on this device.",
+                              "Ein Token ist ein Stück Text, etwas kürzer als ein Wort. Hera zählt nur, was dieses Gerät verbraucht hat. Die Rechnung kommt von Anthropic. Ist das Limit deines Workspace erreicht, macht Claude Pause und Hera antwortet mit dem Modell auf diesem Gerät weiter."))
         }
     }
 
-    /// The counter starts again with the first answer of a new month. Until then the old sum isn't this month's.
-    private var spent: String {
-        let spending = app.buddy.spending
-        guard spending.answers > 0, spending.month == DayKey(Date()).monthStart else { return tr("Nothing yet", "Noch nichts") }
-        return spending.text
+    /// The counter starts again with the first answer of a new month. Until then the old one isn't this month's.
+    private var used: some View {
+        let tally = app.buddy.tally, isCurrent = tally.answers > 0 && tally.month == DayKey(Date()).monthStart
+        return SettingsLabel(title: isCurrent ? tally.title : tr("This month", "Dieser Monat"), symbol: "text.bubble", tint: ScoreKind.energy.ink,
+                             note: isCurrent ? tally.text : tr("Nothing yet", "Noch nichts"))
     }
 
     // MARK: Off
@@ -181,8 +187,11 @@ private struct ClaudeKeySection: View {
         } header: {
             SettingsHeader(tr("Your key", "Dein Schlüssel"))
         } footer: {
-            SettingsFooter(tr("The key stays in your keychain and only goes to Anthropic. Your other Apple devices and Binisoft apps can use it too. The test sends nothing about you and costs nothing.",
-                              "Der Schlüssel bleibt in deinem Schlüsselbund und geht nur an Anthropic. Deine anderen Apple-Geräte und Binisoft-Apps können ihn mitbenutzen. Der Test sendet nichts über dich und kostet nichts."))
+            SettingsFooter([tr("The key stays in your keychain and only goes to Anthropic.", "Der Schlüssel bleibt in deinem Schlüsselbund und geht nur an Anthropic."),
+                            SiblingApps.known.isEmpty ? tr("Your other Apple devices can use it too.", "Deine anderen Apple-Geräte können ihn mitbenutzen.")
+                                : tr("Your other Apple devices and Binisoft apps can use it too.", "Deine anderen Apple-Geräte und Binisoft-Apps können ihn mitbenutzen."),
+                            tr("The test only asks which models you can use. It sends nothing about you and costs nothing.",
+                               "Der Test fragt nur, welche Modelle du nutzen kannst. Er sendet nichts über dich und kostet nichts.")].joined(separator: " "))
         }
         // The keychain is the real one, also in the demo.
         .disabled(isTesting || app.buddy.isDemo)
