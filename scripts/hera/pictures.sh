@@ -11,17 +11,18 @@ shots="$LOG_DIR/shots"
 mkdir -p "$shots"
 parts=${*:-phone extra watch mac}
 
-PHONE=${PHONE:-"home:6 journal:4 fitness:6 biology:4 strain:5 recovery:5 sleep:6 stress:4 energy:4 nutrition:4 metric/hrv:4 metric/weight:3 metric/steps:3
-  metric/vo2Max:3 metric/restingHeartRate:3 metric/systolic:3 metric/sleepBank:3 metric/wakeTime:2 contributor/vo2max:2 smoking:3 biology/share:1 guide/bloodtest:3 bioage:6 confidence:3 metrics:4 biomarkers:4 biomarker/ldl:4 labreport:3 programs:4 program:4 newprogram:3 workouts:2 workout:3 insights:4 apps:2 guide:3
-  create:1 session:1 session/training:1 goal:1 experiment:1 experiment/new:1 factor:1 factor/alcohol:1 journalsetup:1 buddy:1 buddy/why:1 import:2 import/training:1 questionnaire:1 welcome:1 checkin:1
-  daypicker:1 arrange:1 measurement:1 measurement/weight:1 labscan:1 labscan/review:2 settings:1 settings/buddy:1 settings/claude:1 settings/voice:1 settings/health:1 settings/person:1
+PHONE=${PHONE:-"home:6 journal:4 fitness:6 biology:4 healthscore:4 soulscore:3 healthpart/fitness:3 strain:5 recovery:5 sleep:6 stress:4 energy:4 nutrition:4 metric/hrv:4 metric/weight:3 metric/steps:3
+  metric/vo2Max:3 metric/restingHeartRate:3 metric/systolic:3 metric/sleepBank:3 metric/wakeTime:2 contributor/vo2max:2 smoking:3 biology/share:1 guide/bloodtest:3 bioage:4 bioage/waiting:1 bioage/birthday:1 bioage/older:1 bioage/even:1 confidence:3 metrics:4 biomarkers:4 biomarker/ldl:4 labreport:3 programs:4 program:4 newprogram:3 workouts:2 workout:3 insights:4 apps:2 guide:3 charts:4
+  create:1 session:1 session/training:1 goal:1 experiment:1 experiment/new:1 factor:1 factor/alcohol:1 journalsetup:1 buddy:1 buddy/why:1 buddy/chats:1 buddy/old:1 import:2 import/training:1 questionnaire:1 welcome:1 welcome/profile:1 checkin:1
+  people:2 person:3 person/Mia:2 invite:1 invite/file:1 accept:1 confirm:1 sharechoice:2 consent:1 work/reading:1 work/history-open:1 work/lock-open:1 work/failed-open:1 work/news-open:1
+  profile:2 sleepnote:1 daypicker:1 arrange:1 measurement:1 measurement/weight:1 labscan:1 labscan/review:2 settings:1 settings/buddy:1 settings/claude:1 settings/voice:1 settings/health:1 settings/person:1
   settings/sleep:1 settings/link:1 settings/export:1 settings/erase:1 settings/reminders:1 settings/devices:1 settings/places:1 settings/trash:1 widgets:4 widgets/older:2 widgets/empty:2 tour:1 tour/journal:1 tour/presence:1"}
 # The same pages with very large text, and without Hera ("Quiet").
-LARGE=${LARGE:-"home recovery biology journal program settings welcome buddy"}
+LARGE=${LARGE:-"home recovery healthscore biology bioage journal program charts sleepnote profile settings welcome buddy buddy/chats people"}
 QUIET=${QUIET:-"home recovery biology journal buddy settings welcome import"}
 WATCH=${WATCH:-"scores about energy health night journal plan breathe breathed older older:energy empty"}
-MAC=${MAC:-"home journal fitness biology sleep bioage programs settings buddy tour"}
-MAC_DARK=${MAC_DARK:-"home recovery settings buddy tour"}
+MAC=${MAC:-"home journal fitness biology sleep healthscore bioage programs charts settings buddy buddy/old tour"}
+MAC_DARK=${MAC_DARK:-"home recovery biology bioage settings buddy tour"}
 
 arguments() {
   case "$1" in
