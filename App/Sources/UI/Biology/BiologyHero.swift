@@ -97,7 +97,7 @@ struct BioAgeFacts: View {
 
     var body: some View {
         if typeSize.isAccessibilitySize {
-            VStack(spacing: 0) {
+            VStack(spacing: Space.small) {
                 ForEach(facts) { fact in ValueRow(title: fact.title, value: fact.value, note: fact.word) }
             }
         } else {
@@ -131,6 +131,7 @@ struct BioAgeTabCard: View {
     let weeks: Int
     var changeText: String?
 
+    @ScaledMetric(relativeTo: .subheadline) private var signWidth: CGFloat = 20
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -205,15 +206,15 @@ struct BioAgeTabCard: View {
     }
 
     @ViewBuilder private var signs: some View {
-        if let range = BioTexts.shortRange(result) { sign(symbol: "arrow.left.and.right", range) }
-        if let pace = result.pace { sign(symbol: "speedometer", BioTexts.pace(pace)) }
-        sign(symbol: "checkmark.seal", ConfidenceBar.percent(result.confidence))
+        if let range = BioTexts.shortRange(result) { sign(symbol: "arrow.left.and.right", tr("\(range) years", "\(range) Jahre")) }
+        if let pace = result.pace { sign(symbol: "speedometer", BioTexts.pace(pace) + " " + BioTexts.paceWord(pace)) }
+        sign(symbol: "checkmark.seal", ConfidenceBar.percent(result.confidence) + tr(" sure", " sicher"))
     }
 
     private func sign(symbol: String, _ text: String) -> some View {
         HStack(spacing: Space.small) {
-            Image(systemName: symbol).imageScale(.small).foregroundStyle(Palette.label).frame(minWidth: 20)
-            Text(text).foregroundStyle(Palette.body).monospacedDigit()
+            Image(systemName: symbol).imageScale(.small).foregroundStyle(Palette.label).frame(width: signWidth)
+            Text(text).foregroundStyle(Palette.body).monospacedDigit().minimumScaleFactor(0.8)
         }
         .font(.subheadline)
         .lineLimit(1)

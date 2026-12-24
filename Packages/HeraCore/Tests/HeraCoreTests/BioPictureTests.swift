@@ -64,6 +64,8 @@ struct BioPictureTests {
         let meeting = try #require(trend.stretches.first?.corners.last)
         #expect(meeting == trend.stretches.last?.corners.first && meeting.age == 40 && meeting.day == Double((Self.monday - 7).number) + 3.5)
         #expect(trend.change == 2 && trend.nearest(to: Self.monday - 6)?.week == Self.monday - 7)
+        #expect(BioTrend.axis(low: 30.5, high: 36.6) == [30, 33, 36, 39] && BioTrend.axis(low: 40, high: 40) == [40, 42, 44, 46])
+        #expect(BioTrend.axis(low: 35.9, high: 42.1) == [32, 36, 40, 44])
         #expect(trend.axis.count == 4 && trend.axis.allSatisfy { $0 == $0.rounded() } && trend.axis[0] <= 39 && trend.axis[3] >= 41)
         #expect(trend.ownLine.count == 2 && abs(trend.ownLine[1].own - trend.ownLine[0].own - 91 / 365.2425) < 1e-9)
     }

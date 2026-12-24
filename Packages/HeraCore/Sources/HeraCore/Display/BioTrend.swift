@@ -75,7 +75,16 @@ public struct BioTrend: Equatable, Sendable {
         let ages = points.map { $0.age } + ownLine.map { $0.own }
         return BioTrend(from: from, to: end, points: points, stretches: stretches(points), ownLine: ownLine,
                         events: events(shown, length: end - from + 1),
-                        axis: ChartData.axis(low: ages.min() ?? 0, high: ages.max() ?? 0, minimumSpan: 6, isWhole: true))
+                        axis: axis(low: ages.min() ?? 0, high: ages.max() ?? 0))
+    }
+
+    /// Four whole years. Steps of three are allowed here, unlike in other charts: from two to five a third of the height would stay empty.
+    static func axis(low: Double, high: Double) -> [Double] {
+        for step in [2.0, 3, 4, 5, 10, 15, 20] {
+            let first = (low / step).rounded(.down) * step
+            if first + 3 * step >= high { return (0..<4).map { first + Double($0) * step } }
+        }
+        return ChartData.axis(low: low, high: high, minimumSpan: 6, isWhole: true)
     }
 
     private static func stretches(_ points: [Point]) -> [Stretch] {
