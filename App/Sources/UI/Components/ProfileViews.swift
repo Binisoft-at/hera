@@ -229,7 +229,7 @@ struct ProfileForm: View {
             .pickerStyle(.menu)
             .tint(Palette.label)
             // The menu brings room of its own; without it the word stands under the others.
-            .padding(isStacked ? .leading : .trailing, -Space.medium)
+            .padding(isStacked ? .leading : .trailing, isStacked ? -Space.large : -Space.medium)
         }
         .padding(.vertical, isStacked ? Space.small : 0)
         .frame(maxWidth: .infinity, minHeight: Self.row, alignment: .leading)

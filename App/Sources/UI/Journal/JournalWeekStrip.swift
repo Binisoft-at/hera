@@ -71,7 +71,8 @@ struct JournalWeekStrip: View {
 
     private var days: some View {
         let asked = app.store.activeFactors, automatic: [JournalFactor] = []
-        return HStack(spacing: 2) {
+        // "Today" is smaller in large text. The numbers and rings still share a line.
+        return HStack(alignment: .bottom, spacing: 2) {
             ForEach(DayKey.range(week, week + 6), id: \.self) { day in
                 cell(day, progress: JournalDay(day, asked: asked, automatic: automatic, book: app.store.journal,
                                                readings: app.health.record(day)?.journal ?? []).progress)

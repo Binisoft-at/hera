@@ -1,7 +1,4 @@
 import SwiftUI
-#if os(macOS)
-import AppKit
-#endif
 
 extension View {
     /// A menu among the buttons at the top. The Mac paints its symbol in the accent colour and puts an arrow next to it, although the
@@ -32,15 +29,14 @@ extension View {
         #endif
     }
 
-    /// For every sheet of the Mac, outside of its `NavigationStack`: the strip around its buttons has the colour of the page too. Both
-    /// colours of SwiftUI end above that strip, so the window of the sheet gets it as well. The soft edge is one without a line. Not for the
-    /// main window: there the colour of the window puts white behind the title.
+    /// For every sheet of the Mac, outside of its `NavigationStack`: the colour of the page down to the strip with the buttons. The strip
+    /// keeps the grey of the system; neither SwiftUI nor the colour of the window changes it. The soft edge is one without a line. Not for
+    /// the main window: there the colour of the window puts white behind the title.
     @ViewBuilder func sheetEdgeColour() -> some View {
         #if os(macOS)
         scrollEdgeEffectStyle(.soft, for: .bottom)
             .presentationBackground(Palette.background)
             .containerBackground(Palette.background, for: .window)
-            .background { SheetWindowColour().accessibilityHidden(true) }
         #else
         self
         #endif
@@ -67,21 +63,3 @@ struct BarGround: View {
             .accessibilityHidden(true)
     }
 }
-
-#if os(macOS)
-/// Gives the window of a sheet the colour of the page. SwiftUI leaves it in the grey of the system.
-private struct SheetWindowColour: NSViewRepresentable {
-    final class Host: NSView {
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            colourWindow()
-        }
-
-        /// The colour follows light and dark by itself.
-        func colourWindow() { window?.backgroundColor = NSColor(Palette.background) }
-    }
-
-    func makeNSView(context: Context) -> Host { Host() }
-    func updateNSView(_ view: Host, context: Context) { view.colourWindow() }
-}
-#endif

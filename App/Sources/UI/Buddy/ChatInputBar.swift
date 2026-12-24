@@ -22,7 +22,14 @@ struct ChatInputBar: View {
         .frame(maxWidth: 760)
         .frame(maxWidth: .infinity)
         // Messages fade out behind the bar instead of running into its texts, no matter how high large text or a long question makes it.
-        .background { BarGround().allowsHitTesting(false) }
+        .background {
+            BarGround()
+                #if os(iOS)
+                // On this page the ground ends above the home indicator, and the messages would show up again below the bar.
+                .padding(.bottom, -2 * Space.section)
+                #endif
+                .allowsHitTesting(false)
+        }
         // Room for the fade.
         .padding(.top, Space.large)
         .animation(.snappy, value: showsSuggestions)

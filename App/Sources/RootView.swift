@@ -171,8 +171,6 @@ private struct MacPages: View {
             }
             // Otherwise the list has a colour of its own and ends below the window's buttons.
             .scrollContentBackground(.hidden)
-            // In the sheet of the tour the column has a title bar of its own, and that one is white.
-            .titleColour(isInSheet: app.isSandbox)
             // Wide enough for the question in the bar below. On two lines it would make the bar jump from page to page.
             .navigationSplitViewColumnWidth(min: 200, ideal: 248, max: 300)
             .safeAreaInset(edge: .bottom) { AskHeraBar().padding(Space.medium) }
