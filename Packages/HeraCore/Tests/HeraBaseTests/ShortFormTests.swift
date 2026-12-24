@@ -60,6 +60,18 @@ struct ShortFormTests {
         SiblingApps.$forced.withValue([.theo]) { #expect(MetricID.focusUnits.isOffered(hasData: false) && !MetricID.spending.isOffered(hasData: false)) }
     }
 
+    @Test("An app stays known until everything is deleted")
+    func remembered() {
+        SiblingApps.forget()
+        defer { SiblingApps.forget() }
+        SiblingApps.remember([.maria, .thalia])
+        SiblingApps.remember([.george])
+        #expect(SiblingApps.known == [.george, .maria, .thalia] && SiblingApps.knows(.thalia) && !SiblingApps.knows(.nina))
+        #expect(UserDefaults.standard.stringArray(forKey: "hera.siblings") == ["george", "maria", "thalia"])
+        SiblingApps.forget()
+        #expect(SiblingApps.known.isEmpty && UserDefaults.standard.stringArray(forKey: "hera.siblings") == nil)
+    }
+
     @Test("Phone numbers only where they are certain")
     func help() {
         HeraRegion.$forced.withValue("AT") {

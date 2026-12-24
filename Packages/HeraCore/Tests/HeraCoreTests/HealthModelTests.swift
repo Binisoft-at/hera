@@ -25,6 +25,13 @@ struct HealthModelTests {
         #expect(ScoreGuide.guide(for: .healthScore)?.parts.map(\.weight) == HealthPillar.allCases.map { Int($0.weight) } && ScoreGuide.guide(for: .healthScore)?.version == HealthEngine.version)
     }
 
+    @Test("Nobody is offered a number that nothing calculates yet")
+    func hidden() {
+        let tools = "\(HeraTools.specs(factors: [], programGuide: nil))", guide = GuideIndex.scores.map(\.topic) + GuideIndex.finds(for: "health score").flatMap(\.rows).map(\.topic)
+        #expect(tools.contains("sleepScore") && !guide.isEmpty)
+        for metric in MetricID.unfinished { #expect(!tools.contains(metric.rawValue) && !guide.contains(.score(metric)) && !guide.contains(.metric(metric))) }
+    }
+
     @Test("The word fits the rounded number", arguments: [(49.4, HealthWord.room), (49.5, .mixed), (69.5, .stable), (84.4, .stable), (84.5, .strong), (100, .strong)])
     func words(_ value: Double, _ word: HealthWord) { #expect(HealthWord(value) == word) }
 

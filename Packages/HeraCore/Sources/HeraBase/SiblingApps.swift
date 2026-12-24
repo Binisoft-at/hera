@@ -63,7 +63,16 @@ public enum SiblingApps {
 @Observable
 private final class SiblingAppsChoice: @unchecked Sendable {
     static let shared = SiblingAppsChoice()
-    var known: Set<SiblingApp>
+    /// One bit per app. Texts are also made in the background, and reading a Set there while it changes could crash.
+    private var bits = 0
+
+    var known: Set<SiblingApp> {
+        get {
+            let bits = self.bits
+            return Set(SiblingApp.allCases.enumerated().filter { bits >> $0.offset & 1 == 1 }.map(\.element))
+        }
+        set { bits = SiblingApp.allCases.enumerated().reduce(0) { newValue.contains($1.element) ? $0 | 1 << $1.offset : $0 } }
+    }
 
     private init() { known = Set((UserDefaults.standard.stringArray(forKey: SiblingApps.storageKey) ?? []).compactMap(SiblingApp.init(rawValue:))) }
 }

@@ -56,7 +56,7 @@ public extension HeraSnapshot {
         }
     }
 
-    /// Sleep and Recovery may still change: the night might not be over. Faces write "~" before the number.
+    /// Sleep and Recovery may still change: the night might not be over. Faces write "≈" before the number.
     func isAbout(_ kind: ScoreKind, at date: Date) -> Bool {
         guard kind == .sleep || kind == .recovery, let settlesAt, date < settlesAt else { return false }
         return result(kind, at: date).state.hasNumber

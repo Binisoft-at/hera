@@ -119,7 +119,7 @@ public enum HeraTools {
         var tools: [ToolSpec] = []
         if !hidesHealthData {
             tools.append(ToolSpec(name: "get_metric", description: "Daily values of one metric with average, lowest and highest. Use it when the person asks about a period or a value that isn't in FACTS.", parameters: [
-                ToolParameter("metric", .choice(MetricID.allCases.map(\.rawValue)), "Code of the metric"),
+                ToolParameter("metric", .choice(MetricID.allCases.filter(\.canBeGoal).map(\.rawValue)), "Code of the metric"),
                 ToolParameter("days", .integer, "Days back from today, 1 to \(longestSeries)"),
             ]))
             tools.append(ToolSpec(name: "get_scores", description: "All scores of one day with their biggest reasons.", parameters: [
