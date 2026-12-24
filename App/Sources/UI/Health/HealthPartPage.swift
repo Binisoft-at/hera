@@ -57,6 +57,9 @@ struct HealthPartPage: View {
                 if let explanation = explanation(known) {
                     Text(explanation).font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
                 }
+                if part == .sleep, known.value == nil, known.source.app == nil, !app.health.isMirror {
+                    Button(tr("Enter the night", "Nacht eintragen")) { app.open(.sleepNote(DayKey(Date()))) }.buttonStyle(.hera)
+                }
             }
         }
     }
@@ -77,14 +80,15 @@ struct HealthPartPage: View {
 
     private var missing: String {
         switch part {
-        case .sleep, .recovery: tr("Wear your watch at night, then this part fills up.", "Trag deine Uhr nachts, dann füllt sich dieser Teil.")
+        case .sleep: tr("Wear a watch or a ring at night, or enter your night yourself.", "Trag nachts Uhr oder Ring, oder trag deine Nacht selbst ein.")
+        case .recovery: tr("It needs your pulse at night, from a watch or a ring.", "Dafür brauche ich deinen Puls in der Nacht, von Uhr oder Ring.")
         case .fitness: tr("A few workouts or your VO₂max from the watch are enough to start.", "Ein paar Trainings oder die VO₂max deiner Uhr reichen für den Anfang.")
         case .movement: tr("Your iPhone counts your steps as soon as Hera may read them.", "Dein iPhone zählt deine Schritte, sobald Hera sie lesen darf.")
         case .nutrition: tr("Log what you eat in any food app that writes to Apple Health.", "Trag dein Essen in einer Ernährungs-App ein, die in Apple Health schreibt.")
         case .bodyValues: tr("Your waist, blood pressure or a blood test tell me most here.", "Dein Bauchumfang, dein Blutdruck oder ein Blutbild sagen mir hier am meisten.")
         case .substances: tr("Two answers in the questionnaire are enough.", "Zwei Antworten im Fragebogen reichen.")
         case .wellbeing: tr("Tell me in the check-in how you are, a few evenings are enough.", "Sag mir im Check-in, wie es dir geht. Ein paar Abende reichen.")
-        case .stress: tr("I read it from your pulse as soon as you wear your watch by day.", "Ich lese ihn aus deinem Puls, sobald du deine Uhr tagsüber trägst.")
+        case .stress: tr("I read it from your pulse as soon as you wear a watch or a ring by day.", "Ich lese ihn aus deinem Puls, sobald du tagsüber Uhr oder Ring trägst.")
         case .daylight: tr("Your watch measures it on your way outside.", "Deine Uhr misst es, wenn du draußen unterwegs bist.")
         case .calm, .connection, .nature: tr("A few answers in the journal are enough.", "Ein paar Antworten im Journal reichen.")
         }

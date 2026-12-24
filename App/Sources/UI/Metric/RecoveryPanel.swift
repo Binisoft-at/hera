@@ -33,8 +33,8 @@ struct RecoveryPanel: View {
                              "Ich vergleiche jeden Wert mit deinen eigenen letzten 60 Tagen, nie mit anderen Menschen. Eine einzelne Nacht außerhalb des Bandes ist normal.")) {
             if shown.isEmpty {
                 Label(record.isNightRunning == true ? tr("They come in the morning.", "Sie kommen am Morgen.")
-                    : tr("No signals from this night. They come when you wear your watch to bed.",
-                         "Aus dieser Nacht gibt es keine Signale. Sie kommen, wenn du deine Uhr im Bett trägst."), systemImage: "applewatch")
+                    : tr("No signals from this night. They come when you wear a watch or a ring to bed.",
+                         "Aus dieser Nacht gibt es keine Signale. Sie kommen, wenn du Uhr oder Ring im Bett trägst."), systemImage: "applewatch")
                     .font(.subheadline)
                     .foregroundStyle(Palette.label)
             }

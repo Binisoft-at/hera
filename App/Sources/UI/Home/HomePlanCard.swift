@@ -187,8 +187,8 @@ struct TonightCard: View {
         HeraCard {
             HStack(spacing: Space.medium) {
                 SymbolBadge(symbol: "moon.stars.fill", tint: ScoreKind.sleep.ink, size: 36)
-                Text(tr("After your first nights with the watch on, I tell you when to turn off the light.",
-                        "Nach den ersten Nächten mit Uhr sage ich dir, wann das Licht ausgehen soll."))
+                Text(tr("After your first nights I tell you when to turn off the light. Wear a watch or a ring, or enter the nights yourself.",
+                        "Nach deinen ersten Nächten sage ich dir, wann das Licht ausgehen soll. Trag dafür Uhr oder Ring, oder trag die Nächte selbst ein."))
                     .font(.subheadline)
                     .foregroundStyle(Palette.body)
                     .fixedSize(horizontal: false, vertical: true)

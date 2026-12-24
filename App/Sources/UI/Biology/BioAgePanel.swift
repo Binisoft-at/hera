@@ -22,12 +22,13 @@ struct BioAgePanel: View {
                 } else {
                     BioMissingCard(result: result)
                 }
-            } else if app.health.isCalculating {
+            } else if app.health.isCalculating || app.health.isFirstLook {
                 BioPlaceholder()
             } else {
                 HeraCard {
                     EmptyHint(symbol: "hourglass", title: tr("No number yet", "Noch keine Zahl"),
-                              message: tr("Wear your watch for two weeks and answer a few questions.", "Trag deine Uhr zwei Wochen lang und beantworte ein paar Fragen."),
+                              message: tr("Wear a watch or a ring for two weeks, or enter your nights yourself, and answer a few questions.",
+                                          "Trag zwei Wochen lang Uhr oder Ring, oder trag deine Nächte selbst ein, und beantworte ein paar Fragen."),
                               actionTitle: app.health.isMirror ? nil : tr("Answer questions", "Fragen beantworten"),
                               action: app.health.isMirror ? nil : { app.open(.questionnaire) }, hera: .uncertain)
                 }

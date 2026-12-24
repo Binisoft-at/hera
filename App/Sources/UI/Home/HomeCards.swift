@@ -129,7 +129,7 @@ private struct EnergyCard: View {
                     if energy.score.value != nil {
                         DayRibbonStrip(ribbon: .energy(record, forecast: forecast))
                     } else {
-                        Text(app.reachWord(.energy, energy.score.state) ?? tr("I need a night with your watch on to start.", "Für den Anfang brauche ich eine Nacht mit Uhr am Handgelenk."))
+                        Text(app.reachWord(.energy, energy.score.state) ?? tr("I need a night with a watch or a ring to start.", "Für den Anfang brauche ich eine Nacht mit Uhr oder Ring."))
                             .font(.footnote)
                             .foregroundStyle(Palette.label)
                             .fixedSize(horizontal: false, vertical: true)
