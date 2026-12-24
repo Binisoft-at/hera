@@ -114,17 +114,17 @@ struct CircleLinkTests {
         let invite = try #require(host.invite)
         func match(_ letter: CircleLetter, _ link: CircleLink?, now: Date? = nil) -> CircleLink.Match { CircleLink.match(letter, in: link.map { [$0] } ?? [], now: now ?? self.now, crypto: crypto) }
         #expect(match(.invite(invite), nil) == .invitation(invite) && match(.invite(invite), nil, now: now + CircleLink.openFor) == .expired)
-        #expect(match(.invite(invite), host) == .ownInvitation)
+        #expect(match(.invite(invite), host) == .own)
         let guest = try CircleLink.accept(invite, ownName: "Jonas", choice: some, sender: device, now: now, crypto: crypto)
         let second = try CircleLink.accept(invite, ownName: "Mia", choice: some, sender: device, now: now, crypto: crypto)
         #expect(match(.invite(invite), guest) == .known(guest.id))
         let answer = try #require(guest.answer), other = try #require(second.answer)
         let first = CircleLetter.reply(invite: answer.box.id, sealed: answer.sealed), late = CircleLetter.reply(invite: other.box.id, sealed: other.sealed)
-        #expect(match(first, host) == .answer(host.id) && match(first, nil) == .unknown && match(first, guest) == .unknown)
+        #expect(match(first, host) == .answer(host.id) && match(first, nil) == .unknown && match(first, guest) == .own)
         try host.take(reply: answer.sealed, crypto: crypto)
-        #expect(match(first, host) == .known(host.id) && match(late, host) == .taken && match(.invite(invite), host) == .ownInvitation)
+        #expect(match(first, host) == .known(host.id) && match(late, host) == .taken && match(.invite(invite), host) == .own)
         let mine = CircleLetter.parcel(box: try #require(guest.bond).mine.id, sealed: Data([1]))
-        #expect(match(mine, host) == .parcel(host.id) && match(mine, guest) == .unknown)
+        #expect(match(mine, host) == .parcel(host.id) && match(mine, guest) == .own && match(mine, nil) == .unknown)
         host.isEnding = true
         #expect(match(mine, host) == .unknown)
     }

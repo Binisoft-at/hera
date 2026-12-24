@@ -362,7 +362,7 @@ final class CircleCenter {
     func open(_ letter: CircleLetter) -> Received {
         switch CircleLink.match(letter, in: links, now: Date(), crypto: crypto) {
         case .invitation(let invite): .invitation(invite)
-        case .ownInvitation: .message(CircleTexts.ownInvitation)
+        case .own: if case .invite = letter { .message(CircleTexts.ownInvitation) } else { .message(CircleTexts.ownFile) }
         case .taken: .message(CircleTexts.taken)
         case .expired: .message(CircleError.expired.text)
         case .unknown: .message(CircleTexts.unknown)

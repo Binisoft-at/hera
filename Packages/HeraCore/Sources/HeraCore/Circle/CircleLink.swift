@@ -123,7 +123,8 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     public enum Match: Equatable, Sendable {
         /// An invitation from somebody new.
         case invitation(CircleInvite)
-        case ownInvitation
+        /// Made on this side: it is for the other person.
+        case own
         /// The answer to my invitation.
         case answer(UUID)
         case parcel(UUID)
@@ -141,13 +142,15 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
         case .invite(let invite):
             let box = invite.replyBox(crypto).id
             guard let link = links.first(where: { $0.replyBox == box }) else { return invite.isOpen(at: now) ? .invitation(invite) : .expired }
-            return link.isHost ? .ownInvitation : .known(link.id)
+            return link.isHost ? .own : .known(link.id)
         case .reply(let box, let sealed, _):
-            guard let link = links.first(where: { $0.isHost && $0.replyBox == box }) else { return .unknown }
+            guard let link = links.first(where: { $0.replyBox == box }) else { return .unknown }
+            guard link.isHost else { return .own }
             guard link.bond != nil else { return .answer(link.id) }
             return link.answered == beginning(sealed) ? .known(link.id) : .taken
         case .parcel(let box, _):
-            return links.first { $0.bond?.theirs.id == box }.map { .parcel($0.id) } ?? .unknown
+            if let link = links.first(where: { $0.bond?.theirs.id == box }) { return .parcel(link.id) }
+            return links.contains { $0.bond?.mine.id == box } ? .own : .unknown
         }
     }
 

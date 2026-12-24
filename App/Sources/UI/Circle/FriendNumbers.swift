@@ -22,14 +22,14 @@ struct FriendNumbers: View {
         HeraCard {
             if typeSize.isAccessibilitySize {
                 VStack(spacing: Space.medium) {
-                    ForEach(card.rings) { score in Button { open(score.metric) } label: { ValueRow(title: score.metric.title, value: score.metric.text(score.value)) }.buttonStyle(.plain) }
+                    ForEach(card.rings) { score in Button { open(score.metric) } label: { ValueRow(title: score.metric.title, value: score.metric.text(score.value), note: day(score)) }.buttonStyle(.plain) }
                 }
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: Space.medium)], spacing: Space.large) {
                     ForEach(card.rings) { score in
                         Button { open(score.metric) } label: {
                             VStack(spacing: Space.small) {
-                                CircleRing(score: score, size: 76, isPale: card.isFromBefore)
+                                CircleRing(score: score, size: 76)
                                 Text(score.metric.title).font(.footnote.weight(.medium)).foregroundStyle(Palette.body).lineLimit(1).minimumScaleFactor(0.8)
                             }
                             .frame(maxWidth: .infinity)
@@ -51,16 +51,18 @@ struct FriendNumbers: View {
         showTrend()
     }
 
-    /// What isn't a score: the newest value of the last days.
-    private var values: [CircleCard.Score] {
-        guard let day = card.day else { return [] }
-        return [MetricID.steps, .restingHeartRate, .hrv].compactMap { metric in card[metric].latest(on: day, within: 2).map { CircleCard.Score(metric: metric, value: $0.value) } }
-    }
+    /// What isn't a score.
+    private var values: [CircleCard.Score] { card.newest([.steps, .restingHeartRate, .hrv]) }
+
+    /// How many steps means little without the day.
+    private func day(_ value: CircleCard.Score) -> String? { value.isFromBefore ? HeraFormat.relativeDay(value.day, today: DayKey(Date())) : nil }
 
     private var details: some View {
         RowCard {
             VStack(spacing: Space.small) {
-                ForEach(values) { ValueRow(title: $0.metric.title, value: $0.metric.text($0.value), symbol: $0.metric.symbol, tint: $0.metric.tint) }
+                ForEach(values) { value in
+                    ValueRow(title: value.metric.title, value: value.metric.text(value.value), symbol: value.metric.symbol, tint: value.metric.tint, note: day(value))
+                }
             }
         }
     }

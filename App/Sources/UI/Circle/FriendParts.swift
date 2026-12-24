@@ -26,26 +26,31 @@ extension CircleCard {
     struct Score: Identifiable {
         let metric: MetricID
         let value: Double
+        let day: DayKey
         var id: MetricID { metric }
-        var spoken: String { "\(metric.title) \(metric.text(value))" }
+        /// From an earlier day, so it isn't how somebody is doing now.
+        var isFromBefore: Bool { day < DayKey(Date()) }
+        var spoken: String {
+            let text = "\(metric.title) \(metric.text(value))"
+            return isFromBefore ? "\(text), \(HeraFormat.relativeDay(day, today: DayKey(Date())))" : text
+        }
     }
 
-    /// The scores of the day the card is about.
-    var rings: [Score] {
+    /// Right after midnight the new day has no scores yet, so the day before counts too.
+    func newest(_ metrics: [MetricID]) -> [Score] {
         guard let day else { return [] }
-        return Self.scores.compactMap { metric in self[metric][day].map { Score(metric: metric, value: $0) } }
+        return metrics.compactMap { metric in self[metric].latest(on: day, within: 2).map { Score(metric: metric, value: $0.value, day: $0.day) } }
     }
 
-    /// From an earlier day than today, so the rings aren't how somebody is doing now.
-    var isFromBefore: Bool { day.map { $0 < DayKey(Date()) } ?? false }
+    var rings: [Score] { newest(Self.scores) }
 }
 
-/// A score as a ring with its number. Paler when it is from an earlier day; the time beside it says so in words.
+/// A score as a ring with its number. Paler when it is from an earlier day.
 struct CircleRing: View {
     let score: CircleCard.Score
     let size: CGFloat
-    var isPale = false
 
+    private var isPale: Bool { score.isFromBefore }
     private var lineWidth: CGFloat { max(4, size * 0.11) }
 
     var body: some View {
@@ -117,7 +122,7 @@ struct FriendRow: View {
 
     private var rings: some View {
         HStack(spacing: Space.small) {
-            ForEach(shown) { CircleRing(score: $0, size: 40, isPale: friend.card?.isFromBefore == true) }
+            ForEach(shown) { CircleRing(score: $0, size: 40) }
         }
     }
 

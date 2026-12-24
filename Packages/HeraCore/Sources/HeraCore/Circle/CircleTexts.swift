@@ -98,6 +98,7 @@ public enum CircleTexts {
     // MARK: Letters that lead nowhere
 
     public static let ownInvitation = LocalText("This is your own invitation. Send it to somebody.", "Das ist deine eigene Einladung. Schick sie jemandem.")
+    public static let ownFile = LocalText("You made this file yourself. The other person opens it with their Hera.", "Diese Datei kommt von dir. Die andere Person öffnet sie mit ihrer Hera.")
     public static let unknown = LocalText("This doesn't belong to anybody on this device. If you ended it, ask for a new invitation.",
                                           "Das gehört zu niemandem auf diesem Gerät. Falls du es beendet hast, bitte um eine neue Einladung.")
     /// The person who invited sees this when a second one answers.
