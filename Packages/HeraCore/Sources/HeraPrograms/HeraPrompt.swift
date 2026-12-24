@@ -204,7 +204,9 @@ public enum HeraPrompt: String, CaseIterable, Identifiable, Sendable {
         guard !groups.isEmpty else { return "" }
         var lines = [tr("Only these ids exist. In brackets the unit. ↑ = more is better, ↓ = less is better.", "Nur diese Kennungen gibt es. In Klammern die Einheit. ↑ = mehr ist besser, ↓ = weniger ist besser.")]
         for group in groups {
-            lines.append("- \(group.title): " + MetricCatalog.metrics(in: group).filter(\.canBeGoal).map { id in
+            let metrics = MetricCatalog.metrics(in: group).filter { $0.canBeGoal && $0.isOffered(hasData: false) }
+            guard !metrics.isEmpty else { continue }
+            lines.append("- \(group.title): " + metrics.map { id in
                 let info = id.info
                 let unit: String = switch info.format {
                 case .duration: "7h 30m"

@@ -150,7 +150,7 @@ struct PromptTests {
         let text = HeraPrompt.full.text(german: german)
         for type in HeraRowType.allCases { #expect(text.contains("\n- \(type.rawValue): ")) }
         for column in HeraColumn.allCases { #expect(text.contains("\n- \(column.rawValue): "), "\(column)") }
-        for metric in MetricID.allCases { #expect(text.contains("\(metric.rawValue) = ") == metric.canBeGoal, "\(metric)") }
+        for metric in MetricID.allCases { #expect(text.contains("\(metric.rawValue) = ") == (metric.canBeGoal && metric.isOffered(hasData: false)), "\(metric)") }
         for word in ["[pause 5s]", "replace A with B", "hrv avg7 < 40", "mode = sick", HeraFileFormat.marker] { #expect(text.contains(word)) }
         #expect(text.contains(german ? "Frag mich zuerst" : "First ask me"))
         // Every AI can take this in one message.
