@@ -47,7 +47,7 @@ public struct ScoreCard: Equatable, Identifiable, Sendable {
     /// "High". Empty without a number.
     public var word: String
     public var summary: String
-    /// Largest effect first; what was not measured comes last.
+    /// In the order of the page; what was not measured comes last. For the most important one see `reasons`.
     public var rows: [Row]
 
     public var id: ScoreKind { result.kind }
@@ -68,6 +68,15 @@ public struct ScoreCard: Equatable, Identifiable, Sendable {
 }
 
 public extension ScoreCard {
+    /// What was measured, the most important one first: a small widget shows only that one, and the watch no more than five. Sleep and nutrition
+    /// keep the order of their page, because their points say what is missing to 100 and not what made the score.
+    var reasons: [Row] {
+        let known = rows.filter(\.isAvailable)
+        guard kind != .sleep, kind != .nutrition else { return known }
+        // With the same points, the one that stands first on the page.
+        return known.enumerated().sorted { (abs($0.element.points ?? 0), $1.offset) > (abs($1.element.points ?? 0), $0.offset) }.map(\.element)
+    }
+
     /// Parts that can't be judged for one and the same reason.
     struct Gap: Equatable, Identifiable, Sendable {
         public var reason: String

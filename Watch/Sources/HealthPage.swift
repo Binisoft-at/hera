@@ -20,7 +20,9 @@ struct HealthPage: View {
                     if isOlder {
                         Text(FaceText.asOf(HeraFormat.relativeDay(health.day, today: model.today))).font(.caption2).foregroundStyle(Palette.label)
                     } else if let change = health.change {
-                        Text(tr("\(HeraFormat.signed(Double(change))) in 4 weeks", "\(HeraFormat.signed(Double(change))) in 4 Wochen")).font(.caption2).foregroundStyle(Palette.label)
+                        let signed = HeraFormat.signed(Double(change))
+                        Text(tr("\(signed) · 28 d", "\(signed) · 28 T")).font(.caption2).foregroundStyle(Palette.label)
+                            .accessibilityLabel(tr("\(signed) in 4 weeks", "\(signed) in 4 Wochen"))
                     }
                 }
                 VStack(spacing: 6) {
@@ -38,7 +40,8 @@ struct HealthPage: View {
 
     private func row(_ pillar: HealthPillar, _ value: Int?) -> some View {
         HStack(spacing: Space.small) {
-            Image(systemName: pillar.symbol).frame(width: 20).foregroundStyle(Palette.label).accessibilityHidden(true)
+            // The colour of its part of the ring, as on the iPhone.
+            Image(systemName: pillar.symbol).frame(width: 20).foregroundStyle(value == nil ? Palette.label : pillar.ink).accessibilityHidden(true)
             Text(pillar.title).font(.footnote.weight(.medium)).foregroundStyle(Palette.text)
             Spacer(minLength: 0)
             Text(value.map { "\($0)" } ?? "–").font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(value == nil ? Palette.label : Palette.text)

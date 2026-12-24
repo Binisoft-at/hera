@@ -1,5 +1,6 @@
 import Foundation
 import HeraBase
+import HeraPrograms
 import HeraReadiness
 
 public extension String {
@@ -62,4 +63,10 @@ public extension HeraSnapshot {
         }
         return current.isEmpty ? sentences : sentences + [current]
     }
+}
+
+public extension HeraSnapshot.PlanItem {
+    /// The symbol in front of the step. The one of a habit is a check mark, and as long as the step is open that would look like "done":
+    /// then it is an empty circle, as in the app's plan.
+    var shownSymbol: String { isDone ? "checkmark.circle.fill" : symbol == ItemKind.habit.symbol ? "circle" : symbol }
 }

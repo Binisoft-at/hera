@@ -35,6 +35,8 @@ final class WatchModel {
     var isCurrent: Bool { snapshot?.day == today }
 
     func start() {
+        // The pictures and the demo speak German, as on the iPhone.
+        if launch.isDemo { UserDefaults.standard.register(defaults: [AppLanguage.storageKey: AppLanguage.german.rawValue]) }
         HeraLanguage.load()
         if launch.isDemo {
             openDemo()
@@ -52,7 +54,8 @@ final class WatchModel {
     }
 
     /// The pictures CI takes: "energy" opens a page, "older:energy" shows it with yesterday's numbers, "about" is a night that may still go
-    /// on, "empty" is the first start, "breathed" the end of a breathing exercise and "night" the question for Apple Health.
+    /// on, "empty" is the first start, "breathed" the end of a breathing exercise, "night" the question for Apple Health and "faces" what
+    /// stands on a watch face.
     private func openDemo() {
         let parts = launch.screen?.split(separator: ":").map(String.init) ?? []
         guard parts.first != "empty" else { return }
@@ -67,6 +70,8 @@ final class WatchModel {
     var showsDemoEnd: Bool { launch.isDemo && launch.screen == "breathed" }
     /// Nor can the question for Apple Health.
     var showsDemoNight: Bool { launch.isDemo && launch.screen == "night" }
+    /// Nor a complication.
+    var showsDemoFaces: Bool { launch.isDemo && launch.screen?.hasSuffix("faces") == true }
 
     func followToday() {
         let day = DayKey(Date())

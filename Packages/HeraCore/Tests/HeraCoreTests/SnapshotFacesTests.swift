@@ -39,6 +39,15 @@ struct SnapshotFacesTests {
         #expect(plan([]).planAhead(at: noon).isEmpty)
     }
 
+    @Test("Only a step that is done has a check mark", arguments: ItemKind.allCases)
+    func signs(_ kind: ItemKind) {
+        var item = HeraSnapshot.PlanItem(program: "p", key: "k", title: "Licht dimmen", symbol: kind.symbol)
+        #expect(!item.shownSymbol.contains("checkmark") && !item.shownSymbol.isEmpty)
+        #expect(kind == .habit || item.shownSymbol == kind.symbol)
+        item.isDone = true
+        #expect(item.shownSymbol == "checkmark.circle.fill")
+    }
+
     @Test("The word belongs to the number that is shown")
     func words() {
         var snapshot = HeraSnapshot.sample(now: noon)

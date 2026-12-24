@@ -115,7 +115,7 @@ bar says so until it was opened.
 | The newest numbers of a friend, what was sent last | `CircleRow`, device only, at most 30 days | As a file the person hands over, encrypted for one friend |
 | Journal, programs, goals, arrangement | SwiftData in the private database of `iCloud.at.binisoft.hera` | The owner's iCloud |
 | Snapshot for the watch | WatchConnectivity; on the watch `snapshot.json` (from the iPhone), `own.json` (the night the watch worked out) and `night.hera` (what it needs for that) in the app's Application Support, excluded from backup | No |
-| What widgets and complications show | `Hera/snapshot.json` in the shared App Group of each device: scores in words, the main reason, energy curve, plan. No journal answers | No |
+| What widgets and complications show | `Hera/snapshot.json` in the shared App Group of each device: scores in words, the main reason of each, energy curve, plan. No journal answers. When the check-in is the main reason for Recovery, only its name stands there, never a number | No |
 | Day scores for George and Nina | `Hera/sisters/scores.json` in the shared App Group, 14 days, only while one of them is there and the switch is on | No |
 | Sleep numbers from Serena | read from her file in the shared App Group, kept in the device-only database (`local.serena.nights`), excluded from backup, not in the export | Only as part of the finished nights, like the scores |
 | The message about the night | made on the iPhone, a local notification; iOS shows it on the watch too. What is remembered about it (day, time, what gave it away) has no health value | No |
@@ -145,8 +145,9 @@ backup, the archive doesn't.
 
 **Watch**: works out the night of today itself, because the iPhone may still be locked when somebody gets up. For everything else it shows the
 iPhone's snapshot and sends answers and check-ins back. No database, nothing in CloudKit, nothing written to Apple Health.
-- `NightWatch` asks for permission once (page "Night"), listens for new sleep and looks by itself around the usual time of getting up,
-  for an hour after it also when the night seemed over, because it may have gone on. It reads only the kinds a night needs (`HealthTypes.night`).
+- `NightWatch` asks for permission once (page "Night", behind a row on top of the scores), listens for new sleep and looks by itself around
+  the usual time of getting up, for an hour after it also when the night seemed over, because it may have gone on. It reads only the kinds
+  a night needs (`HealthTypes.night`).
 - `NightContext` comes from the iPhone (`sendNight`, at most every few hours): the days before, what is usual, the settings. No journal
   answers, no tasks. It is good for two days and only for the same engines (`DayRun.engines`).
 - `HeraSnapshot.merged` decides which numbers win: the ones that know the night. The watch sends its night to the iPhone for the widgets
@@ -203,4 +204,4 @@ CI's lists are in `Config/ci.env`, the names in `DemoScreens.swift`:
 - **Sharing**: `people person person:<name> invite invite:file accept confirm sharechoice consent`.
 - **The sign in the bar**: `work:<reading|history|calculating|lock|failed|news>`, with `-open` its explanation too.
 - **Widgets**: `widgets widgets:older widgets:empty`.
-- **Watch**: `scores about energy health night journal plan breathe breathed older older:energy empty`.
+- **Watch**: `scores about energy health night journal plan faces breathe breathed older older:energy empty`.

@@ -127,8 +127,8 @@ public enum HeraTour {
                      body: tr("The watch app shows your scores, asks the journal questions and guides your breathing. Add Hera to a watch face, and the widgets to your Home and Lock Screen.",
                               "Die Uhr-App zeigt deine Werte, stellt die Journal-Fragen und führt dich beim Atmen. Leg Hera auf ein Zifferblatt und die Widgets auf Start- und Sperrbildschirm.")),
             TourStep(id: "watch-night", since: 4, symbol: "moon.stars.fill", title: tr("Your watch works out the night", "Deine Uhr rechnet die Nacht aus"),
-                     body: tr("In Hera on your watch, open the Night page and allow Apple Health there too. Then your watch works out the night itself, even while your iPhone is still locked.",
-                              "Öffne in Hera auf der Uhr die Seite „Nacht“ und erlaube Apple Health auch dort. Dann rechnet deine Uhr die Nacht selbst aus, auch wenn dein iPhone noch gesperrt ist.")),
+                     body: tr("Open Hera on your watch, tap “\(LocalText.nightOnWatch.en)” at the top and allow Apple Health there too. Then your watch works out the night itself, even while your iPhone is still locked.",
+                              "Öffne Hera auf der Uhr, tippe ganz oben auf „\(LocalText.nightOnWatch.de)“ und erlaube Apple Health auch dort. Dann rechnet deine Uhr die Nacht selbst aus, auch wenn dein iPhone noch gesperrt ist.")),
         ]
     }
 }

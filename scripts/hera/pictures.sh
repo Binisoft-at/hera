@@ -23,7 +23,7 @@ LARGE=${LARGE:-"home recovery healthscore biology bioage journal program charts 
 QUIET=${QUIET:-"home recovery biology journal buddy settings welcome import"}
 # What has to work with Apple Health, the journal and Hera herself.
 ALONE=${ALONE:-"home:6 healthscore:4 soulscore:3 sleep:6 nutrition:4 fitness:6 recovery:5 settings:1 people:2 welcome:1"}
-WATCH=${WATCH:-"scores about energy health night journal plan breathe breathed older older:energy empty"}
+WATCH=${WATCH:-"scores about energy health night journal plan faces breathe breathed older older:energy empty"}
 MAC=${MAC:-"home journal fitness biology sleep healthscore bioage programs charts settings buddy buddy/old tour"}
 MAC_DARK=${MAC_DARK:-"home recovery biology bioage settings buddy tour"}
 

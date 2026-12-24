@@ -246,11 +246,15 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         return face(self) == face(other)
     }
 
-    /// Only what widgets and complications show. Their folder is shared with the other Binisoft apps, so the journal and the reasons in detail stay out of it.
+    /// Only what widgets and complications show. Their folder is shared with the other Binisoft apps, so the journal and all but the first reason stay out
+    /// of it. For Recovery that reason can be the check-in: then only its name is in there, no number, because how somebody feels is nobody else's business.
     public var forWidgets: HeraSnapshot {
         var copy = self
         for index in copy.scores.indices {
-            copy.scores[index].reasons = Array(copy.scores[index].reasons.prefix(1))
+            copy.scores[index].reasons = copy.scores[index].reasons.prefix(1).map { reason in
+                guard reason.id == RecoveryDriver.checkIn.rawValue else { return reason }
+                return Reason(id: reason.id, title: reason.title, detail: "", effect: reason.effect)
+            }
             (copy.scores[index].result.low, copy.scores[index].result.high) = (nil, nil)
         }
         copy.questions = []

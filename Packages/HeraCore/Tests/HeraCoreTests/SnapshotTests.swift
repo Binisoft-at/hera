@@ -131,6 +131,10 @@ struct SnapshotTests {
         #expect(shared.scores.allSatisfy { $0.reasons.count <= 1 && $0.result.low == nil && $0.result.high == nil })
         #expect(shared.score(.recovery)?.reasons.first == sample.score(.recovery)?.reasons.first)
         #expect(shared.plan == sample.plan && shared.energy == sample.energy && shared.headline == sample.headline)
+        // The check-in is an answer of the journal: its name may stand on the widget, how somebody feels may not.
+        guard let recovery = sample.scores.firstIndex(where: { $0.id == .recovery }) else { Issue.record("No recovery"); return }
+        sample.scores[recovery].reasons.insert(.init(id: "checkIn", title: "Check-in", detail: "4,2/5 · sonst 3,8/5", effect: 8), at: 0)
+        #expect(sample.forWidgets.score(.recovery)?.reasons == [.init(id: "checkIn", title: "Check-in", detail: "", effect: 8)])
         sample.questions[0].answer = 2
         #expect(sample.forWidgets.looksLike(shared), "An answer in the journal is no reason to draw the widgets again")
     }

@@ -260,6 +260,14 @@ struct HeraTourTests {
         #expect(try #require(ids.firstIndex(of: "health")) < #require(ids.firstIndex(of: "day")))
     }
 
+    @Test("The step about the night names the row that is on the watch", arguments: [true, false])
+    func nightOnWatch(_ german: Bool) throws {
+        try HeraLanguage.$forced.withValue(german) {
+            let step = try #require(HeraTour.catalog().steps.first { $0.id == "watch-night" })
+            #expect(step.body.contains(LocalText.nightOnWatch.text))
+        }
+    }
+
     @Test("Every text is short enough for the bubble", arguments: [true, false])
     func short(_ german: Bool) {
         HeraLanguage.$forced.withValue(german) {

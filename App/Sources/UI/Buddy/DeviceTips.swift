@@ -42,8 +42,8 @@ struct DeviceTipsView: View {
             tip("circle.grid.cross", tr("Scores on the watch face", "Scores am Zifferblatt"),
                 tr("Hold the watch face, tap Edit and choose Hera for a complication.", "Halte das Zifferblatt gedrückt, tipp auf „Bearbeiten“ und wähl Hera als\u{00A0}Komplikation."))
             tip("moon.zzz", tr("Your night right after waking", "Die Nacht gleich nach dem Aufwachen"),
-                tr("Put Hera on the watch face, open her once on the watch and allow Apple Health there.",
-                   "Leg Hera aufs Zifferblatt, öffne sie einmal auf der Uhr und erlaub dort Apple\u{00A0}Health."))
+                tr("Put Hera on the watch face, open her once on the watch and tap “\(LocalText.nightOnWatch.en)” at the top.",
+                   "Leg Hera aufs Zifferblatt, öffne sie einmal auf der Uhr und tipp ganz oben auf „\(LocalText.nightOnWatch.de)“."))
             tip("rectangle.stack", tr("In the Smart Stack", "Im Smart-Stapel"),
                 tr("Turn the crown on the watch face, scroll down and tap Edit.", "Dreh am Zifferblatt die Krone, scroll nach unten und tipp auf „Bearbeiten“."))
         } header: {

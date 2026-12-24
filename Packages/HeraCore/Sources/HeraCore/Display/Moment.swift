@@ -183,7 +183,7 @@ public struct HeraMoment: Sendable {
             // The measured values behind a score stay in the app; the reasons are already in words.
             var result = card.result
             result.drivers = []
-            return HeraSnapshot.Score(result: result, word: card.word, reasons: card.rows.filter(\.isAvailable).prefix(5).map {
+            return HeraSnapshot.Score(result: result, word: card.word, reasons: card.reasons.prefix(5).map {
                 .init(id: $0.id, title: $0.title, detail: Self.detail($0, of: kind), effect: Double($0.points ?? 0))
             })
         }

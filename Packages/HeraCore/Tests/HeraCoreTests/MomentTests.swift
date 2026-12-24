@@ -160,6 +160,30 @@ struct MomentTests {
         #expect(HeraSnapshot(message: snapshot.message) == snapshot)
     }
 
+    @Test("The first reason is the one that moved the score most, and what is left out moved it least", arguments: [ScoreKind.recovery, .strain, .stress, .energy])
+    func reasons(_ kind: ScoreKind) throws {
+        let cards = Self.records.suffix(30).map { $0.card(kind) }
+        for card in cards {
+            let points = card.reasons.map { abs($0.points ?? 0) }
+            #expect(points == points.sorted(by: >), "\(card.reasons.map(\.id))")
+            #expect(Set(card.reasons.map(\.id)) == Set(card.rows.filter(\.isAvailable).map(\.id)))
+        }
+        #expect(kind != .recovery || cards.contains { $0.reasons.first?.id != $0.rows.first?.id }, "HRV stands first on the page, and isn't the reason every day")
+        let shown = try #require(Self.moment().snapshot(persona: .hera()).score(kind))
+        #expect(shown.reasons.map(\.id) == Self.today.card(kind).reasons.prefix(5).map(\.id))
+    }
+
+    /// Recovery can have seven parts, and the watch shows five.
+    @Test("A raised temperature isn't left out because it stands at the end of the page")
+    func lastReason() {
+        func card(_ kind: ScoreKind, _ points: [Int?]) -> ScoreCard {
+            ScoreCard(result: .missing(kind, .nothingRecorded, engine: "test"), word: "", summary: "",
+                      rows: points.enumerated().map { .init(id: "\($0.offset)", title: "", points: $0.element, isAvailable: $0.element != nil) })
+        }
+        #expect(card(.recovery, [0, 3, 2, 0, -1, -9, nil]).reasons.map(\.id) == ["5", "1", "2", "4", "0", "3"])
+        #expect(card(.sleep, [-1, -8, 0]).reasons.map(\.id) == ["0", "1", "2"], "How long somebody slept stays first")
+    }
+
     @Test("The clock goes on while the numbers stay")
     func oldNumbers() {
         var moment = Self.moment()
