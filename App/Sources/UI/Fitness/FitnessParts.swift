@@ -171,7 +171,7 @@ struct FitnessTotalCard: View {
     private func note(_ total: RunningTotal?) -> String {
         if total == nil, app.health.isPreparing { return tr("Calculating", "Wird berechnet") }
         guard let total else { return tr("Nothing recorded in these days", "In diesen Tagen nichts aufgezeichnet") }
-        return total.changeText ?? tr("In \(span.title)", "In \(span == .week ? "7 Tagen" : "4 Wochen")")
+        return total.changeDelta?.spoken ?? tr("In \(span.title)", "In \(span == .week ? "7 Tagen" : "4 Wochen")")
     }
 }
 

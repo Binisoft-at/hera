@@ -11,6 +11,10 @@ public extension MetricGuide {
         case .energy: energy
         case .nutrition: nutrition
         case .biologicalAge: biologicalAge
+        case .healthScore: healthScore
+        case .bodyScore: bodyScore
+        case .mindScore: mindScore
+        case .soulScore: soulScore
         case .steps: steps
         case .exerciseMinutes: exerciseMinutes
         case .activeEnergy: activeEnergy

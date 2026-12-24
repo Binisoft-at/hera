@@ -142,6 +142,8 @@ public struct ClockTime: Hashable, Comparable, Codable, Sendable {
     }
 
     public var text: String { String(format: "%02d:%02d", minutes / 60, minutes % 60) }
+    /// The hour alone, for the axis of a chart: "06".
+    public var axisText: String { String(format: "%02d", minutes / 60) }
 
     /// Minutes relative to midnight, −720…719, so 23:30 is −30 and 00:30 is 30.
     public var aroundMidnight: Int { minutes >= 720 ? minutes - 1_440 : minutes }

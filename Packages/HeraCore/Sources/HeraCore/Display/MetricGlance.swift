@@ -124,6 +124,14 @@ public extension MetricGlance {
         return usual.replacingOccurrences(of: " ", with: "\u{00A0}") + " " + rest
     }
 
+    /// Only the number, for places where a sign says "usual": "58 ms", for a day that still goes on "10,388 / day" and "18% evenings".
+    func usualValue(isRunning: Bool) -> String? {
+        guard usualText != nil, let baseline else { return nil }
+        let value = metric.text(baseline)
+        guard isRunning, metric.info.movesAllDay else { return value }
+        return value + (metric == .energy ? tr("\u{00A0}evenings", "\u{00A0}abends") : tr("\u{00A0}/\u{00A0}day", "\u{00A0}/\u{00A0}Tag"))
+    }
+
     /// `isRunning`: the day still goes on, so a sum of today stands next to whole days.
     func usualText(isRunning: Bool) -> String? { isRunning && metric.info.movesAllDay ? usualTextOfWholeDay : usualText }
 }

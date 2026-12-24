@@ -1,7 +1,7 @@
 import SwiftUI
 import HeraCore
 
-/// The page of one metric. One template for all 91; the scores get their own panels in the middle. The chips on top change
+/// The page of one metric. One template for all 95; the scores get their own panels in the middle. The chips on top change
 /// the metric in place, a row inside a card opens the next page.
 struct MetricDetailView: View {
     /// The metric this page was opened with, or the one the chips of Biology are at.

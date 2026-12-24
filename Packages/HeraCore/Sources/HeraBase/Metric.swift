@@ -4,6 +4,8 @@ import Foundation
 public enum MetricID: String, Codable, CaseIterable, Sendable, Identifiable, CodingKeyRepresentable {
     // Scores
     case strain, recovery, sleepScore, stress, energy, nutrition, biologicalAge
+    // Six weeks in one number, and its three parts
+    case healthScore, bodyScore, mindScore, soulScore
     // Activity
     case steps, exerciseMinutes, activeEnergy, basalEnergy, totalEnergy, standHours, flights
     case distanceWalkRun, distanceCycling, distanceSwimming, daytimeHeartRate
@@ -109,6 +111,15 @@ public extension MetricID {
     var info: MetricInfo { MetricCatalog.info(self) }
     var title: String { info.title.text }
     var symbol: String { info.symbol }
+    /// For tiles and chips with little room. VoiceOver, lists and search use `title`.
+    var shortTitle: String { MetricCatalog.short[self]?.text ?? title }
+    /// The Health Score is a mean of all the others and slow. Goals and programs are about one of those.
+    var canBeGoal: Bool {
+        switch self {
+        case .healthScore, .bodyScore, .mindScore, .soulScore: false
+        default: true
+        }
+    }
     /// The sleep bank is kept in hours, but read like every other length of sleep: "−1h 48m", not "−1.8 h".
     var isHoursAsTime: Bool { self == .sleepBank }
 
@@ -150,6 +161,15 @@ public enum MetricCatalog {
                    format: format, daily: daily, direction: direction, minimumSpan: span, gauge: gauge, hasUsualRange: usual)
     }
 
+    static let short: [MetricID: LocalText] = [
+        .wristTemperature: LocalText("Wrist", "Handgelenk"), .sleepingHeartRate: LocalText("Sleeping HR", "Schlafpuls"),
+        .daytimeHeartRate: LocalText("Daytime HR", "Tagespuls"), .heartRateRecovery: LocalText("HR recovery", "Puls-Erholung"),
+        .glucoseAverage: LocalText("Ø glucose", "Ø Glukose"), .glucoseVariability: LocalText("Glucose ±", "Glukose ±"),
+        .systolic: LocalText("BP upper", "Blutdruck oben"), .diastolic: LocalText("BP lower", "Blutdruck unten"),
+        .sixMinuteWalk: LocalText("6-min walk", "6-min-Gehtest"), .bodyTemperature: LocalText("Body temp.", "Körpertemp."),
+        .distanceWalkRun: LocalText("Walk + run", "Gehen + Laufen"),
+    ]
+
     static let all: [MetricInfo] = [
         m(.strain, .scores, "Strain", "Belastung", "%", "flame.fill", span: 100, 0...100),
         m(.recovery, .scores, "Recovery", "Erholung", "%", "heart.fill", .number(decimals: 0), .average, .higherIsBetter, span: 100, 0...100),
@@ -158,6 +178,10 @@ public enum MetricCatalog {
         m(.energy, .scores, "Energy", "Energie", "%", "bolt.fill", .number(decimals: 0), .average, .higherIsBetter, span: 100, 0...100),
         m(.nutrition, .scores, "Nutrition", "Ernährung", "", "leaf.fill", .number(decimals: 0), .average, .higherIsBetter, span: 100, 0...100),
         m(.biologicalAge, .scores, "Biological Age", "Biologisches Alter", "years", de: "Jahre", "hourglass", .number(decimals: 0), .latest, .lowerIsBetter, span: 4, 18...90),
+        m(.healthScore, .scores, "Health Score", "Health Score", "", "heart.circle.fill", .number(decimals: 0), .average, .higherIsBetter, span: 20, 0...100),
+        m(.bodyScore, .scores, "Body", "Körper", "", "figure.arms.open", .number(decimals: 0), .average, .higherIsBetter, span: 20, 0...100),
+        m(.mindScore, .scores, "Mind", "Geist", "", "brain.head.profile", .number(decimals: 0), .average, .higherIsBetter, span: 20, 0...100),
+        m(.soulScore, .scores, "Soul", "Seele", "", "sparkles", .number(decimals: 0), .average, .higherIsBetter, span: 20, 0...100),
 
         m(.steps, .activity, "Steps", "Schritte", "", "figure.walk", .number(decimals: 0), .sum, .higherIsBetter, span: 2_000, 0...16_000),
         m(.exerciseMinutes, .activity, "Exercise time", "Trainingszeit", "", "figure.run", .duration, .sum, .higherIsBetter, span: 30, 0...120),

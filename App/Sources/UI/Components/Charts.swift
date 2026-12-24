@@ -32,7 +32,7 @@ struct TrendChart: View {
                 Text(tr("Average", "Schnitt")).font(.footnote).foregroundStyle(Palette.label)
                 Text(metric.text(average)).font(.footnote.weight(.semibold)).foregroundStyle(Palette.body)
                 if let before = data.previousAverage {
-                    Text(MetricDelta.comparedWithBefore(average - before, metric)).font(.footnote).foregroundStyle(Palette.label)
+                    Text(MetricDelta.comparedWithBefore(average - before, metric).spoken).font(.footnote).foregroundStyle(Palette.label)
                 }
             } else {
                 Text(tr("No data in this time", "Keine Daten in dieser Zeit")).font(.footnote).foregroundStyle(Palette.label)

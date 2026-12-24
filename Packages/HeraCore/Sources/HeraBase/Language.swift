@@ -60,13 +60,19 @@ public func tr(_ english: String, _ german: String) -> String {
 public struct LocalText: Codable, Hashable, Sendable {
     public var en: String
     public var de: String
+    /// Another text for people who don't have the app this one names.
+    public var alone: Alone?
 
-    public init(_ en: String, _ de: String) {
+    public init(_ en: String, _ de: String, alone: Alone? = nil) {
         self.en = en
         self.de = de
+        self.alone = alone
     }
 
-    public var text: String { HeraLanguage.isGerman ? de : en }
+    public var text: String { HeraLanguage.isGerman ? shownDE : shownEN }
+    public var shownEN: String { other?.en ?? en }
+    public var shownDE: String { other?.de ?? de }
+    private var other: Alone? { alone.flatMap { SiblingApps.knows($0.app) ? nil : $0 } }
 }
 
 public extension LocalText {

@@ -17,8 +17,10 @@ enum PlanMetric {
     private static let table: [String: MetricID] = {
         var result: [String: MetricID] = [:]
         // Ids first: a title never takes the place of an id.
-        for id in MetricID.allCases { result[PlanWords.squeeze(id.rawValue)] = id }
-        for id in MetricID.allCases {
+        // The Health Score is a mean of the others over six weeks, too slow for a program.
+        let all = MetricID.allCases.filter(\.canBeGoal)
+        for id in all { result[PlanWords.squeeze(id.rawValue)] = id }
+        for id in all {
             for title in [id.info.title.en, id.info.title.de] {
                 let word = PlanWords.squeeze(title)
                 if result[word] == nil { result[word] = id }

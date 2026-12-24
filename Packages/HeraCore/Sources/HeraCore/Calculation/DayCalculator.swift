@@ -13,6 +13,7 @@ public struct CalculationResult: Sendable {
     public var bioAge: [BioAgeResult]
     public var tonight: TonightPlan
     public var isFull: Bool
+    public var health: HealthHistory = .empty
 }
 
 /// Why the whole history is calculated. Earlier scores never change silently, so all but the first time come with a word.

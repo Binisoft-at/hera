@@ -179,7 +179,7 @@ struct GoalMetricPicker: View {
     private var found: [Found] {
         let word = text.trimmingCharacters(in: .whitespaces)
         return MetricGroup.allCases.compactMap { group in
-            let all = MetricCatalog.metrics(in: group)
+            let all = MetricCatalog.metrics(in: group).filter(\.canBeGoal)
             // A hit on the group's name shows the whole group.
             let fits = word.isEmpty || group.title.localizedStandardContains(word) ? all : all.filter { $0.title.localizedStandardContains(word) }
             let known = fits.filter { !app.health[$0].isEmpty }, unknown = fits.filter { app.health[$0].isEmpty }
