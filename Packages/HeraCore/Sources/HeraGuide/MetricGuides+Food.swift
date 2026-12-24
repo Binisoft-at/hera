@@ -4,7 +4,9 @@ extension MetricGuide {
     /// The same for every nutrient: Nina's day wins over Apple Health, because adding both would count a meal twice.
     private static let foodSource = both(
         "From your food log in Nina, or from Apple Health when another app writes it there. For the same day only one of them counts, never both.",
-        "Aus deinem Essenstagebuch in Nina oder aus Apple Health, wenn eine andere App es dort einträgt. Für denselben Tag zählt nur eines von beiden, nie beides.")
+        "Aus deinem Essenstagebuch in Nina oder aus Apple Health, wenn eine andere App es dort einträgt. Für denselben Tag zählt nur eines von beiden, nie beides.", .nina,
+                                         alone: ("From Apple Health, when a food app writes your meals there. Hera has no food log of her own.",
+                                                 "Aus Apple Health, wenn eine Ernährungs-App deine Mahlzeiten dort einträgt. Ein eigenes Essenstagebuch hat Hera nicht."))
 
     static let calories = MetricGuide(
         .calories,
@@ -239,7 +241,9 @@ extension MetricGuide {
         ],
         howFast: both("You often feel it within an hour.", "Das spürst du oft in einer Stunde."),
         howHeraGetsIt: both("From Nina, or from Apple Health when another app writes water there. Only what you log counts.",
-                            "Aus Nina oder aus Apple Health, wenn eine andere App dort Wasser einträgt. Es zählt nur, was du einträgst."),
+                            "Aus Nina oder aus Apple Health, wenn eine andere App dort Wasser einträgt. Es zählt nur, was du einträgst.", .nina,
+                            alone: ("From Apple Health, when an app writes water there. Only what you log counts.",
+                                    "Aus Apple Health, wenn eine App dort Wasser einträgt. Es zählt nur, was du einträgst.")),
         goodToKnow: both("The goal is about 2 l of drinks for men and 1.6 l for women, half a litre more per hour of training and a little more on hot days. Your thirst is a good guide. Water isn't part of the score.",
                          "Das Ziel sind ungefähr 2 l Getränke für Männer und 1,6 l für Frauen, ein halber Liter mehr pro Stunde Training und etwas mehr an heißen Tagen. Dein Durst ist ein guter Ratgeber. Wasser zählt nicht im Ernährungswert."),
         sources: [.waterNeed])
@@ -264,7 +268,9 @@ extension MetricGuide {
         howFast: both("Half of it is gone after about 5 hours. In some people it takes 2 hours, in others 9.",
                       "Nach ungefähr 5 Stunden ist die Hälfte abgebaut. Bei manchen dauert es 2 Stunden, bei anderen 9."),
         howHeraGetsIt: both("From Nina or from Apple Health. The curve is a calculation from the usual half-life, not a measurement.",
-                            "Aus Nina oder aus Apple Health. Die Kurve ist eine Rechnung mit der üblichen Halbwertszeit und keine Messung."),
+                            "Aus Nina oder aus Apple Health. Die Kurve ist eine Rechnung mit der üblichen Halbwertszeit und keine Messung.", .nina,
+                            alone: ("From Apple Health. The curve is a calculation from the usual half-life, not a measurement.",
+                                    "Aus Apple Health. Die Kurve ist eine Rechnung mit der üblichen Halbwertszeit und keine Messung.")),
         goodToKnow: both("Up to 400 mg a day and 200 mg at once are considered fine for healthy adults, less in pregnancy. Caffeine never changes a score.",
                          "Bis 400 mg am Tag und 200 mg auf einmal gelten für gesunde Erwachsene als unbedenklich, in der Schwangerschaft weniger. Koffein ändert nie einen Wert."),
         sources: [.caffeineSafety, .caffeineSleep, .caffeineBody])
@@ -288,7 +294,9 @@ extension MetricGuide {
         ],
         howFast: both("One night without can already look calmer.", "Schon eine Nacht ohne kann ruhiger aussehen."),
         howHeraGetsIt: both("From your journal, from Nina or from Apple Health, which counts drinks of 14 g. You choose the size of your glass in Hera.",
-                            "Aus deinem Journal, aus Nina oder aus Apple Health, das Getränke zu 14 g zählt. Die Größe deines Glases stellst du in Hera ein."),
+                            "Aus deinem Journal, aus Nina oder aus Apple Health, das Getränke zu 14 g zählt. Die Größe deines Glases stellst du in Hera ein.", .nina,
+                            alone: ("From your journal or from Apple Health, which counts drinks of 14 g. You choose the size of your glass in Hera.",
+                                    "Aus deinem Journal oder aus Apple Health, das Getränke zu 14 g zählt. Die Größe deines Glases stellst du in Hera ein.")),
         goodToKnow: both("It takes up to 15 points off the nutrition score. Hera never tells you how much is still in your blood and never says that you may drive. If you want to drink less and it doesn't work, your doctor will help without blame.",
                          "Er kostet im Ernährungswert bis zu 15 Punkte. Hera sagt dir nie, wie viel noch in deinem Blut ist oder ob du fahren darfst. Willst du weniger trinken und es klappt nicht, hilft dir deine Ärztin oder dein Arzt ohne Vorwürfe."),
         sources: [.alcoholHealth, .alcoholNight, .alcoholREM])
@@ -308,10 +316,14 @@ extension MetricGuide {
                 "Verfehlst du ihn jeden Tag, stimmt wahrscheinlich der Plan nicht, und nicht du."),
             tip("list.bullet.clipboard", "Look ahead at noon", "Schau zu Mittag voraus",
                 "In Nina you see what is still open for the evening.",
-                "In Nina siehst du, was für den Abend noch offen ist."),
+                "In Nina siehst du, was für den Abend noch offen ist.", .nina,
+                alone: ("See at noon what is still open for the evening.",
+                        "Dann siehst du, was für den Abend noch offen ist.")),
         ],
         howFast: both("New every day.", "Jeden Tag neu."),
-        howHeraGetsIt: both("Calculated from your food log and the goals in Nina.", "Berechnet aus deinem Essenstagebuch und den Zielen in Nina."),
+        howHeraGetsIt: both("Calculated from your food log and the goals in Nina.", "Berechnet aus deinem Essenstagebuch und den Zielen in Nina.", .nina,
+                            alone: ("Calculated from your food log and your goals in Hera.",
+                                    "Berechnet aus deinem Essenstagebuch und deinen Zielen in Hera.")),
         goodToKnow: both("Nobody hits 100% every day, and nobody needs to. The balance isn't part of the nutrition score.",
                          "100 % schafft niemand jeden Tag, und das muss auch nicht sein. Die Balance zählt nicht im Ernährungswert."),
         sources: [.referenceValues])
@@ -336,7 +348,9 @@ extension MetricGuide {
         ],
         howFast: both("It is final when the day is over and your log is complete.", "Sie steht fest, wenn der Tag vorbei und dein Tagebuch vollständig ist."),
         howHeraGetsIt: both("Calculated: calories from Nina or Apple Health minus active and resting energy from Apple Health.",
-                            "Berechnet: Kalorien aus Nina oder Apple Health minus aktive Energie und Ruheenergie aus Apple Health."),
+                            "Berechnet: Kalorien aus Nina oder Apple Health minus aktive Energie und Ruheenergie aus Apple Health.", .nina,
+                            alone: ("Calculated: calories minus active and resting energy, all from Apple Health.",
+                                    "Berechnet: Kalorien minus aktive Energie und Ruheenergie, alles aus Apple Health.")),
         goodToKnow: both("Both sides are estimates and can be off by several hundred kcal together. Within 200 kcal Hera calls it balanced.",
                          "Beide Seiten sind Schätzungen und liegen gemeinsam leicht um einige Hundert kcal daneben. Bis 200 kcal gilt es für Hera als ausgeglichen."),
         sources: [.referenceValues])

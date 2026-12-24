@@ -10,7 +10,7 @@ public enum GuideTopic: Hashable, Sendable {
     case group(MetricGroup)
     /// `GlossaryEntry.id`.
     case word(String)
-    case zones, statusWords, glossary, otherApps, sources
+    case zones, statusWords, signs, glossary, otherApps, sources
     /// How to get the most out of Hera, and one app or device of it (`SetupSection.id`).
     case setup, setupPart(String)
     case healthReading, dataPlaces
@@ -61,8 +61,10 @@ public enum GuideIndex {
     }
 
     public static var groups: [GuideRow] {
-        MetricGroup.allCases.filter { $0 != .scores }.map { group in
-            let metrics = MetricCatalog.metrics(in: group)
+        MetricGroup.allCases.filter { $0 != .scores }.compactMap { group in
+            let metrics = MetricCatalog.metrics(in: group).filter { $0.isOffered(hasData: false) }
+            // Some groups only have numbers from our other apps.
+            guard !metrics.isEmpty else { return nil }
             return GuideRow(.group(group), symbol: metrics.first?.symbol ?? "number", title: group.title, preview: metrics.prefix(3).map(\.title).joined(separator: ", "))
         }
     }
@@ -70,13 +72,16 @@ public enum GuideIndex {
     public static var basics: [GuideRow] {
         [GuideRow(.zones, symbol: "heart.circle", title: tr("Heart rate zones", "Pulszonen"), preview: tr("Five zones, what each feels like and what it is good for.", "Fünf Zonen, wie sie sich anfühlen und wofür sie gut sind.")),
          GuideRow(.statusWords, symbol: "text.badge.checkmark", title: tr("The words next to a number", "Die Wörter neben einer Zahl"), preview: tr("“Normal”, “higher”, “early”: what they mean and where they begin.", "„Normal“, „höher“, „früh“: was sie bedeuten und wo sie beginnen.")),
+         GuideRow(.signs, symbol: "textformat", title: SignGuide.title, preview: tr("Ø, min, max, ≈ and the small green line.", "Ø, min, max, ≈ und der kleine grüne Strich.")),
          GuideRow(.bloodTest, symbol: "testtube.2", title: BloodTestGuide.title, preview: tr("Ranges, fasting, and why values move.", "Bereiche, nüchtern sein, und warum Werte schwanken.")),
-         GuideRow(.glossary, symbol: "character.book.closed", title: tr("Glossary", "Glossar"), preview: tr("\(GlossaryEntry.all.count) words, explained in a few lines.", "\(GlossaryEntry.all.count) Begriffe, in wenigen Zeilen erklärt.")),
+         GuideRow(.glossary, symbol: "character.book.closed", title: tr("Glossary", "Glossar"), preview: tr("\(GlossaryEntry.all.shown.count) words, explained in a few lines.", "\(GlossaryEntry.all.shown.count) Begriffe, in wenigen Zeilen erklärt.")),
          GuideRow(.otherApps, symbol: "arrow.left.arrow.right", title: tr("Why other apps show something else", "Warum andere Apps etwas anderes zeigen"), preview: ComparisonNote.Maker.allCases.map(\.name).joined(separator: ", "))]
     }
 
     public static var more: [GuideRow] {
-        [GuideRow(.setup, symbol: "sparkles", title: SetupGuide.title, preview: tr("Watch, iPhone and the Binisoft apps, step by step.", "Uhr, iPhone und die Binisoft-Apps, Schritt für Schritt.")),
+        [GuideRow(.setup, symbol: "sparkles", title: SetupGuide.title, preview: SetupGuide.apps.isEmpty
+                  ? tr("Watch and iPhone, step by step.", "Uhr und iPhone, Schritt für Schritt.")
+                  : tr("Watch, iPhone and the Binisoft apps, step by step.", "Uhr, iPhone und die Binisoft-Apps, Schritt für Schritt.")),
          GuideRow(.healthReading, symbol: "heart.text.square", title: HealthReading.title, preview: tr("Every kind of data, and what is missing without it.", "Jede Art von Daten, und was ohne sie fehlt.")),
          GuideRow(.dataPlaces, symbol: "lock", title: DataPlaces.title, preview: tr("What stays on your device and what goes where.", "Was auf deinem Gerät bleibt und was wohin geht.")),
          GuideRow(.sources, symbol: "books.vertical", title: tr("Sources", "Quellen"), preview: tr("Studies and help pages behind the texts.", "Studien und Hilfeseiten hinter den Texten."))]
@@ -116,6 +121,7 @@ public enum GuideIndex {
         case .score(let metric), .metric(let metric): metric.info.title.en + " " + metric.info.title.de
         case .zones: "zones zonen heart rate puls zone 1 2 3 4 5"
         case .otherApps: "compare vergleich different anders"
+        case .signs: "sign symbol icon abbreviation legend zeichen symbole abkürzungen legende"
         case .bloodTest: "lab blood test report range labor blut befund referenzbereich nüchtern"
         default: ""
         }
@@ -125,7 +131,8 @@ public enum GuideIndex {
     private static func text(_ topic: GuideTopic) -> String {
         switch topic {
         case .zones: ZoneGuide.all.map { $0.title.text + " " + $0.feeling.text }.joined(separator: " ")
-        case .statusWords: StatusTopic.allCases.flatMap { [$0.title] + $0.words.map(\.word.text) }.joined(separator: " ")
+        case .statusWords: StatusTopic.shown.flatMap { [$0.title] + $0.words.map(\.word.text) }.joined(separator: " ")
+        case .signs: SignGuide.groups.flatMap(\.entries).map { $0.title.text + " " + $0.meaning.text }.joined(separator: " ")
         case .healthReading: HealthReading.groups.flatMap { [$0.title.text] + $0.items.map(\.text) }.joined(separator: " ")
         case .bloodTest: (BloodTestGuide.parts.map { $0.title.text + " " + $0.text.text } + BloodTestGuide.before.map { $0.title.text + " " + $0.text.text }).joined(separator: " ")
         case .setupPart(let id): SetupGuide.sections.first { $0.id == id }?.steps.map { $0.title.text + " " + $0.text.text }.joined(separator: " ") ?? ""

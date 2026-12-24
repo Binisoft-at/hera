@@ -73,7 +73,7 @@ private struct LabReportPage: View {
         HeraPage {
             head
             ForEach(banners, id: \.markerId) { banner in
-                LabBannerCard(banner: banner, marker: history.engine.library[banner.markerId], region: app.labRegion) { app.open(.biomarker(banner.markerId)) }
+                LabBannerCard(banner: banner, marker: history.engine.library[banner.markerId]) { app.open(.biomarker(banner.markerId)) }
             }
             ForEach(topics) { topic in section(topic) }
             origin
@@ -114,7 +114,7 @@ private struct LabReportPage: View {
 
     private var details: String {
         let fasting = report.fasting.map { $0 ? tr("fasting", "nüchtern") : tr("not fasting", "nicht nüchtern") }
-        let time = report.time.map { tr("at \($0.text)", "um \($0.text)") }
+        let time = report.time?.text
         return [report.lab ?? tr("Laboratory not given", "Labor nicht angegeben"), time, fasting].compactMap { $0 }.joined(separator: " · ")
     }
 

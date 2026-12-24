@@ -58,7 +58,7 @@ struct GoalEditor: View {
                     SymbolBadge(symbol: draft.metric.symbol, tint: draft.metric.tint, size: 40)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(draft.metric.title).font(.headline).foregroundStyle(Palette.text)
-                        Text(nowText(draft.metric)).font(.footnote).foregroundStyle(Palette.label)
+                        now(draft.metric).font(.footnote).foregroundStyle(Palette.label)
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: Space.small)
@@ -71,10 +71,12 @@ struct GoalEditor: View {
         .accessibilityHint(tr("Choose another number", "Eine andere Zahl wählen"))
     }
 
-    private func nowText(_ metric: MetricID) -> String {
-        guard let value = current(metric) else { return tr("No value yet", "Noch kein Wert") }
-        if case .latest = metric.info.daily { return tr("Latest: \(metric.text(value))", "Zuletzt: \(metric.text(value))") }
-        return tr("Counts for the goal: \(metric.text(value)) on average", "Zählt fürs Ziel: im\u{00A0}Schnitt\u{00A0}\(metric.text(value))")
+    private func now(_ metric: MetricID) -> Text {
+        guard let value = current(metric) else { return Text(tr("No value yet", "Noch kein Wert")) }
+        let text = metric.text(value)
+        if case .latest = metric.info.daily { return Text("\(StatSign.last.inline) \(text)").accessibilityLabel(tr("Latest: \(text)", "Zuletzt: \(text)")) }
+        return Text(tr("Counts: Ø\u{00A0}\(text)", "Fürs Ziel: Ø\u{00A0}\(text)"))
+            .accessibilityLabel(tr("Counts for the goal: \(text) on average", "Zählt fürs Ziel: im Durchschnitt \(text)"))
     }
 
     private func dateCard(_ draft: GoalDraft) -> some View {

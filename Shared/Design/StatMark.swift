@@ -1,11 +1,15 @@
 import SwiftUI
 import HeraCore
 
-/// The short sign before a number: "Ø", "max" or a symbol. VoiceOver says the word.
+/// The short sign before a number: "Ø", "max" or a symbol. Grey, only "usual" is green like the band it stands for. VoiceOver says the word.
 struct StatMark: View {
     let sign: StatSign
 
-    var body: some View { sign.inline.accessibilityLabel(sign.spoken) }
+    var body: some View {
+        sign.inline
+            .foregroundStyle(sign == .usual ? Palette.better : Palette.label)
+            .accessibilityLabel(sign.spoken)
+    }
 }
 
 extension StatSign {

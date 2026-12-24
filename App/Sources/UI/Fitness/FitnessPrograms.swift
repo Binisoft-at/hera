@@ -61,14 +61,15 @@ struct ProgramRunningCard: View {
         let today = DayKey(Date())
         let agenda = app.agenda(on: today)
         let items = agenda.counted.filter { $0.program == stored.id }
+        let next = agenda.next(in: stored.id, at: ClockTime(Date()).minutes)
         Button { app.open(.program(key: stored.id)) } label: {
             HeraCard {
                 HStack(spacing: Space.large) {
                     ProgramDayRing(done: items.count { $0.state == .done }, total: items.count, tint: stored.category.tint, symbol: symbol(today))
                     VStack(alignment: .leading, spacing: 3) {
                         Text(stored.program.title).font(.headline).foregroundStyle(Palette.text)
-                        if let active = stored.active { Text(active.stateText(today: today)).font(.subheadline).foregroundStyle(Palette.body) }
-                        Text(note(items, next: agenda.next(in: stored.id, at: ClockTime(Date()).minutes), today: today)).font(.footnote).foregroundStyle(Palette.label)
+                        if let active = stored.active { ShortText(active.stateText(today: today)).font(.subheadline).foregroundStyle(Palette.body) }
+                        ShortText(note(items, next: next, today: today), spoken: note(items, next: next, today: today, isSpoken: true)).font(.footnote).foregroundStyle(Palette.label)
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
@@ -83,7 +84,7 @@ struct ProgramRunningCard: View {
     private func isPaused(_ today: DayKey) -> Bool { stored.run?.pause(on: today) != nil }
     private func symbol(_ today: DayKey) -> String { isPaused(today) ? "pause.fill" : stored.category.symbol }
 
-    private func note(_ items: [PlannedItem], next: PlannedItem?, today: DayKey) -> String {
+    private func note(_ items: [PlannedItem], next: PlannedItem?, today: DayKey, isSpoken: Bool = false) -> String {
         if isPaused(today) { return tr("It goes on where you stopped.", "Es geht weiter, wo du aufgehört hast.") }
         if let start = stored.run?.start, start > today { return stored.program.summary }
         guard !items.isEmpty else { return tr("Nothing planned today", "Heute ist nichts geplant") }
@@ -92,7 +93,8 @@ struct ProgramRunningCard: View {
             return tr("All done for today", "Für heute alles erledigt")
         }
         let done = items.count { $0.state == .done }
-        return tr("\(done) of \(items.count) today. Next: \(next.item.title)", "\(done) von \(items.count) heute. Als Nächstes: \(next.item.title)")
+        if isSpoken { return tr("\(done) of \(items.count) today. Next: \(next.item.title)", "\(done) von \(items.count) heute. Als Nächstes: \(next.item.title)") }
+        return HeraFormat.count(done, of: items.count) + tr(" · next: ", " · nächstes: ") + next.item.title
     }
 }
 

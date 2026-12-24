@@ -104,7 +104,7 @@ struct JournalSetupGroup: View {
 
     private var count: String {
         let on = factors.count { app.store.isOn($0) }
-        return on == 0 ? "\(factors.count)" : tr("\(on) of \(factors.count)", "\(on) von \(factors.count)")
+        return on == 0 ? "\(factors.count)" : "\(on)/\(factors.count)"
     }
 }
 
@@ -119,7 +119,7 @@ struct JournalSetupGroupLabel: View {
             SymbolBadge(symbol: symbol, tint: tint)
             Text(title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
             Spacer(minLength: Space.small)
-            Text(detail).font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
+            ShortText(detail).font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
         }
         .frame(minHeight: 44)
     }

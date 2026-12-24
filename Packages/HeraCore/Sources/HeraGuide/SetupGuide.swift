@@ -77,7 +77,10 @@ public enum SetupGuide {
         tip("arrow.up.forward.app", "Switch on \(name)", "Schalte „An Thalia liefern“ ein", english, german)
     }
 
-    public static let apps: [SetupSection] = [
+    /// Only the apps this person has.
+    public static var apps: [SetupSection] { allApps.filter { SiblingApp(rawValue: $0.id).map(SiblingApps.knows) ?? true } }
+
+    public static let allApps: [SetupSection] = [
         SetupSection("george", symbol: "dumbbell.fill", title: both("George", "George"),
                      gain: both("Your sets and muscles, for Strain, muscular load and muscle freshness.",
                                 "Deine Sätze und Muskeln, für Belastung, Muskelbelastung und Muskelfrische."), steps: [

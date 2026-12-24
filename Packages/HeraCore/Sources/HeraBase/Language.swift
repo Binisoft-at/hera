@@ -1,12 +1,12 @@
 import Foundation
 
-/// Hera speaks German first and English second. "Like the device" is German when any of the
-/// device's preferred languages is German, as in Maria.
+/// Hera speaks German and English. "Like the device" takes the first of the device's languages that Hera speaks, so French and German
+/// is German, and French alone is English.
 public enum AppLanguage: String, CaseIterable, Codable, Sendable, Identifiable {
     case german, english, automatic
 
-    /// Until the person picks something else, whatever language the device uses.
-    public static let standard = AppLanguage.german
+    /// Until the person picks something else.
+    public static let standard = AppLanguage.automatic
 
     public static let storageKey = "hera.language"
     public var id: String { rawValue }
@@ -23,9 +23,11 @@ public enum AppLanguage: String, CaseIterable, Codable, Sendable, Identifiable {
         switch setting {
         case .english: false
         case .german: true
-        case .automatic: preferred.contains { $0.lowercased().hasPrefix("de") }
+        case .automatic: preferred.first(where: isSpoken)?.lowercased().hasPrefix("de") ?? false
         }
     }
+
+    private static func isSpoken(_ language: String) -> Bool { ["de", "en"].contains(language.lowercased().prefix(2)) }
 }
 
 /// The language all texts are written in. Every app and widget calls `load()` once at launch, and again when the
@@ -47,7 +49,11 @@ public enum HeraLanguage {
         apply(AppLanguage(rawValue: defaults.string(forKey: AppLanguage.storageKey) ?? "") ?? .standard)
     }
 
-    public static var locale: Locale { Locale(identifier: isGerman ? "de_AT" : "en_GB") }
+    /// For pickers and names of the system. The language is Hera's, the country the one of the device; 24 hours, as in Hera's own texts.
+    public static var locale: Locale {
+        let region = HeraRegion.current ?? (isGerman ? "AT" : "GB")
+        return Locale(identifier: "\(isGerman ? "de" : "en")_\(region)@hours=h23")
+    }
 }
 
 /// Both languages next to each other, so a text can't be forgotten in one of them.

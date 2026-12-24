@@ -160,7 +160,7 @@ public struct JournalReading: Codable, Equatable, Identifiable, Sendable {
         return measured.rounded(.down)
     }
 
-    /// "8,420 of 10,000 steps", "47 dB", "None". nil without a measured value.
+    /// "8,420 / 10,000 steps", "47 dB", "None". nil without a measured value.
     public var text: String? {
         guard let factor = JournalCatalog.factor(factorID) else { return nil }
         guard let measured, measured.isFinite else { return value.map { factor.text($0) } }
@@ -174,10 +174,7 @@ public struct JournalReading: Codable, Equatable, Identifiable, Sendable {
         }
         let shown = Self.shown(measured, below: target.rule == .atLeast ? threshold : nil)
         guard isBelowGoal, let threshold else { return target.unit.text(shown) }
-        let goal = target.unit.text(threshold.rounded(.up))
-        // "von 10.000 Schritten": German plurals in -e get an -n here.
-        let ending = HeraLanguage.isGerman && goal.hasSuffix("e") ? "n" : ""
-        return HeraFormat.number(shown) + tr(" of ", " von ") + goal + ending
+        return HeraFormat.ratio(HeraFormat.number(shown), target.unit.text(threshold.rounded(.up)))
     }
 }
 

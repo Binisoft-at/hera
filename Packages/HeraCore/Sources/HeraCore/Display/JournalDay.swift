@@ -98,7 +98,11 @@ public extension JournalDayProgress {
     /// 0…1 for the ring of the week strip.
     var share: Double { asked > 0 ? min(1, Double(answered) / Double(asked)) : 0 }
 
-    var text: String {
+    /// "5/12", "12/12 ✓".
+    var text: String { asked == 0 ? spokenText : HeraFormat.count(answered, of: asked) }
+
+    /// The same in words.
+    var spokenText: String {
         if asked == 0 { return tr("No questions chosen", "Keine Fragen ausgewählt") }
         if isComplete { return tr("All \(asked) answered", "Alle \(asked) beantwortet") }
         return tr("\(answered) of \(asked) answered", "\(answered) von \(asked) beantwortet")

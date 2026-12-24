@@ -12,6 +12,7 @@ struct GuideTopicPage: View {
         case .word(let id): GuideWordPage(id: id)
         case .zones: GuideZonesPage()
         case .statusWords: GuideStatusPage()
+        case .signs: GuideSignsPage()
         case .glossary: GuideGlossaryPage()
         case .otherApps: GuideComparePage()
         case .sources: GuideSourcesPage()
@@ -28,10 +29,11 @@ struct GuideTopicPage: View {
 
 private struct GuideGroupPage: View {
     let group: MetricGroup
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         HeraPage {
-            GuideList(rows: MetricCatalog.metrics(in: group).map { metric in
+            GuideList(rows: MetricCatalog.metrics(in: group).filter { $0.isOffered(hasData: !app.health[$0].isEmpty) }.map { metric in
                 GuideRow(.metric(metric), symbol: metric.symbol, title: metric.title, preview: MetricGuide.guide(for: metric).whatItIs.text)
             })
         }
@@ -100,7 +102,7 @@ private struct GuideZonesPage: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(zone.title.text).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
-                Text(range(zone)).font(.footnote).monospacedDigit().foregroundStyle(Palette.label)
+                ShortText(range(zone)).font(.footnote).monospacedDigit().foregroundStyle(Palette.label)
                 Text(zone.feeling.text).font(.subheadline).foregroundStyle(Palette.body)
                 Text(zone.goodFor.text).font(.subheadline).foregroundStyle(Palette.body)
             }
@@ -112,14 +114,14 @@ private struct GuideZonesPage: View {
 
     private func color(_ zone: ZoneGuide) -> Color { Palette.zones.indices.contains(zone.number) ? Palette.zones[zone.number] : Palette.label }
 
-    /// "40 to 60%", with the own beats when they are known.
+    /// "40–60%", with the own beats when they are known.
     private func range(_ zone: ZoneGuide) -> String {
         guard let anchors, let own = HeartZone(rawValue: zone.number) else { return zone.rangeText }
         let beats = anchors.bpmRange(of: own)
         let text: String? = switch (beats.low, beats.high) {
-        case (let low?, let high?): tr("\(low) to \(high) bpm", "\(low) bis \(high) bpm")
-        case (let low?, nil): tr("from \(low) bpm", "ab \(low) bpm")
-        case (nil, let high?): tr("up to \(high) bpm", "bis \(high) bpm")
+        case (let low?, let high?): "\(low)–\(high)\u{00A0}bpm"
+        case (let low?, nil): "≥ \(low)\u{00A0}bpm"
+        case (nil, let high?): "≤ \(high)\u{00A0}bpm"
         case (nil, nil): nil
         }
         return text.map { zone.rangeText + " · " + $0 } ?? zone.rangeText
@@ -133,7 +135,7 @@ private struct GuideStatusPage: View {
         HeraPage(spacing: Space.section) {
             StartText(tr("A word next to a number says where you stand, not whether you did well. The colours follow the words.",
                          "Ein Wort neben einer Zahl sagt, wo du stehst, und nicht, ob du etwas gut gemacht hast. Die Farben folgen den Wörtern."))
-            ForEach(StatusTopic.allCases) { topic in
+            ForEach(StatusTopic.shown) { topic in
                 VStack(alignment: .leading, spacing: Space.medium) {
                     SectionTitle(topic.title)
                     GuideWords(words: topic.words)
@@ -142,6 +144,65 @@ private struct GuideStatusPage: View {
         }
         .navigationTitle(tr("The words next to a number", "Die Wörter neben einer Zahl"))
         .inlineNavigationTitle()
+    }
+}
+
+// MARK: - Signs and short forms
+
+private struct GuideSignsPage: View {
+    var body: some View {
+        HeraPage(spacing: Space.section) {
+            StartText(tr("Next to a number I write signs instead of words. This is what they mean.",
+                         "Neben einer Zahl schreibe ich Zeichen statt Wörter. Das bedeuten sie."))
+            ForEach(SignGuide.groups) { group in
+                VStack(alignment: .leading, spacing: Space.medium) {
+                    SectionTitle(group.title.text)
+                    HeraCard {
+                        VStack(alignment: .leading, spacing: Space.medium) {
+                            ForEach(group.entries) { entry in
+                                if entry.id != group.entries.first?.id { Hairline() }
+                                GuideSignRow(entry: entry)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle(SignGuide.title)
+        .inlineNavigationTitle()
+    }
+}
+
+private struct GuideSignRow: View {
+    let entry: SignEntry
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // Large signs leave no room for the words next to them.
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.small))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.medium))
+        layout {
+            HStack(spacing: 4) { ForEach(entry.marks, id: \.self) { mark in sign(mark) } }
+                .font(.title3.weight(.medium))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(width: typeSize.isAccessibilitySize ? nil : 64, alignment: .leading)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.title.text).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                Text(entry.meaning.text).font(.subheadline).foregroundStyle(Palette.body)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func sign(_ mark: StatSign.Mark) -> some View {
+        switch mark {
+        case .text(let text): Text(text.text).foregroundStyle(Palette.text)
+        case .symbol(let name): Image(systemName: name).foregroundStyle(mark == StatSign.usual.mark ? Palette.better : Palette.text)
+        }
     }
 }
 
@@ -211,12 +272,13 @@ private struct GuideWordPage: View {
 
     var body: some View {
         if let entry = GlossaryEntry.entry(id) {
+            let related = entry.related.filter { $0.isOffered(hasData: !app.health[$0].isEmpty) }
             HeraPage(spacing: Space.section) {
                 GuideText(parts: [(entry.term.text, entry.text.text)])
-                if !entry.related.isEmpty {
+                if !related.isEmpty {
                     VStack(alignment: .leading, spacing: Space.medium) {
                         SectionTitle(tr("Where you meet it", "Wo du es wiederfindest"))
-                        GuideList(rows: entry.related.map { metric in
+                        GuideList(rows: related.map { metric in
                             GuideRow(.metric(metric), symbol: metric.symbol, title: metric.title, preview: MetricGuide.guide(for: metric).whatItIs.text)
                         })
                     }

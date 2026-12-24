@@ -10,13 +10,16 @@ public struct DriverExplanation: Equatable, Sendable, Identifiable {
     public var value: String?
     /// "usually 43 ms"; nil when nothing is known.
     public var typical: String?
+    /// The same with a sign instead of the word: "59 ms" next to "usually 58 ms".
+    public var usual: Stat?
     public var detail: String
 
-    public init(id: String, title: String, value: String? = nil, typical: String? = nil, detail: String) {
+    public init(id: String, title: String, value: String? = nil, typical: String? = nil, usual: Stat? = nil, detail: String) {
         self.id = id
         self.title = title
         self.value = value
         self.typical = typical
+        self.usual = usual
         self.detail = detail
     }
 }
@@ -226,13 +229,14 @@ public extension RecoveryDay {
             guard let id = RecoveryDriver(rawValue: driver.id) else { return nil }
             func text(_ value: Double) -> String {
                 guard let metric = id.metric else {
-                    return tr("\(HeraFormat.number(value, decimals: 1)) of 5", "\(HeraFormat.number(value, decimals: 1)) von 5")
+                    return HeraFormat.number(value, decimals: 1) + "/5"
                 }
                 return metric.text(value)
             }
             // Sleep is compared with a good night, which isn't the usual one for somebody who sleeps too little.
-            let typical = driver.typical.map(text).map { id == .sleep ? tr("good night \($0)", "gute Nacht \($0)") : usually($0) }
-            return DriverExplanation(id: driver.id, title: id.title, value: driver.value.map(text), typical: typical,
+            let usual = driver.typical.map { Stat(id == .sleep ? .goodNight : .usual, text($0)) }
+            let typical = usual.map { id == .sleep ? tr("good night \($0.value)", "gute Nacht \($0.value)") : usually($0.value) }
+            return DriverExplanation(id: driver.id, title: id.title, value: driver.value.map(text), typical: typical, usual: usual,
                                      detail: notes(for: driver).map(\.text).joined(separator: " "))
         }
     }
@@ -339,7 +343,8 @@ public extension StressDay {
             guard let id = StressDriver(rawValue: driver.id) else { return nil }
             let text = { (value: Double) in id == .sleep ? HeraFormat.number(value) : driver.metric?.text(value) ?? "" }
             return DriverExplanation(id: driver.id, title: id.title, value: driver.value.map(text),
-                                     typical: driver.typical.map { usually(text($0)) }, detail: note(for: driver)?.text ?? "")
+                                     typical: driver.typical.map { usually(text($0)) }, usual: driver.typical.map { Stat(.usual, text($0)) },
+                                     detail: note(for: driver)?.text ?? "")
         }
     }
 
@@ -417,8 +422,10 @@ public extension EnergyDriver {
             tr("Quiet time with an activated body uses more Energy than calm time.",
                "Ruhige Zeit mit aktiviertem Körper braucht mehr Energie als entspannte Zeit.")
         case .focus:
-            tr("From Theo, as planned effort. It uses a little Energy and never counts as Stress.",
-               "Aus Theo, als geplanter Aufwand. Es braucht ein wenig Energie und zählt nie als Stress.")
+            LocalText("From Theo, as planned effort. It uses a little Energy and never counts as Stress.",
+                      "Aus Theo, als geplanter Aufwand. Es braucht ein wenig Energie und zählt nie als Stress.",
+                      alone: .init(.theo, "Planned effort. It uses a little Energy and never counts as Stress.",
+                                   "Geplanter Aufwand. Es braucht ein wenig Energie und zählt nie als Stress.")).text
         case .mindful:
             tr("Short breaks give a little back, three points a day at most.",
                "Kurze Pausen geben ein wenig zurück, höchstens drei Punkte am Tag.")
@@ -475,7 +482,7 @@ public extension EnergyForecast {
 // MARK: - Usual range
 
 public extension UsualRange {
-    /// "Heart rate asleep: 63 bpm, higher than your usual range (50 to 59 bpm)."
+    /// "Heart rate asleep: 63 bpm, higher than your usual range (50–59 bpm)."
     func sentence(_ metric: MetricID) -> String {
         let title = metric.title
         guard let value, status != .noData else { return tr("\(title): no data.", "\(title): keine Daten.") }

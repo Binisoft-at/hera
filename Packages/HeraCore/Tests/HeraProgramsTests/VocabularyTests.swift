@@ -137,6 +137,9 @@ struct VocabularyTests {
     func goalTexts() {
         #expect(ValueGoal(.atLeast, 8_000).text(.steps) == "at least 8,000")
         #expect(ValueGoal(.atMost, -75).text(.bedtime) == "by 22:45")
+        #expect(ValueGoal(.atLeast, 8_000).shortText(.steps) == "≥\u{00A0}8,000" && ValueGoal(.atMost, -75).shortText(.bedtime) == "≤\u{00A0}22:45")
+        #expect(ValueGoal(.between, 420, upper: 480).shortText(.timeAsleep) == "7h – 8h" && ValueGoal(.above, 5).shortText(.steps) == ">\u{00A0}5")
+        #expect(ValueGoal(.below, 5).shortText(.steps) == "<\u{00A0}5" && ValueGoal(.equal, 5).shortText(.steps) == "5")
         #expect(german { ValueGoal(.between, 420, upper: 480).text(.timeAsleep) } == "zwischen 7h und 8h")
         #expect(ProgramTarget(key: "t", metric: .steps, goal: ValueGoal(.atLeast, 8_000), daysPerWeek: 5).summary == "Steps: at least 8,000 a day, 5 days a week")
         #expect(german { ProgramTarget(key: "t", metric: .zones23Minutes, goal: ValueGoal(.atLeast, 150), period: .week).summary } == "Zonen 2 und 3: mindestens 2h 30m pro Woche")

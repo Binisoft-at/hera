@@ -26,6 +26,7 @@ public enum GuideSearch {
         let text: String
     }
 
+    /// Everything there is. What this person has no use for is left out in `hits`.
     private static let rows: [Row] = MetricID.allCases.filter { !MetricID.unfinished.contains($0) }.map { metric in
         let title = metric.info.title, guide = MetricGuide.guide(for: metric)
         return Row(hit: GuideHit(target: .metric(metric), title: title, preview: guide.whatItIs),
@@ -43,8 +44,17 @@ public enum GuideSearch {
         let words = fold(String(query.prefix(80))).split(whereSeparator: { $0 == " " }).map(String.init)
         guard !words.isEmpty, limit > 0 else { return [] }
         let phrase = words.joined(separator: " ")
-        let ranked = rows.enumerated().compactMap { index, row in rank(row, phrase, words).map { (rank: $0, index: index, hit: row.hit) } }
+        let ranked = rows.enumerated().compactMap { index, row in
+            isOffered(row.hit.target) ? rank(row, phrase, words).map { (rank: $0, index: index, hit: row.hit) } : nil
+        }
         return ranked.sorted { ($0.rank, $0.index) < ($1.rank, $1.index) }.prefix(limit).map(\.hit)
+    }
+
+    private static func isOffered(_ target: GuideHit.Target) -> Bool {
+        switch target {
+        case .metric(let metric): metric.isOffered(hasData: false)
+        case .glossary(let id): GlossaryEntry.entry(id)?.app.map(SiblingApps.knows) ?? true
+        }
     }
 
     private static func rank(_ row: Row, _ phrase: String, _ words: [String]) -> Int? {

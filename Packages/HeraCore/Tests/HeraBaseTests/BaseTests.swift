@@ -212,25 +212,26 @@ struct MetricTests {
     }
 
     @Test func aRangeSaysItsUnitOnce() {
-        #expect(HeraFormat.span("48\u{00A0}ms", "69\u{00A0}ms") == "48 to 69\u{00A0}ms")
-        #expect(HeraFormat.span("7h 25m", "8h 40m") == "7h 25m to 8h 40m")
-        #expect(HeraFormat.span("7h 25m", "9h 25m") == "7h 25m to 9h 25m")
-        #expect(HeraFormat.span("23:10", "23:50") == "23:10 to 23:50" && HeraFormat.span("5\u{00A0}kg", "5\u{00A0}kg") == "5\u{00A0}kg")
+        #expect(HeraFormat.span("48\u{00A0}ms", "69\u{00A0}ms") == "48–69\u{00A0}ms" && HeraFormat.span("49%", "69%") == "49–69%")
+        #expect(HeraFormat.span("7h 25m", "8h 40m") == "7h 25m – 8h 40m")
+        #expect(HeraFormat.span("7h 25m", "9h 25m") == "7h 25m – 9h 25m")
+        #expect(HeraFormat.span("23:10", "23:50") == "23:10–23:50" && HeraFormat.span("5\u{00A0}kg", "5\u{00A0}kg") == "5\u{00A0}kg")
         HeraLanguage.$forced.withValue(true) {
-            #expect(HeraFormat.span("6.796 Schritte am Tag", "7.204 Schritte am Tag") == "6.796 bis 7.204 Schritte am Tag")
-            #expect(HeraFormat.span("1 Getränk pro Woche", "3 Getränke pro Woche") == "1 Getränk pro Woche bis 3 Getränke pro Woche")
-            #expect(HeraFormat.span("−0,5\u{00A0}°C", "+0,5\u{00A0}°C") == "−0,5 bis +0,5\u{00A0}°C")
+            #expect(HeraFormat.span("6.796 Schritte am Tag", "7.204 Schritte am Tag") == "6.796–7.204 Schritte am Tag")
+            #expect(HeraFormat.span("1 Getränk pro Woche", "3 Getränke pro Woche") == "1 Getränk pro Woche – 3 Getränke pro Woche")
+            #expect(HeraFormat.span("−0,5\u{00A0}°C", "+0,5\u{00A0}°C") == "−0,5 – +0,5\u{00A0}°C")
         }
     }
 
     @Test func automaticLanguageFollowsTheDevice() {
-        #expect(AppLanguage.usesGerman(.automatic, preferred: ["en-GB", "de-AT"]))
-        #expect(!AppLanguage.usesGerman(.automatic, preferred: ["en-GB"]))
+        #expect(AppLanguage.usesGerman(.automatic, preferred: ["de-AT", "en-GB"]) && !AppLanguage.usesGerman(.automatic, preferred: ["en-GB", "de-AT"]))
+        #expect(AppLanguage.usesGerman(.automatic, preferred: ["fr", "de"]) && !AppLanguage.usesGerman(.automatic, preferred: ["fr"]))
+        #expect(!AppLanguage.usesGerman(.automatic, preferred: ["en-US", "de"]) && !AppLanguage.usesGerman(.automatic, preferred: []))
         #expect(!AppLanguage.usesGerman(.english, preferred: ["de-AT"]))
     }
 
-    @Test func germanIsTheFirstLanguage() {
-        #expect(AppLanguage.standard == .german && AppLanguage.allCases.first == .german)
-        #expect(AppLanguage.usesGerman(.standard, preferred: ["en-GB"]))
+    @Test func theDeviceDecidesUntilSomeoneChooses() {
+        #expect(AppLanguage.standard == .automatic && AppLanguage.allCases.first == .german)
+        #expect(!AppLanguage.usesGerman(.standard, preferred: ["en-GB"]) && AppLanguage.usesGerman(.standard, preferred: ["de-DE"]))
     }
 }

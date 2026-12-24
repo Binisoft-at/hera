@@ -278,7 +278,7 @@ private struct CheckInResult: View {
                     .font(.body)
                     .foregroundStyle(Palette.body)
                     .fixedSize(horizontal: false, vertical: true)
-                if let note = card.stateText { Text(note).font(.footnote).foregroundStyle(Palette.label) }
+                if let note = card.stateText { ShortText(note, spoken: card.spokenNote).font(.footnote).foregroundStyle(Palette.label) }
             }
             .multilineTextAlignment(.center)
             if let part = share(of: card) { Pill(text: part, symbol: "hand.tap", tint: Palette.info) }
@@ -306,7 +306,35 @@ private struct CheckInResult: View {
                 Text(hasAnswers ? reason : skipped).font(.body).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
             }
             .multilineTextAlignment(.center)
+            if lacksNight { nightRow }
         }
+    }
+
+    /// Nobody measured the night. Two times are enough for Recovery, and this is the moment when they are still known.
+    private var lacksNight: Bool {
+        guard !app.health.isMirror, app.store.person.sleepNotes[day.text] == nil else { return false }
+        let record = app.health.record(day)
+        return record?.night == nil && record?.isNightRunning != true
+    }
+
+    private var nightRow: some View {
+        Button { app.open(.sleepNote(day)) } label: {
+            HeraCard {
+                HStack(spacing: Space.medium) {
+                    SymbolBadge(symbol: "bed.double.fill", tint: ScoreKind.sleep.ink)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(tr("Enter the night", "Nacht eintragen")).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
+                        Text(tr("I have no sleep for this night. Tell me when you slept.", "Von dieser Nacht habe ich keinen Schlaf. Sag mir, wann du geschlafen hast."))
+                            .font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.label)
+                }
+            }
+        }
+        .pressable()
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Words

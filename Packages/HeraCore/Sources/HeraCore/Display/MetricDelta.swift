@@ -5,11 +5,11 @@ import HeraBase
 public struct MetricDelta: Equatable, Sendable {
     /// Today's value minus the usual one.
     public var difference: Double
-    /// "+4 ms", "23m later", or "As usual" when both read the same.
+    /// "+4 ms", "23m". Empty when both read the same: then the sign says it all.
     public var text: String
-    /// Arrow for the direction, never a judgement.
+    /// Up or down for more or less, right or left for later or earlier, `equal` for the same. Never a judgement.
     public var symbol: String
-    /// The same as a sentence, for VoiceOver and for places with room.
+    /// The same in words, for VoiceOver and for places with room: "23m later", "As usual".
     public var spoken: String
 
     init(difference: Double, text: String, symbol: String, spoken: String) {
@@ -23,6 +23,7 @@ public struct MetricDelta: Equatable, Sendable {
     public init?(_ glance: MetricGlance) {
         guard let value = glance.value, let median = glance.baseline, (value - median).isFinite else { return nil }
         let metric = glance.metric, gap = Self.shown(value, metric) - Self.shown(median, metric), isSame: Bool
+        var arrows = (more: "arrow.up", less: "arrow.down"), words: String?
         difference = value - median
         switch metric.info.format {
         case .signed where metric.isHoursAsTime:
@@ -38,12 +39,13 @@ public struct MetricDelta: Equatable, Sendable {
             text = (gap > 0 ? "+" : "−") + HeraFormat.duration(minutes: abs(gap))
         case .clock:
             isSame = gap == 0
-            let minutes = HeraFormat.duration(minutes: abs(gap))
-            text = gap > 0 ? tr("\(minutes) later", "\(minutes) später") : tr("\(minutes) earlier", "\(minutes) früher")
+            text = HeraFormat.duration(minutes: abs(gap))
+            words = gap > 0 ? tr("\(text) later", "\(text) später") : tr("\(text) earlier", "\(text) früher")
+            arrows = ("arrow.right", "arrow.left")
         }
-        symbol = isSame ? "equal" : gap > 0 ? "arrow.up" : "arrow.down"
-        if isSame { text = tr("As usual", "Wie sonst") }
-        spoken = text
+        symbol = isSame ? "equal" : gap > 0 ? arrows.more : arrows.less
+        spoken = isSame ? tr("As usual", "Wie sonst") : words ?? text
+        if isSame { text = "" }
     }
 
     /// The number people read, in its own unit or in minutes. The difference is taken between two of these: "56" next to

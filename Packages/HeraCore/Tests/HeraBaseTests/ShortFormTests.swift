@@ -27,6 +27,36 @@ struct ShortFormTests {
         #expect(HeraFormat.ratio("3", "5") == "3\u{00A0}/\u{00A0}5")
     }
 
+    @Test("So many of all, and a tick when nothing is left")
+    func count() { #expect(HeraFormat.count(3, of: 5) == "3/5" && HeraFormat.count(5, of: 5) == "5/5\u{00A0}✓" && HeraFormat.count(0, of: 0) == "0/0") }
+
+    @Test("A short day has its year only when it isn't this one")
+    func shortDay() {
+        let today = day("2026-12-24")
+        #expect(HeraFormat.shortDay(day("2026-12-22"), today: today) == "22 Dec" && HeraFormat.shortDay(day("2025-05-03"), today: today) == "3 May 2025")
+        german { #expect(HeraFormat.shortDay(day("2026-12-22"), today: today) == "22. Dez." && HeraFormat.shortDay(day("2026-05-03"), today: today) == "3. Mai") }
+    }
+
+    @Test("In the US the month comes first, and the first month has two German names")
+    func countries() {
+        HeraRegion.$forced.withValue("US") {
+            #expect(HeraFormat.day(day("2026-12-22"), withYear: true) == "December 22, 2026" && HeraFormat.day(day("2026-12-22")) == "December 22")
+            #expect(HeraFormat.days(day("2026-12-01"), day("2026-12-07")) == "December 1–7" && HeraFormat.shortDay(day("2026-12-22"), today: day("2026-12-24")) == "Dec 22")
+            german { #expect(HeraFormat.day(day("2026-12-22")) == "22. Dezember") }
+        }
+        german {
+            #expect(HeraFormat.day(day("2027-01-06")) == "6. Jänner")
+            HeraRegion.$forced.withValue("DE") { #expect(HeraFormat.day(day("2027-01-06")) == "6. Januar" && HeraFormat.shortDay(day("2027-01-06"), today: day("2027-01-08")) == "6. Jan.") }
+        }
+    }
+
+    @Test("Glucose has the unit of the country until Apple Health says something else")
+    func glucose() {
+        func unit(_ country: String) -> GlucoseUnit { HeraRegion.$forced.withValue(country) { GlucoseUnit.usualInCountry } }
+        #expect(unit("GB") == .millimoles && unit("CH") == .millimoles && unit("AT") == .milligrams && unit("US") == .milligrams)
+        #expect(GlucoseUnit.usualInCountry == .milligrams, "unknown")
+    }
+
     @Test("The hour below a chart has two digits")
     func axis() { #expect(ClockTime(minutes: 360).axisText == "06" && ClockTime(minutes: 1_320).axisText == "22") }
 
@@ -35,7 +65,11 @@ struct ShortFormTests {
         for metric in MetricID.allCases {
             #expect(metric.shortTitle.count <= metric.title.count, "\(metric)")
             german { #expect(metric.shortTitle.count <= metric.title.count, "\(metric)") }
+            if metric.shortTitle != metric.title { #expect(metric.shortTitle.count <= 15, "\(metric)") }
         }
+        let shown = MetricID.allCases.map(\.shortTitle)
+        #expect(Set(shown).count == shown.count)
+        german { #expect(Set(MetricID.allCases.map(\.shortTitle)).count == MetricID.allCases.count) }
         #expect(MetricID.steps.shortTitle == "Steps" && MetricID.sleepingHeartRate.shortTitle == "Sleeping HR")
         #expect(MetricID.allCases.filter { !$0.canBeGoal } == [.healthScore, .bodyScore, .mindScore, .soulScore])
     }

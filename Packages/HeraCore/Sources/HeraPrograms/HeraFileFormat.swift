@@ -178,7 +178,8 @@ public enum HeraColumn: String, CaseIterable, Sendable {
         case .sound: LocalText("Background: \(BackgroundSound.allowed).", "Hintergrund: \(BackgroundSound.allowed).")
         case .bell: LocalText("start, end, every 5m, several with ;.", "start, end, every 5m, mehrere mit ;.")
         case .link: LocalText("A web address you are sure exists, or george, maria, nina, serena, theo for my other apps (george logs strength training).",
-                              "Eine Webadresse, die es sicher gibt, oder george, maria, nina, serena, theo für meine anderen Apps (george protokolliert Krafttraining).")
+                              "Eine Webadresse, die es sicher gibt, oder george, maria, nina, serena, theo für meine anderen Apps (george protokolliert Krafttraining).",
+                              alone: .init(.george, "A web address you are sure exists.", "Eine Webadresse, die es sicher gibt."))
         case .optional: LocalText("yes = an offer that is not counted when I leave it out.", "yes = ein Angebot, das nicht zählt, wenn ich es auslasse.")
         case .note: LocalText("Source or remark.", "Quelle oder Bemerkung.")
         case .marker: LocalText("lab: name of the test as printed.", "lab: Name des Laborwerts wie gedruckt.")

@@ -166,7 +166,7 @@ struct LabRow: View {
                 if measured.isKnown { Text(measured.text).font(.footnote.weight(.semibold)).foregroundStyle(Palette.body).monospacedDigit() }
                 if measured.isKnown, let trend = measured.glance.trend { TrendNote(trend: trend) }
             }
-            if let note = measured.note { Text(note).font(.caption).foregroundStyle(Palette.label) }
+            if let note = measured.note { ShortText(note).font(.caption).foregroundStyle(Palette.label) }
         } else {
             Text(tr("No data", "Keine Daten")).font(.footnote).foregroundStyle(Palette.label)
         }
@@ -264,7 +264,6 @@ struct LabRows: View {
 struct LabBannerCard: View {
     let banner: RedFlagBanner
     let marker: Biomarker?
-    let region: LabRegion
     /// Opens the value. nil on its own page.
     var open: (() -> Void)?
 
@@ -275,7 +274,7 @@ struct LabBannerCard: View {
                     SymbolBadge(symbol: "stethoscope", tint: Palette.worse)
                     VStack(alignment: .leading, spacing: 4) {
                         if let marker { Text(marker.name).font(.headline).foregroundStyle(Palette.text) }
-                        Text(banner.text(region)).font(.subheadline).foregroundStyle(Palette.body)
+                        Text(banner.text()).font(.subheadline).foregroundStyle(Palette.body)
                         ForEach(banner.noteTexts, id: \.self) { note in Text(note).font(.footnote).foregroundStyle(Palette.label) }
                     }
                     .fixedSize(horizontal: false, vertical: true)
@@ -297,16 +296,17 @@ struct LabBannerCard: View {
     @ViewBuilder private var actions: some View {
         if let open { Button(action: open) { Text(tr("Show the value", "Wert ansehen")).frame(minHeight: 30) } }
         ForEach(numbers, id: \.self) { number in
-            if let url = URL(string: "tel:" + number) {
+            if let url = URL(string: "tel:" + HelpNumbers.dial(number)) {
                 Link(destination: url) { Label(tr("Call \(number)", "\(number) anrufen"), systemImage: "phone.fill").frame(minHeight: 30) }
             }
         }
     }
 
-    /// The emergency number only for values laboratories report by phone; else the Austrian health line.
+    /// The emergency number only for values laboratories report by phone; else the country's line for medical advice.
     private var numbers: [String] {
         guard !PlatformInfo.isMac, banner.timing == .now else { return [] }
-        return banner.level == .urgent ? region.emergencyNumbers : [region.healthLine].compactMap { $0 }
+        let help = HelpNumbers.current
+        return banner.level == .urgent ? help.emergency : [help.health?.number].compactMap { $0 }
     }
 }
 

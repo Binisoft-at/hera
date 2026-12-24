@@ -1,7 +1,7 @@
 import HeraBase
 
 /// One term in plain words.
-public struct GlossaryEntry: Hashable, Sendable, Identifiable {
+public struct GlossaryEntry: SiblingPart, Hashable, Sendable, Identifiable {
     /// Stable code, so a view can link to one entry.
     public var id: String
     public var term: LocalText
@@ -10,20 +10,22 @@ public struct GlossaryEntry: Hashable, Sendable, Identifiable {
     public var aliases: [String]
     /// The metrics that open from this entry.
     public var related: [MetricID]
+    public var app: SiblingApp?
 
-    public init(_ id: String, _ term: LocalText, _ text: LocalText, aliases: [String] = [], related: [MetricID] = []) {
+    public init(_ id: String, _ term: LocalText, _ text: LocalText, aliases: [String] = [], related: [MetricID] = [], app: SiblingApp? = nil) {
         self.id = id
         self.term = term
         self.text = text
         self.aliases = aliases
         self.related = related
+        self.app = app
     }
 
     public static func entry(_ id: String) -> GlossaryEntry? { all.first { $0.id == id } }
 
     /// In alphabetical order of the current language.
     public static var sorted: [GlossaryEntry] {
-        all.sorted { $0.term.text.compare($1.term.text, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedAscending }
+        all.shown.sorted { $0.term.text.compare($1.term.text, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedAscending }
     }
 
     private static func g(_ id: String, _ termEN: String, _ termDE: String, _ en: String, _ de: String,
@@ -31,7 +33,7 @@ public struct GlossaryEntry: Hashable, Sendable, Identifiable {
         GlossaryEntry(id, both(termEN, termDE), both(en, de), aliases: aliases, related: related)
     }
 
-    public static let all: [GlossaryEntry] = heart + training + night + food + methods
+    public static let all: [GlossaryEntry] = heart + training + night + food + methods + (MetricID.unfinished.contains(.healthScore) ? [] : health)
 
     private static let heart = [
         g("hrv", "HRV", "HRV", "Heart rate variability: how much the pauses between your heartbeats differ. In calm sleep they differ more. Compare it only with yourself.",
@@ -71,9 +73,12 @@ public struct GlossaryEntry: Hashable, Sendable, Identifiable {
           aliases: ["metabolic equivalent", "metabolisches Äquivalent"], [.exerciseMinutes]),
         g("hardSet", "Hard set", "Harter Satz", "A set after which only a few more repetitions would have been possible.", "Ein Satz, nach dem nur noch wenige Wiederholungen möglich gewesen wären.",
           aliases: ["working set", "Arbeitssatz"], [.hardSets]),
-        g("rir", "Repetitions in reserve", "Wiederholungen in Reserve", "How many more repetitions you could have done. 0 means nothing more was possible. George calls it RIR.",
-          "Wie viele Wiederholungen du noch geschafft hättest. 0 heißt, es ging nichts mehr. In George heißt das RIR.",
-          aliases: ["RIR", "RPE"], [.hardSets, .muscularPoints]),
+        GlossaryEntry("rir", both("Repetitions in reserve", "Wiederholungen in Reserve"),
+                      both("How many more repetitions you could have done. 0 means nothing more was possible. George calls it RIR.",
+                           "Wie viele Wiederholungen du noch geschafft hättest. 0 heißt, es ging nichts mehr. In George heißt das RIR.", .george,
+                           alone: ("How many more repetitions you could have done. 0 means nothing more was possible.",
+                                   "Wie viele Wiederholungen du noch geschafft hättest. 0 heißt, es ging nichts mehr.")),
+                      aliases: ["RIR", "RPE"], related: [.hardSets, .muscularPoints]),
         g("usualWeek", "Usual week", "Übliche Woche", "Your average training week of the last six weeks before this one. Cardio and muscular load compare with it.",
           "Deine durchschnittliche Trainingswoche aus den sechs Wochen vor dieser. Cardio- und Muskelbelastung vergleichen damit.",
           aliases: ["chronic load", "acute load", "ACWR"], [.cardioLoad, .muscularLoad]),
@@ -154,6 +159,17 @@ public struct GlossaryEntry: Hashable, Sendable, Identifiable {
           "Werte für die Teilchen, die Cholesterin zu deinen Gefäßen bringen. Niedriger geht mit weniger Herzproblemen einher.", aliases: ["cholesterol", "Cholesterin", "apolipoprotein"], [.biologicalAge, .saturatedFat]),
         g("engineVersion", "Version of a score", "Version eines Werts", "When Hera changes how a score is calculated, its version changes too. Earlier days are then calculated again, so that you can compare them.",
           "Ändert Hera die Berechnung eines Werts, ändert sich auch seine Version. Frühere Tage werden dann neu berechnet, damit du sie vergleichen kannst."),
-        g("powerHour", "Power hour", "Power-Hour", "Theo's unit for focused work: 50 minutes on one thing.", "Theos Einheit für konzentriertes Arbeiten: 50 Minuten an einer Sache.", [.focusUnits]),
+        GlossaryEntry("powerHour", both("Power hour", "Power-Hour"),
+                      both("Theo's unit for focused work: 50 minutes on one thing.", "Theos Einheit für konzentriertes Arbeiten: 50 Minuten an einer Sache."),
+                      related: [.focusUnits], app: .theo),
+    ]
+
+    private static let health = [
+        g("pillar", "Pillar", "Säule", "One of the three parts of the Health Score: Body, Mind and Soul. Each has its own number from 0 to 100.",
+          "Einer der drei Teile des Health Score: Körper, Geist und Seele. Jeder hat eine eigene Zahl von 0 bis 100.",
+          aliases: ["Body", "Mind", "Soul", "Körper", "Geist", "Seele"], [.healthScore, .bodyScore, .mindScore, .soulScore]),
+        g("coverage", "Coverage", "Abdeckung", "How much of a score is known. What is missing has no weight and is never counted as zero.",
+          "Wie viel von einem Wert bekannt ist. Was fehlt, hat kein Gewicht und zählt nie als null.",
+          aliases: ["missing data", "fehlende Daten"], [.healthScore]),
     ]
 }

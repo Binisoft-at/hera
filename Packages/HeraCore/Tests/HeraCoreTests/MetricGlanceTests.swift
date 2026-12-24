@@ -18,6 +18,17 @@ struct MetricGlanceTests {
         #expect(MetricGlance(.weight, series: MetricSeries([day - 120: 80]), on: day).value == nil)
     }
 
+    @Test("The short note of a score and of the journal, and the words for VoiceOver")
+    func shortNotes() {
+        #expect(ScoreState.tooEarly(have: 3, need: 7).longNote == "3/7" && ScoreState.tooEarly(have: 3, need: 7).spokenNote == "3 of 7 so far")
+        #expect(ScoreState.ready.longNote == nil && ScoreState.ready.spokenNote == nil)
+        #expect(JournalDayProgress(answered: 12, asked: 12).text == "12/12\u{00A0}✓")
+        HeraLanguage.$forced.withValue(true) {
+            #expect(ScoreState.calibrating(have: 3, need: 7).longNote == "lernt noch 3/7" && ScoreState.provisional.longNote == "bisher")
+            #expect(JournalDayProgress(answered: 5, asked: 12).text == "5/12" && JournalDayProgress(answered: 5, asked: 12).spokenText == "5 von 12 beantwortet")
+        }
+    }
+
     @Test("Usual text and range need a week of days")
     func usual() {
         func series(_ count: Int) -> MetricSeries { MetricSeries(Dictionary(uniqueKeysWithValues: (0...count).map { (day - $0, 6_000 + Double($0 % 3) * 500) })) }

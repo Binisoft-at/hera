@@ -1,19 +1,6 @@
 import Foundation
 import HeraBase
 
-/// Where the person is, for the phone numbers in urgent texts. The app takes it from the device's region.
-public enum LabRegion: String, Codable, Sendable {
-    case austria, elsewhere
-
-    public init(regionCode: String?) { self = regionCode?.uppercased() == "AT" ? .austria : .elsewhere }
-
-    /// 1450, the Austrian health line for questions that are not an emergency. A second button under "contact".
-    public var healthLine: String? { self == .austria ? "1450" : nil }
-
-    /// The first one is for the call button.
-    public var emergencyNumbers: [String] { self == .austria ? ["144", "112"] : ["112"] }
-}
-
 /// The fixed sentences about lab values. The buddy quotes them word for word and never softens them.
 /// They name no disease, no probability and no dose, and never say that no doctor is needed.
 public enum LabWording {
@@ -34,8 +21,8 @@ public enum LabWording {
         tr("Far outside the usual range. Show this value to a doctor.", "Weit außerhalb des üblichen Bereichs. Zeig diesen Wert einer Ärztin oder einem Arzt.")
     }
 
-    public static func urgent(_ region: LabRegion = .austria) -> String {
-        let numbers = region == .austria ? tr("144 (Austria) or 112", "144 (Österreich) oder 112") : "112"
+    public static func urgent(_ help: HelpNumbers = .current) -> String {
+        let numbers = help == HelpNumbers(region: "AT") ? tr("144 (Austria) or 112", "144 (Österreich) oder 112") : help.emergencyText
         return tr("Contact a doctor today. This value is in a range that laboratories report by phone. If you feel unwell, for example "
                   + "chest pain, shortness of breath, fainting, confusion, palpitations or severe weakness, call \(numbers) now.",
                   "Kontaktiere heute noch eine Ärztin oder einen Arzt. Dieser Wert liegt in einem Bereich, den Labore telefonisch melden. "
@@ -139,10 +126,10 @@ public struct RedFlagBanner: Equatable, Sendable {
         if markerId == "inr" { notes.append(.personalTarget) }
     }
 
-    public func text(_ region: LabRegion = .austria) -> String {
+    public func text(_ help: HelpNumbers = .current) -> String {
         if timing == .past { return LabWording.past(day, level) }
         if level == .contact { return LabWording.contact }
-        return markerId == "nt_probnp" ? LabWording.heartStrain : LabWording.urgent(region)
+        return markerId == "nt_probnp" ? LabWording.heartStrain : LabWording.urgent(help)
     }
 
     public var noteTexts: [String] {

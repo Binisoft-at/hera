@@ -140,7 +140,7 @@ public enum LabNaming {
 
     /// For both models. The list keeps a model from inventing a test, and "none" keeps it from having to guess.
     public static let instructions = """
-        You match names of laboratory tests, as printed on a report from Austria or Germany, to the entries of a fixed list.
+        You match names of laboratory tests, as printed on a laboratory report, to the entries of a fixed list.
         Choose an entry only when it is the same test: the same substance, in the same kind of sample, of the same kind.
         Free is not total, an antibody is not the substance itself, a ratio is not one of its parts, urine is not blood.
         The unit and the reference range help to recognise the test.

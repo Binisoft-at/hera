@@ -14,8 +14,11 @@ public enum GlucoseUnit: String, CaseIterable, Sendable {
     @TaskLocal public static var forced: GlucoseUnit?
 
     public static var current: GlucoseUnit { forced ?? GlucoseUnitChoice.shared.chosen ?? usual }
-    /// Without a choice in Hera.
-    public static var usual: GlucoseUnit { GlucoseUnitChoice.shared.health ?? .milligrams }
+    /// Without a choice in Hera: the one of Apple Health, until it answers the one of the country.
+    public static var usual: GlucoseUnit { GlucoseUnitChoice.shared.health ?? usualInCountry }
+    static var usualInCountry: GlucoseUnit {
+        HeraRegion.isOne(of: "GB", "IE", "AU", "NZ", "CA", "CH", "NL", "SE", "NO", "DK", "FI", "IS") ? .millimoles : .milligrams
+    }
 
     /// "mmol/L" as the lab values write it. Grams per litre are counted like milligrams, because no sensor shows them.
     public init(labUnit: String) { self = labUnit.lowercased().contains("mol") ? .millimoles : .milligrams }

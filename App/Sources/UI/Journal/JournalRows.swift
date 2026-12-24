@@ -39,7 +39,7 @@ struct JournalQuestionRow: View {
                 VStack(alignment: .leading, spacing: 1) {
                     JournalRowTitle(factor: row.factor)
                     if let detail {
-                        Text(detail).font(.caption).foregroundStyle(Palette.label)
+                        ShortText(detail).font(.caption).foregroundStyle(Palette.label)
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -113,7 +113,7 @@ struct JournalMeasuredRow: View {
             JournalRingBadge(symbol: row.factor.symbol, tint: row.factor.group.rowTint, progress: row.reading?.progress)
             VStack(alignment: .leading, spacing: 1) {
                 JournalRowTitle(factor: row.factor)
-                Text(detail).font(.caption).foregroundStyle(Palette.label).monospacedDigit()
+                ShortText(detail).font(.caption).foregroundStyle(Palette.label).monospacedDigit()
             }
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)

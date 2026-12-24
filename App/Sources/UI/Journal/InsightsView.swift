@@ -43,7 +43,8 @@ struct InsightsView: View {
                 .accessibilityAddTraits(.isHeader)
             if let run = app.health.insights {
                 HStack(spacing: 6) {
-                    Text(tr("Last \(run.windowDays) days, as of \(asOf(run.today))", "Letzte \(run.windowDays) Tage, Stand: \(asOf(run.today))"))
+                    ShortText(tr("\(run.windowDays) days", "\(run.windowDays) Tage") + " · " + HeraFormat.shortDay(run.today, today: DayKey(Date())),
+                              spoken: tr("Last \(run.windowDays) days, as of \(asOf(run.today))", "Letzte \(run.windowDays) Tage, Stand: \(asOf(run.today))"))
                     if app.health.isSearchingPatterns { ProgressView().controlSize(.mini) }
                 }
                 .font(.subheadline)

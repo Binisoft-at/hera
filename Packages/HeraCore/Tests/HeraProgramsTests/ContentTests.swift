@@ -33,6 +33,14 @@ struct BuiltInTests {
         #expect(wordingProblems(builtIn.csv(german: german)).isEmpty, "\(wordingProblems(builtIn.csv(german: german)))")
     }
 
+    @Test("The strength program only names George to those who have him", arguments: [false, true])
+    func strength(_ german: Bool) throws {
+        let alone = try #require(SiblingApps.$forced.withValue([]) { BuiltInProgram.strength.program(german: german) })
+        let together = try #require(SiblingApps.$forced.withValue([.george]) { BuiltInProgram.strength.program(german: german) })
+        #expect(!alone.summary.contains("George") && together.summary.contains("George") && alone.key == together.key)
+        #expect(alone.summary.contains(german ? "Krafttraining" : "strength training"))
+    }
+
     @Test("Same structure in both languages, different words", arguments: BuiltInProgram.allCases)
     func languages(_ builtIn: BuiltInProgram) throws {
         let english = try #require(builtIn.program(german: false)), deutsch = try #require(builtIn.program(german: true))
@@ -142,7 +150,7 @@ struct PromptTests {
         let text = HeraPrompt.full.text(german: german)
         for type in HeraRowType.allCases { #expect(text.contains("\n- \(type.rawValue): ")) }
         for column in HeraColumn.allCases { #expect(text.contains("\n- \(column.rawValue): "), "\(column)") }
-        for metric in MetricID.allCases { #expect(text.contains("\(metric.rawValue) = ") == metric.canBeGoal, "\(metric)") }
+        for metric in MetricID.allCases { #expect(text.contains("\(metric.rawValue) = ") == (metric.canBeGoal && metric.isOffered(hasData: false)), "\(metric)") }
         for word in ["[pause 5s]", "replace A with B", "hrv avg7 < 40", "mode = sick", HeraFileFormat.marker] { #expect(text.contains(word)) }
         #expect(text.contains(german ? "Frag mich zuerst" : "First ask me"))
         // Every AI can take this in one message.

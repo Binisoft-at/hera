@@ -196,7 +196,7 @@ import Testing
         #expect(banner(high, daysAgo: 365)?.timing == .past)
         #expect(banner(high, daysAgo: 366) == nil)
         #expect(banner(result("potassium", 4.3, "mmol/l")) == nil)
-        #expect(banner(high)?.text(.austria) == LabWording.urgent(.austria))
+        #expect(banner(high)?.text() == LabWording.urgent())
         #expect(banner(high, daysAgo: 20)?.text().contains("Ask your doctor whether it was checked again.") == true)
         #expect(banner(high, daysAgo: 20)?.text().contains("today") == false)
     }
@@ -256,14 +256,12 @@ import Testing
     }
 
     @Test func phoneNumbers() {
-        #expect(LabRegion(regionCode: "AT") == .austria && LabRegion(regionCode: "at") == .austria)
-        #expect(LabRegion(regionCode: "DE") == .elsewhere && LabRegion(regionCode: nil) == .elsewhere)
-        #expect(LabRegion.austria.emergencyNumbers == ["144", "112"] && LabRegion.austria.healthLine == "1450")
-        #expect(LabRegion.elsewhere.emergencyNumbers == ["112"] && LabRegion.elsewhere.healthLine == nil)
-        #expect(!LabWording.urgent(.elsewhere).contains("144"))
+        let austria = HelpNumbers(region: "AT"), unknown = HelpNumbers(region: nil)
+        #expect(LabWording.urgent(austria).contains("call 144 (Austria) or 112 now.") && LabWording.urgent(HelpNumbers(region: "US")).contains("call 911 now."))
+        #expect(LabWording.urgent(unknown).contains("call your local emergency number now.") && !LabWording.urgent(unknown).contains { $0.isNumber })
         HeraLanguage.$forced.withValue(true) {
-            #expect(LabWording.urgent().contains("ruf jetzt 144 (Österreich) oder 112."))
-            #expect(!LabWording.urgent(.elsewhere).contains("144"))
+            #expect(LabWording.urgent(austria).contains("ruf jetzt 144 (Österreich) oder 112."))
+            #expect(LabWording.urgent(unknown).contains("ruf jetzt deine örtliche Notrufnummer."))
         }
     }
 }
@@ -308,7 +306,7 @@ import Testing
                 }
             }
             return LabIssue.allCases.map(\.text) + LabDraftIssue.allCases.map(\.text) + LabCategory.allCases.map(\.title) + LipidGoal.allCases.map(\.title)
-                + LabRegionTexts.all + states + [LabWording.noRange, LabWording.outsideRange, LabWording.insideButFlagged, LabWording.farOutside, LabWording.contact, LabWording.footer,
+                + Self.urgentTexts + states + [LabWording.noRange, LabWording.outsideRange, LabWording.insideButFlagged, LabWording.farOutside, LabWording.contact, LabWording.footer,
                                                  LabWording.tipsNote, LabWording.computed, LabWording.hba1cUnreliable, LabWording.assumesFasting,
                                                  LabWording.ferritinWithInflammation]
         }
@@ -321,9 +319,7 @@ import Testing
         }
     }
 
-    private enum LabRegionTexts {
-        static var all: [String] { [LabWording.urgent(.austria), LabWording.urgent(.elsewhere)] }
-    }
+    private static var urgentTexts: [String] { ["AT", "DE", "US", nil].map { LabWording.urgent(HelpNumbers(region: $0)) } }
 
     @Test func insideTheRangeNeverSoundsLikeAnAllClear() {
         let flagged = LabStatus(markerId: "ferritin", canonical: 14, range: .inRange, source: .report, flag: .init(level: .contact, side: .low))

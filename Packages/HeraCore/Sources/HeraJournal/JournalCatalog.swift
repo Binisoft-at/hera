@@ -199,6 +199,10 @@ public enum JournalCatalog {
         ask("meditation", .mind, "Meditation", "Meditation", "brain.head.profile", .daytime, .dayBeforeNight,
             amount(minutes, step: 5, start: 10, max: 600, effect: 10), not: energyParts),
         ask("breathwork", .mind, "Breathwork", "Atemübungen", "wind", not: energyParts),
+        // The Health Score counts it for Soul. Off until the person switches it on.
+        ask("worthwhile", .mind, "Felt worthwhile", "Fühlte sich sinnvoll an",
+            note: LocalText("What you did today, not how much.", "Was du heute getan hast, nicht wie viel."), "heart.circle",
+            .daytime, .dayBeforeNight, .fiveSteps),
         ask("gratitude", .mind, "Gratitude or diary", "Dankbarkeit oder Tagebuch", "heart.text.square.fill"),
         ask("therapy", .mind, "Therapy session", "Therapiestunde", "bubble.left.and.bubble.right.fill"),
         ask("socialTime", .mind, "Time with friends", "Zeit mit Freunden", "person.3.fill"),

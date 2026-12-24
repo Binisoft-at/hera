@@ -167,7 +167,8 @@ struct InsightWeekCard: View {
                     }
                 }
                 .accessibilityHidden(true)
-                Text(tr("Answered on \(week.answeredDays) of \(week.totalDays) days", "An \(week.answeredDays) von \(week.totalDays) Tagen beantwortet"))
+                ShortText(tr("\(week.answeredDays)/\(week.totalDays) days", "\(week.answeredDays)/\(week.totalDays) Tage"),
+                          spoken: tr("Answered on \(week.answeredDays) of \(week.totalDays) days", "An \(week.answeredDays) von \(week.totalDays) Tagen beantwortet"))
                     .font(.footnote)
                     .foregroundStyle(Palette.label)
             }

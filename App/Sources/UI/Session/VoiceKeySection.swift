@@ -37,8 +37,11 @@ struct VoiceKeySection: View {
         } header: {
             SettingsHeader(tr("Your ElevenLabs key", "Dein ElevenLabs-Schlüssel"))
         } footer: {
-            VoiceFooter(tr("The key stays in your keychain and only goes to ElevenLabs. Your other Apple devices and Binisoft apps can use it too. The test costs no characters.",
-                           "Der Schlüssel bleibt in deinem Schlüsselbund und geht nur an ElevenLabs. Deine anderen Apple-Geräte und Binisoft-Apps können ihn mitbenutzen. Der Test kostet keine Zeichen."))
+            VoiceFooter(SiblingApps.known.isEmpty
+                ? tr("The key stays in your keychain and only goes to ElevenLabs. Your other Apple devices can use it too. The test costs no characters.",
+                     "Der Schlüssel bleibt in deinem Schlüsselbund und geht nur an ElevenLabs. Deine anderen Apple-Geräte können ihn mitbenutzen. Der Test kostet keine Zeichen.")
+                : tr("The key stays in your keychain and only goes to ElevenLabs. Your other Apple devices and Binisoft apps can use it too. The test costs no characters.",
+                     "Der Schlüssel bleibt in deinem Schlüsselbund und geht nur an ElevenLabs. Deine anderen Apple-Geräte und Binisoft-Apps können ihn mitbenutzen. Der Test kostet keine Zeichen."))
         }
         .disabled(isTesting || voices.isDemo)
         .animation(.snappy, value: voices.keyState)
@@ -51,8 +54,11 @@ struct VoiceKeySection: View {
             Button(tr("Delete", "Löschen"), role: .destructive) { withAnimation(.snappy) { voices.deleteKey() } }
             Button(tr("Cancel", "Abbrechen"), role: .cancel) {}
         } message: {
-            Text(tr("It goes from your keychain, for your other Binisoft apps too. Hera then speaks with the voice of your device. At ElevenLabs the key stays until you delete it there.",
-                    "Er verschwindet aus deinem Schlüsselbund, auch für deine anderen Binisoft-Apps. Hera spricht dann mit der Stimme deines Geräts. Bei ElevenLabs bleibt der Schlüssel, bis du ihn dort löschst."))
+            Text(SiblingApps.known.isEmpty
+                ? tr("It goes from your keychain. Hera then speaks with the voice of your device. At ElevenLabs the key stays until you delete it there.",
+                     "Er verschwindet aus deinem Schlüsselbund. Hera spricht dann mit der Stimme deines Geräts. Bei ElevenLabs bleibt der Schlüssel, bis du ihn dort löschst.")
+                : tr("It goes from your keychain, for your other Binisoft apps too. Hera then speaks with the voice of your device. At ElevenLabs the key stays until you delete it there.",
+                     "Er verschwindet aus deinem Schlüsselbund, auch für deine anderen Binisoft-Apps. Hera spricht dann mit der Stimme deines Geräts. Bei ElevenLabs bleibt der Schlüssel, bis du ihn dort löschst."))
         }
     }
 

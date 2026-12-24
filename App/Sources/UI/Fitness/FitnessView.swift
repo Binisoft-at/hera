@@ -133,6 +133,7 @@ struct FitnessView: View {
     @ToolbarContentBuilder private var pageButtons: some ToolbarContent {
         #if os(iOS)
         ToolbarItem(placement: .topBarLeading) { calendar }
+        WorkSignItem(isShown: app.workSignal.isShown)
         ToolbarItem(placement: .topBarTrailing) { more }
         #else
         ToolbarItem(placement: .navigation) { calendar }

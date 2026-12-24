@@ -36,7 +36,7 @@ struct LabSummaryCard: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(verbatim: "\(count.inRange)").font(.system(size: min(numberSize, 80), weight: .semibold, design: .rounded)).foregroundStyle(Palette.text)
                         .contentTransition(.numericText())
-                    Text(tr("of \(count.compared)", "von \(count.compared)")).font(.title2.weight(.medium)).foregroundStyle(Palette.label)
+                    ShortText("/ \(count.compared)", spoken: tr("of \(count.compared)", "von \(count.compared)")).font(.title2.weight(.medium)).foregroundStyle(Palette.label)
                 }
                 .monospacedDigit()
                 .lineLimit(1)

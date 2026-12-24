@@ -262,4 +262,17 @@ public struct ValueGoal: Codable, Hashable, Sendable {
                                  "zwischen \(metric.text(value, withUnit: false)) und \(metric.text(upper))")
         }
     }
+
+    /// For labels: "≥ 8,000", "≤ 23:00", "7h – 8h". The space doesn't break, so the sign never stands alone at the end of a line.
+    public func shortText(_ metric: MetricID) -> String {
+        let low = metric.text(value)
+        return switch comparison {
+        case .atLeast: "≥\u{00A0}\(low)"
+        case .atMost: "≤\u{00A0}\(low)"
+        case .above: ">\u{00A0}\(low)"
+        case .below: "<\u{00A0}\(low)"
+        case .equal: low
+        case .between: HeraFormat.span(low, metric.text(upper))
+        }
+    }
 }

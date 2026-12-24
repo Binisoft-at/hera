@@ -199,7 +199,8 @@ import TestClock
         nitrogen.printedValue = "15"
         #expect(nitrogen.shownValue(of: urea) == "32\u{00A0}mg/dL")
         #expect(nitrogen.printedForm(of: urea) == "On the report: 15\u{00A0}mg/dl")
-        #expect(ldl.rangeText(low: nil, high: 3, in: mmol) == "up to 3.00\u{00A0}mmol/L")
+        #expect(ldl.rangeText(low: nil, high: 3, in: mmol) == "≤\u{00A0}3.00\u{00A0}mmol/L")
+        #expect(ldl.rangeText(low: 2, high: 3, in: mmol) == "2.00–3.00\u{00A0}mmol/L" && ldl.rangeText(low: 2, high: nil, in: mmol) == "≥\u{00A0}2.00\u{00A0}mmol/L")
         #expect(ldl.rangeText(low: nil, high: nil) == nil)
         var limit = result("crp", 0.5, "mg/dl", .less)
         limit.printedValue = "<0,5"
@@ -218,7 +219,7 @@ import TestClock
         #expect(fats.limit(1.7) == "150" && library["non_hdl"]?.limit(3.4) == "130" && library["glucose"]?.limit(5.6) == "100")
         // A report that prints 101, 115 or 201 keeps its own number.
         for printed in [101.0, 115, 199, 201, 130] { #expect(ldl.limit(mgdl.toCanonical(printed)) == HeraFormat.number(printed)) }
-        #expect(ldl.rangeText(low: nil, high: 2.6) == "up to 100\u{00A0}mg/dL")
+        #expect(ldl.rangeText(low: nil, high: 2.6) == "≤\u{00A0}100\u{00A0}mg/dL")
         // A laboratory's own limit is no guideline number: 29 nmol/L stays 8.36 ng/mL.
         #expect(library["testosterone_total"]?.limit(29) == "8.36")
     }

@@ -21,7 +21,9 @@ extension MetricGuide {
         ],
         howFast: both("A real change of half a kilo needs about a week. What goes faster is mostly water.",
                       "Für eine echte Änderung um ein halbes Kilo braucht es ungefähr eine Woche. Was schneller geht, ist meist Wasser."),
-        howHeraGetsIt: both("Apple Health: from your scale, from Nina or typed in by hand.", "Apple Health: von deiner Waage, aus Nina oder selbst eingetragen."),
+        howHeraGetsIt: both("Apple Health: from your scale, from Nina or typed in by hand.", "Apple Health: von deiner Waage, aus Nina oder selbst eingetragen.", .nina,
+                            alone: ("Apple Health: from your scale or typed in by hand.",
+                                    "Apple Health: von deiner Waage oder selbst eingetragen.")),
         goodToKnow: both("Before a period, after salty food, in the heat and with sore muscles the body holds more water. If you lose weight without wanting to, talk to your doctor.",
                          "Vor der Regel, nach salzigem Essen, bei Hitze und mit Muskelkater speichert der Körper mehr Wasser. Nimmst du ab, ohne es zu wollen, sprich mit deiner Ärztin oder deinem Arzt."),
         sources: [.appleTypes])
@@ -163,7 +165,8 @@ extension MetricGuide {
             "Zeigt dein Gerät daheim oft 135 zu 85 oder mehr? Zeig die Liste deiner Ärztin oder deinem Arzt."),
     ]
 
-    static let systolic = MetricGuide(
+    /// Not stored, because the number to call depends on the country.
+    static var systolic: MetricGuide { MetricGuide(
         .systolic,
         whatItIs: both("The upper blood pressure value: the pressure in your arteries when the heart beats.",
                        "Der obere Blutdruckwert: der Druck in deinen Arterien, wenn das Herz schlägt."),
@@ -173,9 +176,9 @@ extension MetricGuide {
         howFast: both("With less salt and more movement often within two to four weeks.", "Mit weniger Salz und mehr Bewegung oft in zwei bis vier Wochen."),
         howHeraGetsIt: both("Apple Health or your own entry, from a monitor on the upper arm. Hera takes the average of the day.",
                             "Apple Health oder dein eigener Eintrag, von einem Messgerät am Oberarm. Hera nimmt den Schnitt des Tages."),
-        goodToKnow: both("One high value says little: stairs, coffee, a full bladder or nervousness are enough. Never change medicines on your own. With 180 or more and symptoms such as chest pain or trouble speaking, call 144.",
-                         "Ein hoher Wert sagt wenig: Stiegen, Kaffee, eine volle Blase oder Nervosität reichen schon. Ändere Medikamente nie selbst. Bei 180 oder mehr und Beschwerden wie Brustschmerzen oder Problemen beim Sprechen ruf 144."),
-        sources: [.bloodPressureGuideline, .bloodPressureTrials, .bloodPressureLevels])
+        goodToKnow: both("One high value says little: stairs, coffee, a full bladder or nervousness are enough. Never change medicines on your own. With 180 or more and symptoms such as chest pain or trouble speaking, call \(HelpNumbers.current.emergencyName.en).",
+                         "Ein hoher Wert sagt wenig: Stiegen, Kaffee, eine volle Blase oder Nervosität reichen schon. Ändere Medikamente nie selbst. Bei 180 oder mehr und Beschwerden wie Brustschmerzen oder Problemen beim Sprechen ruf \(HelpNumbers.current.emergencyName.de)."),
+        sources: [.bloodPressureGuideline, .bloodPressureTrials, .bloodPressureLevels]) }
 
     static let diastolic = MetricGuide(
         .diastolic,
@@ -191,7 +194,19 @@ extension MetricGuide {
                          "Das biologische Alter nimmt nur den oberen Wert, denn darin steckt der Großteil der Information. Eine zu kleine Manschette zeigt höhere Werte an, als es sind."),
         sources: [.bloodPressureGuideline, .bloodPressureTrials, .bloodPressureLevels])
 
-    static let bodyTemperature = MetricGuide(
+    private static var feverHelp: GuideTip {
+        let help = HelpNumbers.current
+        let line = if let place = help.place, let health = help.health {
+            LocalText("\(place.en) you reach \(health.number) day and night.", "\(place.de) erreichst du \(health.number) rund um die Uhr.")
+        } else {
+            LocalText("Call your doctor.", "Ruf deine Ärztin oder deinen Arzt an.")
+        }
+        return tip("phone", "Get help", "Hol dir Hilfe",
+                   "With more than three days of fever, 40 °C or when you feel very ill. \(line.en)",
+                   "Und zwar bei mehr als drei Tagen Fieber, bei 40 °C oder wenn es dir sehr schlecht geht. \(line.de)")
+    }
+
+    static var bodyTemperature: MetricGuide { MetricGuide(
         .bodyTemperature,
         whatItIs: both("Your body temperature from a thermometer. Around 36.5 to 37.4 °C are usual, a little lower in the morning.",
                        "Deine Körpertemperatur vom Fieberthermometer. Üblich sind ungefähr 36,5 bis 37,4 °C, in der Früh etwas weniger."),
@@ -205,13 +220,11 @@ extension MetricGuide {
             tip("bed.double", "Rest with a fever", "Ruh dich bei Fieber aus",
                 "No training until you have been free of fever for a day or two. In Hera you can mark the day as sick.",
                 "Kein Training, bis du ein bis zwei Tage fieberfrei bist. In Hera kannst du den Tag als krank markieren."),
-            tip("phone", "Get help", "Hol dir Hilfe",
-                "With more than three days of fever, 40 °C or when you feel very ill. In Austria you reach 1450 day and night.",
-                "Und zwar bei mehr als drei Tagen Fieber, bei 40 °C oder wenn es dir sehr schlecht geht. In Österreich erreichst du 1450 rund um die Uhr."),
+            feverHelp,
         ],
         howFast: both("Within hours.", "In wenigen Stunden."),
         howHeraGetsIt: both("Apple Health: from a connected thermometer or typed in by hand.", "Apple Health: von einem verbundenen Fieberthermometer oder selbst eingetragen."),
         goodToKnow: both("This isn't the wrist temperature from your watch, which is lower and only makes sense compared with your own nights. It doesn't enter any score.",
                          "Das ist nicht die Handgelenktemperatur deiner Uhr. Die ist niedriger und nur im Vergleich mit deinen eigenen Nächten sinnvoll. Die Körpertemperatur geht in keinen Wert ein."),
-        sources: [.appleTypes])
+        sources: [.appleTypes]) }
 }

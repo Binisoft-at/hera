@@ -144,13 +144,14 @@ struct MetricPageTests {
             #expect(delta(.hrv, usual: 40, today: 44)?.text == "+4\u{00A0}ms")
             #expect(delta(.steps, usual: 8_000, today: 6_500)?.text == "−1.500")
             #expect(delta(.steps, usual: 8_000, today: 6_500)?.symbol == "arrow.down")
-            #expect(delta(.bedtime, usual: -60, today: -30)?.text == "30m später")
+            #expect(delta(.bedtime, usual: -60, today: -30)?.text == "30m" && delta(.bedtime, usual: -60, today: -30)?.symbol == "arrow.right")
+            #expect(delta(.bedtime, usual: -60, today: -30)?.spoken.contains("später") == true && delta(.bedtime, usual: -30, today: -60)?.symbol == "arrow.left")
             #expect(delta(.timeAsleep, usual: 420, today: 395)?.text == "−25m")
-            #expect(delta(.oxygen, usual: 97, today: 97.2)?.text == "Wie sonst")
+            #expect(delta(.oxygen, usual: 97, today: 97.2)?.text == "" && delta(.oxygen, usual: 97, today: 97.2)?.symbol == "equal" && delta(.oxygen, usual: 97, today: 97.2)?.spoken == "Wie sonst")
             // Both read 56, although they are half a beat apart; and 7h 0m next to 7h 1m is a minute.
-            #expect(delta(.restingHeartRate, usual: 55.6, today: 56.4)?.text == "Wie sonst" && delta(.restingHeartRate, usual: 55.6, today: 56.4)?.symbol == "equal")
+            #expect(delta(.restingHeartRate, usual: 55.6, today: 56.4)?.text == "" && delta(.restingHeartRate, usual: 55.6, today: 56.4)?.symbol == "equal")
             #expect(delta(.timeAsleep, usual: 420.4, today: 420.6)?.text == "+1m")
-            #expect(delta(.sleepBank, usual: -1, today: -1.5)?.text == "−30m" && delta(.sleepBank, usual: -1, today: -1.004)?.text == "Wie sonst")
+            #expect(delta(.sleepBank, usual: -1, today: -1.5)?.text == "−30m" && delta(.sleepBank, usual: -1, today: -1.004)?.spoken == "Wie sonst")
         }
         #expect(MetricDelta(MetricGlance(.hrv, series: MetricSeries([day: 40]), on: day)) == nil)
     }

@@ -11,7 +11,19 @@ struct PlacedText: Sendable {
 }
 
 enum GuideTexts {
-    static let all: [PlacedText] = metrics + scores + pages + glossary + sources
+    static let all: [PlacedText] = {
+        let texts = metrics + scores + pages + signs + glossary + sources
+        // What people without the other app read instead has to keep the same rules.
+        return texts + texts.compactMap { text in
+            text.text.alone.map { PlacedText(place: text.place + " alone", role: text.role, text: LocalText($0.en, $0.de)) }
+        }
+    }()
+
+    private static let signs: [PlacedText] = SignGuide.groups.flatMap { group in
+        [PlacedText(place: "signs", role: .title, text: group.title)] + group.entries.flatMap {
+            [PlacedText(place: "sign", role: .title, text: $0.title), PlacedText(place: "sign \($0.id)", role: .tip, text: $0.meaning)]
+        }
+    }
 
     static let symbols: [(place: String, symbol: String)] = {
         var list: [(place: String, symbol: String)] = []
@@ -24,7 +36,7 @@ enum GuideTexts {
         add("comparison", ComparisonNote.reasons)
         add("smoking", SmokingGuide.tips)
         for group in HealthReading.groups { list.append((group.id, group.symbol)) }
-        for section in SetupGuide.sections {
+        for section in (SetupGuide.devices + SetupGuide.allApps) {
             list.append((section.id, section.symbol))
             add(section.id, section.steps)
         }
@@ -93,7 +105,7 @@ enum GuideTexts {
         for part in BloodTestGuide.parts {
             list += [PlacedText(place: "blood test", role: .title, text: part.title), PlacedText(place: "blood test \(part.title.en)", role: .body, text: part.text)]
         }
-        for section in SetupGuide.sections {
+        for section in (SetupGuide.devices + SetupGuide.allApps) {
             list += [PlacedText(place: "setup \(section.id)", role: .title, text: section.title),
                      PlacedText(place: "setup \(section.id) gain", role: .tip, text: section.gain)] + tips("setup \(section.id)", section.steps)
         }

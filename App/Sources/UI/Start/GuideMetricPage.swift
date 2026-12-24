@@ -85,7 +85,7 @@ private struct GuideMethod: View {
                 SectionTitle(tr("What goes into it", "Was hineinfließt"))
                 HeraCard {
                     VStack(alignment: .leading, spacing: Space.large) {
-                        ForEach(score.parts) { part in row(part) }
+                        ForEach(score.parts.shown) { part in row(part) }
                     }
                 }
             }

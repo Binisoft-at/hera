@@ -156,7 +156,7 @@ struct JournalPlanSection: View {
 
     private func detail(_ agenda: Agenda) -> String? {
         let count = agenda.counted.count
-        return count == 0 ? nil : tr("\(agenda.doneCount) of \(count) done", "\(agenda.doneCount) von \(count) erledigt")
+        return count == 0 ? nil : HeraFormat.count(agenda.doneCount, of: count)
     }
 
     /// In the order of the first item of each program.
