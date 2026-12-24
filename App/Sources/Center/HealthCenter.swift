@@ -160,8 +160,26 @@ final class HealthCenter {
         Task.detached(priority: .utility) { demo.save() }
     }
 
-    /// Nothing can be shown yet, because the values are still being worked out for the first time.
-    var isPreparing: Bool { phase == .starting || (isCalculating && series.isEmpty) }
+    /// Nothing can be shown yet, because the values are still being read or worked out for the first time.
+    var isPreparing: Bool { phase == .starting || isFirstLook || (isCalculating && series.isEmpty) }
+
+    /// Apple Health is being read for the first time, so an empty page says nothing yet. Whoever has everything read again keeps the numbers.
+    var isFirstLook: Bool {
+        #if os(iOS)
+        sync?.isFirstLook == true && records.values.allSatisfy(\.isEmpty)
+        #else
+        false
+        #endif
+    }
+
+    /// Earlier days are still coming in, and with them values that seem to be missing.
+    var isReadingPast: Bool {
+        #if os(iOS)
+        sync?.past != nil
+        #else
+        false
+        #endif
+    }
 
     func setChangedScores(_ reason: FullRunReason?) {
         changedScores = reason

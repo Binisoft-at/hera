@@ -25,12 +25,13 @@ struct FitnessView: View {
         .toolbar { pageButtons }
         .refreshable { await app.pulledToRefresh() }
         .animation(.snappy, value: app.health.version)
-        .task(id: Lookup(day: app.day, version: app.health.version)) { await lookUp() }
+        .task(id: Lookup(day: app.day, version: app.health.version, isPreparing: app.health.isPreparing)) { await lookUp() }
     }
 
     private struct Lookup: Equatable {
         var day: DayKey
         var version: Int
+        var isPreparing: Bool
     }
 
     /// A day before the first recording never gets a record, so the grey shapes would stay forever.
@@ -102,7 +103,7 @@ struct FitnessView: View {
 
     /// Everything is read and there is not a single day with something in it.
     private var hasNothing: Bool {
-        guard app.health.phase == .ready, !app.health.isCalculating else { return false }
+        guard !app.health.isPreparing, !app.health.isCalculating, !app.health.isReadingPast else { return false }
         return app.health.records.values.allSatisfy(\.isEmpty)
     }
 
@@ -125,7 +126,7 @@ struct FitnessView: View {
 
     private var waitingText: String {
         app.health.isMirror ? tr("Open Hera on your iPhone. It sends your days to this Mac.", "Öffne Hera auf deinem iPhone. Es schickt deine Tage an diesen Mac.")
-            : tr("As soon as your watch records something, it appears here.", "Sobald deine Uhr etwas aufzeichnet, erscheint es hier.")
+            : tr("As soon as your watch or a sports app records something, it appears here.", "Sobald deine Uhr oder eine Sport-App etwas aufzeichnet, erscheint es hier.")
     }
 
     // MARK: Toolbar
