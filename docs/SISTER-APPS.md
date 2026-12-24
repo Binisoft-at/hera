@@ -54,7 +54,7 @@ On sick and rest days the target starts at 0 and `mode` says why.
 | App | Used | Kept, but in no number yet | Left out on purpose |
 |---|---|---|---|
 | George | nothing: workouts come from Apple Health (`GeorgeSessionID`) and his CSV file | finished workouts, `training_min`, `cardio_min`, `session_effort`, `energy_before`, `hard_sets`, `volume_kg`, `muscle_load` | `fitness_score`, `fitness_strength`, `fitness_consistency` (one source: `fitness.json`) |
-| Nina | `kcal`, protein, carbs, fat, water, weight, the food checks; `kcal_target`, `protein_target_g`, `fiber_g`, `sugar_g`, `saturated_fat_g`, `sodium_mg`, `caffeine_mg`, `alcohol_g` as sums of the day | `first_meal`, `last_meal`, the time of a coffee or a drink | |
+| Nina | `kcal`, protein, carbs, fat, water, weight, the food checks; `kcal_target`, `protein_target_g`, `fiber_g`, `sugar_g`, `saturated_fat_g`, `sodium_mg`, `caffeine_mg`, `alcohol_g` as sums of the day | `first_meal`, `last_meal`, the time of a coffee or a drink | `nutrition_score`, `nutrition_final` (one source: `score.json`) |
 | Maria | the kind of a session, `mindful_min` | `mood_before`, `mood_after` | `mind_score`, `soul_score` (one source: `score.json`) |
 | Theo | finished tasks with their time, focused time | `ph_planned`, `tasks_overdue` | |
 | Finn | spending by category, only for patterns | | every other figure, `spend_total` too |
@@ -67,7 +67,7 @@ How to use one: open a session for the app, paste the block, done.
 | App | State of the order | What it improves |
 |---|---|---|
 | George | **delivered** with George 2.0 | not used yet, see below |
-| Nina | agreed, comes with her next version | Nutrition and its targets, patterns. Times of coffee and meals wait for a use |
+| Nina | there since Nina 1.9.0 (76); her own sample is a test here | the Nutrition score and its targets, patterns. Times of coffee and meals wait for a use |
 | Maria | there since Maria 1.1.0 (35); her own sample is a test here | spoken guides (shared voice key); minutes and moods wait for a use |
 | Theo | open | mental load, needs a use in Hera too |
 | Finn | open, optional | patterns only, never a score. Hera leaves `spend_total` out until then |

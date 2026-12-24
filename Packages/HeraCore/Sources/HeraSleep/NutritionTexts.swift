@@ -148,11 +148,26 @@ public extension NutritionDay {
     /// Title, measured value and one or two sentences for a part of the score.
     func text(for part: NutritionPart) -> ScoreRowText {
         guard let amount = driver(part)?.value, let quality = quality(part), let calories else {
+            if ninasParts != nil, let quality = quality(part) { return judgedByNina(part.title, quality, tip: part.tip) }
             return ScoreRowText(title: part.title, value: "–", explanation: missingText(part))
         }
         let (value, fact) = facts(part, amount, calories)
         // From 85 on there is nothing worth changing.
         return ScoreRowText(title: part.title, value: value, explanation: quality >= 85 ? fact : "\(fact) \(part.tip)")
+    }
+
+    /// A part Hera has no name for. nil when Nina didn't name it either.
+    func text(for driver: ScoreDriver) -> ScoreRowText? {
+        if let part = NutritionPart(rawValue: driver.id) { return text(for: part) }
+        guard let title = ninasParts?[driver.id]?.text, let quality = quality(driver) else { return nil }
+        return judgedByNina(title, quality)
+    }
+
+    /// Nina knows what was in the meals. Hera has no amount for it, only how good it was.
+    private func judgedByNina(_ title: String, _ quality: Double, tip: String? = nil) -> ScoreRowText {
+        let source = tr("Nina judges this from your meals.", "Das beurteilt Nina nach deinen Mahlzeiten.")
+        return ScoreRowText(title: title, value: HeraFormat.ratio(HeraFormat.number(quality), "100"),
+                            explanation: quality >= 85 ? source : [source, tip].compactMap { $0 }.joined(separator: " "))
     }
 
     private func missingText(_ part: NutritionPart) -> String {

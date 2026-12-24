@@ -143,9 +143,12 @@ public extension NutritionDay {
         }
         score = ScoreResult(kind: .nutrition, value: hers.value, state: hers.isRunning ? .provisional : .ready, drivers: drivers, confidence: hers.confidence,
                             engine: Self.ninasEngine + "\(hers.scoreVersion)")
+        ninasParts = Dictionary(hers.parts.filter { NutritionPart(rawValue: $0.id) == nil }.map { ($0.id, $0.title) }) { first, _ in first }
         log = hers.isRunning ? .soFar : .complete
         coverage = 100
-        alcoholPoints = 0
+        // She takes alcohol off by Hera's rule, but her file names no part for it: it is what her parts have more than her number.
+        let gap = all > 0 ? hers.parts.reduce(0) { $0 + $1.value * $1.weight } / all - hers.value : 0
+        alcoholPoints = (intake[.alcohol] ?? 0) > 0 && gap >= 1 ? min(15, gap.rounded()) : 0
         neededCalories = nil
     }
 }

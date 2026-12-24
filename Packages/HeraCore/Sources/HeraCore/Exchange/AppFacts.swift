@@ -145,7 +145,8 @@ public struct AppFacts: Codable, Hashable, Sendable {
         case (.serena, "bedtime"): sleep = sleep ?? .init(); sleep?.bedtime = value
         case (.serena, "wake_time"): sleep = sleep ?? .init(); sleep?.wakeTime = value
         // These come in a file of their own, see `SisterScoreFile`. One source is enough.
-        case (.maria, "mind_score"), (.maria, "soul_score"), (.george, "fitness_score"), (.george, "fitness_strength"), (.george, "fitness_consistency"): break
+        case (.maria, "mind_score"), (.maria, "soul_score"), (.george, "fitness_score"), (.george, "fitness_strength"), (.george, "fitness_consistency"),
+             (.nina, "nutrition_score"), (.nina, "nutrition_final"): break
         // Money in the bank says nothing about health, so it isn't even kept.
         case (.finn, _): break
         default:

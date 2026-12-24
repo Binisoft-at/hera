@@ -245,6 +245,8 @@ public struct NutritionDay: Codable, Equatable, Sendable, Identifiable {
     public var caloriesFromMacros: Bool
     /// Points of 100 that could be judged.
     public var coverage: Double
+    /// Nina judged this day. The names of the parts only she knows, by their id. nil when it was Hera.
+    public var ninasParts: [String: LocalText]?
 
     public init(day: DayKey, log: FoodLogState, isOver: Bool, score: ScoreResult, intake: [MetricID: Double],
                 calorieTarget: Double? = nil, usualExpenditure: Double? = nil, expenditure: Double? = nil,
@@ -285,8 +287,10 @@ public struct NutritionDay: Codable, Equatable, Sendable, Identifiable {
     public func driver(_ part: NutritionPart) -> ScoreDriver? { score.drivers.first { $0.id == part.rawValue } }
 
     /// 0…100 for one part. nil when it couldn't be judged.
-    public func quality(_ part: NutritionPart) -> Double? {
-        guard let driver = driver(part), driver.isAvailable, driver.weight > 0 else { return nil }
+    public func quality(_ part: NutritionPart) -> Double? { driver(part).flatMap(quality) }
+
+    public func quality(_ driver: ScoreDriver) -> Double? {
+        guard driver.isAvailable, driver.weight > 0 else { return nil }
         return Stats.clamp(100 + driver.effect / driver.weight, 0, 100)
     }
 

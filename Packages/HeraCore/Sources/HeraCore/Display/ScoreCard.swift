@@ -208,10 +208,9 @@ public extension DayRecord {
 
     private var nutritionCard: ScoreCard {
         let rows = nutrition.score.drivers.compactMap { driver -> ScoreCard.Row? in
-            guard let part = NutritionPart(rawValue: driver.id) else { return nil }
-            let text = nutrition.text(for: part)
+            guard let text = nutrition.text(for: driver) else { return nil }
             return ScoreCard.Row(id: driver.id, title: text.title, value: driver.isAvailable ? text.value : nil, detail: text.explanation,
-                                 points: driver.isAvailable ? Int(driver.effect.rounded()) : nil, quality: nutrition.quality(part), metric: driver.metric,
+                                 points: driver.isAvailable ? Int(driver.effect.rounded()) : nil, quality: nutrition.quality(driver), metric: driver.metric,
                                  isAvailable: driver.isAvailable)
         }
         return ScoreCard(result: nutrition.score, word: nutrition.band?.title ?? "", summary: nutrition.headline, rows: rows.sorted { $0.isAvailable && !$1.isAvailable })

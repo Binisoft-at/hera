@@ -122,6 +122,37 @@ struct SisterScoreTests {
         #expect(read.scores[1].confidence == .low && read.scores[1].kind == .soul)
     }
 
+    @Test("Nina's own sample file")
+    func ninasSample() throws {
+        let folder = try Folder(), today = DayKey("2030-03-14")!
+        try folder.write(Data(contentsOf: Self.fixtures.appending(path: "nina-score.json")), for: .nina)
+        guard case .delivery(let read, _) = SisterScoreFile.read(.nina, in: folder.url, now: today.start(in: Self.zone).addingTimeInterval(9 * 3_600)) else {
+            Issue.record("not read")
+            return
+        }
+        #expect(read.skipped == 0 && read.scores.map(\.day) == [today - 1, today] && read.scores.map(\.value) == [80, 71] && read.scores.map(\.isRunning) == [false, true])
+        #expect(read.scores.allSatisfy { $0.kind == .nutrition && $0.parts.map(\.weight).reduce(0, +) == 100 })
+        #expect(read.scores.last?.tip?.url?.absoluteString == "nina://score?day=2030-03-14")
+
+        // Every part of hers stands on the page, also the ones Hera doesn't know herself, and together they are her number.
+        HeraLanguage.$forced.withValue(true) {
+            var day = NutritionEngine.day(NutritionInput(day: today - 1, totals: [.calories: 2_300, .fiber: 27], log: .over, profile: DemoHealth.profile))
+            #expect(day.ninasParts == nil && !day.isFromNina)
+            day.take(read.scores[0])
+            let rows = day.score.drivers.compactMap { driver in day.text(for: driver).map { (id: driver.id, text: $0, quality: day.quality(driver) ?? -1) } }
+            #expect(rows.count == read.scores[0].parts.count && zip(rows, read.scores[0].parts).allSatisfy { abs($0.quality - $1.value) < 1e-9 })
+            #expect(rows.first { $0.id == "proteinMeals" }?.text == ScoreRowText(title: "Eiweiß je Mahlzeit", value: "75\u{00A0}/\u{00A0}100", explanation: "Das beurteilt Nina nach deinen Mahlzeiten."))
+            #expect(rows.first { $0.id == "vegetables" }?.text.explanation.hasPrefix("Das beurteilt Nina nach deinen Mahlzeiten. ") == true)
+            #expect(rows.first { $0.id == "fibre" }?.text.value == "27\u{00A0}g")
+            #expect(!rows.contains { $0.text.value == "–" || $0.text.explanation.contains("zählt es nicht mit") })
+            // Her sample has 10 g of alcohol: 3 points, which stand in no part of the file. Without any drink nothing is said about it.
+            #expect(abs(100 + day.score.drivers.reduce(0) { $0 + $1.effect } - 83) < 0.5 && day.alcoholText == nil)
+            day.intake[.alcohol] = 10
+            day.take(read.scores[0])
+            #expect(day.alcoholPoints == 3 && day.alcoholText == "Alkohol hat 3 Punkte gekostet.")
+        }
+    }
+
     @Test("George's own sample file")
     func george() throws {
         let folder = try Folder()
