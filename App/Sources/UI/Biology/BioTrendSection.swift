@@ -32,6 +32,7 @@ struct BioTrendSection: View {
 struct BioTrendChart: View {
     let trend: BioTrend
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var touched: Date?
 
     var body: some View {
@@ -49,7 +50,9 @@ struct BioTrendChart: View {
     private var selected: BioTrend.Point? { touched.flatMap { trend.nearest(to: DayKey($0)) } }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+        let isLarge = typeSize.isAccessibilitySize
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
+        return layout {
             if let point = selected {
                 Text("≈ \(Int(point.age.rounded(.toNearestOrEven)))").font(.headline).foregroundStyle(Palette.text)
                 Text(readout(point)).font(.footnote).foregroundStyle(Palette.label)
@@ -61,12 +64,11 @@ struct BioTrendChart: View {
                 }
                 Text(tr("since \(HeraFormat.day(first.week))", "seit \(HeraFormat.day(first.week))")).font(.footnote).foregroundStyle(Palette.label)
             }
-            Spacer(minLength: 0)
         }
         .monospacedDigit()
-        .lineLimit(1)
+        .lineLimit(isLarge ? 2 : 1)
         .minimumScaleFactor(0.75)
-        .frame(minHeight: 24)
+        .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
     }
 
     private func readout(_ point: BioTrend.Point) -> String {

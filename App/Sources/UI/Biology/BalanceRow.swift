@@ -3,6 +3,8 @@ import HeraCore
 
 /// Which side is which, once above all rows.
 struct BalanceHeader: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         ZStack {
             HStack {
@@ -15,7 +17,8 @@ struct BalanceHeader: View {
                 .foregroundStyle(Palette.worse)
             }
             .fontWeight(.semibold)
-            Text(tr("years", "Jahre")).foregroundStyle(Palette.label)
+            // Large text has no room for it, and there every row says "years" itself.
+            if !BalanceRow.isStacked(typeSize) { Text(tr("years", "Jahre")).foregroundStyle(Palette.label) }
         }
         .font(.caption)
         .padding(.bottom, 4)
@@ -117,11 +120,12 @@ struct BalanceRow: View {
             GeometryReader { proxy in
                 let half = proxy.size.width / 2, length = max(4, half * share)
                 ZStack(alignment: .leading) {
-                    if isMoving { Rectangle().fill(YearsText.fill(years)).frame(width: length).offset(x: isYounger ? half - length : half) }
+                    if isMoving { Rectangle().fill(YearsText.fill(years)).frame(width: length, height: 10).offset(x: isYounger ? half - length : half) }
                     Rectangle().fill(Palette.axis).frame(width: 1.5).offset(x: half - 0.75)
                 }
             }
-            .frame(height: 10)
+            // The zero line stands out above and below the bar.
+            .frame(height: 18)
         }
         .padding(.vertical, Space.small)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
