@@ -35,34 +35,48 @@ public enum HeraFormat {
         return rest == 0 ? "\(sign)\(hours)h" : "\(sign)\(hours)h \(rest)m"
     }
 
-    /// "48 to 69 ms": two values that are already texts. A unit both share is said once, "7h 25m to 8h 40m" stays as it is.
+    /// "48–69 ms": two values that are already texts. A unit both share is said once. With room around the dash where an end has more than
+    /// digits: "7h 25m – 8h 40m", "−0.5 – +0.5 °C".
     public static func span(_ low: String, _ high: String) -> String {
         guard low != high else { return low }
-        let first = sharedUnit(low, high).map { String(low.dropLast($0.count)) } ?? low
-        return tr("\(first) to \(high)", "\(first) bis \(high)")
+        let unit = sharedUnit(low, high), first = low.dropLast(unit.count)
+        let isTight = !first.isEmpty && (first + high.dropLast(unit.count)).allSatisfy { $0.isNumber || ".,:".contains($0) }
+        return "\(first)\(isTight ? "–" : " – ")\(high)"
     }
 
-    /// " ms" when both end with it. Nothing for "7h 25m".
-    private static func sharedUnit(_ low: String, _ high: String) -> Substring? {
+    /// " ms" or "%" when both end with it. Nothing for "7h 25m".
+    private static func sharedUnit(_ low: String, _ high: String) -> Substring {
         let unit = low.drop { $0.isNumber || ".,−+".contains($0) }
-        return unit.first?.isWhitespace == true && high.hasSuffix(unit) && !unit.contains { $0.isASCII && $0.isNumber } ? unit : nil
+        guard unit == "%" || unit.first?.isWhitespace == true, high.hasSuffix(unit), !unit.contains(where: { $0.isASCII && $0.isNumber }) else { return "" }
+        return unit
     }
 
     /// "1,820 / 2,400 kcal": how much of something. A unit both share is said once.
     public static func ratio(_ done: String, _ all: String) -> String {
-        let unit = sharedUnit(done, all) ?? (done.hasSuffix("%") && all.hasSuffix("%") ? "%" : "")
-        return String(done.dropLast(unit.count)) + "\u{00A0}/\u{00A0}" + all
+        String(done.dropLast(sharedUnit(done, all).count)) + "\u{00A0}/\u{00A0}" + all
     }
+
+    /// "3/5", and "5/5 ✓" when nothing is left.
+    public static func count(_ done: Int, of all: Int) -> String { "\(done)/\(all)" + (all > 0 && done >= all ? "\u{00A0}✓" : "") }
 
     private static let monthsEN = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
                                    "October", "November", "December"]
-    private static let monthsDE = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
+    private static let monthsDE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
                                    "Oktober", "November", "Dezember"]
     private static let daysEN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
     private static let daysDE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 
     public static func month(_ month: Int) -> String {
-        (HeraLanguage.isGerman ? monthsDE : monthsEN)[min(max(month, 1), 12) - 1]
+        guard HeraLanguage.isGerman else { return monthsEN[min(max(month, 1), 12) - 1] }
+        return month <= 1 && (HeraRegion.current ?? "AT") == "AT" ? "Jänner" : monthsDE[min(max(month, 1), 12) - 1]
+    }
+
+    /// "December 22" in the US and Canada, "22 December" everywhere else.
+    private static var isMonthFirst: Bool { !HeraLanguage.isGerman && HeraRegion.isOne(of: "US", "CA") }
+
+    private static func date(_ day: String, _ month: String, _ year: Int?) -> String {
+        if isMonthFirst { return "\(month) \(day)" + (year.map { ", \($0)" } ?? "") }
+        return day + (HeraLanguage.isGerman ? ". " : " ") + month + (year.map { " \($0)" } ?? "")
     }
 
     /// 1 = Monday.
@@ -76,18 +90,21 @@ public enum HeraFormat {
 
     /// "22 December" or "22. Dezember".
     public static func day(_ day: DayKey, withYear: Bool = false) -> String {
-        let c = day.civil
-        let text = HeraLanguage.isGerman ? "\(c.day). \(month(c.month))" : "\(c.day) \(month(c.month))"
-        return withYear ? text + " \(c.year)" : text
+        date("\(day.dayOfMonth)", month(day.month), withYear ? day.year : nil)
+    }
+
+    /// "22 Dec", "22. Dez.", with the year when it isn't this one.
+    public static func shortDay(_ day: DayKey, today: DayKey) -> String {
+        let name = month(day.month), isLong = name.count > 4
+        return date("\(day.dayOfMonth)", isLong ? String(name.prefix(3)) + (HeraLanguage.isGerman ? "." : "") : name, day.year == today.year ? nil : day.year)
     }
 
     /// "1–7 December", "1.–7. Dezember", "28 November – 4 December". Different years are always both named.
     public static func days(_ from: DayKey, _ to: DayKey, withYear: Bool = false) -> String {
-        let end = day(to, withYear: withYear || from.year != to.year)
+        let isOneYear = from.year == to.year, end = day(to, withYear: withYear || !isOneYear)
         if from == to { return end }
-        guard from.year == to.year else { return day(from, withYear: true) + " – " + end }
-        guard from.month == to.month else { return day(from) + " – " + end }
-        return "\(from.civil.day)" + (HeraLanguage.isGerman ? ".–" : "–") + end
+        guard isOneYear, from.month == to.month else { return day(from, withYear: !isOneYear) + " – " + end }
+        return date("\(from.dayOfMonth)" + (HeraLanguage.isGerman ? ".–" : "–") + "\(to.dayOfMonth)", month(to.month), withYear ? to.year : nil)
     }
 
     /// "Today", "Yesterday", "Tuesday", or the date.
