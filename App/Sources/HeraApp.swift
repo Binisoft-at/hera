@@ -14,6 +14,11 @@ struct HeraApp: App {
 
     init() {
         AppLog.bootstrap(appName: AppInfo.name)
+        // The pictures and the demo speak German, unless a language was chosen.
+        if LaunchOptions.current.isDemo { UserDefaults.standard.register(defaults: [AppLanguage.storageKey: AppLanguage.german.rawValue]) }
+        HeraRegion.follow()
+        // Before anything writes a setting of Hera, and before the first text: whoever has had her for longer keeps the language.
+        if !LaunchOptions.current.isDemo { InstallAge.settle() }
         SystemLanguage.follow()
         HeraLanguage.load()
         DemoAppearance.apply()
@@ -82,24 +87,32 @@ struct HeraCommands: Commands {
     private var target: AppModel { app.commandTarget }
     /// ⌘ with an arrow moves the cursor in a text. A menu command would take it away and turn the page behind the sheet instead.
     private var isTyping: Bool { target.buddy.isInputOpen || target.sheet != nil }
+    /// It comes only once, and a command would close it.
+    private var isWelcome: Bool { target.sheet == .welcome }
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button(tr("Create…", "Neu …")) { target.open(.create) }
-                .keyboardShortcut("n")
-            Button(tr("New measurement…", "Neuer Messwert …")) { target.open(.newMeasurement(nil)) }
-                .keyboardShortcut("m", modifiers: [.command, .shift])
-            Divider()
-            Button(tr("Import my data…", "Meine Daten importieren …")) { target.open(.importData(.choose)) }
-                .keyboardShortcut("i", modifiers: [.command, .shift])
+            Group {
+                Button(tr("Create…", "Neu …")) { target.open(.create) }
+                    .keyboardShortcut("n")
+                Button(tr("New measurement…", "Neuer Messwert …")) { target.open(.newMeasurement(nil)) }
+                    .keyboardShortcut("m", modifiers: [.command, .shift])
+                Divider()
+                Button(tr("Import my data…", "Meine Daten importieren …")) { target.open(.importData(.choose)) }
+                    .keyboardShortcut("i", modifiers: [.command, .shift])
+            }
+            .disabled(isWelcome)
         }
         CommandMenu(tr("Go", "Gehe zu")) {
-            ForEach(Array(HeraTab.pages.enumerated()), id: \.element) { index, tab in
-                Button(tab.title) { target.show(tab) }
-                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
+            Group {
+                ForEach(Array(HeraTab.pages.enumerated()), id: \.element) { index, tab in
+                    Button(tab.title) { target.show(tab) }
+                        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
+                }
+                Button(tr("All metrics", "Alle Messwerte")) { target.open(.allMetrics) }
+                    .keyboardShortcut("5")
             }
-            Button(tr("All metrics", "Alle Messwerte")) { target.open(.allMetrics) }
-                .keyboardShortcut("5")
+            .disabled(isWelcome)
             Divider()
             Button(tr("Previous day", "Vorheriger Tag")) { target.move(byDays: -1) }
                 .keyboardShortcut(.leftArrow)
@@ -110,12 +123,25 @@ struct HeraCommands: Commands {
             Button(tr("Today", "Heute")) { target.day = DayKey(Date()) }
                 .keyboardShortcut("t")
             Divider()
-            Button(tr("Ask Hera…", "Frag Hera …")) { target.open(.buddy(question: nil)) }
-                .keyboardShortcut("k")
+            Group {
+                Button(tr("Ask Hera…", "Frag Hera …")) { target.open(.buddy(question: nil)) }
+                    .keyboardShortcut("k")
+                Button(tr("New chat", "Neuer Chat"), action: newChat)
+                    .keyboardShortcut("k", modifiers: [.command, .shift])
+            }
+            .disabled(isWelcome)
         }
         CommandGroup(replacing: .help) {
-            Button(tr("Hera tour", "Hera-Tour")) { app.startTour() }
-            Button(tr("What the numbers mean", "Was die Zahlen bedeuten")) { target.open(.guide) }
+            Group {
+                Button(tr("Hera tour", "Hera-Tour")) { app.startTour() }
+                Button(tr("What the numbers mean", "Was die Zahlen bedeuten")) { target.open(.guide) }
+            }
+            .disabled(isWelcome)
         }
+    }
+
+    /// In the chat that is open, otherwise in one that opens for it.
+    private func newChat() {
+        if case .buddy? = target.sheet { target.buddy.newChat() } else { target.open(.buddy(question: nil, isNew: true)) }
     }
 }

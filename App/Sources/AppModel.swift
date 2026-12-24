@@ -46,17 +46,23 @@ final class AppModel {
             // "+" is a tab only by its looks: it opens the create page and the tab stays where it was.
             guard tab == .add else { return }
             tab = oldValue == .add ? .home : oldValue
-            sheet = .create
+            open(.create)
         }
     }
     /// Pages that were opened on top of each tab.
     var paths: [HeraTab: [AppPlace]] = [:]
     /// The day every screen shows. Changed by the day picker or by swiping the rings.
     var day = DayKey(Date())
-    var sheet: AppPlace?
+    var sheet: AppPlace? { didSet { if oldValue != nil, sheet == nil { freeAt = .now + .milliseconds(450) } } }
     /// What the buddy, the widgets and the watch know right now.
     var moment: HeraMoment?
-    var tour: TourRequest?
+    var tour: TourRequest? { didSet { if oldValue != nil, tour == nil { freeAt = .now + .milliseconds(600) } } }
+    /// From when on something new can come up: SwiftUI forgets a sheet while another one is still leaving.
+    @ObservationIgnored private var freeAt = ContinuousClock.now
+    /// What comes up as soon as the last sheet has gone.
+    @ObservationIgnored private var opening: Task<Void, Never>?
+    /// A link or file that waits until somebody new has been shown around.
+    @ObservationIgnored private var waitingLink: Task<Void, Never>?
     /// The practice page's model while the tour is open: menu commands act there.
     var tourModel: AppModel?
 
@@ -70,7 +76,7 @@ final class AppModel {
         store = HeraStore(context: container.mainContext, toasts: toasts)
         let isDemo = isSandbox || mode == .demo
         health = HealthCenter(container: container, store: store, isDemo: isDemo)
-        buddy = BuddyCenter(isDemo: isDemo)
+        buddy = BuddyCenter(isDemo: isDemo, chats: health.realArchive)
         circle = CircleCenter(isDemo: isDemo)
         macLink = health.realArchive.map { MacLink(archive: $0) }
         #if os(iOS)
@@ -126,6 +132,7 @@ final class AppModel {
         await health.start()
         lookAgainAtLabs()
         if !isSandbox, !launch.isDemo { macLink?.start() }
+        await buddy.loadChats()
     }
 
     /// The app came to the front.
@@ -220,9 +227,9 @@ final class AppModel {
         #endif
         moment = new
         buddy.momentChanged()
+        #if os(iOS)
         guard !isSandbox, !launch.isDemo else { return }
         let snapshot = new.snapshot(persona: buddy.persona, presence: buddy.presence)
-        #if os(iOS)
         // The watch may know the night while this iPhone hasn't read it yet.
         let before = WidgetBridge.publish(HeraSnapshot.merged(own: WidgetBridge.nightFromWatch, phone: snapshot) ?? snapshot)
         WidgetBridge.publishDay(SisterScoresOut.days(health.records.values, today: today))
@@ -297,11 +304,25 @@ final class AppModel {
 
     /// Opens any page or sheet from anywhere. A sheet that is open closes first.
     func open(_ place: AppPlace) {
-        guard sheet != nil else { present(place); return }
-        sheet = nil
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(450))
-            present(place)
+        guard sheet == nil, place.isPage else { afterSheet { [weak self] in self?.present(place) }; return }
+        // A page doesn't have to wait: it comes up behind a sheet that is still leaving.
+        opening?.cancel()
+        opening = nil
+        present(place)
+    }
+
+    /// Closes the sheet that is open and goes on once it has left. The last wish counts.
+    private func afterSheet(_ extra: Duration = .zero, _ next: @escaping @MainActor () -> Void) {
+        opening?.cancel()
+        opening = nil
+        if sheet != nil { sheet = nil }
+        let start = freeAt + extra
+        guard start > .now else { next(); return }
+        opening = Task { [weak self] in
+            try? await Task.sleep(until: start, clock: .continuous)
+            guard !Task.isCancelled else { return }
+            self?.opening = nil
+            next()
         }
     }
 
@@ -323,6 +344,8 @@ final class AppModel {
 
     /// Goes to the first page of a tab. An open sheet closes, otherwise the page would come up behind it.
     func show(_ tab: HeraTab) {
+        opening?.cancel()
+        opening = nil
         if sheet != nil { sheet = nil }
         self.tab = tab
         paths[tab] = []
@@ -343,35 +366,37 @@ final class AppModel {
         if day >= DayKey(Date()) - 1 { day = DayKey(Date()) }
     }
 
-    // MARK: Tour
+    // MARK: Welcome and tour
 
-    /// Opens the tour once after install, and the What's new steps after an update that added some.
-    func offerTourIfNeeded() {
-        guard !isSandbox, !launch.isDemo, tour == nil, sheet == nil else { return }
-        guard !TourSchedule().stepsToOffer(HeraTour.catalog()).isEmpty else { return }
+    /// Somebody new is being shown around, or is about to be.
+    var isIntroducing: Bool { tour != nil || sheet == .welcome || needsWelcome }
+
+    /// The Welcome once after install, the tour at the next start, and the What's new steps after an update that added some.
+    func offerIntroduction() async {
+        guard !isSandbox, !launch.isDemo else { return }
+        if needsWelcome {
+            // Links and files wait for it, so it can't be left out: it comes as soon as nothing else is open.
+            while tour != nil || sheet != nil || opening != nil {
+                guard sheet != .welcome, !Task.isCancelled else { return }
+                try? await Task.sleep(for: .milliseconds(400))
+            }
+            if needsWelcome { open(.welcome) }
+            return
+        }
+        guard tour == nil, sheet == nil, opening == nil, !TourSchedule().stepsToOffer(HeraTour.catalog()).isEmpty else { return }
         tour = TourRequest(startAt: nil)
     }
 
     /// Replay from Settings or Help → Hera Tour.
     func startTour(at step: String? = nil) {
-        guard sheet != nil else { tour = TourRequest(startAt: step); return }
-        sheet = nil
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(600))
-            tour = TourRequest(startAt: step)
-        }
+        // The tour covers the whole screen, which needs a little longer after a sheet.
+        afterSheet(.milliseconds(150)) { [weak self] in self?.tour = TourRequest(startAt: step) }
     }
 
     func finishTour() {
         TourSchedule().markSeen(HeraTour.catalog())
         tour = nil
         tourModel = nil
-        guard needsWelcome else { return }
-        // A sheet can only come once the tour has gone.
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(600))
-            if sheet == nil, tour == nil { sheet = .welcome }
-        }
     }
 
     // MARK: Links
@@ -379,6 +404,16 @@ final class AppModel {
     /// `hera://…` from widgets and other apps, or a file from "Open in".
     func open(_ url: URL) {
         if openCircle(url) { return }
+        waitingLink?.cancel()
+        guard isIntroducing else { follow(url); return }
+        waitingLink = Task { [weak self] in
+            while self?.isIntroducing == true, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(400)) }
+            guard !Task.isCancelled else { return }
+            self?.follow(url)
+        }
+    }
+
+    private func follow(_ url: URL) {
         if url.isFileURL {
             AppLog.info("A file was opened with Hera", category: "import")
             open(AppPlace.importData(.file(url)))
@@ -395,6 +430,7 @@ final class AppModel {
         case "ask": open(.buddy(question: nil))
         case "programs": open(.programs)
         case "people": open(.circle)
+        case "health": open(.metric(.healthScore))
         case "import": open(.importData(.choose))
         default: break
         }

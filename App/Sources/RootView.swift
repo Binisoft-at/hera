@@ -14,9 +14,9 @@ struct RootView: View {
             .modifier(TourPresenter(app: app))
             .onOpenURL { url in app.open(url) }
             .task {
-                // The tour opens by itself once after install, and as "What's new" after updates.
+                // The Welcome once after install, then the tour, and "What's new" after updates.
                 try? await Task.sleep(for: .milliseconds(900))
-                app.offerTourIfNeeded()
+                await app.offerIntroduction()
             }
     }
 }
@@ -50,7 +50,14 @@ struct TabPage: View {
                 case .biology: BiologyView()
                 }
             }
-            .navigationDestination(for: AppPlace.self) { PlacePage(place: $0).titleColour(isInSheet: app.isSandbox) }
+            .navigationDestination(for: AppPlace.self) { place in
+                PlacePage(place: place)
+                    .titleColour(isInSheet: app.isSandbox)
+                    #if os(macOS)
+                    // There the bar belongs to the page that is open.
+                    .toolbar { WorkSignItem(isShown: app.workSignal.isShown) }
+                    #endif
+            }
             // Only the tour shows these pages in a sheet.
             .titleColour(isInSheet: app.isSandbox)
         }
@@ -100,7 +107,7 @@ struct PlacePage: View {
         case .metricGroup(let id): MetricGroupEditor(id: id)
         case .welcome: WelcomeView()
         case .invite: InviteView()
-        case .letter(let data): LetterView(data: data)
+        case .letter(let data): LetterView(data: data).id(data)
         case .circleChoice(let id): CircleChoiceEditor(id: id)
         case .sleepNote(let day): SleepNoteSheet(day: day)
         #if DEBUG
@@ -169,6 +176,7 @@ private struct MacPages: View {
         } detail: {
             TabPage(tab: app.tab)
                 .toolbar {
+                    WorkSignItem(isShown: app.workSignal.isShown)
                     ToolbarItem(placement: .primaryAction) {
                         Button(HeraTab.add.title, systemImage: "plus") { app.open(.create) }
                     }
@@ -237,6 +245,9 @@ private struct SheetPage: View {
     let place: AppPlace
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    #if os(iOS)
+    @Environment(\.dynamicTypeSize) private var typeSize
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -256,21 +267,29 @@ private struct SheetPage: View {
         }
         #if os(macOS)
         .scrollEdgeEffectStyle(.soft, for: .top)
-        .frame(minWidth: 560, idealWidth: 640, minHeight: 520, idealHeight: 680)
+        .frame(minWidth: size.min.width, idealWidth: size.ideal.width, minHeight: size.min.height, idealHeight: size.ideal.height)
         .sheetEdgeColour()
         #else
-        // The sheet covers the page that shows these messages otherwise.
-        .shortMessages(app.toasts, bottomPadding: Space.large)
         .presentationDetents(detents)
         #endif
+        // The sheet covers the page that shows these messages otherwise.
+        .shortMessages(app.toasts, bottomPadding: Space.large)
     }
 
     #if os(iOS)
     private var detents: Set<PresentationDetent> {
-        switch place {
-        case .create, .checkIn, .dayPicker, .newMeasurement: [.medium, .large]
+        // Half a sheet shows two lines of very large text.
+        if typeSize.isAccessibilitySize { return [.large] }
+        return switch place {
+        case .create, .checkIn, .dayPicker, .newMeasurement, .sleepNote: [.medium, .large]
         default: [.large]
         }
+    }
+    #else
+    /// The chat has its list beside it.
+    private var size: (min: CGSize, ideal: CGSize) {
+        if case .buddy = place { return (CGSize(width: 780, height: 560), CGSize(width: 940, height: 700)) }
+        return (CGSize(width: 560, height: 520), CGSize(width: 640, height: 680))
     }
     #endif
 }
