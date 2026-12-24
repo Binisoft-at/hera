@@ -116,12 +116,20 @@ public enum HeraInsights {
     /// These pages open with their own number, its word and a sentence. The same words again right below would tell nothing.
     private static let tellThemselves: Set<BuddyScreen> = [.strain, .recovery, .sleep, .stress, .energy, .nutrition, .biology, .health]
 
+    private static let scoreTopics = Set(ScoreKind.allCases.compactMap { ownTopic(of: .of($0)) })
+
     /// One line for the top of a screen. There is always one.
     public static func hint(_ context: BuddyContext) -> BuddyMessage {
         context.speak {
             let voice = HeraVoice(context: context), fitting = fitting(voice)
             let others = tellThemselves.contains(context.screen) ? fitting.filter { $0.topic != ownTopic(of: context.screen) } : []
             guard let best = (others + fitting).first(where: { $0.line.feeling != .missing }) ?? fitting.first else { return screenMessage([empty(context.screen)], context: context, title: context.screen.heraTitle) }
+            // Another score's sentence would look like a mistake there. What moved this one fits better. Recovery and Energy have
+            // their reasons in their own sentence already.
+            let isOwn = best.topic == ownTopic(of: context.screen)
+            if best.urgency < .important, scoreTopics.contains(best.topic), !isOwn || context.screen == .stress, let line = voice.reasons(on: context.screen) {
+                return screenMessage([line], context: context, title: context.screen.heraTitle)
+            }
             return screenMessage([voice.short(best)], context: context, title: best.title)
         }
     }

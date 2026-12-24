@@ -249,7 +249,9 @@ public enum StressEngine {
         result.sleepStress = sleep
         result.highest = point(scored.max { ($0.value ?? 0) < ($1.value ?? 0) })
         result.lowest = point(scored.min { ($0.value ?? 0) < ($1.value ?? 0) })
-        result.latest = point(scored.last)
+        // The end of the line in the chart, so "now" is the same number everywhere.
+        let line = result.line
+        result.latest = line.lastIndex { $0 != nil }.flatMap { index in line[index].map { StressPoint(date: bins[index].start, value: $0) } }
         let bands = Dictionary(grouping: still.compactMap(\.value), by: LevelBand.init).mapValues { $0.count * C.binMinutes }
         result.lowMinutes = bands[.low] ?? 0
         result.mediumMinutes = bands[.medium] ?? 0

@@ -94,6 +94,18 @@ import Testing
         #expect(alone.body.hasPrefix("Recovery is 74%"))
     }
 
+    /// The Energy page once spoke about Stress. A page with a score says what moved it, and never another score's sentence.
+    @Test func aPageStaysWithItsOwnScore() {
+        func score(_ kind: ScoreKind, _ value: Double, _ drivers: [(String, MetricID, Double)]) -> [BuddyFact] {
+            let made = drivers.map { ScoreDriver(id: $0.0, metric: $0.1, value: 1, effect: $0.2) }
+            return HeraFacts.score(ScoreResult(kind: kind, value: value, state: .ready, drivers: made, engine: "t"), day: Sample.day)
+        }
+        let facts = score(.energy, 28, [("charge", .timeAsleep, 63), ("strain", .strain, -29)]) + score(.stress, 18, [("hrv", .hrv, 6), ("sleep", .sleepStress, -4)]) + score(.recovery, 74, [])
+        let energy = HeraInsights.hint(Sample.context(.energy, at: "15:00", facts: facts)).body, stress = HeraInsights.hint(Sample.context(.stress, at: "15:00", facts: facts)).body
+        #expect(energy.hasPrefix("Biggest plus: ") && energy.contains("63\u{00A0}points. Biggest minus: Strain, 29\u{00A0}points."), "\(energy)")
+        #expect(stress.hasPrefix("Raises it most: ") && stress.contains("6\u{00A0}points. Lowers it most: "), "\(stress)")
+    }
+
     @Test func nothingHardWhileThereIsAnAlert() {
         let alert = HeraAlert(id: "x", title: LocalText("Signals", "Signale"), text: LocalText("Take it easy today.", "Lass es heute ruhig angehen."), day: Sample.day)
         for tone in BuddyTone.allCases {

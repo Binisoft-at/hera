@@ -252,17 +252,19 @@ struct HeraVoice {
         let all = context.facts.filter { $0.id.hasPrefix("\(kind.rawValue).driver.") && abs($0.effect ?? 0) >= 2 }
         let best = all.filter { ($0.effect ?? 0) > 0 }.max { ($0.effect ?? 0) < ($1.effect ?? 0) }
         let worst = all.filter { ($0.effect ?? 0) < 0 }.min { ($0.effect ?? 0) < ($1.effect ?? 0) }
-        func points(_ fact: BuddyFact) -> String { HeraFormat.number(abs(fact.effect ?? 0)) }
-        switch (best, worst) {
-        case (let best?, let worst?):
-            return (tr("Biggest plus: \(best.label.text), \(points(best))\u{00A0}points. Biggest minus: \(worst.label.text), \(points(worst))\u{00A0}points.",
-                       "Größtes Plus: \(best.label.text), \(points(best))\u{00A0}Punkte. Größtes Minus: \(worst.label.text), \(points(worst))\u{00A0}Punkte."), [best.id, worst.id])
-        case (let best?, nil):
-            return (tr("Biggest plus: \(best.label.text), \(points(best))\u{00A0}points.", "Größtes Plus: \(best.label.text), \(points(best))\u{00A0}Punkte."), [best.id])
-        case (nil, let worst?):
-            return (tr("Biggest minus: \(worst.label.text), \(points(worst))\u{00A0}points.", "Größtes Minus: \(worst.label.text), \(points(worst))\u{00A0}Punkte."), [worst.id])
-        case (nil, nil): return nil
-        }
+        func text(_ fact: BuddyFact) -> String { "\(fact.label.text), \(HeraFormat.number(abs(fact.effect ?? 0)))\u{00A0}" + tr("points.", "Punkte.") }
+        // More Stress or Strain is no plus.
+        let isLoad = kind == .stress || kind == .strain
+        let plus = best.map { (isLoad ? tr("Raises it most: ", "Am meisten hebt: ") : tr("Biggest plus: ", "Größtes Plus: ")) + text($0) }
+        let minus = worst.map { (isLoad ? tr("Lowers it most: ", "Am meisten senkt: ") : tr("Biggest minus: ", "Größtes Minus: ")) + text($0) }
+        let parts = [plus, minus].compactMap { $0 }
+        return parts.isEmpty ? nil : (parts.joined(separator: " "), [best, worst].compactMap { $0?.id })
+    }
+
+    /// What moved the score of a page, for Hera's line right below its number.
+    func reasons(on screen: BuddyScreen) -> BuddyLine? {
+        guard let kind = [ScoreKind.strain, .recovery, .stress, .energy].first(where: { .of($0) == screen }), let drivers = drivers(kind) else { return nil }
+        return BuddyLine(symbol: kind.symbol, text: drivers.text, why: drivers.why, action: .openScreen(screen))
     }
 
     var recovery: HeraInsight? {

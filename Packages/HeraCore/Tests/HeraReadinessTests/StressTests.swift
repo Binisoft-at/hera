@@ -180,6 +180,8 @@ struct StressTests {
         #expect(isClose(result.daytimeStress, 31.29, 0.01) && isClose(result.sleepStress, 6, 1e-9) && isClose(result.score.value, 23.35, 0.01))
         #expect(result.average == result.score.value && result.score.state == .ready && result.gap == nil && result.score.confidence == .high)
         #expect(isClose(result.highest?.value, 75, 1e-9) && isClose(result.lowest?.value, 6, 1e-9) && isClose(result.latest?.value, 75, 1e-9))
+        // "Now" on Home is the end of the line in the chart.
+        #expect(result.latest?.value == result.line.last { $0 != nil })
         #expect(result.lowMinutes == 900 && result.mediumMinutes == 120 && result.highMinutes == 30)
         #expect(result.measuredMinutes == 102 * 15 && result.coverage == 1)
         #expect(isClose(result.score.drivers.reduce(25) { $0 + $1.effect }, 23.35, 0.01))
