@@ -57,11 +57,14 @@ struct StandAloneTests {
     func together() {
         SiblingApps.$forced.withValue(Set(SiblingApp.allCases)) {
             #expect(Self.texts.count { namesApp($0.text) } > 40)
+            #expect(StatusTopic.shown == StatusTopic.allCases)
             #expect(GlossaryEntry.sorted.contains { $0.id == "powerHour" } && GuideSearch.hits(for: "Power hour").first?.target == .glossary("powerHour"))
         }
         SiblingApps.$forced.withValue([]) {
             #expect(!GlossaryEntry.sorted.contains { $0.id == "powerHour" } && !GuideSearch.hits(for: "Power hour").contains { $0.target == .glossary("powerHour") })
             #expect(!GuideSearch.hits(for: "Hard sets").contains { $0.target == .metric(.hardSets) })
+            // Only George has sets. How fresh the muscles are also stands on the page of a run, so its words stay.
+            #expect(StatusTopic.shown == StatusTopic.allCases.filter { $0 != .weeklySets })
         }
     }
 

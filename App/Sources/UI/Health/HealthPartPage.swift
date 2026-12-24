@@ -132,6 +132,11 @@ struct HealthPartPage: View {
         RowCard {
             VStack(spacing: 0) {
                 ValueRow(title: tr("Comes from", "Kommt von"), value: known.source.app?.name ?? "Hera").frame(minHeight: 44)
+                // The number of the row on Fitness that leads here. Hera takes only a part of it, or none yet, so the big one above is another.
+                if part == .fitness, let george = app.health.standing?.fitness {
+                    Hairline()
+                    ValueRow(title: tr("George's own score", "Georges eigener Wert"), value: "\(george.score)", note: george.band).frame(minHeight: 52)
+                }
                 if let day = known.source.day, known.value != nil {
                     Hairline()
                     ValueRow(title: tr("As of", "Stand"), value: HeraFormat.relativeDay(day, today: DayKey(Date()))).frame(minHeight: 44)

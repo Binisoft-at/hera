@@ -128,16 +128,21 @@ public extension DayCalculator {
     }
 }
 
-extension NutritionDay {
+public extension NutritionDay {
+    /// The score of the day is Nina's, so the page can say it.
+    var isFromNina: Bool { score.engine.hasPrefix(Self.ninasEngine) }
+
+    private static let ninasEngine = "nina."
+
     /// Nina knows the meals, so her number of the day counts, with her parts as the reasons. The nutrients and targets stay Hera's.
-    mutating func take(_ hers: SisterScore) {
+    internal mutating func take(_ hers: SisterScore) {
         let own = Dictionary(score.drivers.map { ($0.id, $0.value) }) { first, _ in first }, all = hers.parts.reduce(0) { $0 + $1.weight }
         let drivers = hers.parts.map { part in
             let known = NutritionPart(rawValue: part.id), weight = all > 0 ? part.weight / all : 0
             return ScoreDriver(id: part.id, metric: known?.metric, value: own[part.id] ?? known?.metric.flatMap { intake[$0] }, effect: -(100 - part.value) * weight, weight: weight)
         }
         score = ScoreResult(kind: .nutrition, value: hers.value, state: hers.isRunning ? .provisional : .ready, drivers: drivers, confidence: hers.confidence,
-                            engine: "nina.\(hers.scoreVersion)")
+                            engine: Self.ninasEngine + "\(hers.scoreVersion)")
         log = hers.isRunning ? .soFar : .complete
         coverage = 100
         alcoholPoints = 0

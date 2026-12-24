@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import HeraCore
 import HeraBase
-import HeraBuddy
+@testable import HeraBuddy
 import HeraJournal
 import HeraReadiness
 import HeraSleep
@@ -106,6 +106,26 @@ struct MomentTests {
             #expect(NumberGuard.unknownNumbers(in: text.body, allowed: AllowedNumbers(facts: context.facts, today: context.day)).isEmpty)
         }
         for screen in BuddyScreen.hera { #expect(!HeraInsights.summary(context.on(screen)).body.isEmpty) }
+    }
+
+    /// Her sentence counts the signals of the night and says "all". The page lists the resting heart rate among them.
+    @Test("She counts the same body signals as the page shows, and sees when the resting heart rate is outside")
+    func signals() throws {
+        func counted(_ moment: HeraMoment) -> Set<MetricID> {
+            Set(moment.facts.filter { $0.metric?.info.group == .signals && $0.id == $0.metric?.rawValue && $0.low != nil && $0.high != nil }.compactMap(\.metric))
+        }
+        let shown: Set<MetricID> = [.hrv, .sleepingHeartRate, .restingHeartRate, .respiratoryRate, .wristTemperature, .oxygen]
+        var moment = Self.moment()
+        #expect(counted(moment) == shown)
+        let range = MetricGlance(.restingHeartRate, series: try #require(Self.series[.restingHeartRate]), on: moment.day).range
+        #expect(moment.facts.first { $0.id == "restingHeartRate" }?.high == range.high)
+
+        // The same day with a pulse far above the usual one.
+        let day = moment.day
+        moment.record.values[.restingHeartRate] = 90
+        moment.series[.restingHeartRate]?[day] = 90
+        let context = moment.context(.recovery, persona: .hera()).on(german: false), text = HeraVoice(context: context).signals?.line.text ?? ""
+        #expect(!text.isEmpty && !text.hasPrefix("All "), "\(text)")
     }
 
     @Test("One hour for the last coffee: Hera's own for today, or the fixed one of the sleep program")

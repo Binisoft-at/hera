@@ -39,8 +39,8 @@ private struct HealthStepRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(step.title.text).font(.headline).foregroundStyle(Palette.text)
                     Text(step.text.text).font(.subheadline).foregroundStyle(Palette.body)
-                    Text(verbatim: "\(step.part.pillar.title) \(gain) · \(tr("28 d", "28 T"))").font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(Palette.label)
-                        .accessibilityLabel(tr("\(step.part.pillar.title), \(gain) points after four weeks", "\(step.part.pillar.title), \(gain) Punkte nach vier Wochen"))
+                    Text(verbatim: "\(tr("Total", "Gesamt")) \(gain) · \(tr("28 d", "28 T"))").font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(Palette.label)
+                        .accessibilityLabel(tr("Total, \(gain) points after four weeks", "Gesamt, \(gain) Punkte nach vier Wochen"))
                     if let goal = step.goal {
                         Pill(text: goal.text, symbol: "target", tint: step.part.pillar.ink)
                             .accessibilityLabel(tr("Fits your goal \(goal.text)", "Passt zu deinem Ziel \(goal.text)"))

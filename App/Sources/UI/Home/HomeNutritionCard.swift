@@ -9,7 +9,7 @@ struct HomeNutritionCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HomeSection(title: HomeCard.nutrition.title, detail: nutrition.band?.title) {
+        HomeSection(title: HomeCard.nutrition.title, detail: score) {
             HeraCard(padding: 0) {
                 VStack(spacing: 0) {
                     Button { app.open(.metric(.nutrition)) } label: {
@@ -29,6 +29,11 @@ struct HomeNutritionCard: View {
                 }
             }
         }
+    }
+
+    /// "83 · Good", like the other scores of the page.
+    private var score: String? {
+        nutrition.score.rounded.map { ["\($0)", nutrition.band?.title].compactMap { $0 }.joined(separator: " · ") }
     }
 
     // MARK: Food
@@ -65,7 +70,7 @@ struct HomeNutritionCard: View {
             name()
             Spacer(minLength: 4)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(metric.text(value)).font(.footnote.weight(.semibold)).foregroundStyle(Palette.text)
+                Text(metric.text(value, withUnit: target == nil)).font(.footnote.weight(.semibold)).foregroundStyle(Palette.text)
                 if let target { Text(verbatim: "/ \(metric.text(target))").font(.caption).foregroundStyle(Palette.label) }
             }
             .lineLimit(1)
@@ -98,7 +103,6 @@ struct HomeNutritionCard: View {
         let metric: MetricID
         let title: String
         let value: String
-        var spokenTitle: String?
         var note: (sign: StatSign, text: String, spoken: String)?
         var id: MetricID { metric }
     }
@@ -110,7 +114,8 @@ struct HomeNutritionCard: View {
         }
         if app.isToday, let caffeine = app.health.tonight.caffeine, caffeine.total > 0 {
             let time = ClockTime(caffeine.bedtime).text, left = MetricID.caffeine.text(caffeine.atBedtime)
-            result.append(Fact(metric: .caffeine, title: MetricID.caffeine.title, value: MetricID.caffeine.text(caffeine.remaining), spokenTitle: tr("Caffeine left", "Koffein übrig"),
+            // What is still in the body, not what was drunk: the timeline below lists the coffees.
+            result.append(Fact(metric: .caffeine, title: tr("Caffeine left", "Koffein übrig"), value: MetricID.caffeine.text(caffeine.remaining),
                                note: caffeine.bedtime <= Date() ? nil : (StatSign.bedtime, left, tr("\(left) at \(time)", "\(left) um \(time)"))))
         } else if let total = nutrition.intake[.caffeine], total > 0 {
             result.append(Fact(metric: .caffeine, title: MetricID.caffeine.title, value: MetricID.caffeine.text(total)))
@@ -139,7 +144,7 @@ struct HomeNutritionCard: View {
 
     private func cell(_ fact: Fact) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label(fact.title, systemImage: fact.metric.symbol).font(.caption).foregroundStyle(ScoreKind.nutrition.ink).accessibilityLabel(fact.spokenTitle ?? fact.title)
+            Label(fact.title, systemImage: fact.metric.symbol).font(.caption).foregroundStyle(ScoreKind.nutrition.ink)
             ShortText(fact.value).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
             if let note = fact.note {
                 Text("\(note.sign.inline) \(note.text)").font(.caption2).foregroundStyle(Palette.label).monospacedDigit().accessibilityLabel(note.spoken)

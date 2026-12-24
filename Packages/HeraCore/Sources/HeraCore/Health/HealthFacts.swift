@@ -53,6 +53,8 @@ public extension HealthSource {
     /// The app that owns the part. nil for Hera's own.
     var app: SiblingApp? { if case .app(let app, _) = self { app } else { nil } }
     var day: DayKey? { if case .app(_, let day) = self { day } else { nil } }
+    /// Maria's newest number is taken as it is. George's and Nina's parts are averages of their days, like Hera's own.
+    var isAverage: Bool { app != .maria }
 }
 
 public extension HealthHistory {

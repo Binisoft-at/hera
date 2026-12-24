@@ -31,7 +31,7 @@ enum HeraFileExample {
     step,hills,effort,"{{How hard was it?|Wie anstrengend war es?}}",,question,,,,,"{{easy; good; too much|leicht; passend; zu viel}}"
 
     type,key,title,text,say,kind,days,time,sound,bell,style
-    session,wind-down,"{{Wind down|Runterkommen}}","{{Lie down, lamp off, phone away.|Hinlegen, Licht aus, Handy weg.}}","{{Good evening. [pause 2s] The day is done. Nothing more has to happen now. [pause 4s]|Guten Abend. [pause 2s] Der Tag ist vorbei. Jetzt muss nichts mehr passieren. [pause 4s]}}",audio,daily,bed-20,rain,end,meditative
+    session,wind-down,"{{Fall asleep calmly|Ruhig einschlafen}}","{{Lie down, lamp off, phone away.|Hinlegen, Licht aus, Handy weg.}}","{{Good evening. [pause 2s] The day is done. Nothing more has to happen now. [pause 4s]|Guten Abend. [pause 2s] Der Tag ist vorbei. Jetzt muss nichts mehr passieren. [pause 4s]}}",audio,daily,bed-20,rain,end,meditative
 
     type,title,say,kind,duration,breath,style
     step,"{{Breathe slowly|Langsam atmen}}","{{Breathe in through your nose, and longer out.|Atme durch die Nase ein, und länger aus.}}",breathe,3m,4-0-6-0,

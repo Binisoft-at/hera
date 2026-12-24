@@ -2,8 +2,9 @@
 # Pictures of every screen for a review, also further down the page. Hera only; the short set for every
 # "[screenshots]" commit is scripts/ci/screenshots.sh. Runs after scripts/ci/build.sh. Output: ci-logs/shots.
 # "home:4" = the top and three pages further down (light), and the top in dark.
-#   usage: scripts/hera/pictures.sh [phone] [extra] [watch] [mac]
-# "extra" is the iPhone with very large text and without Hera.
+#   usage: scripts/hera/pictures.sh [phone] [extra] [watch] [mac] [alone]
+# "extra" is the iPhone with very large text and without Hera. "alone" shows somebody who has none of our other apps. It only
+# comes when it is asked for, because the rest already takes about an hour.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 . scripts/ci/config.sh
@@ -11,7 +12,7 @@ shots="$LOG_DIR/shots"
 mkdir -p "$shots"
 parts=${*:-phone extra watch mac}
 
-PHONE=${PHONE:-"home:6 journal:4 fitness:6 biology:4 healthscore:4 soulscore:3 healthpart/fitness:3 strain:5 recovery:5 sleep:6 stress:4 energy:4 nutrition:4 metric/hrv:4 metric/weight:3 metric/steps:3
+PHONE=${PHONE:-"home:6 journal:4 fitness:6 biology:4 healthscore:4 soulscore:3 healthpart/fitness:3 healthpart/wellbeing:2 healthpart/calm:2 healthpart/nutrition:2 strain:5 recovery:5 sleep:6 stress:4 energy:4 nutrition:4 metric/hrv:4 metric/weight:3 metric/steps:3
   metric/vo2Max:3 metric/restingHeartRate:3 metric/systolic:3 metric/sleepBank:3 metric/wakeTime:2 contributor/vo2max:2 smoking:3 biology/share:1 guide/bloodtest:3 bioage:4 bioage/waiting:1 bioage/birthday:1 bioage/older:1 bioage/even:1 confidence:3 metrics:4 biomarkers:4 biomarker/ldl:4 labreport:3 programs:4 program:4 newprogram:3 workouts:2 workout:3 insights:4 apps:2 guide:3 charts:4
   create:1 session:1 session/training:1 goal:1 experiment:1 experiment/new:1 factor:1 factor/alcohol:1 journalsetup:1 buddy:1 buddy/why:1 buddy/chats:1 buddy/old:1 import:2 import/training:1 questionnaire:1 welcome:1 welcome/profile:1 checkin:1
   people:2 person:3 person/Mia:2 invite:1 invite/file:1 accept:1 confirm:1 sharechoice:2 consent:1 work/reading:1 work/history-open:1 work/lock-open:1 work/failed-open:1 work/news-open:1
@@ -20,6 +21,8 @@ PHONE=${PHONE:-"home:6 journal:4 fitness:6 biology:4 healthscore:4 soulscore:3 h
 # The same pages with very large text, and without Hera ("Quiet").
 LARGE=${LARGE:-"home recovery healthscore biology bioage journal program charts sleepnote profile settings welcome buddy buddy/chats people"}
 QUIET=${QUIET:-"home recovery biology journal buddy settings welcome import"}
+# What has to work with Apple Health, the journal and Hera herself.
+ALONE=${ALONE:-"home:6 healthscore:4 soulscore:3 sleep:6 nutrition:4 fitness:6 recovery:5 settings:1 people:2 welcome:1"}
 WATCH=${WATCH:-"scores about energy health night journal plan breathe breathed older older:energy empty"}
 MAC=${MAC:-"home journal fitness biology sleep healthscore bioage programs charts settings buddy buddy/old tour"}
 MAC_DARK=${MAC_DARK:-"home recovery biology bioage settings buddy tour"}
@@ -55,10 +58,10 @@ sys.exit(0 if all(max(rows[c::step]) - min(rows[c::step]) < 40 for c in range(3)
 }
 
 # Some Macs need 15 seconds for a start that takes others two. Every picture then waits longer, or it shows nothing.
-measure_pace() {
+measure_pace() { # <more arguments…>
   local begin=$SECONDS
   xcrun simctl terminate "$id" "$bundle" 2>/dev/null
-  xcrun simctl launch "$id" "$bundle" -Demo > /dev/null
+  xcrun simctl launch "$id" "$bundle" -Demo "$@" > /dev/null
   while is_blank && [ $((SECONDS - begin)) -lt 60 ]; do sleep 1; done
   local seconds=$((SECONDS - begin))
   slower=0; [ "$seconds" -gt 5 ] && slower=$((seconds * 3 / 2))
@@ -74,7 +77,7 @@ shoot() { # <file> <seconds> <arguments…>, on the iPhone that start_phone has 
   xcrun simctl io "$id" screenshot "$shots/$file.png" > /dev/null 2>&1
 }
 
-start_phone() {
+start_phone() { # <more arguments…>, the same that every picture gets
   local app="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/$IOS_PRODUCT.app"
   [ -d "$app" ] || { echo "no iOS build"; return 1; }
   bundle=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist")
@@ -85,14 +88,16 @@ start_phone() {
   xcrun simctl install "$id" "$app"
   # The first start works out the demo person; every later one reads the result. The patterns come last, and a start
   # that is stopped before they are found leaves every later picture with "no patterns yet".
-  xcrun simctl launch "$id" "$bundle" -Demo > /dev/null; sleep 45
   local demo waited
   demo="$(xcrun simctl get_app_container "$id" "$bundle" data)/tmp/hera-demo.json"
+  # What another part left there would look finished, but can belong to somebody with other apps.
+  rm -f "$demo"
+  xcrun simctl launch "$id" "$bundle" -Demo "$@" > /dev/null; sleep 45
   for ((waited = 0; waited < 40; waited++)); do
     grep -q '"insights":{' "$demo" 2>/dev/null && break
     sleep 5
   done
-  measure_pace
+  measure_pace "$@"
 }
 
 phone() {
@@ -130,6 +135,22 @@ extra() {
     shoot "iphone-$(echo "$name" | tr '/' '-')-large" 9 $(arguments "$name")
   done
   xcrun simctl ui "$id" content_size large
+  xcrun simctl shutdown "$id"
+}
+
+alone() {
+  local id bundle entry name pages file page
+  start_phone -DemoAlone YES || return
+  xcrun simctl ui "$id" appearance light
+  for entry in $ALONE; do
+    name=${entry%:*}; pages=${entry##*:}; file=$(echo "$name" | tr '/' '-')
+    # shellcheck disable=SC2046
+    shoot "iphone-$file-alone" 9 $(arguments "$name") -DemoAlone YES
+    for ((page = 1; page < pages; page++)); do
+      # shellcheck disable=SC2046
+      shoot "iphone-$file-alone-$((page + 1))" 10 $(arguments "$name") -DemoAlone YES -DemoScroll $page
+    done
+  done
   xcrun simctl shutdown "$id"
 }
 

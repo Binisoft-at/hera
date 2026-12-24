@@ -11,8 +11,11 @@ import HeraReadiness
 public struct DemoWorld: Sendable {
     public static let days = 120
 
-    /// Made once per launch, for the current day.
-    public static let shared = DemoWorld(now: Date(), timeZone: .current)
+    /// The apps something of the made-up person comes from.
+    public static let apps: Set<SiblingApp> = [.george, .nina, .maria, .theo, .finn]
+
+    /// Made once per launch, for the current day. Whoever doesn't have an app doesn't read its name in the tour either.
+    public static let shared = DemoWorld(now: Date(), timeZone: .current, apps: SiblingApps.known)
 
     public let health: DemoHealth
     public let files: [ExchangeDayFile]
@@ -28,10 +31,11 @@ public struct DemoWorld: Sendable {
     public let customFactor: JournalFactor
     let sisters: DemoSisters
 
-    public init(now: Date, timeZone: TimeZone, count: Int = Self.days) {
+    /// - Parameter apps: what this person has. Everything else comes from Apple Health, the journal and Hera herself.
+    public init(now: Date, timeZone: TimeZone, count: Int = Self.days, apps: Set<SiblingApp> = Self.apps) {
         let today = DayKey(now, timeZone: timeZone), first = today - (count - 1)
-        health = DemoHealth(count: count, now: now, timeZone: timeZone, hasEarlyStart: true)
-        sisters = DemoSisters(health.days, today: today, now: now)
+        health = DemoHealth(count: count, now: now, timeZone: timeZone, hasEarlyStart: true, hasGeorge: apps.contains(.george))
+        sisters = DemoSisters(health.days, today: today, now: now, apps: apps)
         var person = Person(profile: DemoHealth.profile, answers: Self.questionnaire(on: today - 40), startedOn: today - 75)
         person.name = "Alex"
         person.nutrition.water = 2_500
@@ -77,7 +81,9 @@ public struct DemoWorld: Sendable {
             answer("stressFelt", .scale(Int(Stats.clamp(dice.around(isWeekend ? 1.8 : 2.9, 0.9).rounded(), 1, 5))))
             for (id, value) in evening.answers(isLate: isLate, isSick: isSick) { answer(id, value) }
         }
-        for day in DayKey.range(max(first, today - 60), today) { files += Self.files(day, now: now, timeZone: timeZone) }
+        for day in DayKey.range(max(first, today - 60), today) {
+            files += Self.files(day, now: now, timeZone: timeZone).filter { file in apps.contains { $0.rawValue == file.source } }
+        }
         self.answers = answers
         self.checkIns = checkIns
         self.modes = modes

@@ -122,7 +122,7 @@ public extension ProgramRule {
         return sentence.prefix(1).uppercased() + sentence.dropFirst()
     }
 
-    /// "“Dim the lights” and “Wind down” start 30 min earlier": the same shift of several items is said once. nil for all other rules.
+    /// "“Dim the lights” and “Fall asleep calmly” start 30 min earlier": the same shift of several items is said once. nil for all other rules.
     private func sharedShift(in program: Program) -> String? {
         var titles: [String] = [], lengths: Set<Int> = []
         for action in actions {

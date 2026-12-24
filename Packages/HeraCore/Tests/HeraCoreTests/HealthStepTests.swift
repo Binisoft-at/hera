@@ -42,6 +42,13 @@ struct HealthStepTests {
         // What stood there yesterday keeps a small lead, but no more than that.
         #expect(HealthSteps.rank(gains, shown: ["gratitude"]).map(\.id).first == .gratitude)
         #expect(HealthSteps.rank(gains, shown: ["daylight"]).map(\.id).first == .people)
+        // Three steps for the Soul would hide that there is something to do elsewhere too, so another pillar comes second even with less.
+        func candidate(_ id: HealthStepID, _ gain: Double, wanted: Bool = false) -> HealthSteps.Candidate {
+            HealthSteps.Candidate(id: id, gain: gain, goal: wanted ? GoalPlan(key: "goal", metric: .fiber, goal: ValueGoal(.atLeast, 35)) : nil)
+        }
+        #expect(HealthSteps.rank([candidate(.people, 1.2), candidate(.quiet, 0.9), candidate(.nature, 0.8), candidate(.food, 0.16, wanted: true)]).map(\.id) == [.people, .food, .quiet])
+        #expect(HeraFormat.signed(0.16, decimals: 1) == "+0.2")
+        #expect(HealthSteps.rank([candidate(.food, 0.14, wanted: true), candidate(.steps, 0.4)]).isEmpty, "too small to say, even for a goal")
         for metric in [MetricID.weight, .bodyFat, .waist] { #expect(HealthStepID.steps.fits(metric) && !HealthStepID.food.fits(metric)) }
     }
 

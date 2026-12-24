@@ -102,6 +102,11 @@ struct ShortFormTests {
         SiblingApps.remember([.george])
         #expect(SiblingApps.known == [.george, .maria, .thalia] && SiblingApps.knows(.thalia) && !SiblingApps.knows(.nina))
         #expect(UserDefaults.standard.stringArray(forKey: "hera.siblings") == ["george", "maria", "thalia"])
+        // A demo shows somebody else, and the real person keeps what they have.
+        SiblingApps.pretend([.nina])
+        #expect(SiblingApps.known == [.nina])
+        SiblingApps.pretend([])
+        #expect(SiblingApps.known.isEmpty && UserDefaults.standard.stringArray(forKey: "hera.siblings") == ["george", "maria", "thalia"])
         SiblingApps.forget()
         #expect(SiblingApps.known.isEmpty && UserDefaults.standard.stringArray(forKey: "hera.siblings") == nil)
     }
