@@ -167,7 +167,7 @@ struct MetricHeader: View {
     }
 
     private func note(_ glance: MetricGlance, _ card: ScoreCard?) -> Text? {
-        if glance.value == nil, app.health.isPreparing { return Text(tr("Hera is still calculating", "Hera rechnet noch")) }
+        if glance.value == nil, app.health.isPreparing { return Text(tr("I am still calculating", "Ich rechne noch")) }
         if let card {
             // Said once is enough: "so far" stands next to the number, and the sentence below counts what is still missing.
             switch card.result.state {

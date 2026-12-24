@@ -13,13 +13,18 @@ struct DemoCharts: View {
     private let look = LaunchOptions.current.screen?.split(separator: ":").dropFirst().first.map(String.init)
 
     var body: some View {
-        HeraPage(spacing: Space.large) {
+        // No page before the charts are there: otherwise -DemoScroll scrolls an empty one.
+        ZStack {
             if let demo {
-                ribbons(demo)
-                night(demo.record)
-                trends
+                HeraPage(spacing: Space.large) {
+                    ribbons(demo)
+                    night(demo.record)
+                    trends
+                }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Palette.background.ignoresSafeArea())
         .environment(\.colorScheme, look == "dark" ? .dark : scheme)
         .dynamicTypeSize(look == "large" ? .accessibility3 : .large)
         .task {

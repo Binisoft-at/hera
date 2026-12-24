@@ -78,8 +78,10 @@ struct RibbonCanvas: View, Equatable {
         guard style == .full else { return }
         for date in hours(isWide: size.width >= ChartSize.wide) {
             let x = place.x(date)
-            guard x >= plot.minX + 8, x <= plot.maxX - 12 else { continue }
-            context.draw(axis(ClockTime(date, timeZone: ribbon.timeZone).axisText), at: CGPoint(x: x, y: size.height), anchor: .bottom)
+            guard date >= ribbon.domain.lowerBound, x <= plot.maxX - 12 else { continue }
+            // The first hour of a chart that begins with it stands inside.
+            let isFirst = x < plot.minX + 8
+            context.draw(axis(ClockTime(date, timeZone: ribbon.timeZone).axisText), at: CGPoint(x: isFirst ? 0 : x, y: size.height), anchor: isFirst ? .bottomLeading : .bottom)
         }
     }
 

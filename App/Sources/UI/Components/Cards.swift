@@ -45,7 +45,9 @@ struct SectionTitle: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
+            // "2/6" belongs to the title. Words stand below it.
+            let layout = (detail?.count ?? 0) <= 5 ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.small)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            layout {
                 Text(title).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
                 if let detail { ShortText(detail, spoken: spokenDetail).font(.footnote).foregroundStyle(Palette.label) }
             }

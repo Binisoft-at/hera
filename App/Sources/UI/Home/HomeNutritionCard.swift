@@ -49,19 +49,27 @@ struct HomeNutritionCard: View {
 
     private func macro(_ metric: MetricID, _ value: Double?, _ target: Double?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                // Without the priority the name shrinks although there is room.
-                Text(metric.title).font(.footnote).foregroundStyle(Palette.body).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
-                Spacer(minLength: 4)
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(metric.text(value)).font(.footnote.weight(.semibold)).foregroundStyle(Palette.text)
-                    if let target { Text(verbatim: "/ \(metric.text(target))").font(.caption).foregroundStyle(Palette.label) }
-                }
-                .lineLimit(1)
-                .fixedSize()
+            let name = Text(metric.title).font(.footnote).foregroundStyle(Palette.body).lineLimit(1)
+            // A name that may shrink does so even with room. It only may where it has to.
+            ViewThatFits(in: .horizontal) {
+                macroLine(metric, value, target) { name.fixedSize() }
+                macroLine(metric, value, target) { name.minimumScaleFactor(0.7) }
             }
             .monospacedDigit()
             ShareBar(share: share(value, of: target), colors: ScoreKind.nutrition.gradient)
+        }
+    }
+
+    private func macroLine(_ metric: MetricID, _ value: Double?, _ target: Double?, @ViewBuilder name: () -> some View) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            name()
+            Spacer(minLength: 4)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(metric.text(value)).font(.footnote.weight(.semibold)).foregroundStyle(Palette.text)
+                if let target { Text(verbatim: "/ \(metric.text(target))").font(.caption).foregroundStyle(Palette.label) }
+            }
+            .lineLimit(1)
+            .fixedSize()
         }
     }
 
