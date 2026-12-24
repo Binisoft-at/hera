@@ -75,8 +75,12 @@ struct PlacePage: View {
         case .apps: AppsView()
         case .guide: GuideView()
         case .guideTopic(let topic): GuideTopicPage(topic: topic)
+        case .healthPart(let part): HealthPartPage(part: part)
+        case .circle: CircleView()
+        case .friend(let id): FriendView(id: id)
+        case .profile: ProfileView()
         case .create: CreateView()
-        case .buddy(let question): BuddyChatView(question: question)
+        case .buddy(let question, let isNew): BuddyChatView(question: question, isNew: isNew)
         case .importData(let start): ImportView(start: start)
         case .settings: SettingsView()
         case .checkIn: CheckInView()
@@ -92,6 +96,13 @@ struct PlacePage: View {
         case .arrangeHome: ArrangeHomeView()
         case .metricGroup(let id): MetricGroupEditor(id: id)
         case .welcome: WelcomeView()
+        case .invite: InviteView()
+        case .letter(let data): LetterView(data: data)
+        case .circleChoice(let id): CircleChoiceEditor(id: id)
+        case .sleepNote(let day): SleepNoteSheet(day: day)
+        #if DEBUG
+        case .demoCharts: DemoCharts()
+        #endif
         #if DEBUG && os(iOS)
         case .demoWidgets: DemoWidgets()
         #endif

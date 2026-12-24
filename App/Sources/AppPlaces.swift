@@ -48,9 +48,16 @@ enum AppPlace: Identifiable, Hashable {
     case guide
     /// One page of the guide, straight from the place it explains.
     case guideTopic(GuideTopic)
+    /// One part of the Health Score.
+    case healthPart(StandingPartID)
+    /// The people this person shares with.
+    case circle
+    case friend(UUID)
+    case profile
     // Sheets
     case create
-    case buddy(question: String?)
+    /// `isNew`: an empty chat instead of the last one.
+    case buddy(question: String?, isNew: Bool = false)
     case importData(ImportStart)
     case settings
     case checkIn
@@ -67,6 +74,16 @@ enum AppPlace: Identifiable, Hashable {
     case arrangeHome
     case metricGroup(UUID?)
     case welcome
+    case invite
+    /// `CircleLetter.bytes`
+    case letter(Data)
+    /// What one person may see.
+    case circleChoice(UUID)
+    case sleepNote(DayKey)
+    #if DEBUG
+    /// Only for pictures.
+    case demoCharts
+    #endif
     #if DEBUG && os(iOS)
     /// Only for pictures.
     case demoWidgets
@@ -77,7 +94,7 @@ enum AppPlace: Identifiable, Hashable {
     var isPage: Bool {
         switch self {
         case .metric, .allMetrics, .programs, .program, .biomarkers, .biomarker, .contributor, .labReport, .confidence, .workout, .workouts, .insights, .apps, .guide,
-             .guideTopic: true
+             .guideTopic, .healthPart, .circle, .friend, .profile: true
         default: false
         }
     }

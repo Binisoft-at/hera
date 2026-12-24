@@ -142,6 +142,11 @@ enum FaceText {
     static var openForToday: String { tr("Open Hera for today's numbers.", "Öffne Hera für die Werte von heute.") }
     /// From when a number is that isn't from today.
     static func asOf(_ age: String) -> String { tr("As of \(age)", "Stand: \(age)") }
+    /// "82", "≈82" while it may still move, "–" without one. Nothing fits before three digits.
+    static func number(_ value: Int?, isAbout: Bool) -> String {
+        guard let value else { return "–" }
+        return isAbout && value < 100 ? "≈\(value)" : "\(value)"
+    }
     /// For VoiceOver, which would read a dash as nothing.
     static func spoken(_ result: ScoreResult) -> String {
         result.value == nil || !result.state.hasNumber ? tr("No number yet", "Noch kein Wert") : result.kind.metric.text(result.value)

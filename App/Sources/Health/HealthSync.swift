@@ -27,12 +27,16 @@ final class HealthSync {
     /// The person shared only the last 30 days (iOS 27).
     private(set) var sharedSince: DayKey?
     private(set) var problems: [String] = []
+    /// The newest days couldn't be read, although the iPhone is unlocked.
+    private(set) var hasFailed = false
 
     /// Values from this day on are new in the archive. Hera calculates them and comes back when done.
     var onNewDays: ((_ first: DayKey) async -> Void)?
     /// Another part of the past is in the archive, and with `isComplete` all of it. Then it's calculated in one go.
     var onPast: ((_ isComplete: Bool) async -> Void)?
     var onProfile: ((HealthReader) async -> Void)?
+    /// Tonight's sleep may still change.
+    @ObservationIgnored var isNightOpen: () -> Bool = { false }
 
     private let store = HKHealthStore()
     private let archive: Archive
@@ -99,6 +103,17 @@ final class HealthSync {
     }
     /// Nobody waits for a reading of years in the background, and iOS would stop it after seconds.
     var hasTime: Bool { isResting || UIApplication.shared.applicationState != .background }
+
+    struct PastReading: Equatable { var done, total: Int }
+
+    /// Days of the past read so far. nil while none are read.
+    var past: PastReading? {
+        guard case .readingHistory(let done, let total) = phase else { return nil }
+        return PastReading(done: done, total: total)
+    }
+
+    /// From when the newest values are.
+    var freshAt: Date? { lastRead }
 
     /// 0…1 for the progress line on Home.
     var historyProgress: Double? {

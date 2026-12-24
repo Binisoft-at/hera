@@ -3,9 +3,10 @@ import Accessibility
 import BinisoftKit
 import HeraCore
 
-/// The chat with Hera. `question` is asked as soon as the chat is there, for example from a chip on a page.
+/// The chat with Hera. `question` is asked as soon as the chat is there, for example from a chip on a page. `isNew` begins an empty one.
 struct BuddyChatView: View {
     let question: String?
+    var isNew = false
 
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

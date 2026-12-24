@@ -26,6 +26,13 @@ final class WatchLink {
         deliver(toComplication: !snapshot.forWidgets.looksLike(before?.forWidgets))
     }
 
+    /// `news`: how much the faces of the watch would change.
+    func send(_ snapshot: HeraSnapshot, news: HeraSnapshot.News) { send(snapshot) }
+
+    /// A `NightFile`, so the watch can calculate the coming night by itself.
+    func send(night data: Data, madeAt: Date) {}
+    func wantsNight(now: Date) -> Bool { false }
+
     /// The health data were deleted here: the watch has to forget them too, also when it is out of reach right now.
     func erase() {
         guard WCSession.isSupported(), last != nil else { return }

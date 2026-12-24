@@ -10,6 +10,8 @@ struct ScoreRing: View {
     /// Today's target zone for strain, 0…100.
     var target: ClosedRange<Double>?
     var showsNumber = true
+    /// The number may still move: "≈" before it, and no glow.
+    var isAbout = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = 0.0
@@ -34,7 +36,7 @@ struct ScoreRing: View {
         .onChange(of: percent) { _, new in animate(to: new) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(score.kind.title)
-        .accessibilityValue(spokenValue)
+        .accessibilityValue(isAbout && score.state.hasNumber ? tr("About \(spokenValue)", "Ungefähr \(spokenValue)") : spokenValue)
     }
 
     private func animate(to value: Double) {
@@ -55,7 +57,7 @@ struct ScoreRing: View {
             .trim(from: 0, to: max(0.004, min(1, shown / 100)))
             .stroke(score.kind.ringGradient(filled: percent / 100), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
             .rotationEffect(.degrees(-90))
-            .shadow(color: score.state == .provisional ? .clear : score.kind.gradient[1].opacity(0.35), radius: lineWidth * 0.5)
+            .shadow(color: isAbout || score.state == .provisional ? .clear : score.kind.gradient[1].opacity(0.35), radius: lineWidth * 0.5)
     }
 
     private func targetArc(_ range: ClosedRange<Double>) -> some View {
@@ -79,11 +81,12 @@ struct ScoreRing: View {
                 .foregroundStyle(Palette.label)
         default:
             HStack(alignment: .firstTextBaseline, spacing: 0) {
+                if isAbout { Text(verbatim: "≈").font(.system(size: size * 0.29, weight: .semibold, design: .rounded)).foregroundStyle(Palette.label) }
                 Text(verbatim: "\(score.rounded ?? 0)")
                     .font(.system(size: size * 0.29, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                if !score.kind.metric.info.unit.en.isEmpty {
+                if !isAbout, !score.kind.metric.info.unit.en.isEmpty {
                     Text(verbatim: "%").font(.system(size: size * 0.16, weight: .medium, design: .rounded))
                 }
             }

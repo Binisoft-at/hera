@@ -28,6 +28,9 @@ final class BuddyCenter {
 
     @ObservationIgnored weak var app: AppModel?
     let isDemo: Bool
+    /// Where chats are kept.
+    let store: any ChatStore
+    let shelf: ChatShelf
 
     private(set) var chat = BuddyChat()
     private(set) var isWorking = false
@@ -86,8 +89,12 @@ final class BuddyCenter {
     /// Never travels to the Mac (see `Archive.copies`).
     private static let chatKey = Archive.chatKey
 
-    init(isDemo: Bool) {
+    /// Without `chats` they are only kept until Hera closes.
+    init(isDemo: Bool, chats: (any ChatStore)? = nil) {
         self.isDemo = isDemo
+        let store = chats ?? MemoryChatStore()
+        self.store = store
+        shelf = ChatShelf(store: store)
         settings = isDemo ? HeraCloud.standardSettings : Self.kept("buddy.settings") ?? HeraCloud.standardSettings
         tone = isDemo ? .calm : Self.kept("buddy.tone") ?? .calm
         policy = isDemo ? OverlayPolicy() : Self.kept("buddy.policy") ?? OverlayPolicy()
@@ -287,6 +294,14 @@ final class BuddyCenter {
     }
 
     // MARK: Chat
+
+    func loadChats() async { await loadChat() }
+
+    /// False when something is still there.
+    func eraseChats() async -> Bool {
+        clearChat()
+        return true
+    }
 
     func loadChat() async {
         guard let app else { return }
