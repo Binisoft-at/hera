@@ -622,6 +622,7 @@ final class BuddyCenter {
 
     private func readKey() {
         guard Self.allowsCloud else { return }
+        SecretStore.tidy(.claude)
         maskedKey = SecretStore.text(.claude).map(ClaudeKey.masked)
         keyState = maskedKey == nil ? .none : .saved
     }

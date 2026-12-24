@@ -15,11 +15,31 @@ enum SecretStore {
 
         /// AI keys are the same for every Binisoft app; the link belongs to Hera alone.
         var isShared: Bool { self != .link }
-        var service: String { isShared ? "at.binisoft.shared" : "at.binisoft.hera" }
+
+        /// Where the item is kept. After the first come places of earlier versions, which are only read and cleared.
+        fileprivate var places: [Place] {
+            switch self {
+            // The first is where BinisoftKit's `AIKeychain` keeps it, so one key works in every Binisoft app.
+            case .claude: [Place(service: "at.binisoft.ai.anthropic", account: "api-key"), Place(service: "at.binisoft.shared", account: rawValue)]
+            case .elevenLabs: [Place(service: "at.binisoft.shared", account: rawValue)]
+            case .link: [Place(service: "at.binisoft.hera", account: rawValue)]
+            }
+        }
+    }
+
+    fileprivate struct Place {
+        var service: String, account: String
     }
 
     static func data(_ item: Item) -> Data? {
-        var query = base(item)
+        for place in item.places {
+            if let found = data(item, at: place) { return found }
+        }
+        return nil
+    }
+
+    private static func data(_ item: Item, at place: Place) -> Data? {
+        var query = base(item, place)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var found: CFTypeRef?
@@ -32,23 +52,46 @@ enum SecretStore {
 
     @discardableResult
     static func save(_ data: Data, _ item: Item) -> Bool {
+        let place = item.places[0]
         let changes: [String: Any] = [kSecValueData as String: data]
-        var status = SecItemUpdate(base(item) as CFDictionary, changes as CFDictionary)
+        var status = SecItemUpdate(base(item, place) as CFDictionary, changes as CFDictionary)
         if status == errSecItemNotFound {
-            var query = base(item)
+            var query = base(item, place)
             query[kSecValueData as String] = data
             query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
             query[kSecAttrLabel as String] = "Hera – \(item.rawValue)"
             status = SecItemAdd(query as CFDictionary, nil)
         }
-        if status != errSecSuccess { AppLog.warning("Keychain: saving \(item.rawValue) gave \(status)", category: "keys") }
-        return status == errSecSuccess
+        guard status == errSecSuccess else {
+            AppLog.warning("Keychain: saving \(item.rawValue) gave \(status)", category: "keys")
+            return false
+        }
+        clearEarlierPlaces(of: item)
+        return true
     }
 
     @discardableResult
     static func save(_ text: String, _ item: Item) -> Bool { save(Data(text.utf8), item) }
 
-    static func delete(_ item: Item) { SecItemDelete(base(item) as CFDictionary) }
+    static func delete(_ item: Item) {
+        for place in item.places { SecItemDelete(base(item, place) as CFDictionary) }
+    }
+
+    /// Brings an item from an earlier place to the one of today. A copy left behind would live on after another Binisoft app
+    /// deleted the key. The old one only goes once the new one is there.
+    static func tidy(_ item: Item) {
+        guard let old = item.places.dropFirst().lazy.compactMap({ data(item, at: $0) }).first else { return }
+        if data(item, at: item.places[0]) == nil {
+            guard save(old, item) else { return }
+        } else {
+            clearEarlierPlaces(of: item)
+        }
+        AppLog.info("Keychain: \(item.rawValue) is now where all Binisoft apps look for it", category: "keys")
+    }
+
+    private static func clearEarlierPlaces(of item: Item) {
+        for place in item.places.dropFirst() { SecItemDelete(base(item, place) as CFDictionary) }
+    }
 
     /// "TEAMID.at.binisoft.shared", filled in when the app is signed. Without a signature there is no shared group.
     private static let sharedGroup: String? = {
@@ -56,9 +99,9 @@ enum SecretStore {
         return group.isEmpty || group.contains("$(") || group.hasPrefix("at.") ? nil : group
     }()
 
-    private static func base(_ item: Item) -> [String: Any] {
+    private static func base(_ item: Item, _ place: Place) -> [String: Any] {
         var query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: item.service, kSecAttrAccount as String: item.rawValue,
+            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: place.service, kSecAttrAccount as String: place.account,
             kSecAttrSynchronizable as String: true, kSecUseDataProtectionKeychain as String: true,
         ]
         if item.isShared, let group = sharedGroup { query[kSecAttrAccessGroup as String] = group }
