@@ -29,7 +29,7 @@ public struct HealthStepContext: Sendable {
 /// What to do next. Every suggestion changes one number of the last six weeks and asks the same formulas again, so its gain is the one the
 /// score would really show. The person's goals and how easy it is decide the order.
 public enum HealthSteps {
-    /// 0…3 suggestions, the best first. Without a total there are none: then something is missing, not wrong.
+    /// 0…3 suggestions: the best one, then the best of the other pillars. Without a total there are none: then something is missing, not wrong.
     public static func next(_ standing: HealthStanding, inputs: HealthInputs, context: HealthStepContext) -> [HealthStep] {
         // A very high blood pressure needs a doctor, and nothing else next to it.
         guard standing.value != nil, !context.isUrgent else { return [] }

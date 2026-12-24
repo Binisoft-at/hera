@@ -22,12 +22,13 @@ public enum StatusTopic: String, CaseIterable, Sendable, Identifiable {
     case usualRange, usualTime, trainingLoad, weeklySets, muscleFreshness, vo2Max, heartRateRecovery, bloodPressure
     case sleepBank, sleepRegularity, health, confidence, biologicalAgeConfidence, scoreState
 
-    /// Without the words of numbers that nothing calculates yet, and without those that need George's sets for people who don't have him.
+    /// Without the words of numbers that nothing calculates yet, and without the sets of a week for people who don't have George. The freshness
+    /// stays for everybody: the page of a run or a tennis match shows it too.
     public static var shown: [StatusTopic] {
         allCases.filter { topic in
             switch topic {
             case .health: !MetricID.unfinished.contains(.healthScore)
-            case .weeklySets, .muscleFreshness: SiblingApps.knows(.george)
+            case .weeklySets: SiblingApps.knows(.george)
             default: true
             }
         }

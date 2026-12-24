@@ -204,7 +204,7 @@ private struct FitnessFreshnessCard: View {
         if SiblingApps.knows(.george) { logInGeorge } else {
             // Only for a day before the first sets.
             EmptyHint(symbol: "dumbbell", title: tr("No sets yet", "Noch keine Sätze"),
-                      message: tr("From the first workout with sets on I show which muscles are fresh again.",
+                      message: tr("From the first workout with sets on, I show which muscles are fresh again.",
                                   "Ab dem ersten Training mit Sätzen zeige ich, welche Muskeln wieder frisch sind."))
         }
     }
