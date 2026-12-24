@@ -85,6 +85,7 @@ private struct AcceptView: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(Palette.accent)
             }
+            .barGround()
         }
         .onAppear { if name.isEmpty { name = CircleName.clean(app.store.person.name ?? "") } }
     }

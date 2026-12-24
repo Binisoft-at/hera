@@ -41,4 +41,17 @@ extension View {
         self
         #endif
     }
+
+    /// Behind the buttons at the end of a page: the page fades out above them, so that no text shines through between or below them.
+    func barGround() -> some View {
+        background {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [Palette.background.opacity(0), Palette.background], startPoint: .top, endPoint: .bottom).frame(height: Space.large)
+                Palette.background
+            }
+            .padding(.top, -Space.medium)
+            .ignoresSafeArea(edges: .bottom)
+            .accessibilityHidden(true)
+        }
+    }
 }

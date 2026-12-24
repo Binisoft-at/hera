@@ -35,7 +35,7 @@ struct ClaudeConsentView: View {
             }
         }
         // A bar, not an inset: the list fades out behind it instead of running through the buttons.
-        .safeAreaBar(edge: .bottom, spacing: 0) { buttons }
+        .safeAreaBar(edge: .bottom, spacing: 0) { buttons.barGround() }
         .task(id: [hides, app.moment != nil]) { report = app.buddy.report("") }
     }
 

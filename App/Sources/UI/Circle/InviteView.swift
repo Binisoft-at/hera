@@ -50,6 +50,7 @@ struct InviteView: View {
                 if choice.isEmpty { Text(tr("You aren't showing anything yet.", "Du zeigst noch nichts.")).font(.footnote).foregroundStyle(Palette.label).padding(.top, Space.small) }
                 CircleBottomButton(title: tr("Create invitation", "Einladung machen"), isEnabled: !CircleName.clean(name).isEmpty) { make() }
             }
+            .barGround()
         }
     }
 
@@ -81,7 +82,7 @@ private struct InvitationReady: View {
             }
         }
         .safeAreaBar(edge: .bottom, spacing: 0) {
-            if app.circle.isByHand { CircleBottomButton(title: tr("Send invitation", "Einladung schicken")) { outgoing = app.circleFile(for: link.id) } }
+            if app.circle.isByHand { CircleBottomButton(title: tr("Send invitation", "Einladung schicken")) { outgoing = app.circleFile(for: link.id) }.barGround() }
         }
         .sharesCircleFile($outgoing) { app.circleFileWasSent($0) }
     }

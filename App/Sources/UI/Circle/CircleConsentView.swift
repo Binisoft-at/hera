@@ -58,6 +58,7 @@ struct CircleConsentView: View {
         }
         .safeAreaBar(edge: .bottom, spacing: 0) {
             CircleBottomButton(title: tr("Continue", "Weiter"), isEnabled: wants && (knowsAge || isOldEnough)) { withAnimation(.snappy) { app.circle.agree() } }
+                .barGround()
         }
     }
 }

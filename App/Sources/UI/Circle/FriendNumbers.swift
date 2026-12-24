@@ -121,16 +121,19 @@ private struct FriendNight: View {
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .firstTextBaseline) {
                             duration
-                            Spacer(minLength: Space.small)
-                            clock
+                            if !hasChart {
+                                Spacer(minLength: Space.small)
+                                clock
+                            }
                         }
                         VStack(alignment: .leading, spacing: 2) {
                             duration
-                            clock
+                            if !hasChart { clock }
                         }
                     }
                     .accessibilityElement(children: .combine)
-                    if night.parts.count > 1 { HypnogramChart(parts: parts, timeZone: .gmt, amounts: amounts) }
+                    // The times stand above the chart as on the own page. That line is also where the finger's reading appears.
+                    if hasChart { HypnogramChart(parts: parts, timeZone: .gmt, amounts: amounts, facts: facts) }
                 }
             }
         }
@@ -143,8 +146,13 @@ private struct FriendNight: View {
         return tr("Night to \(day)", "Nacht auf \(day)")
     }
 
+    private var hasChart: Bool { night.parts.count > 1 }
+    private var wokeUp: ClockTime? { night.parts.map(\.to).max().map { ClockTime(minutes: night.fellAsleep.minutes + $0) } }
+
+    private var facts: [Stat] { [Stat(.fellAsleep, night.fellAsleep.text)] + (wokeUp.map { [Stat(.wokeUp, $0.text)] } ?? []) }
+
     private var duration: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(HeraFormat.duration(minutes: Double(night.asleep))).font(.title2.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.text)
             if night.need > 0 {
                 let need = HeraFormat.duration(minutes: Double(night.need))
@@ -154,8 +162,8 @@ private struct FriendNight: View {
     }
 
     @ViewBuilder private var clock: some View {
-        if let last = night.parts.map(\.to).max() {
-            Text(verbatim: "\(night.fellAsleep.text) – \(ClockTime(minutes: night.fellAsleep.minutes + last).text)").font(.subheadline).monospacedDigit().foregroundStyle(Palette.body)
+        if let wokeUp {
+            Text(verbatim: "\(night.fellAsleep.text) – \(wokeUp.text)").font(.subheadline).monospacedDigit().foregroundStyle(Palette.body)
         }
     }
 
