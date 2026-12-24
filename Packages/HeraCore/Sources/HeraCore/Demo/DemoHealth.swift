@@ -10,10 +10,13 @@ public struct DemoHealth: Sendable {
     public let strength: [StrengthSession]
     private static let source = (id: "com.apple.health.demo", name: "Demo Watch", product: "Watch7,3")
 
-    /// - Parameter count: days up to `now`, today included.
-    public init(count: Int, now: Date, timeZone: TimeZone) {
+    /// - Parameters:
+    ///   - count: days up to `now`, today included.
+    ///   - hasEarlyStart: today began with a meditation and a ride on the bike. The day people look at then has more than a night in it, long
+    ///     before the training in the evening.
+    public init(count: Int, now: Date, timeZone: TimeZone, hasEarlyStart: Bool = false) {
         let today = DayKey(now, timeZone: timeZone), first = today - (count - 1)
-        var builder = Builder(first: first, today: today, now: now, timeZone: timeZone)
+        var builder = Builder(first: first, today: today, now: now, timeZone: timeZone, hasEarlyStart: hasEarlyStart)
         for day in DayKey.range(first, today) { builder.night(before: day) }
         for day in DayKey.range(first, today) { builder.day(day) }
         days = builder.result()
@@ -41,13 +44,13 @@ public struct DemoHealth: Sendable {
     }
 
     private struct Builder {
-        let first: DayKey, today: DayKey, now: Date, timeZone: TimeZone
+        let first: DayKey, today: DayKey, now: Date, timeZone: TimeZone, hasEarlyStart: Bool
         var days: [DayKey: HealthDay] = [:]
         var strength: [StrengthSession] = []
         var wake: [DayKey: Date] = [:], asleep: [DayKey: Date] = [:]
 
-        init(first: DayKey, today: DayKey, now: Date, timeZone: TimeZone) {
-            (self.first, self.today, self.now, self.timeZone) = (first, today, now, timeZone)
+        init(first: DayKey, today: DayKey, now: Date, timeZone: TimeZone, hasEarlyStart: Bool) {
+            (self.first, self.today, self.now, self.timeZone, self.hasEarlyStart) = (first, today, now, timeZone, hasEarlyStart)
             for day in DayKey.range(first - 1, today) {
                 let length = Int(day.end(in: timeZone).timeIntervalSince(day.start(in: timeZone)) / 60)
                 days[day] = HealthDay(day: day, timeZoneID: timeZone.identifier, minuteCount: length)
@@ -171,8 +174,22 @@ public struct DemoHealth: Sendable {
                 minute = minute.addingTimeInterval(60)
             }
             for walk in walks { move(walk.from, walk.to, rate: 98, spread: 5, steps: 108, effort: 3.6, &dice) }
+            if hasEarlyStart, day == today { earlyStart(day, up: up) }
             if !isWithoutSport(day) { sport(day, weekday, &dice) }
             totals(day, up: up, &dice)
+        }
+
+        /// Its own dice: every other number stays the same. On Saturday the long run follows, that is enough.
+        mutating func earlyStart(_ day: DayKey, up: Date) {
+            var dice = dice(day, 3)
+            let quiet = up.addingTimeInterval(1_200), start = up.addingTimeInterval(4_200), end = start.addingTimeInterval(60 * dice.between(22, 27).rounded())
+            if quiet.addingTimeInterval(600) <= now { add(quiet) { $0.mindful.append(DateInterval(start: quiet, duration: 600)) } }
+            guard weekday(day) != 5, end <= now else { return }
+            move(start, end, rate: 121, spread: 6, steps: 0, effort: 5.5, &dice)
+            let minutes = end.timeIntervalSince(start) / 60
+            let ride = WorkoutRecord(id: id(day, 3), kind: .cycling, start: start, end: end, activeKcal: (minutes * 6.8).rounded(), distanceMeters: (minutes * 31).rounded() * 10,
+                                     effort: 3, averageHeartRate: 118, maxHeartRate: 131, peakHeartRate: 128, sourceName: DemoHealth.source.name)
+            add(start) { $0.workouts.append(ride) }
         }
 
         func isWithoutSport(_ day: DayKey) -> Bool { isIll(day) || isIll(day - 1) || isIll(day - 2) }
@@ -292,8 +309,9 @@ public struct DemoHealth: Sendable {
             if !health.caffeine.isEmpty { health.totals[.caffeine] = health.caffeine.reduce(0) { $0 + $1.value } }
             if dice.next() < 0.6 {
                 let from = start.addingTimeInterval(3_600 * 21.4), to = from.addingTimeInterval(600)
-                if to <= now { health.mindful = [DateInterval(start: from, end: to)]; health.totals[.mindfulMinutes] = 10 }
+                if to <= now { health.mindful.append(DateInterval(start: from, end: to)) }
             }
+            if !health.mindful.isEmpty { health.totals[.mindfulMinutes] = health.mindful.coveredMinutes }
             health.readAt = now
             days[day] = health
         }
