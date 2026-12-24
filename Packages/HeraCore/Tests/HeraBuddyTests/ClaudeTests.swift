@@ -90,6 +90,10 @@ import Testing
         #expect(turn(stop: "end_turn", text: " \n").next == .giveUp(.emptyAnswer) && turn(stop: "max_tokens").next == .giveUp(.cutOff))
         #expect(turn(stop: "tool_use").next == .giveUp(.unreadable) && turn(stop: "brand_new").next == .giveUp(.unreadable))
         #expect(turn(stop: "stop_sequence", text: "a").next == .show("a"))
+        // An answer that came whole and can't be used is asked for once more, everything else is final.
+        #expect([0, 1].map { turn(stop: "schema_enforcement_failed").retryDelay(attempt: $0) } == [1, nil] && turn(stop: "end_turn").retryDelay(attempt: 0) == 1)
+        #expect(["refusal", "max_tokens", "tool_use", "model_context_window_exceeded"].allSatisfy { turn(stop: $0).retryDelay(attempt: 0) == nil })
+        #expect(turn(stop: "end_turn", text: "a").retryDelay(attempt: 0) == nil)
     }
 
     @Test func afterASwitchOfModels() throws {

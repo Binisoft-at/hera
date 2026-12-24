@@ -133,6 +133,9 @@ final class WatchModel {
     /// There are numbers of today from the iPhone.
     var hasToday: Bool { phone?.day == DayKey(Date()) }
 
+    /// When the night ended that is known for today, from whoever knows more of it.
+    var nightEnd: Date? { [phone, own].compactMap { $0?.day == DayKey(Date()) ? $0?.nightEnd : nil }.max() }
+
     /// Somebody opens Hera, and calculating again would say the same.
     func isFresh(at now: Date, isSettled: Bool) -> Bool {
         func isYounger(_ date: Date?, than minutes: Double) -> Bool { date.map { now.timeIntervalSince($0) < minutes * 60 } ?? false }

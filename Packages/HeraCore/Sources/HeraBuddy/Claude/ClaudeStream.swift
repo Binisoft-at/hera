@@ -196,7 +196,7 @@ public struct ClaudeTurn: Equatable, Sendable {
         case showCutOff(String)
         /// Run all calls and send all results together.
         case runTools([ToolCall])
-        /// Forget this answer. `isRetryable`: the same request may work when sent once more.
+        /// Forget this answer. `retryDelay`: the same request may work when sent once more.
         case giveUp(ClaudeFailure)
     }
 
@@ -211,6 +211,11 @@ public struct ClaudeTurn: Equatable, Sendable {
         case .contextFull: .giveUp(.tooLarge)
         case .other: .giveUp(.unreadable)
         }
+    }
+
+    /// Seconds until the same request is sent again, because this answer can't be used. nil: take it as it is.
+    public func retryDelay(attempt: Int) -> Double? {
+        if case .giveUp(let failure) = next { failure.retryDelay(attempt: attempt, hasStarted: true) } else { nil }
     }
 
     /// The content to send back. Unchanged, except after a switch to another model in the middle of an answer:

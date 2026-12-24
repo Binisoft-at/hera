@@ -63,9 +63,17 @@ enum CircleKeychain {
         return status == errSecSuccess
     }
 
-    static func delete(_ id: UUID) {
+    @discardableResult static func delete(_ id: UUID) -> Bool {
         let status = SecItemDelete(item(id) as CFDictionary)
-        if status != errSecSuccess, status != errSecItemNotFound { AppLog.warning("Keychain: deleting somebody of the circle gave \(status)", category: "circle") }
+        if status == errSecSuccess || status == errSecItemNotFound { return true }
+        AppLog.warning("Keychain: deleting somebody of the circle gave \(status)", category: "circle")
+        return false
+    }
+
+    /// Everybody there is an item for, whether it was loaded or not. False when somebody is still there.
+    static func deleteAll(except ids: Set<UUID>) -> Bool {
+        guard let kept = all() else { return false }
+        return kept.ids.subtracting(ids).map { delete($0) }.allSatisfy { $0 }
     }
 
     private static var base: [String: Any] {
