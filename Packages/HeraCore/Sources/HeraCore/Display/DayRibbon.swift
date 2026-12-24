@@ -428,7 +428,7 @@ public enum RibbonSeam {
 
     /// The ends to draw between; nil for an ordinary stretch too short to be seen. What happened keeps its full length and the ordinary time
     /// makes room; between two phases the longer one does.
-    /// - Parameter gap: distance between the ends of two lines, with their round caps: 3 points of air + the width of the line.
+    /// - Parameter gap: distance between the ends of two lines, with their round caps: a little air + the width of the line.
     public static func trim(_ pieces: [Piece], gap: Double, least: Double = 4) -> [ClosedRange<Double>?] {
         var ends = pieces.map { ($0.from, max($0.from, $0.to)) }
         for index in pieces.indices.dropFirst() {
