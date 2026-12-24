@@ -57,8 +57,8 @@ struct WorkoutDetailView: View {
     private var missing: some View {
         HeraCard {
             EmptyHint(symbol: "figure.run", title: tr("Workout not found", "Training nicht gefunden"),
-                      message: tr("It may have been deleted in Apple Health. Hera only shows workouts that are still there.",
-                                  "Vielleicht wurde es in Apple Health gelöscht. Hera zeigt nur Trainings, die es dort noch gibt."),
+                      message: tr("It may have been deleted in Apple Health. I only show workouts that are still there.",
+                                  "Vielleicht wurde es in Apple Health gelöscht. Ich zeige nur Trainings, die es dort noch gibt."),
                       actionTitle: tr("Open Fitness", "Fitness öffnen"), action: { app.show(.fitness) }, hera: .uncertain)
         }
     }
@@ -109,7 +109,7 @@ private struct WorkoutContent: View {
         let session = session
         VStack(alignment: .leading, spacing: Space.section) {
             header
-            MetricPanel(tr("At a glance", "Auf einen Blick")) { MetricFacts(facts: facts, minimumWidth: facts.count == 4 ? 130 : 100) }
+            MetricPanel(tr("At a glance", "Auf einen Blick")) { StatStrip(stats: facts, minimumWidth: facts.count == 4 ? 130 : 100) }
             strain
             WorkoutPulseCard(workout: workout, samples: pulse, isLoading: isLoadingPulse, anchors: record.strain.anchors, zoneMinutes: part?.zoneMinutes ?? [])
             effort
@@ -130,7 +130,7 @@ private struct WorkoutContent: View {
             SymbolBadge(symbol: workout.kind.symbol, tint: ScoreKind.strain.ink, size: 52)
             VStack(alignment: .leading, spacing: 4) {
                 Text(app.workoutName(workout)).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
-                Text(when).font(.subheadline).foregroundStyle(Palette.label)
+                ShortText(when.short, spoken: when.spoken).font(.subheadline).foregroundStyle(Palette.label)
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -140,25 +140,21 @@ private struct WorkoutContent: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    private var when: String {
+    private var when: (short: String, spoken: String) {
         let day = HeraFormat.relativeDay(DayKey(workout.start, timeZone: record.timeZone), today: DayKey(Date()))
         let from = ClockTime(workout.start, timeZone: record.timeZone).text, to = ClockTime(workout.end, timeZone: record.timeZone).text
-        return tr("\(day), \(from) to \(to)", "\(day), \(from) bis \(to)")
+        return ("\(day), \(from)–\(to)", tr("\(day), \(from) to \(to)", "\(day), \(from) bis \(to)"))
     }
 
     // MARK: Facts
 
-    private var facts: [MetricFact] {
-        var facts = [MetricFact(title: tr("Duration", "Dauer"), value: HeraFormat.duration(minutes: workout.activeMinutes), detail: pauses)]
-        if let distance = workout.distanceText { facts.append(MetricFact(title: tr("Distance", "Distanz"), value: distance)) }
-        if let pace = workout.paceText { facts.append(MetricFact(title: tr("Pace", "Tempo"), value: pace)) }
-        if let energy = workout.activeKcal, energy > 0 { facts.append(MetricFact(title: tr("Energy", "Energie"), value: MetricID.activeEnergy.text(energy))) }
-        if let average = workout.averageHeartRate {
-            facts.append(MetricFact(title: tr("Average heart rate", "Puls im Schnitt"), value: MetricID.daytimeHeartRate.text(average)))
-        }
-        if let highest = workout.peakHeartRate ?? workout.maxHeartRate {
-            facts.append(MetricFact(title: tr("Highest heart rate", "Höchster Puls"), value: MetricID.daytimeHeartRate.text(highest)))
-        }
+    private var facts: [Stat] {
+        var facts = [Stat(.duration, HeraFormat.duration(minutes: workout.activeMinutes), detail: pauses)]
+        if let distance = workout.distanceText { facts.append(Stat(.distance, distance)) }
+        if let pace = workout.paceText { facts.append(Stat(.pace, pace)) }
+        if let energy = workout.activeKcal, energy > 0 { facts.append(Stat(.burned, MetricID.activeEnergy.text(energy))) }
+        if let average = workout.averageHeartRate { facts.append(Stat(.average, MetricID.daytimeHeartRate.text(average))) }
+        if let highest = workout.peakHeartRate ?? workout.maxHeartRate { facts.append(Stat(.highest, MetricID.daytimeHeartRate.text(highest))) }
         return facts
     }
 
@@ -179,16 +175,16 @@ private struct WorkoutContent: View {
                     Text("+" + HeraFormat.number(part.share))
                         .font(.title.weight(.semibold)).fontDesign(.rounded).foregroundStyle(Palette.text).monospacedDigit()
                     if let total = record.strain.score.value {
-                        Text(tr("of \(MetricID.strain.text(total)) strain", "von \(MetricID.strain.text(total)) Belastung")).font(.subheadline).foregroundStyle(Palette.label)
+                        ShortText("/ " + MetricID.strain.text(total), spoken: tr("of \(MetricID.strain.text(total)) strain", "von \(MetricID.strain.text(total)) Belastung")).font(.subheadline).foregroundStyle(Palette.label)
                     }
                     Spacer(minLength: 0)
                 }
                 .accessibilityElement(children: .combine)
                 // The whole track is the day's strain, as the line above says.
                 MetricAmountBar(value: part.share, end: max(record.strain.score.value ?? 100, part.share), tint: ScoreKind.strain.ink)
-                MetricFacts(facts: [
-                    MetricFact(title: MetricID.cardioPoints.title, value: HeraFormat.number(part.cardioPoints)),
-                    MetricFact(title: MetricID.muscularPoints.title, value: HeraFormat.number(part.muscularPoints)),
+                StatStrip(stats: [
+                    Stat(StatSign(symbol: "heart.fill", LocalText("Heart, points", "Herz, Punkte")), HeraFormat.number(part.cardioPoints)),
+                    Stat(StatSign(symbol: "dumbbell.fill", LocalText("Muscles, points", "Muskeln, Punkte")), HeraFormat.number(part.muscularPoints)),
                 ])
                 MetricNote(tr("The closer a day gets to 100%, the more points it takes.", "Je näher ein Tag an 100\u{00A0}% kommt, desto mehr Punkte braucht es."))
                 if let note = StrainText.note(for: part) { MetricNote(note) }
@@ -206,7 +202,7 @@ private struct WorkoutContent: View {
             MetricPanel(tr("Effort", "Anstrengung"), detail: origin) {
                 HStack(spacing: Space.medium) {
                     SegmentBar(share: effort / 10, tint: ScoreKind.strain.ink)
-                    Text(tr("\(HeraFormat.number(effort)) of 10", "\(HeraFormat.number(effort)) von 10"))
+                    ShortText(HeraFormat.number(effort) + "/10", spoken: tr("\(HeraFormat.number(effort)) of 10", "\(HeraFormat.number(effort)) von 10"))
                         .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
                 }
                 .accessibilityElement(children: .combine)
@@ -222,8 +218,9 @@ private struct WorkoutContent: View {
             let level = HeartRateRecovery.Level(bpm: drop.rounded())
             MetricPanel(LoadInfo.heartRateRecovery.title, detail: tr("Last value of this day", "Letzter Wert dieses Tages"),
                         info: LoadInfo.heartRateRecovery.text) {
-                MetricLink(metric: .heartRateRecovery, title: tr("Drop in the first minute", "Abfall in der ersten Minute"),
-                           value: MetricID.heartRateRecovery.text(drop), note: level.title)
+                MetricLink(metric: .heartRateRecovery, title: tr("↓ after 1 min", "↓ nach 1 min"),
+                           value: MetricID.heartRateRecovery.text(drop), note: level.title,
+                           spokenTitle: tr("Drop in the first minute", "Abfall in der ersten Minute"))
             }
         }
     }
@@ -237,9 +234,9 @@ private struct WorkoutContent: View {
     }
 
     private var georgeText: String {
-        guard workout.kind.isStrength, session == nil else { return "" }
-        return " " + tr("Log your sets in George and Hera shows them here, muscle by muscle.",
-                        "Trag deine Sätze in George ein, dann zeigt Hera sie hier, Muskel für Muskel.")
+        guard workout.kind.isStrength, session == nil, SiblingApps.knows(.george) else { return "" }
+        return " " + tr("Log your sets in George and I show them here, muscle by muscle.",
+                        "Trag deine Sätze in George ein, dann zeige ich sie hier, Muskel für Muskel.")
     }
 
     // MARK: Loading

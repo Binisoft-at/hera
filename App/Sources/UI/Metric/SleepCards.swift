@@ -7,21 +7,21 @@ struct SleepDetailsCard: View {
 
     var body: some View {
         MetricPanel(tr("In detail", "Im Detail")) {
-            ValueRow(title: tr("Longest stretch without waking", "Längste Zeit ohne Aufwachen"),
+            ValueRow(title: tr("Longest stretch", "Am Stück"),
                      value: night.longestStretchMinutes.map { HeraFormat.duration(minutes: $0) } ?? tr("Not measured", "Nicht gemessen"),
-                     symbol: "arrow.left.and.right", tint: ScoreKind.sleep.ink)
+                     symbol: "arrow.left.and.right", tint: ScoreKind.sleep.ink, spokenTitle: tr("Longest stretch without waking", "Längste Zeit ohne Aufwachen"))
             if let dip = night.heartRateDip {
                 Hairline()
                 MetricLink(metric: .heartRateDip, value: MetricID.heartRateDip.text(dip),
-                           note: tr("Below your heart rate of the day before", "Unter deinem Puls vom Tag davor"))
+                           note: tr("vs. daytime", "ggü. Tag davor"), spokenNote: tr("Below your heart rate of the day before", "Unter deinem Puls vom Tag davor"))
             }
             if night.usesNote {
                 MetricNote(tr("The time to fall asleep counts from the times you entered.", "Die Einschlafdauer zählt ab den Zeiten, die du eingetragen hast."))
             }
             if !night.otherSourceNames.isEmpty {
                 let names = night.otherSourceNames.joined(separator: ", ")
-                MetricNote(tr("Also recorded by \(names). Hera uses one source for the same sleep and never adds them up.",
-                              "Auch aufgezeichnet von \(names). Hera nimmt für denselben Schlaf nur eine Quelle und zählt nie zusammen."))
+                MetricNote(tr("Also recorded by \(names). I use one source for the same sleep and never add them up.",
+                              "Auch aufgezeichnet von \(names). Ich nehme für denselben Schlaf nur eine Quelle und zähle nie zusammen."))
             }
         }
     }
@@ -58,17 +58,20 @@ struct SleepRhythmCard: View {
         MetricPanel(isOwnPage ? tr("Falling asleep and waking up", "Einschlafen und Aufwachen") : MetricID.sleepRegularity.title,
                     detail: isOwnPage ? nil : rhythm.level?.title, info: SleepAbout.regularity) {
             if !isOwnPage {
-                MetricLink(metric: .sleepRegularity, title: tr("Last two weeks", "Letzte zwei Wochen"), value: MetricID.sleepRegularity.text(rhythm.index))
+                MetricLink(metric: .sleepRegularity, title: tr("2 weeks", "2 Wochen"), value: MetricID.sleepRegularity.text(rhythm.index),
+                           spokenTitle: tr("Last two weeks", "Letzte zwei Wochen"))
             }
             if !isOwnPage || isMissing { MetricNote(rhythm.explanation) }
             if rhythm.bedtimeSpread != nil || rhythm.wakeSpread != nil {
                 if !isOwnPage || isMissing { Hairline() }
                 VStack(spacing: 0) {
                     if let bedtime = rhythm.bedtimeSpread {
-                        ValueRow(title: tr("Bedtime varies by", "Einschlafen schwankt um"), value: "±" + HeraFormat.duration(minutes: bedtime))
+                        ValueRow(title: tr("Bedtime", "Einschlafen"), value: "±" + HeraFormat.duration(minutes: bedtime),
+                                 spokenTitle: tr("Bedtime varies by", "Einschlafen schwankt um"))
                     }
                     if let wake = rhythm.wakeSpread {
-                        ValueRow(title: tr("Waking up varies by", "Aufwachen schwankt um"), value: "±" + HeraFormat.duration(minutes: wake))
+                        ValueRow(title: tr("Waking up", "Aufwachen"), value: "±" + HeraFormat.duration(minutes: wake),
+                                 spokenTitle: tr("Waking up varies by", "Aufwachen schwankt um"))
                     }
                 }
             }
@@ -120,11 +123,11 @@ private struct SleepBankBars: View {
     /// The bars start at the line, `top` below the upper edge.
     private func bar(_ night: SleepBank.Night, _ scale: CGFloat, top: CGFloat) -> some View {
         let isMore = night.balanceMinutes >= 0, height = max(3, scale * CGFloat(abs(night.balanceMinutes)))
-        let shape = UnevenRoundedRectangle(topLeadingRadius: isMore ? 3 : 0, bottomLeadingRadius: isMore ? 0 : 3,
-                                           bottomTrailingRadius: isMore ? 0 : 3, topTrailingRadius: isMore ? 3 : 0)
+        let shape = UnevenRoundedRectangle(topLeadingRadius: isMore ? 4 : 0, bottomLeadingRadius: isMore ? 0 : 4,
+                                           bottomTrailingRadius: isMore ? 0 : 4, topTrailingRadius: isMore ? 4 : 0)
         return shape
-            // One colour: up or down already says it.
-            .fill(ScoreKind.sleep.ink)
+            // One colour: up or down already says it. The last night is the strong one, like in every row of bars.
+            .fill(ScoreKind.sleep.ink.opacity(night.id == nights.last?.id ? 1 : 0.6))
             .frame(maxWidth: 22)
             .frame(height: height)
             .offset(y: isMore ? top - height : top)
@@ -137,17 +140,18 @@ private struct SleepBankBars: View {
     }
 }
 
+extension StatSign {
+    /// Still ahead, for tonight's plan.
+    static let wakeUp = StatSign(symbol: "sunrise", LocalText("Wake up", "Aufwachen"))
+}
+
 /// When to go to bed tonight.
 struct BedtimeCard: View {
     let plan: BedtimePlan
 
     var body: some View {
         MetricPanel(plan.title(now: Date())) {
-            MetricFacts(facts: [
-                MetricFact(title: tr("Wind down", "Runterkommen"), value: time(plan.windDown)),
-                MetricFact(title: tr("Lights out", "Licht aus"), value: time(plan.lightsOut)),
-                MetricFact(title: plan.hasAlarm ? tr("Alarm", "Wecker") : tr("Wake up", "Aufwachen"), value: time(plan.wake)),
-            ])
+            StatStrip(stats: [Stat(.windDown, time(plan.windDown)), Stat(.lightsOut, time(plan.lightsOut)), Stat(plan.hasAlarm ? .alarm : .wakeUp, time(plan.wake))])
             MetricNote(plan.lateHint(now: Date()) ?? plan.explanation)
         }
     }

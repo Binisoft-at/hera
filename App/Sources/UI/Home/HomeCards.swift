@@ -1,4 +1,5 @@
 import SwiftUI
+import BinisoftKit
 import HeraCore
 
 // MARK: Stress and Energy
@@ -12,8 +13,11 @@ struct StressEnergyCard: View {
     var body: some View {
         HomeSection(title: HomeCard.stressEnergy.title) {
             StressCard(stress: record.stress, isLive: app.isToday && record.stress.window.isRunning, timeZone: record.timeZone)
-            EnergyCard(energy: record.energy, forecast: app.isToday ? app.health.tonight.forecast : nil)
+            EnergyCard(record: record, forecast: app.isToday ? app.health.tonight.forecast : nil)
         }
+        #if DEBUG
+        .task { if LaunchOptions.current.screen?.hasPrefix("charts") == true { app.sheet = .demoCharts } }
+        #endif
     }
 }
 
@@ -40,11 +44,8 @@ private struct StressCard: View {
         return layout {
             VStack(alignment: .leading, spacing: Space.large) {
                 header
-                HStack(alignment: .top, spacing: Space.medium) {
-                    fact(tr("Highest", "Höchster"), stress.highest?.value, stress.highest?.date)
-                    fact(tr("Lowest", "Niedrigster"), stress.lowest?.value, stress.lowest?.date)
-                    fact(tr("Average", "Schnitt"), stress.score.value ?? stress.daytimeStress, nil)
-                }
+                // Three beside the dial, also on the smallest iPhone.
+                StatStrip(stats: stress.facts(timeZone: timeZone), minimumWidth: 56)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             dial
@@ -59,21 +60,13 @@ private struct StressCard: View {
             }
             if isLive, let latest = stress.latest {
                 let time = ClockTime(latest.date, timeZone: timeZone).text
-                Text(tr("Last updated at \(time)", "Zuletzt um \(time)")).font(.footnote).foregroundStyle(Palette.label)
+                Text("\(StatSign.last.inline) \(time)").font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
+                    .accessibilityLabel(tr("Last updated at \(time)", "Zuletzt um \(time)"))
             } else if let gap = stress.gap {
                 Text(gap.text).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
             }
         }
         .multilineTextAlignment(.leading)
-    }
-
-    private func fact(_ title: String, _ value: Double?, _ date: Date?) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption).foregroundStyle(Palette.label).lineLimit(1).minimumScaleFactor(0.7)
-            Text(value.map { HeraFormat.number($0) } ?? "–").font(.title3.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
-            if let date { Text(ClockTime(date, timeZone: timeZone).text).font(.caption2).foregroundStyle(Palette.label).monospacedDigit() }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Now while the day runs, the whole day once it is over.
@@ -100,7 +93,7 @@ private struct StressCard: View {
             SymbolBadge(symbol: ScoreKind.stress.symbol, tint: ScoreKind.stress.ink, size: 36)
             VStack(alignment: .leading, spacing: 2) {
                 Text(ScoreKind.stress.title).font(.headline).foregroundStyle(Palette.text)
-                Text(stress.gap?.text ?? tr("Nothing measured.", "Nichts gemessen.")).font(.footnote).foregroundStyle(Palette.label)
+                Text(app.reachWord(.stress, stress.score.state) ?? stress.gap?.text ?? tr("Nothing measured.", "Nichts gemessen.")).font(.footnote).foregroundStyle(Palette.label)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .multilineTextAlignment(.leading)
@@ -109,31 +102,41 @@ private struct StressCard: View {
 }
 
 private struct EnergyCard: View {
-    let energy: EnergyDay
+    let record: DayRecord
     let forecast: EnergyForecast?
 
     @Environment(AppModel.self) private var app
+
+    private var energy: EnergyDay { record.energy }
 
     var body: some View {
         Button { app.open(.metric(.energy)) } label: {
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.medium) {
-                    HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-                        Image(systemName: ScoreKind.energy.symbol).foregroundStyle(ScoreKind.energy.ink).accessibilityHidden(true)
-                        Text(ScoreKind.energy.title).font(.headline).foregroundStyle(Palette.text)
-                        Spacer(minLength: Space.small)
-                        if let word = energy.band?.title { Text(word).font(.subheadline).foregroundStyle(ScoreKind.energy.ink) }
-                        Text(MetricID.energy.text(energy.score.value))
-                            .font(.title2.weight(.semibold))
-                            .foregroundStyle(energy.score.value == nil ? Palette.label : Palette.text)
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                            name
+                            later
+                            Spacer(minLength: Space.small)
+                            number
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+                                name
+                                Spacer(minLength: Space.small)
+                                number
+                            }
+                            later
+                        }
                     }
-                    VStack(spacing: 4) {
-                        EnergyBarView(percent: energy.score.value ?? 0)
-                        if let forecast, energy.score.value != nil { marker(forecast.atBedtime) }
+                    if energy.score.value != nil {
+                        DayRibbonStrip(ribbon: .energy(record, forecast: forecast))
+                    } else {
+                        Text(app.reachWord(.energy, energy.score.state) ?? tr("I need a night with your watch on to start.", "Für den Anfang brauche ich eine Nacht mit Uhr am Handgelenk."))
+                            .font(.footnote)
+                            .foregroundStyle(Palette.label)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let text { Text(text).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true) }
                 }
                 .multilineTextAlignment(.leading)
             }
@@ -142,33 +145,47 @@ private struct EnergyCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// A small moon where the bar will probably be at bedtime.
-    private func marker(_ percent: Double) -> some View {
-        GeometryReader { proxy in
-            let share = min(max(percent / 100, 0.02), 0.98)
-            Image(systemName: "moon.fill")
-                .font(.system(size: 10))
-                .foregroundStyle(ScoreKind.sleep.ink)
-                .position(x: proxy.size.width * share, y: 6)
+    private var name: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+            Image(systemName: ScoreKind.energy.symbol).foregroundStyle(ScoreKind.energy.ink).accessibilityHidden(true)
+            Text(ScoreKind.energy.title).font(.headline).foregroundStyle(Palette.text)
         }
-        .frame(height: 12)
-        .accessibilityHidden(true)
+        .lineLimit(1)
     }
 
-    private var text: String? {
-        guard energy.score.value != nil else { return energy.score.state.isMissing ? tr("Hera needs a night with your watch on to start.", "Hera braucht für den Anfang eine Nacht mit Uhr am Handgelenk.") : nil }
-        let estimated = energy.isEstimated ? tr("Partly estimated.", "Zum Teil geschätzt.") : nil
-        let later = forecast.map { plan -> String in
-            let value = MetricID.energy.text(plan.atBedtime)
-            return tr("Probably about \(value) at bedtime.", "Zur Schlafenszeit voraussichtlich etwa \(value).")
+    /// Where it probably ends in the evening.
+    @ViewBuilder private var later: some View {
+        if let forecast, energy.score.value != nil {
+            let value = MetricID.energy.text(forecast.atBedtime)
+            Text("\(StatSign.bedtime.inline) ≈\u{00A0}\(value)")
+                .font(.footnote)
+                .foregroundStyle(Palette.label)
+                .monospacedDigit()
+                .lineLimit(1)
+                .accessibilityLabel(tr("Probably about \(value) at bedtime.", "Zur Schlafenszeit voraussichtlich etwa \(value)."))
         }
-        let parts = [later, estimated].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
+    private var number: some View {
+        let value = MetricID.energy.text(energy.score.value), isRough = energy.isEstimated && energy.score.value != nil
+        return HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+            if let word = energy.band?.title { Text(word).font(.subheadline).foregroundStyle(ScoreKind.energy.ink) }
+            Text(isRough ? "≈\u{00A0}" + value : value)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(energy.score.value == nil ? Palette.label : Palette.text)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .accessibilityLabel(isRough ? value + ". " + tr("Partly estimated.", "Zum Teil geschätzt.") : value)
+        }
+        .lineLimit(1)
     }
 }
 
-private extension ScoreState {
-    var isMissing: Bool { !hasNumber }
+extension AppModel {
+    /// What a card says instead of "no data" when this person's devices don't record what it needs.
+    func reachWord(_ kind: ScoreKind, _ state: ScoreState) -> String? {
+        HealthReach(series: health.series, today: DayKey(Date())).word(kind, state: state)
+    }
 }
 
 // MARK: Health Monitor

@@ -90,18 +90,16 @@ struct MetricHeader: View {
     @ViewBuilder private func difference(_ glance: MetricGlance, _ side: HorizontalAlignment) -> some View {
         if isRunning {
             VStack(alignment: side, spacing: 2) {
-                if glance.value != nil { Text(tr("So far today", "Heute bisher")).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.body) }
-                if let usual = glance.usualTextOfWholeDay { Text(usual).font(.caption).foregroundStyle(Palette.label) }
+                if glance.value != nil { ShortText(tr("so far", "bisher"), spoken: tr("So far today", "Heute bisher")).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.body) }
+                UsualNote(glance: glance, isRunning: true).font(.caption).foregroundStyle(Palette.label)
             }
             .monospacedDigit()
             .lineLimit(1)
             .accessibilityElement(children: .combine)
-        } else if let usual = glance.usualText, let delta = MetricDelta(glance) {
+        } else if glance.usualText != nil, let delta = MetricDelta(glance) {
             VStack(alignment: side, spacing: 2) {
-                Label(delta.text, systemImage: delta.symbol)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Palette.body)
-                Text(usual).font(.caption).foregroundStyle(Palette.label)
+                DeltaLabel(delta: delta).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.body)
+                UsualNote(glance: glance, isRunning: false).font(.caption).foregroundStyle(Palette.label)
             }
             .monospacedDigit()
             .lineLimit(1)
@@ -132,11 +130,11 @@ struct MetricHeader: View {
         }
     }
 
-    @ViewBuilder private func status(_ word: Word?, _ note: String?) -> some View {
+    @ViewBuilder private func status(_ word: Word?, _ note: Text?) -> some View {
         if word != nil || note != nil {
             HStack(spacing: Space.small) {
                 if let word { Pill(text: word.text, symbol: word.symbol, tint: word.tint).accessibilityElement(children: .ignore).accessibilityLabel(word.spoken) }
-                if let note { Text(note).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true) }
+                if let note { note.font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true) }
             }
         }
     }
@@ -168,22 +166,22 @@ struct MetricHeader: View {
         return app.word(glance).map { Word(text: $0.text, symbol: $0.symbol, tint: $0.tone.color, spoken: $0.spoken) }
     }
 
-    private func note(_ glance: MetricGlance, _ card: ScoreCard?) -> String? {
-        if glance.value == nil, app.health.isPreparing { return tr("Hera is still calculating", "Hera rechnet noch") }
+    private func note(_ glance: MetricGlance, _ card: ScoreCard?) -> Text? {
+        if glance.value == nil, app.health.isPreparing { return Text(tr("Hera is still calculating", "Hera rechnet noch")) }
         if let card {
             // Said once is enough: "so far" stands next to the number, and the sentence below counts what is still missing.
             switch card.result.state {
             case .provisional where isRunning: return nil
             case .tooEarly where card.kind == .nutrition && !card.summary.isEmpty: return nil
-            default: return card.stateText
+            default: return card.stateText.map { Text($0).accessibilityLabel(HeraFormat.spoken($0)) }
             }
         }
-        if glance.value == nil { return tr("No data on this day", "Keine Daten an diesem Tag") }
+        if glance.value == nil { return Text(tr("No data on this day", "Keine Daten an diesem Tag")) }
         guard glance.isOlder, let day = glance.day else { return nil }
         let today = DayKey(Date()), text = HeraFormat.relativeDay(day, today: today)
         // "gestern" in the middle of a line, "Dienstag" and "3. Mai" as they are.
         let place = today - day < 2 ? text.lowercased() : text
-        return tr("Last value: \(place)", "Letzter Wert: \(place)")
+        return Text("\(StatSign.last.inline) \(place)").accessibilityLabel(tr("Last value: \(place)", "Letzter Wert: \(place)"))
     }
 
     // MARK: Swipe

@@ -104,7 +104,7 @@ struct MetricReasonRow: View {
         if let quality = row.quality, row.isAvailable {
             graded(quality)
         } else {
-            DriverRow(title: row.title, detail: detail, symbol: symbol, tint: tint, effect: Double(row.points ?? 0),
+            DriverRow(title: row.title, detail: detail, spokenDetail: spokenDetail, symbol: symbol, tint: tint, effect: Double(row.points ?? 0),
                       isAvailable: row.isAvailable && row.points != nil,
                       plus: kind == .strain ? .onlyAdds : kind == .stress ? .isWorse : .isBetter)
         }
@@ -129,11 +129,16 @@ struct MetricReasonRow: View {
     private var title: some View { Text(row.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text) }
     private var value: some View { Text(row.value ?? "–").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit() }
 
-    private var detail: String {
-        // Strain adds up from points, and those already stand at the end of the row.
-        let value = kind == .strain && row.isAvailable && row.points != nil ? nil : row.value
-        let numbers = [value, row.typical].compactMap { $0 }.joined(separator: " · ")
-        return [numbers, row.detail].filter { !$0.isEmpty }.joined(separator: "\n").keepingTimes
+    /// Strain adds up from points, and those already stand at the end of the row.
+    private var amount: String? { kind == .strain && row.isAvailable && row.points != nil ? nil : row.value }
+
+    private var detail: Text {
+        let numbers = [amount, row.typical].compactMap { $0 }.joined(separator: " · ")
+        return Text([numbers, row.detail].filter { !$0.isEmpty }.joined(separator: "\n").keepingTimes)
+    }
+
+    private var spokenDetail: String {
+        [amount, row.typical, row.detail].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     private var tint: Color { row.metric?.tint ?? kind.ink }
@@ -240,12 +245,12 @@ struct MetricPatterns: View {
         if app.health.isSearchingPatterns, app.health.insights == nil {
             HStack(spacing: Space.medium) {
                 ProgressView()
-                Text(tr("Hera is comparing your days.", "Hera vergleicht gerade deine Tage.")).font(.subheadline).foregroundStyle(Palette.label)
+                Text(tr("I am comparing your days.", "Ich vergleiche gerade deine Tage.")).font(.subheadline).foregroundStyle(Palette.label)
             }
         } else {
             VStack(alignment: .leading, spacing: Space.medium) {
-                Text(tr("Nothing stands out yet. Hera needs at least \(needed) days with and \(needed) days without a habit before she calls it a pattern.",
-                        "Noch fällt nichts auf. Hera braucht mindestens \(needed) Tage mit und \(needed) Tage ohne eine Gewohnheit, bevor sie von einem Muster spricht."))
+                Text(tr("Nothing stands out yet. I need at least \(needed) days with and \(needed) days without a habit before I call it a pattern.",
+                        "Noch fällt nichts auf. Ich brauche mindestens \(needed) Tage mit und \(needed) Tage ohne eine Gewohnheit, bevor ich von einem Muster spreche."))
                     .font(.subheadline)
                     .foregroundStyle(Palette.label)
                     .fixedSize(horizontal: false, vertical: true)

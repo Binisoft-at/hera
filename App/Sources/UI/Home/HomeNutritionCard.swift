@@ -90,30 +90,30 @@ struct HomeNutritionCard: View {
         let metric: MetricID
         let title: String
         let value: String
-        let note: String?
+        var spokenTitle: String?
+        var note: (sign: StatSign, text: String, spoken: String)?
         var id: MetricID { metric }
     }
 
     private var facts: [Fact] {
         var result: [Fact] = []
         if nutrition.intake[.water] != nil || nutrition.calories != nil {
-            result.append(Fact(metric: .water, title: MetricID.water.title, value: nutrition.waterText, note: nil))
+            result.append(Fact(metric: .water, title: MetricID.water.title, value: nutrition.waterText))
         }
         if app.isToday, let caffeine = app.health.tonight.caffeine, caffeine.total > 0 {
-            let time = ClockTime(caffeine.bedtime).text
-            result.append(Fact(metric: .caffeine, title: tr("Caffeine left", "Koffein übrig"), value: MetricID.caffeine.text(caffeine.remaining),
-                               note: caffeine.bedtime <= Date() ? nil
-                                   : tr("\(MetricID.caffeine.text(caffeine.atBedtime)) at \(time)", "\(MetricID.caffeine.text(caffeine.atBedtime)) um \(time)")))
+            let time = ClockTime(caffeine.bedtime).text, left = MetricID.caffeine.text(caffeine.atBedtime)
+            result.append(Fact(metric: .caffeine, title: MetricID.caffeine.title, value: MetricID.caffeine.text(caffeine.remaining), spokenTitle: tr("Caffeine left", "Koffein übrig"),
+                               note: caffeine.bedtime <= Date() ? nil : (StatSign.bedtime, left, tr("\(left) at \(time)", "\(left) um \(time)"))))
         } else if let total = nutrition.intake[.caffeine], total > 0 {
-            result.append(Fact(metric: .caffeine, title: MetricID.caffeine.title, value: MetricID.caffeine.text(total), note: nil))
+            result.append(Fact(metric: .caffeine, title: MetricID.caffeine.title, value: MetricID.caffeine.text(total)))
         }
         // Only for people with a glucose sensor or meter.
         if let glucose = app.health[.glucoseAverage][app.day] {
             let inRange = app.health[.glucoseInRange][app.day].map { MetricID.glucoseInRange.text($0) }
             result.append(Fact(metric: .glucoseAverage, title: MetricID.glucoseAverage.title, value: MetricID.glucoseAverage.text(glucose),
-                               note: inRange.map { tr("\($0) in range", "\($0) im Bereich") }))
+                               note: inRange.map { (StatSign.inRange, $0, tr("\($0) in range", "\($0) im Bereich")) }))
         } else if let fasting = app.health[.glucoseFasting][app.day] {
-            result.append(Fact(metric: .glucoseFasting, title: MetricID.glucoseFasting.title, value: MetricID.glucoseFasting.text(fasting), note: nil))
+            result.append(Fact(metric: .glucoseFasting, title: MetricID.glucoseFasting.title, value: MetricID.glucoseFasting.text(fasting)))
         }
         return result
     }
@@ -131,9 +131,11 @@ struct HomeNutritionCard: View {
 
     private func cell(_ fact: Fact) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label(fact.title, systemImage: fact.metric.symbol).font(.caption).foregroundStyle(ScoreKind.nutrition.ink)
-            Text(fact.value).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
-            if let note = fact.note { Text(note).font(.caption2).foregroundStyle(Palette.label).monospacedDigit() }
+            Label(fact.title, systemImage: fact.metric.symbol).font(.caption).foregroundStyle(ScoreKind.nutrition.ink).accessibilityLabel(fact.spokenTitle ?? fact.title)
+            ShortText(fact.value).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
+            if let note = fact.note {
+                Text("\(note.sign.inline) \(note.text)").font(.caption2).foregroundStyle(Palette.label).monospacedDigit().accessibilityLabel(note.spoken)
+            }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
@@ -167,7 +169,7 @@ private struct CalorieRing: View {
                     .foregroundStyle(Palette.text)
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                Text(target.map { tr("of \(HeraFormat.number($0)) kcal", "von \(HeraFormat.number($0)) kcal") } ?? "kcal")
+                Text(target.map { "/ \(HeraFormat.number($0)) kcal" } ?? "kcal")
                     .font(.system(size: size * 0.1, weight: .medium))
                     .foregroundStyle(Palette.label)
             }

@@ -11,10 +11,17 @@ struct NutritionPanel: View {
     var body: some View {
         if food.log == .noFood {
             HeraCard {
-                EmptyHint(symbol: "fork.knife", title: tr("No food logged", "Kein Essen eingetragen"),
-                          message: tr("Log your meals in Nina or in another app that writes to Apple Health. Hera reads them from there.",
-                                      "Trag deine Mahlzeiten in Nina oder in einer anderen App ein, die in Apple Health schreibt. Hera liest sie von dort."),
-                          actionTitle: tr("See connected apps", "Verbundene Apps ansehen")) { app.open(.apps) }
+                if SiblingApps.knows(.nina) {
+                    EmptyHint(symbol: "fork.knife", title: tr("No food logged", "Kein Essen eingetragen"),
+                              message: tr("Log your meals in Nina or in another app that writes to Apple Health. I read them from there.",
+                                          "Trag deine Mahlzeiten in Nina oder in einer anderen App ein, die in Apple Health schreibt. Ich lese sie von dort."),
+                              actionTitle: tr("See connected apps", "Verbundene Apps ansehen")) { app.open(.apps) }
+                } else {
+                    EmptyHint(symbol: "fork.knife", title: tr("No food logged", "Kein Essen eingetragen"),
+                              message: tr("Log your meals in any app that writes to Apple Health. I read them from there.",
+                                          "Trag deine Mahlzeiten in einer App ein, die in Apple Health schreibt. Ich lese sie von dort."),
+                              actionTitle: tr("How that works", "So geht das")) { app.open(.guideTopic(.healthReading)) }
+                }
             }
         } else {
             calories
@@ -39,7 +46,7 @@ struct NutritionPanel: View {
                 HStack(alignment: .firstTextBaseline, spacing: Space.small) {
                     Text(MetricID.calories.text(eaten)).font(.title2.weight(.semibold)).fontDesign(.rounded).foregroundStyle(Palette.text).monospacedDigit()
                     if let target {
-                        Text(tr("of \(MetricID.calories.text(target))", "von \(MetricID.calories.text(target))")).font(.subheadline).foregroundStyle(Palette.label)
+                        ShortText("/ " + MetricID.calories.text(target), spoken: tr("of \(MetricID.calories.text(target))", "von \(MetricID.calories.text(target))")).font(.subheadline).foregroundStyle(Palette.label)
                     }
                     Spacer(minLength: 0)
                 }
@@ -48,8 +55,8 @@ struct NutritionPanel: View {
                     MetricAmountBar(value: eaten, end: max(target * 1.25, eaten), tint: ScoreKind.nutrition.ink, target: (target * 0.95)...(target * 1.05))
                     MetricNote(left(eaten, target))
                 } else {
-                    MetricNote(tr("Hera needs your height, weight and birthday for a target. You find them in the settings.",
-                                  "Für ein Ziel braucht Hera deine Größe, dein Gewicht und deinen Geburtstag. Du findest sie in den Einstellungen."))
+                    MetricNote(tr("I need your height, weight and birthday for a target. You find them in the settings.",
+                                  "Für ein Ziel brauche ich deine Größe, dein Gewicht und deinen Geburtstag. Du findest sie in den Einstellungen."))
                 }
                 if food.netEnergy != nil {
                     Hairline()
@@ -80,16 +87,18 @@ struct NutritionPanel: View {
             MetricPanel(tr("Other nutrients", "Weitere Nährstoffe")) {
                 ForEach(Array(shown.enumerated()), id: \.element) { index, metric in
                     if index > 0 { Hairline() }
-                    MetricLink(metric: metric, value: metric.text(food.intake[metric]), note: usual(metric))
+                    let usual = average(metric)
+                    MetricLink(metric: metric, value: metric.text(food.intake[metric]), note: usual?.short, spokenNote: usual?.spoken)
                 }
             }
         }
     }
 
-    private func usual(_ metric: MetricID) -> String? {
+    private func average(_ metric: MetricID) -> (short: String, spoken: String)? {
         let from = record.day - 30, to = record.day - 1
         guard let average = app.health[metric].average(from: from, to: to) else { return nil }
-        return tr("30-day average: \(metric.text(average))", "30-Tage-Schnitt: \(metric.text(average))")
+        let text = metric.text(average)
+        return ("Ø\u{00A0}" + text + tr(" · 30 d", " · 30 T"), tr("30-day average: \(text)", "30-Tage-Schnitt: \(text)"))
     }
 
     // MARK: Water
@@ -101,7 +110,8 @@ struct NutritionPanel: View {
                 .accessibilityLabel(MetricID.water.title)
                 .accessibilityValue(food.waterText)
             VStack(alignment: .leading, spacing: 0) {
-                MetricNote(tr("Water comes from Nina or another app in Apple Health.", "Wasser kommt aus Nina oder einer anderen App in Apple Health."))
+                MetricNote(LocalText("Water comes from Nina or another app in Apple Health.", "Wasser kommt aus Nina oder einer anderen App in Apple Health.",
+                                     alone: .init(.nina, "Water comes from Apple Health.", "Wasser kommt aus Apple Health.")).text)
                 Button(tr("See history", "Verlauf ansehen")) { app.open(.metric(.water)) }.buttonStyle(.borderless).tint(Palette.accent).frame(minHeight: 44)
             }
         }
@@ -134,11 +144,11 @@ private struct MacroCard: View {
                     MetricLine {
                         HStack(alignment: .firstTextBaseline, spacing: Space.small) {
                             Text(metric.title).foregroundStyle(Palette.body)
-                            if let share { Text(percent(share)).font(.caption).foregroundStyle(Palette.label) }
+                            if let share { percent(share).font(.caption).foregroundStyle(Palette.label) }
                         }
                     } number: {
                         HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-                            Text(amount(metric, eaten, target)).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
+                            ShortText(amount(metric, eaten, target)).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
                             OpensPage()
                         }
                     }
@@ -153,14 +163,14 @@ private struct MacroCard: View {
         }
     }
 
-    private func percent(_ share: Double) -> String {
+    private func percent(_ share: Double) -> ShortText {
         let number = HeraFormat.number(share)
-        return tr("\(number)% of the energy", "\(number)\u{00A0}% der Energie")
+        return ShortText(tr("\(number)%", "\(number)\u{00A0}%"), spoken: tr("\(number)% of the energy", "\(number)\u{00A0}% der Energie"))
     }
 
     private func amount(_ metric: MetricID, _ eaten: Double, _ target: Double?) -> String {
         guard let target else { return metric.text(eaten) }
-        return tr("\(HeraFormat.number(eaten)) of \(metric.text(target))", "\(HeraFormat.number(eaten)) von \(metric.text(target))")
+        return HeraFormat.ratio(metric.text(eaten), metric.text(target))
     }
 }
 
@@ -180,9 +190,12 @@ struct CaffeineCard: View {
     var body: some View {
         let doses = doses
         if !doses.isEmpty || (record.values[.caffeine] ?? 0) > 0 {
-            MetricPanel(MetricID.caffeine.title, detail: tr("Still in your body, in mg", "Noch in deinem Körper, in mg"), info: CaffeineModel.about) {
-                if !doses.isEmpty { chart(doses) }
-                MetricFacts(facts: facts)
+            MetricPanel(MetricID.caffeine.title, detail: tr("Still in your body", "Noch in deinem Körper"), info: CaffeineModel.about) {
+                if doses.isEmpty {
+                    StatStrip(stats: facts)
+                } else {
+                    DayRibbonView(ribbon: ribbon(doses), facts: facts, unit: .caffeine)
+                }
                 if app.isToday, let plan = app.health.tonight.caffeine {
                     MetricNote(plan.bedtimeText(now: Date()))
                     MetricNote(plan.cutOffText(now: Date()))
@@ -198,25 +211,18 @@ struct CaffeineCard: View {
         }
     }
 
-    private func chart(_ doses: [TimedSample]) -> some View {
-        let start = record.day.start(in: record.timeZone), end = record.day.end(in: record.timeZone), now = Date()
-        let line = app.store.person.caffeine.curve(doses, from: start, to: end)
-        let top = max(line.map(\.value).max() ?? 0, 60) * 1.15
-        let points = line.map { DayCurve.Point(date: $0.start, value: $0.value, isForecast: $0.start > now) }
-        return DayCurve(points: points, colors: [MetricID.caffeine.tint], domain: start...end, range: 0...top)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(tr("Caffeine in your body through the day", "Koffein in deinem Körper durch den Tag"))
-            .accessibilityValue(facts.map { $0.title + " " + $0.value }.joined(separator: ", "))
+    private func ribbon(_ doses: [TimedSample]) -> DayRibbon {
+        let line = app.store.person.caffeine.curve(doses, from: record.day.start(in: record.timeZone), to: record.day.end(in: record.timeZone))
+        return .caffeine(record, curve: line, now: app.isToday ? Date() : nil)
     }
 
-    private var facts: [MetricFact] {
-        var facts = [MetricFact(title: tr("Taken", "Getrunken"), value: MetricID.caffeine.text(record.values[.caffeine] ?? 0))]
+    private var facts: [Stat] {
+        var facts = [Stat(.taken, MetricID.caffeine.text(record.values[.caffeine] ?? 0))]
         if app.isToday, let plan = app.health.tonight.caffeine {
-            facts.append(MetricFact(title: tr("Now", "Jetzt"), value: MetricID.caffeine.text(plan.remaining)))
+            facts.append(Stat(.now, MetricID.caffeine.text(plan.remaining)))
             // Later than that the sentence below says what is left for the night.
             if plan.bedtime > Date() {
-                let time = ClockTime(plan.bedtime, timeZone: record.timeZone).text
-                facts.append(MetricFact(title: tr("At bedtime", "Zur Schlafenszeit"), value: MetricID.caffeine.text(plan.atBedtime), detail: tr("at \(time)", "um \(time)")))
+                facts.append(Stat(.bedtime, MetricID.caffeine.text(plan.atBedtime), detail: ClockTime(plan.bedtime, timeZone: record.timeZone).text))
             }
         }
         return facts

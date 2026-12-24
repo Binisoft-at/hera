@@ -8,7 +8,7 @@ struct SleepPanel: View {
 
     var body: some View {
         if let night = record.night {
-            NightCard(night: night)
+            NightCard(night: night, edit: enterNight)
             SleepAmountCard(night: night)
             SleepStagesCard(night: night)
             MetricReasons(card: app.scoreCard(.sleep, in: record), footnote: night.pointsLine)
@@ -22,18 +22,41 @@ struct SleepPanel: View {
         } else if let inBed = record.inBedOnly {
             HeraCard {
                 let from = ClockTime(inBed.start, timeZone: record.timeZone).text, to = ClockTime(inBed.end, timeZone: record.timeZone).text
-                EmptyHint(symbol: "bed.double", title: tr("Only time in bed: \(from) to \(to)", "Nur Zeit im Bett: \(from) bis \(to)"), message: inBed.explanation)
+                EmptyHint(symbol: "bed.double", title: tr("Only in bed: \(from)–\(to)", "Nur im Bett: \(from)–\(to)"),
+                          message: enterNight == nil ? inBed.explanation
+                              : tr("\(inBed.sourceName) only knows the time in bed. When did you roughly fall asleep and wake up?",
+                                   "\(inBed.sourceName) kennt nur die Zeit im Bett. Wann bist du ungefähr eingeschlafen und aufgewacht?"),
+                          actionTitle: enterNight == nil ? nil : tr("Confirm the times", "Zeiten bestätigen"), action: enterNight)
             }
         } else {
-            HeraCard {
-                MetricSourceHint(title: tr("No sleep recorded", "Kein Schlaf aufgezeichnet"), symbol: "bed.double",
-                                 source: tr("Wear your watch to bed or let a sleep app write to Apple Health.",
-                                            "Trag deine Uhr im Bett oder lass eine Schlaf-App in Apple Health schreiben."))
-            }
+            HeraCard { nothing }
         }
         naps
         if app.isToday, let plan = app.health.tonight.bedtime { BedtimeCard(plan: plan) }
-        origin
+        if SiblingApps.knows(.serena) { origin }
+    }
+
+    /// The Mac only shows what the iPhone worked out, so there is nothing to enter on it.
+    private var enterNight: (() -> Void)? {
+        guard !app.health.isMirror else { return nil }
+        return { app.open(.sleepNote(record.day)) }
+    }
+
+    @ViewBuilder private var nothing: some View {
+        let title = tr("No sleep recorded", "Kein Schlaf aufgezeichnet"), action = tr("Enter the night", "Nacht eintragen")
+        if let enterNight, app.health.hasBeenAsked {
+            EmptyHint(symbol: "bed.double", title: title,
+                      message: tr("Wear a watch or ring in bed, let a sleep app write to Apple Health, or enter the night yourself.",
+                                  "Trag eine Uhr oder einen Ring im Bett, lass eine Schlaf-App in Apple Health schreiben, oder trag die Nacht selbst ein."),
+                      actionTitle: action, action: enterNight)
+        } else {
+            MetricSourceHint(title: title, symbol: "bed.double",
+                             source: tr("Wear your watch to bed or let a sleep app write to Apple Health.",
+                                        "Trag deine Uhr im Bett oder lass eine Schlaf-App in Apple Health schreiben."))
+            if let enterNight {
+                Button(action, action: enterNight).font(.subheadline.weight(.medium)).buttonStyle(.borderless).tint(Palette.accent).frame(maxWidth: .infinity, minHeight: 44)
+            }
+        }
     }
 
     @ViewBuilder private var naps: some View {
@@ -41,7 +64,7 @@ struct SleepPanel: View {
             MetricPanel(tr("Naps", "Nickerchen"), detail: tr("They count towards the next night", "Sie zählen zur nächsten Nacht")) {
                 ForEach(record.naps, id: \.start) { nap in
                     let from = ClockTime(nap.start, timeZone: record.timeZone).text, to = ClockTime(nap.end, timeZone: record.timeZone).text
-                    MetricLink(metric: .napMinutes, title: tr("\(from) to \(to)", "\(from) bis \(to)"), value: HeraFormat.duration(minutes: nap.asleepMinutes))
+                    MetricLink(metric: .napMinutes, title: "\(from)–\(to)", value: HeraFormat.duration(minutes: nap.asleepMinutes), spokenTitle: tr("\(from) to \(to)", "\(from) bis \(to)"))
                 }
             }
         }
@@ -68,36 +91,56 @@ struct SleepPanel: View {
     }
 }
 
-/// The hypnogram with the four times of the night.
+/// The hypnogram with the times of the night above it.
 private struct NightCard: View {
     let night: SleepNight
+    /// Opens the sheet for the person's own times. nil where nothing can be entered.
+    let edit: (() -> Void)?
     @Environment(AppModel.self) private var app
 
     var body: some View {
         MetricPanel(tr("The night", "Die Nacht"), detail: source) {
-            HypnogramChart(parts: night.spans.map { HypnogramChart.Part(start: $0.start, end: $0.end, stage: $0.stage) }, timeZone: night.timeZone, amounts: amounts)
+            HypnogramChart(parts: night.spans.map { HypnogramChart.Part(start: $0.start, end: $0.end, stage: $0.stage) }, timeZone: night.timeZone,
+                           amounts: amounts, facts: facts)
             if night.chartDiffers {
                 MetricNote(tr("The chart shows what your device recorded. The times and the amount of sleep come from Serena.", "Das Diagramm zeigt, was dein Gerät aufgezeichnet hat. Uhrzeiten und Schlafdauer kommen von Serena."))
             }
-            Hairline()
-            MetricFacts(facts: facts)
+            if let edit, let editTitle {
+                Button(editTitle, action: edit)
+                    .font(.footnote.weight(.medium))
+                    .buttonStyle(.borderless)
+                    .tint(Palette.accent)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+                    // Easy to hit, without an empty strip at the end of the card.
+                    .padding(.vertical, -Space.small)
+            }
         }
     }
 
-    private var facts: [MetricFact] {
-        let sleep = [MetricFact(title: tr("Fell asleep", "Eingeschlafen"), value: time(night.fellAsleep), metric: .bedtime),
-                     MetricFact(title: tr("Woke up", "Aufgewacht"), value: time(night.wokeUp), metric: .wakeTime)]
+    /// Serena's nights are changed in Serena.
+    private var editTitle: String? {
+        guard night.serena == nil else { return nil }
+        if night.usesNote { return tr("Edit", "Bearbeiten") }
+        return night.latencyMinutes == nil ? tr("Add lights out", "Licht aus ergänzen") : nil
+    }
+
+    private var facts: [Stat] {
+        let sleep = [Stat(.fellAsleep, time(night.fellAsleep), metric: .bedtime), Stat(.wokeUp, time(night.wokeUp), metric: .wakeTime)]
         guard night.knowsTimeInBed else { return sleep }
-        return sleep + [MetricFact(title: tr("In bed", "Im Bett"), value: HeraFormat.duration(minutes: night.inBedMinutes), metric: .timeInBed)]
+        return sleep + [Stat(.inBed, HeraFormat.duration(minutes: night.inBedMinutes), metric: .timeInBed)]
     }
 
     private func time(_ date: Date) -> String { ClockTime(date, timeZone: night.timeZone).text }
 
-    /// "Awake 14m, REM 2h 3m, Core 3h 47m, Deep 1h 22m"
-    private var amounts: String? {
-        var parts: [(SleepStageKind, Double)] = night.awakeMinutes.map { [(.awake, $0)] } ?? []
-        if let stages = night.stages { parts += [(.rem, stages.remMinutes), (.core, stages.coreMinutes), (.deep, stages.deepMinutes)] }
-        return parts.isEmpty ? nil : parts.map { $0.0.title + " " + HeraFormat.duration(minutes: $0.1) }.joined(separator: ", ")
+    private var amounts: [SleepStageKind: Double] {
+        var amounts: [SleepStageKind: Double] = [:]
+        amounts[.awake] = night.awakeMinutes
+        if let stages = night.stages {
+            (amounts[.rem], amounts[.core], amounts[.deep]) = (stages.remMinutes, stages.coreMinutes, stages.deepMinutes)
+        } else {
+            amounts[.unspecified] = night.asleepMinutes
+        }
+        return amounts
     }
 
     private var source: String? {
@@ -120,7 +163,8 @@ private struct SleepAmountCard: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.small) {
                 Text(HeraFormat.duration(minutes: night.asleepMinutes))
                     .font(.title2.weight(.semibold)).fontDesign(.rounded).foregroundStyle(Palette.text).monospacedDigit()
-                Text(tr("of \(HeraFormat.duration(minutes: need))", "von \(HeraFormat.duration(minutes: need))")).font(.subheadline).foregroundStyle(Palette.label)
+                ShortText("/ " + HeraFormat.duration(minutes: need), spoken: tr("of \(HeraFormat.duration(minutes: need))", "von \(HeraFormat.duration(minutes: need))"))
+                    .font(.subheadline).foregroundStyle(Palette.label)
                 Spacer(minLength: 0)
             }
             .accessibilityElement(children: .combine)
@@ -207,10 +251,11 @@ struct SleepStagesCard: View {
                     row(item.stage, item.metric, minutes(item.stage, stages), stages)
                     Hairline()
                 }
-                MetricLink(metric: .awakeMinutes, value: night.awakeMinutes.map { HeraFormat.duration(minutes: $0) } ?? "–", note: awakeText)
+                MetricLink(metric: .awakeMinutes, value: night.awakeMinutes.map { HeraFormat.duration(minutes: $0) } ?? "–", note: awakeNote.short, spokenNote: awakeNote.spoken)
                 if let minutes = stages.minutesToREM {
                     Hairline()
-                    ValueRow(title: tr("First REM sleep after", "Erster REM-Schlaf nach"), value: HeraFormat.duration(minutes: minutes))
+                    ValueRow(title: tr("First REM after", "1. REM nach"), value: HeraFormat.duration(minutes: minutes),
+                             spokenTitle: tr("First REM sleep after", "Erster REM-Schlaf nach"))
                 }
             }
         } else {
@@ -219,7 +264,7 @@ struct SleepStagesCard: View {
                 MetricNote(night.quality(.depth) == nil
                     ? tr("Your device recorded no sleep stages this night. Deep and REM sleep then don't count, and the other parts share their points.",
                          "Dein Gerät hat in dieser Nacht keine Schlafphasen aufgezeichnet. Tief- und REM-Schlaf zählen dann nicht, die anderen Teile teilen sich die Punkte.")
-                    : tr("Hera has no sleep stages for this night.", "Für diese Nacht hat Hera keine Schlafphasen."))
+                    : tr("I have no sleep stages for this night.", "Für diese Nacht habe ich keine Schlafphasen."))
             }
         }
     }
@@ -251,10 +296,12 @@ struct SleepStagesCard: View {
                 .font(.subheadline)
                 MetricAmountBar(value: share, end: 80, tint: HypnogramChart.color(stage), target: healthy, height: 9)
                 MetricLine {
-                    if let healthy { Text(tr("Healthy: \(span(healthy))", "Gesund: \(span(healthy))")) }
+                    if let healthy {
+                        Text("\(StatSign.healthy.inline) \(span(healthy))").accessibilityLabel(tr("Healthy: \(span(healthy))", "Gesund: \(span(healthy))"))
+                    }
                 } number: {
                     // The same number as on the stage's own page.
-                    if let usual = app.health.glance(metric, on: night.day).usualText { Text(usual) }
+                    UsualNote(glance: app.health.glance(metric, on: night.day), isRunning: false)
                 }
                 .font(.caption)
                 .foregroundStyle(Palette.label)
@@ -275,8 +322,8 @@ struct SleepStagesCard: View {
         HeraFormat.number(range.lowerBound) + "–" + percent(range.upperBound)
     }
 
-    private var awakeText: String {
-        guard let count = night.awakenings else { return tr("Not measured", "Nicht gemessen") }
-        return count == 1 ? tr("Once awake", "Einmal wach") : tr("\(count) times awake", "\(count)-mal wach")
+    private var awakeNote: (short: String, spoken: String) {
+        guard let count = night.awakenings else { return ("–", tr("Not measured", "Nicht gemessen")) }
+        return (tr("\(count)× awake", "\(count)× wach"), count == 1 ? tr("Once awake", "Einmal wach") : tr("\(count) times awake", "\(count)-mal wach"))
     }
 }

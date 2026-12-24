@@ -10,7 +10,7 @@ struct MetricGuideSections: View {
         VStack(alignment: .leading, spacing: Space.section) {
             VStack(alignment: .leading, spacing: Space.medium) {
                 // Without the name: it stands at the top of the page, and most names need an article in German.
-                SectionTitle(metric == .biologicalAge ? tr("About Biological Age", "Über das biologische Alter") : tr("In short", "Kurz erklärt"))
+                SectionTitle(tr("In short", "Kurz erklärt"))
                 HeraCard {
                     VStack(alignment: .leading, spacing: Space.large) {
                         MetricParagraph(title: GuideHeading.whatItIs.title, text: guide.whatItIs.text)
@@ -211,12 +211,8 @@ private struct MetricMethodDetails: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The chosen day's value of a part. Biological Age shows years, Strain shows points.
+    /// The chosen day's value of a part. Strain shows points.
     private func value(_ part: ScorePart) -> String? {
-        if metric == .biologicalAge {
-            guard let group = BioGroup(rawValue: part.id), let result = app.health.currentBioAge else { return nil }
-            return BioTexts.years(result.years(of: group))
-        }
         if metric == .strain {
             guard let strain = app.health.records[app.day]?.strain, strain.isKnown else { return nil }
             let points = part.id == "cardio" ? strain.cardioPoints : part.id == "muscular" ? strain.muscularPoints : nil

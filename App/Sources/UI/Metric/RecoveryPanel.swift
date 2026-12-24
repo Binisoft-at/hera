@@ -29,8 +29,8 @@ struct RecoveryPanel: View {
         let shown = Self.signals.filter { app.health.glance($0, on: record.day).value != nil }
         MetricPanel(tr("Signals of the night", "Signale der Nacht"),
                     detail: tr("The green band is your usual range", "Das grüne Band ist dein üblicher Bereich"),
-                    info: tr("Hera compares each value with your own last 60 days, never with other people. A single night outside the band is normal.",
-                             "Hera vergleicht jeden Wert mit deinen eigenen letzten 60 Tagen, nie mit anderen Menschen. Eine einzelne Nacht außerhalb des Bandes ist normal.")) {
+                    info: tr("I compare each value with your own last 60 days, never with other people. A single night outside the band is normal.",
+                             "Ich vergleiche jeden Wert mit deinen eigenen letzten 60 Tagen, nie mit anderen Menschen. Eine einzelne Nacht außerhalb des Bandes ist normal.")) {
             if shown.isEmpty {
                 Label(record.isNightRunning == true ? tr("They come in the morning.", "Sie kommen am Morgen.")
                     : tr("No signals from this night. They come when you wear your watch to bed.",
@@ -162,7 +162,7 @@ struct SignalRow: View {
                 MetricLine {
                     GlanceNote(glance: glance)
                 } number: {
-                    if let usual = glance.usualText { Text(usual).monospacedDigit() }
+                    UsualNote(glance: glance, isRunning: false).monospacedDigit()
                 }
                 .font(.caption)
                 .foregroundStyle(Palette.label)
