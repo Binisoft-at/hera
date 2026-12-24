@@ -103,7 +103,7 @@ struct JournalWeekStrip: View {
         // The system fades it to half by itself. Faded twice, nobody could read the dates.
         .disabled(isAhead)
         .accessibilityLabel(HeraFormat.weekday(day.weekday) + ", " + HeraFormat.day(day))
-        .accessibilityValue(isAhead ? "" : progress.text)
+        .accessibilityValue(isAhead ? "" : progress.spokenText)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

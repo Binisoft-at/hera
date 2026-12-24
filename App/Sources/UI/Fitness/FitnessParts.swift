@@ -149,7 +149,7 @@ struct FitnessTotalCard: View {
                     .contentTransition(.numericText())
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                Text(note(total)).font(.caption).foregroundStyle(Palette.label).lineLimit(2, reservesSpace: true)
+                note(total).font(.caption).foregroundStyle(Palette.label).lineLimit(2)
                 Group {
                     if let total { FitnessTotalLine(total: total, colors: metric.gradient) } else { Color.clear.frame(height: 44) }
                 }
@@ -168,10 +168,16 @@ struct FitnessTotalCard: View {
 
     private func text(_ value: Double) -> String { metric == .liftedVolume ? HeraFormat.lifted(kilograms: value) : metric.text(value) }
 
-    private func note(_ total: RunningTotal?) -> String {
-        if total == nil, app.health.isPreparing { return tr("Calculating", "Wird berechnet") }
-        guard let total else { return tr("Nothing recorded in these days", "In diesen Tagen nichts aufgezeichnet") }
-        return total.changeDelta?.spoken ?? tr("In \(span.title)", "In \(span == .week ? "7 Tagen" : "4 Wochen")")
+    @ViewBuilder private func note(_ total: RunningTotal?) -> some View {
+        if let delta = total?.changeDelta {
+            DeltaLabel(delta: delta)
+        } else if total != nil {
+            Text(tr("In \(span.title)", "In \(span == .week ? "7 Tagen" : "4 Wochen")"))
+        } else if app.health.isPreparing {
+            ShortText("…")
+        } else {
+            Text(tr("Nothing recorded in these days", "In diesen Tagen nichts aufgezeichnet"))
+        }
     }
 }
 

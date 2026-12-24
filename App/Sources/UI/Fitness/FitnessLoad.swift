@@ -137,6 +137,6 @@ private struct FitnessLoadCard: View {
 
     private var spoken: String {
         let value = isLearning ? load.text : load.week.map { tr("\(HeraFormat.number($0)) points", "\(HeraFormat.number($0)) Punkte") } ?? ""
-        return [title, load.status.title, value, footer].filter { !$0.isEmpty }.joined(separator: ", ")
+        return [title, load.status.title, value, footer].filter { !$0.isEmpty }.map(HeraFormat.spoken).joined(separator: ", ")
     }
 }

@@ -83,7 +83,8 @@ struct FitnessGoalRow: View {
                         // The mark is taller than the bar.
                         FitnessGoalBar(share: now.share, timeShare: now.timeShare, isReached: now.isReached, colors: goal.content.metric.gradient).padding(.vertical, 3)
                     }
-                    Text(sentence(now))
+                    line(now)
+                        .accessibilityLabel(sentence(now))
                         .font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
                 }
                 .multilineTextAlignment(.leading)
@@ -109,7 +110,21 @@ struct FitnessGoalRow: View {
         return GoalHelp.progress(goal.content, app.health[goal.content.metric], began: goal.startDay ?? today, today: today)
     }
 
-    /// The percentage already stands next to the name.
+    /// "7,200 · ◎ ≥ 8,000 · 12 d". The percentage already stands next to the name.
+    private func line(_ progress: GoalProgress?) -> Text {
+        if let progress, progress.isReached { return Text(unbroken(progress.text)) }
+        let metric = goal.content.metric, now = progress.map { metric.text($0.current) } ?? "–"
+        let left = timeLeft(progress).map { " · " + $0 } ?? ""
+        return Text("\(unbroken(now)) · \(StatSign.target.inline)\u{00A0}\(unbroken(goal.content.goal.shortText(metric)))\(left)")
+    }
+
+    private func timeLeft(_ progress: GoalProgress?) -> String? {
+        guard !goal.isFinished, let days = progress?.daysLeft else { return nil }
+        if days > 0 { return tr("\(days)\u{00A0}d", "\(days)\u{00A0}T") }
+        return goal.content.by == DayKey(Date()) ? tr("today", "heute") : tr("over", "vorbei")
+    }
+
+    /// The same for VoiceOver.
     private func sentence(_ progress: GoalProgress?) -> String {
         let metric = goal.content.metric, wanted = goal.content.goal.text(metric)
         guard let progress else { return unbroken(tr("No value yet, goal \(wanted)", "Noch kein Wert, Ziel \(wanted)")) }

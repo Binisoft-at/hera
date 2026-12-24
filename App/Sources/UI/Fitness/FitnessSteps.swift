@@ -52,7 +52,7 @@ private struct FitnessWeekCard: View {
     private var note: String {
         let week = ChartData.make(app.health[metric], metric: metric, range: .week, end: app.day)
         guard week.points.count > 2, let average = week.average else { return tr("No comparison yet", "Noch kein Vergleich") }
-        return tr("7-day average: \(metric.text(average))", "7-Tage-Schnitt: \(metric.text(average))")
+        return "Ø\u{00A0}\(metric.text(average)) · " + tr("7\u{00A0}d", "7\u{00A0}T")
     }
 
     private func bars(_ week: [Double?]) -> some View {

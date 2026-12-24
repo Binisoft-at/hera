@@ -81,8 +81,7 @@ struct ExperimentDetail: View {
 
     private func dayCard(_ outlook: ExperimentOutlook) -> some View {
         VStack(alignment: .leading, spacing: Space.small) {
-            SectionTitle(tr("Your days", "Deine Tage"),
-                         detail: tr("\(HeraFormat.day(experiment.firstDay)) to \(HeraFormat.day(experiment.lastDay))", "\(HeraFormat.day(experiment.firstDay)) bis \(HeraFormat.day(experiment.lastDay))"))
+            SectionTitle(tr("Your days", "Deine Tage"), detail: HeraFormat.days(experiment.firstDay, experiment.lastDay))
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.medium) {
                     ExperimentDayGrid(days: outlook.days)

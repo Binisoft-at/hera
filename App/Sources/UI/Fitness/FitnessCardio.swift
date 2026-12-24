@@ -70,6 +70,7 @@ private struct FitnessSmallCard<Extra: View>: View {
     let metric: MetricID
     let value: String
     let note: String
+    var spokenNote: String?
     let isKnown: Bool
     @ViewBuilder var extra: Extra
 
@@ -86,7 +87,7 @@ private struct FitnessSmallCard<Extra: View>: View {
                     .contentTransition(.numericText())
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text(note).font(.caption).foregroundStyle(Palette.label).lineLimit(2...3)
+                ShortText(note, spoken: spokenNote).font(.caption).foregroundStyle(Palette.label).lineLimit(2...3)
                 extra.frame(maxWidth: .infinity, minHeight: 44, maxHeight: .infinity, alignment: .bottom)
             }
             .padding(Space.medium)
@@ -139,14 +140,15 @@ private struct FitnessRecoveryCard: View {
 
     var body: some View {
         let glance = app.health.glance(.heartRateRecovery, on: app.day)
-        FitnessSmallCard(metric: .heartRateRecovery, value: glance.valueText, note: note(glance.value), isKnown: glance.value != nil) {
+        FitnessSmallCard(metric: .heartRateRecovery, value: glance.valueText, note: note(glance.value, drop: tr("↓ after 1\u{00A0}min", "↓ nach 1\u{00A0}min")),
+                         spokenNote: note(glance.value, drop: tr("Drop in the first minute", "Abfall in der ersten Minute")), isKnown: glance.value != nil) {
             if glance.hasLine { FitnessWideLine(values: glance.line, colors: MetricID.heartRateRecovery.gradient) }
         }
     }
 
-    private func note(_ value: Double?) -> String {
+    private func note(_ value: Double?, drop: String) -> String {
         guard let value else { return tr("Needs a workout with a raised pulse", "Braucht ein Training mit erhöhtem Puls") }
-        return HeartRateRecovery.Level(bpm: value).title + ". " + tr("Drop in the first minute", "Abfall in der ersten Minute")
+        return HeartRateRecovery.Level(bpm: value).title + " · " + drop
     }
 }
 
@@ -162,7 +164,9 @@ private struct FitnessFocusCard: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(LoadInfo.cardioFocus.title).font(.headline).foregroundStyle(Palette.text)
-                        Text(tr("Last 4 weeks, everyday life included", "Letzte 4 Wochen, auch im Alltag")).font(.footnote).foregroundStyle(Palette.label)
+                        ShortText(tr("4 weeks incl. everyday life", "4 Wochen inkl. Alltag"),
+                                  spoken: tr("Last 4 weeks, everyday life included", "Letzte 4 Wochen, auch im Alltag"))
+                            .font(.footnote).foregroundStyle(Palette.label)
                     }
                     Spacer(minLength: 0)
                     FitnessInfoButton(info: .cardioFocus).padding(-10)
@@ -193,7 +197,7 @@ private struct FitnessFocusCard: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text(bucket.title).foregroundStyle(Palette.body)
-                Text(zones(bucket)).foregroundStyle(Palette.label)
+                ShortText(zones(bucket)).foregroundStyle(Palette.label)
                 Spacer(minLength: Space.small)
                 Text(HeraFormat.duration(minutes: focus.minutes(bucket))).foregroundStyle(Palette.label)
                 Text(MetricID.strain.text(focus.share(bucket) * 100)).fontWeight(.semibold).foregroundStyle(Palette.text).frame(minWidth: 44, alignment: .trailing)
@@ -223,8 +227,8 @@ private struct FitnessFocusCard: View {
     /// "Hard" is also the name of a single zone, so the numbers say which ones are meant.
     private func zones(_ bucket: CardioFocus.Bucket) -> String {
         switch bucket {
-        case .lowAerobic: tr("Zones 1 and 2", "Zone 1 und 2")
-        case .highAerobic: tr("Zones 3 and 4", "Zone 3 und 4")
+        case .lowAerobic: tr("Zones 1–2", "Zone 1–2")
+        case .highAerobic: tr("Zones 3–4", "Zone 3–4")
         case .anaerobic: "Zone 5"
         }
     }
@@ -256,7 +260,9 @@ private struct FitnessZonesCard: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(LoadInfo.zones.title).font(.headline).foregroundStyle(Palette.text)
-                        Text(tr("Last 7 days, everyday life included", "Letzte 7 Tage, auch im Alltag")).font(.footnote).foregroundStyle(Palette.label)
+                        ShortText(tr("7 days incl. everyday life", "7 Tage inkl. Alltag"),
+                                  spoken: tr("Last 7 days, everyday life included", "Letzte 7 Tage, auch im Alltag"))
+                            .font(.footnote).foregroundStyle(Palette.label)
                     }
                     Spacer(minLength: 0)
                     FitnessInfoButton(info: .zones).padding(-10)
@@ -285,13 +291,12 @@ private struct FitnessZonesCard: View {
 
     private func weekly(_ activity: WeeklyActivity) -> some View {
         let share = min(1, activity.equivalent / WeeklyActivity.recommended)
-        let done = HeraFormat.number(activity.equivalent), goal = HeraFormat.number(WeeklyActivity.recommended)
         return VStack(alignment: .leading, spacing: 6) {
             Hairline()
             HStack {
                 Text(tr("Active minutes of the week", "Aktive Minuten der Woche")).foregroundStyle(Palette.body)
                 Spacer(minLength: Space.small)
-                Text(tr("\(done) of \(goal)", "\(done) von \(goal)")).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
+                ShortText("\(HeraFormat.number(activity.equivalent))/\(HeraFormat.number(WeeklyActivity.recommended))").fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
             }
             .font(.footnote)
             SegmentBar(share: share, tint: Palette.better)

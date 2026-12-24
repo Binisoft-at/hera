@@ -264,8 +264,7 @@ struct ExperimentForm: View {
             if let experiment = draft.plan(key: "draft")?.experiment(startingOn: draft.firstDay, factors: app.store.factors) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(ExperimentText.title(experiment, factor)).font(.headline).foregroundStyle(Palette.text)
-                    Label(tr("\(HeraFormat.day(experiment.firstDay)) to \(HeraFormat.day(experiment.lastDay))", "\(HeraFormat.day(experiment.firstDay)) bis \(HeraFormat.day(experiment.lastDay))"),
-                          systemImage: "calendar")
+                    Label { ShortText(HeraFormat.days(experiment.firstDay, experiment.lastDay)) } icon: { Image(systemName: "calendar") }
                     Label(tr("Result on \(HeraFormat.day(experiment.resultDay))", "Ergebnis am \(HeraFormat.day(experiment.resultDay))"), systemImage: "flag.checkered")
                     if !factor.isAutomatic {
                         Label(tr("The question appears in your journal every day", "Die Frage steht jeden Tag in deinem Journal"), systemImage: "checklist")

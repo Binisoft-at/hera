@@ -32,6 +32,10 @@ struct JournalView: View {
         .navigationTitle(tr("Journal", "Journal"))
         .inlineNavigationTitle()
         .toolbar {
+            // On the Mac it stands in the bar of the window.
+            #if os(iOS)
+            WorkSignItem(isShown: app.workSignal.isShown)
+            #endif
             ToolbarItem(placement: .primaryAction) {
                 Button(tr("Patterns", "Muster")) { app.open(.insights) }
             }
@@ -89,7 +93,7 @@ private struct JournalDayHeader: View {
                     .foregroundStyle(Palette.text)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: Space.small)
-                Text(page.progress.text)
+                ShortText(page.progress.text, spoken: page.progress.spokenText)
                     .font(.subheadline)
                     .foregroundStyle(Palette.label)
                     .monospacedDigit()

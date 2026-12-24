@@ -107,7 +107,7 @@ struct ProgramsView: View {
                 SymbolBadge(symbol: "checkmark", tint: Palette.better)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(stored.program.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                    if let active = stored.active { Text(active.stateText(today: DayKey(Date()))).font(.footnote).foregroundStyle(Palette.label) }
+                    if let active = stored.active { ShortText(active.stateText(today: DayKey(Date()))).font(.footnote).foregroundStyle(Palette.label) }
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: Space.small)

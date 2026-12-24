@@ -14,6 +14,7 @@ struct FitnessTodaySection: View {
             if !record.workouts.isEmpty { workouts } else if openSessions.isEmpty || record.mode != .normal { nothingYet }
             // What is still planned says by itself that nothing was done yet.
             if !openSessions.isEmpty { planned }
+            FitnessScoreRow()
         }
     }
 
@@ -36,7 +37,9 @@ struct FitnessTodaySection: View {
                         Text(tr("Strain", "Belastung")).font(.headline).foregroundStyle(Palette.text)
                         Text(target.text(points: record.strain.loadPoints ?? 0)).font(.subheadline).foregroundStyle(Palette.body)
                         if !target.isPaused {
-                            Text(tr("Target \(target.rangeText)", "Ziel \(target.rangeText)")).font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
+                            Text("\(StatSign.target.inline) \(target.rangeText)")
+                                .accessibilityLabel(tr("Target \(HeraFormat.spoken(target.rangeText))", "Ziel \(HeraFormat.spoken(target.rangeText))"))
+                                .font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
                         }
                         if isToday, let hint = target.hint(points: record.strain.loadPoints ?? 0, sex: app.store.person.profile.sex) {
                             Text(hint).font(.footnote).foregroundStyle(Palette.label)

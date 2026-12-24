@@ -45,12 +45,12 @@ struct ProgramStartCard: View {
         HeraCard {
             VStack(alignment: .leading, spacing: Space.medium) {
                 if stored.isOver, let active = stored.active {
-                    Label(active.stateText(today: DayKey(Date())), systemImage: "checkmark.circle.fill").font(.subheadline.weight(.medium)).foregroundStyle(Palette.better)
+                    Label { ShortText(active.stateText(today: DayKey(Date()))) } icon: { Image(systemName: "checkmark.circle.fill") }.font(.subheadline.weight(.medium)).foregroundStyle(Palette.better)
                 }
                 DatePicker(selection: date, in: range, displayedComponents: .date) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(tr("First day", "Erster Tag")).font(.headline).foregroundStyle(Palette.text)
-                        Text(hint).font(.footnote).foregroundStyle(Palette.label)
+                        ShortText(hint).font(.footnote).foregroundStyle(Palette.label)
                     }
                 }
                 .environment(\.locale, HeraLanguage.locale)
@@ -80,7 +80,7 @@ struct ProgramStartCard: View {
         guard let days = stored.program.days else { return from }
         // Next to the date picker there is room for half of it, so it breaks between the two dates and not inside one.
         let end = HeraFormat.day(start + days - 1).replacingOccurrences(of: " ", with: "\u{00A0}")
-        return tr("\(from), until\u{00A0}\(end)", "\(from), bis\u{00A0}\(end)")
+        return "\(from) –\u{00A0}\(end)"
     }
 }
 
@@ -102,7 +102,7 @@ struct ProgramRunCard: View {
 
     @ViewBuilder private func state(_ active: ActiveProgram, today: DayKey) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(active.stateText(today: today)).font(.title3.weight(.semibold)).foregroundStyle(Palette.text).contentTransition(.numericText())
+            ShortText(active.stateText(today: today)).font(.title3.weight(.semibold)).foregroundStyle(Palette.text).contentTransition(.numericText())
             Spacer(minLength: Space.small)
             if let last = active.run.lastDay(of: active.program, today: today) {
                 Text(tr("until \(HeraFormat.day(last))", "bis \(HeraFormat.day(last))")).font(.footnote).foregroundStyle(Palette.label)
@@ -192,8 +192,7 @@ struct ProgramTodayCard: View {
     private func count(_ items: [PlannedItem]) -> String? {
         let counted = app.agenda(on: DayKey(Date())).counted.filter { $0.program == stored.id }
         guard !counted.isEmpty else { return nil }
-        let done = counted.count { $0.state == .done }
-        return tr("\(done) of \(counted.count) done", "\(done) von \(counted.count) erledigt")
+        return HeraFormat.count(counted.count { $0.state == .done }, of: counted.count)
     }
 
     private func row(_ note: ProgramDay.Note) -> some View {

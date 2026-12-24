@@ -105,7 +105,9 @@ struct WorkoutsView: View {
         } else if entries.isEmpty {
             HeraCard {
                 EmptyHint(symbol: "figure.run", title: tr("No workouts yet", "Noch keine Trainings"),
-                          message: tr("Record one with your watch or in George, and it appears here.", "Zeichne eines mit deiner Uhr oder in George auf, dann erscheint es hier."),
+                          message: SiblingApps.knows(.george)
+                              ? tr("Record one with your watch or in George, and it appears here.", "Zeichne eines mit deiner Uhr oder in George auf, dann erscheint es hier.")
+                              : tr("Record one with your watch or a sports app that writes to Apple Health.", "Zeichne eines mit deiner Uhr auf oder mit einer Sport-App, die in Apple Health schreibt."),
                           actionTitle: app.health.hasBeenAsked ? nil : tr("Allow Apple Health", "Apple Health erlauben"), action: { app.open(.welcome) },
                           hera: .encouraging)
             }

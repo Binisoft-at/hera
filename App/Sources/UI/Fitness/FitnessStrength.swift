@@ -13,8 +13,8 @@ struct FitnessStrengthSection: View {
             SectionTitle(tr("Strength", "Kraft"), detail: source)
             if hasSets {
                 FitnessGrid {
-                    FitnessTotalCard(metric: .hardSets, span: span, title: tr("Total sets", "Sätze gesamt"))
-                    FitnessTotalCard(metric: .liftedVolume, span: span, title: tr("Total volume", "Volumen gesamt"))
+                    FitnessTotalCard(metric: .hardSets, span: span, title: tr("Sets", "Sätze"))
+                    FitnessTotalCard(metric: .liftedVolume, span: span, title: tr("Volume", "Volumen"))
                 }
             }
             FitnessFreshnessCard(muscles: muscles)
@@ -24,7 +24,8 @@ struct FitnessStrengthSection: View {
 
     /// The choice of the period stands above, over another section.
     private var source: String {
-        hasSets ? tr("From George, last \(span.title)", "Aus George, letzte \(span.title)") : tr("Sets and weights from George", "Sätze und Gewichte aus George")
+        guard SiblingApps.knows(.george) else { return hasSets ? tr("Last \(span.title)", "Letzte \(span.title)") : tr("Estimated from length and effort", "Geschätzt aus Dauer und Anstrengung") }
+        return hasSets ? tr("From George, last \(span.title)", "Aus George, letzte \(span.title)") : tr("Sets and weights from George", "Sätze und Gewichte aus George")
     }
 
     private var hasSets: Bool { !app.health[.hardSets].isEmpty || !app.health[.liftedVolume].isEmpty }
@@ -168,9 +169,10 @@ private struct FitnessFreshnessCard: View {
     private func details(_ muscle: MuscleFreshness) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             if let last = muscle.lastTrained {
-                Text(tr("Last trained: \(HeraFormat.relativeDay(DayKey(last), today: DayKey(Date())))", "Zuletzt trainiert: \(HeraFormat.relativeDay(DayKey(last), today: DayKey(Date())))"))
+                let day = HeraFormat.relativeDay(DayKey(last), today: DayKey(Date()))
+                Text("\(StatSign.last.inline) \(day)").accessibilityLabel(tr("Last trained: \(day)", "Zuletzt trainiert: \(day)"))
             }
-            if muscle.hoursUntilRecovered >= 0.5 { Text(muscle.text) }
+            if muscle.hoursUntilRecovered >= 0.5 { ShortText(muscle.text) }
             if let sets = muscles.weeklySets[muscle.muscle] {
                 Text(tr("\(HeraFormat.number(sets, decimals: 1)) sets in 7 days: \(WeeklySetsLevel(sets: sets).title)",
                         "\(HeraFormat.number(sets, decimals: 1)) Sätze in 7 Tagen: \(WeeklySetsLevel(sets: sets).title)"))
@@ -192,7 +194,15 @@ private struct FitnessFreshnessCard: View {
         }
     }
 
-    private var logFirst: some View {
+    @ViewBuilder private var logFirst: some View {
+        if SiblingApps.knows(.george) { logInGeorge } else {
+            EmptyHint(symbol: "dumbbell", title: tr("Do a strength workout", "Mach ein Krafttraining"),
+                      message: tr("Record it as strength training on your watch. I estimate which muscles worked and when they are fresh again.",
+                                  "Zeichne es auf der Uhr als Krafttraining auf. Ich schätze, welche Muskeln gearbeitet haben und wann sie wieder frisch sind."))
+        }
+    }
+
+    private var logInGeorge: some View {
         EmptyHint(symbol: "dumbbell", title: tr("Log a workout in George", "Trag ein Training in George ein"),
                   message: tr("Then Hera knows which muscles worked and when they are fresh again.", "Dann weiß Hera, welche Muskeln gearbeitet haben und wann sie wieder frisch sind."),
                   actionTitle: tr("Binisoft apps", "Binisoft-Apps")) { app.open(.apps) }
