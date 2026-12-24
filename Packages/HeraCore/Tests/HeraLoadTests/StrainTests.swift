@@ -50,7 +50,7 @@ struct StrainTests {
         #expect(near(wide.score.low, 62.9) && near(wide.score.high, 76.8))
         let narrow = Make.strain(wholeDay(), sessions: sets, anchors: Make.anchors(sigma: 3))
         #expect(near(narrow.score.low, 66.6) && near(narrow.score.high, 72.9))
-        #expect(StrainText.range(of: wide.score) == "≈ 70% (63–77)")
+        #expect(StrainText.range(of: wide.score) == "Likely between 63 and 77.")
         #expect(StrainText.range(of: narrow.score) == nil)
     }
 

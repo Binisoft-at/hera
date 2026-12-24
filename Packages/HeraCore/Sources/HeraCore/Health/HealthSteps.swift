@@ -300,7 +300,7 @@ extension HealthStepID {
         case .stressDown: LocalText("Breaks that calm you", "Pausen, die beruhigen")
         case .daylight: LocalText("20 minutes more daylight", "20 Minuten mehr Tageslicht")
         case .people: LocalText("One more meeting a week", "Ein Treffen mehr pro Woche")
-        case .quiet: LocalText("Ten quiet minutes, three times", "Dreimal zehn ruhige Minuten")
+        case .quiet: LocalText("3 × 10 quiet minutes a week", "3 × 10 ruhige Minuten pro Woche")
         case .gratitude: LocalText("Three good things, three evenings", "Drei gute Dinge, drei Abende")
         case .nature: LocalText("Once more into the green", "Einmal mehr ins Grüne")
         }
@@ -323,8 +323,7 @@ extension HealthStepID {
         case .stressDown: LocalText("A few minutes, twice a day.", "Ein paar Minuten, zweimal am Tag.")
         case .daylight: LocalText("Best in the morning. Clouds are fine.", "Am besten morgens. Wolken machen nichts.")
         case .people: LocalText("A walk, a coffee or a long call.", "Ein Spaziergang, ein Kaffee oder ein langer Anruf.")
-        case .quiet: LocalText("Spread over the week: breathing, sitting or whatever is quiet for you.",
-                                "Auf die Woche verteilt: atmen, sitzen oder was für dich Ruhe ist.")
+        case .quiet: LocalText("Breathing, sitting or whatever is quiet for you.", "Atmen, sitzen oder was für dich Ruhe ist.")
         case .gratitude: LocalText("I'll ask you in the journal.", "Ich frage dich im Journal danach.")
         case .nature: LocalText("Half an hour in a park counts.", "Eine halbe Stunde im Park zählt.")
         }

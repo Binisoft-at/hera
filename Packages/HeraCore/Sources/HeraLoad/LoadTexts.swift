@@ -66,10 +66,11 @@ public enum StrainText {
         return tr("\(points) of \(HeraFormat.number(total))", "\(points) von \(HeraFormat.number(total))")
     }
 
-    /// "≈ 70% (63–77)", or nil when the range is so narrow that it says nothing new.
+    /// "Likely between 63 and 77.", in the words of Recovery. nil when the range is so narrow that it says nothing new.
     public static func range(of score: ScoreResult) -> String? {
-        guard let value = score.value, let low = score.low, let high = score.high, (high - low) / 2 >= 5 else { return nil }
-        return "≈ \(MetricID.strain.text(value)) (\(HeraFormat.number(low))–\(HeraFormat.number(high)))"
+        guard score.value != nil, let low = score.low, let high = score.high, (high - low) / 2 >= 5 else { return nil }
+        let a = HeraFormat.number(low), b = HeraFormat.number(high)
+        return tr("Likely between \(a) and \(b).", "Wahrscheinlich zwischen \(a) und \(b).")
     }
 
     /// Why a workout's points are an estimate. nil when they are measured.

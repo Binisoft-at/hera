@@ -151,7 +151,7 @@ struct MetricGaugeCard: View {
         guard let value = glance.value else { return nil }
         let record = app.health.records[app.day]
         switch metric {
-        case .strain: return record.flatMap { StrainText.range(of: $0.strain.score) }.map { tr("Estimated: \($0)", "Geschätzt: \($0)") }
+        case .strain: return record.flatMap { StrainText.range(of: $0.strain.score) }
         case .recovery: return record?.recovery.likelyRange
         case .cardioLoad: return record?.cardioLoad.text
         case .muscularLoad: return record?.muscularLoad.text
