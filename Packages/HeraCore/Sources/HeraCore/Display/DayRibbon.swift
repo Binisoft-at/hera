@@ -209,7 +209,8 @@ public extension DayRibbon {
             phases[index].average = Stats.mean(values)
         }
         let low = 10 * ((known.map(\.value).min() ?? 50) / 10).rounded(.down)
-        let span = 20 * max(2, (((known.map(\.value).max() ?? 100) - low) / 20).rounded(.up))
+        // A little room at the top: a line along the edge of the chart would be half a line.
+        let span = 20 * max(2, (((known.map(\.value).max() ?? 100) + 3 - low) / 20).rounded(.up))
         var ribbon = DayRibbon(.heart, record, points: points, phases: phases, lines: [low, low + span / 2, low + span], end: end, isRunning: isToday, reach: 4)
         ribbon.lowest = known.min { $0.value < $1.value }
         ribbon.highest = known.max { $0.value < $1.value }

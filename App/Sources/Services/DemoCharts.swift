@@ -35,7 +35,7 @@ struct DemoCharts: View {
     @ViewBuilder private func ribbons(_ demo: DemoDay) -> some View {
         let record = demo.record
         let energy = DayRibbon.energy(record, forecast: demo.forecast), stress = DayRibbon.stress(record, bedtime: demo.bedtime)
-        let strain = DayRibbon.strain(record, isToday: true), heart = DayRibbon.heart(record, health: demo.health, isToday: true)
+        let strain = DayRibbon.strain(record, isToday: true), heart = DayRibbon.heart(record, health: calmer(demo.health), isToday: true)
         card("Energie") { DayRibbonView(ribbon: energy, facts: facts(energy, .energy), unit: .energy) }
         card("Energie, Finger auf dem Training") { DayRibbonView(ribbon: energy, facts: facts(energy, .energy), unit: .energy, previewFinger: at(12, demo)) }
         card("Energie, Finger auf der Vorschau") { DayRibbonView(ribbon: energy, facts: facts(energy, .energy), unit: .energy, previewFinger: at(22, demo)) }
@@ -45,8 +45,17 @@ struct DemoCharts: View {
             DayRibbonView(ribbon: strain, facts: facts(strain, .strain), target: record.target.low...max(record.target.low, record.target.high), unit: .strain)
         }
         card("Puls") { DayRibbonView(ribbon: heart, facts: facts(heart, .daytimeHeartRate), unit: .daytimeHeartRate) }
-        caffeine(record)
+        caffeine(record, demo.health.caffeine)
         card("Start") { DayRibbonStrip(ribbon: energy) }
+    }
+
+    /// Strength training as a watch records it, up and down with the sets. The demo day jumps from one minute to the next.
+    private func calmer(_ health: HealthDay) -> HealthDay {
+        var health = health
+        for minute in 696..<min(752, health.minuteCount) {
+            health.heartRate[minute] = 122 + 9 * sin(Double(minute) / 4.5) - 14 * exp(-Double(minute - 696) / 5)
+        }
+        return health
     }
 
     @ViewBuilder private func night(_ record: DayRecord) -> some View {
@@ -70,10 +79,9 @@ struct DemoCharts: View {
         EatenBurnedCard()
     }
 
-    private func caffeine(_ record: DayRecord) -> some View {
-        let doses = [(8, 95.0), (13, 80)].map { TimedSample(start: ClockTime(minutes: $0.0 * 60).date(on: record.day), value: $0.1) }
+    private func caffeine(_ record: DayRecord, _ doses: [TimedSample]) -> some View {
         let ribbon = DayRibbon.caffeine(record, curve: CaffeineModel().curve(doses, from: record.day.start(), to: record.day.end()), now: ClockTime(minutes: 940).date(on: record.day))
-        return card("Koffein") { DayRibbonView(ribbon: ribbon, facts: [Stat(.taken, MetricID.caffeine.text(175))] + facts(ribbon, .caffeine), unit: .caffeine) }
+        return card("Koffein") { DayRibbonView(ribbon: ribbon, facts: [Stat(.taken, MetricID.caffeine.text(doses.map(\.value).reduce(0, +)))] + facts(ribbon, .caffeine), unit: .caffeine) }
     }
 
     private func trend(_ title: String, _ metric: MetricID, _ range: ChartRange) -> some View {

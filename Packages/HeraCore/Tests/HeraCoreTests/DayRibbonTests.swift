@@ -124,7 +124,7 @@ struct DayRibbonTests {
         let workout = try #require(ribbon.pieces.first { $0.phase?.kind == .workout })
         #expect(workout.points.count == 11)
         #expect(try #require(workout.phase?.average) > 100)
-        #expect(try #require(ribbon.highest).value <= ribbon.scale.upperBound && (try #require(ribbon.lowest)).value >= ribbon.scale.lowerBound)
+        #expect(try #require(ribbon.highest).value <= ribbon.scale.upperBound - 3 && (try #require(ribbon.lowest)).value >= ribbon.scale.lowerBound)
         #expect(ribbon.lines.count == 3)
     }
 

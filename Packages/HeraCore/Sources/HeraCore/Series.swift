@@ -256,7 +256,7 @@ public struct ChartData: Equatable, Sendable {
             return best
         }
         return ChartData(from: from, to: end, bucketDays: bucket, points: points, average: Stats.mean(all),
-                         axis: axis(low: low, high: high, metric: metric),
+                         axis: withoutEmptyTop(axis(low: low, high: high, metric: metric), high: high, minimumSpan: metric.info.minimumSpan),
                          previousAverage: range.days == nil ? nil : series.average(from: from - total, to: from - 1),
                          leavesOutOpenDay: all.count < values.compactMap { $0 }.count, lowest: edge(<), highest: edge(>), isBars: isBars)
     }
@@ -272,6 +272,12 @@ public struct ChartData: Equatable, Sendable {
         let factor = metric.shownFactor
         return axis(low: low * factor, high: high * factor, minimumSpan: metric.info.minimumSpan * factor, isWhole: metric.shownDecimals == 0)
             .map { $0 / factor }
+    }
+
+    /// Without the fourth line when the highest value and the label above it stay clear of the third: it would only be empty room.
+    public static func withoutEmptyTop(_ lines: [Double], high: Double, minimumSpan: Double) -> [Double] {
+        guard lines.count == 4, lines[2] - lines[0] >= minimumSpan - 1e-9, high <= lines[2] - (lines[2] - lines[1]) * 0.2 else { return lines }
+        return Array(lines.dropLast())
     }
 
     /// Four lines at a round step. `minimumSpan` stops tiny changes from looking dramatic. `isWhole` for values without decimals: a line

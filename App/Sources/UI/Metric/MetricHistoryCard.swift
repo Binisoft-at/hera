@@ -38,7 +38,7 @@ struct MetricHistoryCard: View {
                 VStack(alignment: .leading, spacing: Space.medium) {
                     TrendChart(metric: metric, data: data, usual: usual)
                     if data.points.isEmpty { jump(series, data) }
-                    if !usual.points.isEmpty, !data.points.isEmpty { key(data) }
+                    if data.bucketDays == 1, !usual.points.isEmpty, !data.points.isEmpty { key(data) }
                     controls(series, data)
                     if data.leavesOutOpenDay {
                         MetricNote(tr("Today isn't over, so the average is without it.", "Der heutige Tag läuft noch und zählt nicht zum Schnitt."))
@@ -150,14 +150,14 @@ struct MetricHistoryCard: View {
         }
     }
 
-    /// The band and the filled dots. The chart fills them only when every dot is one day.
+    /// The band and the filled dots.
     private func key(_ data: ChartData) -> some View {
         HStack(spacing: Space.large) {
             HStack(spacing: 6) {
                 RoundedRectangle(cornerRadius: 3).fill(Palette.better.opacity(0.35)).frame(width: 16, height: 9)
                 Text(tr("usual", "üblich"))
             }
-            if data.bucketDays == 1, data.points.count <= 40, !data.isBars {
+            if data.points.count <= 40, !data.isBars {
                 HStack(spacing: 6) {
                     Circle().fill(ChartInk.trend(metric)).frame(width: 7, height: 7)
                     Text(tr("outside", "außerhalb"))

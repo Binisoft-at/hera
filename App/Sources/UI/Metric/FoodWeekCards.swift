@@ -78,7 +78,7 @@ struct EatenBurnedCard: View {
         if week.hasEaten {
             let most = week.days.flatMap { [$0.eaten, $0.burned] }.compactMap { $0 }.max() ?? 0
             MetricPanel(tr("The last 7 days", "Die letzten 7 Tage"), detail: "kcal") {
-                ColumnChart(columns: week.days.map(\.name), pieces: bars(week), lines: ChartData.axis(low: 0, high: most, minimumSpan: 1_000, isWhole: true),
+                ColumnChart(columns: week.days.map(\.name), pieces: bars(week), lines: lines(most),
                             bubble: { name in week.days.first { $0.name == name }.flatMap(bubble) }) {
                     ColumnLegend(items: [
                         .init(title: tr("Eaten", "Gegessen"), place: tr("left", "links"), color: ScoreKind.nutrition.ink),
@@ -92,6 +92,10 @@ struct EatenBurnedCard: View {
                 if week.hasPaleEaten { MetricNote(FoodWeek.paleText) }
             }
         }
+    }
+
+    private func lines(_ most: Double) -> [Double] {
+        ChartData.withoutEmptyTop(ChartData.axis(low: 0, high: most, minimumSpan: 1_000, isWhole: true), high: most, minimumSpan: 1_000)
     }
 
     private func bars(_ week: FoodWeek) -> [ColumnChart<ColumnLegend>.Piece] {
