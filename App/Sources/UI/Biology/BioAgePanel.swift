@@ -33,6 +33,8 @@ struct BioAgePanel: View {
                 }
             }
             BioAgeMethod()
+            MetricPatterns(metric: .biologicalAge)
+            MetricGuideSections(metric: .biologicalAge)
         }
         .respectsReduceMotion()
     }
