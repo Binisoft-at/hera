@@ -20,7 +20,7 @@ public extension HealthHistory {
         }
         for pillar in today.pillars {
             guard let value = pillar.value else { continue }
-            facts.append(BuddyFact(id: "health.\(pillar.id.rawValue)", label: LocalText("Health Score, \(pillar.id.metric.info.title.en)", "Health Score, \(pillar.id.metric.info.title.de)"),
+            facts.append(BuddyFact(id: "health.pillar.\(pillar.id.rawValue)", label: LocalText("Health Score, \(pillar.id.metric.info.title.en)", "Health Score, \(pillar.id.metric.info.title.de)"),
                                    number: value, format: .metric(pillar.id.metric), day: today.day, metric: pillar.id.metric))
         }
         for part in StandingPartID.allCases.compactMap({ today[$0] }) where part.share > 0 {

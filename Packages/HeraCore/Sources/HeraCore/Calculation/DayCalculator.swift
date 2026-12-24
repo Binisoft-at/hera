@@ -86,6 +86,8 @@ public actor DayCalculator {
     private(set) var runs = 0
     /// Goes up with every run that ends.
     private(set) var ended = 0
+    /// Goes up with every wish for the Health Score alone.
+    var wishes = 0
 
     public init(store: any DayStore) { self.store = store }
 

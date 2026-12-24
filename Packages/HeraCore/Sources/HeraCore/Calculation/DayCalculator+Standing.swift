@@ -3,6 +3,14 @@ import HeraBase
 import HeraBio
 
 public extension DayCalculator {
+    /// A number for a wish to work out the Health Score. When several come quickly, only the newest one counts.
+    func askForStanding() -> Int {
+        wishes += 1
+        return wishes
+    }
+
+    func isNewest(_ wish: Int) -> Bool { wish == wishes }
+
     /// The Health Score alone, after an answer or a corrected value that no other score needs.
     func refreshStanding(inputs: CalculationInputs) async throws -> HealthHistory {
         let before = ended

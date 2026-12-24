@@ -20,6 +20,7 @@ struct AppDetailPage: View {
             }
             if let guide { use(guide) }
             if sibling == .george { log }
+            if SisterScoreFile.supportedApps.contains(sibling), !app.health.isMirror, !app.health.isDemo { score }
             if sibling == .serena, let row, !app.health.isMirror, !app.health.isDemo { nights(row) }
             if let guide { GuideTips(title: tr("Switch this on there", "Das schaltest du dort ein"), tips: guide.steps, tint: sibling.tint, isNumbered: true) }
             if !sibling.metrics.isEmpty { values }
@@ -92,6 +93,38 @@ struct AppDetailPage: View {
             StartRow(symbol: "moon.zzz.fill", tint: sibling.tint, title: tr("Your nights", "Deine Nächte"),
                      detail: row.sleepWrote.map { tr("The numbers come from Serena, as of \($0.startText)", "Die Zahlen kommen von Serena, Stand: \($0.startText)") }
                          ?? tr("No numbers from Serena yet. Until then Hera calculates your nights herself.", "Von Serena sind noch keine Zahlen da. Bis dahin berechnet Hera deine Nächte selbst."), trailing: nil)
+        }
+    }
+
+    /// The number this app hands over, because Hera has one of her own until it arrives.
+    private var score: some View {
+        let look = SisterInbox.shared.looks[sibling], today = DayKey(Date())
+        let newest = (look?.newest ?? []).filter { $0.kind != .fitness || look?.fitness == nil }
+        return StartCard {
+            VStack(spacing: 0) {
+                if let fitness = look?.fitness {
+                    StartRow(symbol: StandingPartID.fitness.symbol, tint: sibling.tint, title: "Fitness Score \(fitness.score)",
+                             detail: [fitness.band, fitness.changeText, HeraFormat.relativeDay(fitness.day, today: today)].compactMap { $0 }.joined(separator: " · "), trailing: nil)
+                }
+                ForEach(newest, id: \.kind) { score in
+                    if score.kind != newest.first?.kind { Hairline().padding(.leading, 48) }
+                    StartRow(symbol: score.kind.part.symbol, tint: sibling.tint, title: "\(name(of: score.kind)) \(Int(score.value.rounded()))",
+                             detail: HeraFormat.relativeDay(score.day, today: today), trailing: nil)
+                }
+                if newest.isEmpty, look?.fitness == nil {
+                    StartRow(symbol: MetricID.healthScore.symbol, tint: sibling.tint, title: tr("Score for Hera", "Wert für Hera"),
+                             detail: tr("Nothing from \(sibling.name) yet. Until then Hera works it out herself.", "Von \(sibling.name) ist noch keiner da. Bis dahin rechnet Hera selbst."), trailing: nil)
+                }
+            }
+        }
+    }
+
+    private func name(of kind: SisterScoreKind) -> String {
+        switch kind {
+        case .mind: MetricID.mindScore.title
+        case .soul: MetricID.soulScore.title
+        case .fitness: "Fitness"
+        case .nutrition: MetricID.nutrition.title
         }
     }
 

@@ -390,7 +390,7 @@ struct HealthEngineTests {
         history.fitness = FitnessState(day: Self.today, score: 72, change: 4)
         let facts = history.buddyFacts
         #expect(facts.allSatisfy { $0.id.hasPrefix("health.") && $0.isHealthData } && Set(facts.map(\.id)).count == facts.count)
-        #expect(["health.total", "health.body", "health.fitness", "health.part.sleep"].allSatisfy { id in facts.contains { $0.id == id } })
+        #expect(["health.total", "health.pillar.body", "health.fitness", "health.part.sleep"].allSatisfy { id in facts.contains { $0.id == id } })
         HeraLanguage.$forced.withValue(true) { #expect(facts.first { $0.id == "health.fitness" }?.valueText == "72, Stark, +4 seit deinem Start") }
         #expect(HealthHistory.empty.buddyFacts.isEmpty)
         let waiting = HealthEngine.history(Self.person(6, watchOnly: true)).buddyFacts
