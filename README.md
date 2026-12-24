@@ -5,8 +5,8 @@
 App Store name **Hera - Your Health Buddy** · home-screen name **Hera** · bundle ID `at.binisoft.hera`
 
 Hera reads your health data and tells you three things first: **Strain, Recovery and Sleep**. Behind them are stress, energy,
-nutrition, muscles, training plans, lab values and a biological age. German first, English on request. iPhone, iPad, Mac,
-Apple Watch and widgets.
+nutrition, muscles, training plans, lab values, a biological age, and a slow Health Score of Body, Mind and Soul. German and English,
+like the device. iPhone, iPad, Mac, Apple Watch and widgets.
 
 Hera is not a medical device. Her numbers are careful estimates, and every one of them can be opened to see how it is made.
 
@@ -17,7 +17,11 @@ Hera is not a medical device. Her numbers are careful estimates, and every one o
 - **Fitness**: load over time, muscles, zones, and **programs** (own ones, built-in ones, or written by another AI and
   imported as CSV) with spoken guidance.
 - **Biology**: biological age with its range, lab reports from photo or PDF, body values, how sure Hera is.
-- **Hera Buddy**: explains the page you are on. Works on the device; Claude only with your own key and your consent.
+- **Health Score**: Body, Mind and Soul over the last six weeks, with up to three next steps that fit your goals.
+- **Hera Buddy**: explains the page you are on and keeps every chat on the device. Works without the internet; Claude only with your own
+  key and your consent.
+- **Together**: show people you trust the numbers you choose, end-to-end encrypted and handed over by yourself. Off until you use it.
+- **Apple Watch**: works out the night itself, also while the iPhone is still locked.
 - **One central +** for everything new, "Import my data" on every empty page, Undo on every change.
 - **Tour**, hints, "Where your data lives", an app log you can copy.
 
@@ -27,8 +31,10 @@ How the numbers are made: [docs/ALGORITHMS.md](docs/ALGORITHMS.md). What other B
 ## Privacy in short
 
 Apple Health data, scores and lab values stay in a database on the device, outside iCloud. Journal, programs and goals sync
-through the owner's private iCloud. There is no Hera server and no analytics. This repository contains no personal data;
-everything in demo mode is made up.
+through the owner's private iCloud. Your own devices work out every number, not a server. There are no accounts and no analytics.
+The whole text: [PRIVACY.md](PRIVACY.md). This repository contains no personal data; everything in demo mode is made up.
+
+Help: [SUPPORT.md](SUPPORT.md).
 
 ## Repo layout
 
@@ -38,15 +44,16 @@ everything in demo mode is made up.
 | `Makefile` | `make test`, `make check`, `make generate`, `make build-ios`, `make build-mac`, `make build-watch`, `make open` |
 | `Config/` | `Base.xcconfig` (every identifier), `ci.env` (CI settings), Info.plist + entitlements per platform |
 | `Packages/HeraCore` | All logic that needs no Apple frameworks: scores, labs, programs, journal, buddy, import. Swift Testing, runs on Linux |
-| `Shared/` | SwiftData models, the store every change goes through, persistence, demo data, widget bridge |
-| `App/Sources`, `App/Resources` | iOS + macOS app (one source tree, two targets) |
-| `Watch/` | Apple Watch app (embedded in the iOS app) |
+| `App/Sources`, `App/Resources` | iOS + macOS app (one source tree, two targets), with the SwiftData models and the stores in `Store/` |
+| `Shared/` | Design, charts, watch faces and the widget bridge: for the app, the watch and the widgets |
+| `Watch/`, `WatchWidgets/` | Apple Watch app (embedded in the iOS app) and its complications |
 | `Widgets/` | Home and Lock Screen widgets |
+| `relay/` | A small relay for sharing over the internet. Not in use: without `CIRCLE_HOST` people hand the files over themselves |
 | `Packages/SerenaCore` | The sleep engine of the Binisoft app Serena: a copy, only changed by `scripts/hera/sync-serena.sh` |
 | `Vendor/BinisoftKit` | Shared Binisoft kit – synced from the handbook, never edited here |
 | `scripts/ci`, `.github/workflows` | CI – synced from the handbook, never edited here |
 | `cloudkit/schema.ckdb` | CloudKit schema (imported by the CloudKit schema workflow) |
-| `docs/` | [SETUP](docs/SETUP.md), [ARCHITECTURE](docs/ARCHITECTURE.md), [IMPORT](docs/IMPORT.md), [TOUR](docs/TOUR.md), [ALGORITHMS](docs/ALGORITHMS.md), [SISTER-APPS](docs/SISTER-APPS.md) |
+| `docs/` | [SETUP](docs/SETUP.md), [ARCHITECTURE](docs/ARCHITECTURE.md), [IMPORT](docs/IMPORT.md), [TOUR](docs/TOUR.md), [ALGORITHMS](docs/ALGORITHMS.md), [DESIGN](docs/DESIGN.md), [REVIEW](docs/REVIEW.md), [SISTER-APPS](docs/SISTER-APPS.md) |
 | `.binisoft-handbook` | The handbook version this app follows |
 
 ## Build and check

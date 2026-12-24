@@ -18,7 +18,15 @@ values and programs work as always. Recovery and Stress need a pulse, for exampl
 **Recovery is missing although I slept.** Recovery needs your pulse at night. In the first days Hera also has to learn what is usual for you.
 
 **My Apple Watch shows nothing or old numbers.** Open Hera once on the iPhone and once on the watch, with both close to each other. In the
-Watch app on the iPhone you can see whether Hera is installed on the watch.
+Watch app on the iPhone you can see whether Hera is installed on the watch. So that your night is there when you wake up, open the page
+"Night" in Hera on the watch and allow Apple Health there too.
+
+**There is a "≈" next to a number.** Then it can still change, for example because your night may not be over yet.
+
+**I shared something and nobody sees it.** For now you hand the numbers over yourself: Settings → Share with others → the person → Send how I'm
+doing. The other person opens it with Hera. The Mac doesn't send or show anything of this.
+
+**My chats are missing on my other device.** Every chat stays on the device you wrote it on.
 
 **The Mac shows nothing.** The Mac gets its numbers from your iPhone. Switch on the connection in the settings of Hera on both devices, and open
 Hera on both in the same Wi-Fi.
@@ -71,7 +79,15 @@ Essen, Laborwerte und Programme gehen wie immer. Erholung und Stress brauchen ei
 dir üblich ist.
 
 **Meine Apple Watch zeigt nichts oder alte Zahlen.** Öffne Hera einmal am iPhone und einmal auf der Uhr, beide nah beieinander. In der App Watch
-am iPhone siehst du, ob Hera auf der Uhr installiert ist.
+am iPhone siehst du, ob Hera auf der Uhr installiert ist. Damit deine Nacht beim Aufwachen schon da ist, öffne in Hera auf der Uhr die Seite
+„Nacht“ und erlaube Apple Health auch dort.
+
+**Neben einer Zahl steht „≈“.** Dann kann sie sich noch ändern, zum Beispiel weil deine Nacht vielleicht noch nicht vorbei ist.
+
+**Ich habe etwas geteilt, und niemand sieht es.** Im Moment gibst du die Werte selbst weiter: Einstellungen → Mit anderen teilen → die Person
+→ Meinen Stand schicken. Die andere Person öffnet sie mit Hera. Am Mac wird davon nichts geschickt oder gezeigt.
+
+**Meine Chats fehlen auf dem anderen Gerät.** Jeder Chat bleibt auf dem Gerät, auf dem du ihn geschrieben hast.
 
 **Der Mac zeigt nichts.** Der Mac bekommt seine Zahlen von deinem iPhone. Schalte die Verbindung in den Einstellungen von Hera auf beiden
 Geräten ein und öffne Hera auf beiden im selben WLAN.
