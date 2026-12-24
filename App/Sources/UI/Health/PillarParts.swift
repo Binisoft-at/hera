@@ -31,7 +31,7 @@ struct PillarCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
-            if let title { SectionTitle(title) } else { heading }
+            if let title { SectionTitle(title, detail: HealthPanel.whatPointsAre) } else { heading }
             RowCard {
                 VStack(spacing: 0) {
                     ForEach(standing.parts) { part in
@@ -56,13 +56,13 @@ struct PillarCard: View {
                     .accessibilityLabel(standing.value.map { "\(Int($0.rounded()))" } ?? tr("No number yet", "Noch keine Zahl"))
             }
         }
-        .font(.title3.weight(.semibold))
+        .font(.headline)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// A part with its average of six weeks. Opens the page with everything that went in.
+/// A part with its points. No "Ø": 88 points for Stress are a low stress, not an average of 88. Opens the page with everything that went in.
 struct HealthPartRow: View {
     let part: StandingPart
 
@@ -81,10 +81,7 @@ struct HealthPartRow: View {
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: Space.small)
                 if let value = part.value {
-                    HStack(spacing: Space.small) {
-                        if part.source.isAverage { StatMark(sign: .average).font(.footnote).foregroundStyle(Palette.label) }
-                        Text(verbatim: "\(Int(value.rounded()))").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.text)
-                    }
+                    Text(verbatim: "\(Int(value.rounded()))").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     if !typeSize.isAccessibilitySize { HealthBar(value: value, pillar: part.id.pillar).frame(width: 72) }
                 }
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.axis).accessibilityHidden(true)

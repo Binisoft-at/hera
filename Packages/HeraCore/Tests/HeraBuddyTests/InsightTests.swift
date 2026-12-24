@@ -79,7 +79,7 @@ import Testing
     @Test func theOwnTopicOfAScreenComesFirst() {
         #expect(HeraInsights.summary(Sample.context(.sleep, at: "14:00")).body.hasPrefix("You slept 7h 32m."))
         #expect(HeraInsights.hint(Sample.context(.sleep, at: "20:00")).body.hasPrefix("Lights out at 22:45"))
-        #expect(HeraInsights.hint(Sample.context(.programs, at: "14:00")).body.hasPrefix("Next on your plan"))
+        #expect(HeraInsights.hint(Sample.context(.programs, at: "14:00")).body.hasPrefix("Next to tick off"))
     }
 
     /// A score's page shows its number, word and sentence at the top. Hera's line right below says something else, as long as she knows something else.
@@ -103,7 +103,7 @@ import Testing
         let facts = score(.energy, 28, [("charge", .timeAsleep, 63), ("strain", .strain, -29)]) + score(.stress, 18, [("hrv", .hrv, 6), ("sleep", .sleepStress, -4)]) + score(.recovery, 74, [])
         let energy = HeraInsights.hint(Sample.context(.energy, at: "15:00", facts: facts)).body, stress = HeraInsights.hint(Sample.context(.stress, at: "15:00", facts: facts)).body
         #expect(energy.hasPrefix("Biggest plus: ") && energy.contains("63\u{00A0}points. Biggest minus: Strain, 29\u{00A0}points."), "\(energy)")
-        #expect(stress.hasPrefix("Raises it most: ") && stress.contains("6\u{00A0}points. Lowers it most: "), "\(stress)")
+        #expect(stress.hasPrefix("Raises it most: ") && stress.contains("6\u{00A0}points. Lowers it most: Sleep, 4\u{00A0}points."), "\(stress)")
     }
 
     /// The note right below the ring once said that there is no number yet, because nothing had changed in four weeks.

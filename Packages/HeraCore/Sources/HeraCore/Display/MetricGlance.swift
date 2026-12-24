@@ -128,7 +128,8 @@ public extension MetricGlance {
     func usualValue(isRunning: Bool) -> String? {
         guard usualText != nil, let baseline else { return nil }
         let value = metric.text(baseline)
-        guard isRunning, metric.info.movesAllDay else { return value }
+        // Only what grows or shrinks through the day. A score or a mean has no "per day".
+        guard isRunning, [.energy, .strain, .netEnergy].contains(metric) || metric.info.daily == .sum else { return value }
         return value + (metric == .energy ? tr("\u{00A0}evenings", "\u{00A0}abends") : tr("\u{00A0}/\u{00A0}day", "\u{00A0}/\u{00A0}Tag"))
     }
 

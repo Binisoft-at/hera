@@ -141,7 +141,7 @@ struct MetricHeader: View {
 
     private func agePill(_ years: Double) -> some View {
         Button(action: showAge) {
-            Pill(text: tr("Age: \(BioTexts.years(years))", "Alter: \(BioTexts.years(years))"), symbol: YearsText.symbol(years) ?? "equal", tint: YearsText.color(years))
+            Pill(text: tr("Age: \(BioTexts.years(years))", "Alter: \(BioTexts.years(years))"), symbol: YearsText.symbol(years) == nil ? "equal" : nil, tint: YearsText.color(years))
                 .monospacedDigit()
                 .frame(minHeight: 44)
                 .contentShape(.rect)

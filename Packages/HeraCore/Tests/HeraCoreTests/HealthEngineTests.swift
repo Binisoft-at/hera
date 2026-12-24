@@ -429,4 +429,19 @@ struct HealthEngineTests {
             #expect(standing[.connection]?.measures.first?.valueText == "1,5 Tage pro Woche")
         }
     }
+
+    @Test("A score of the day isn't said twice, neither as a text nor as the only line")
+    func noNumberTwice() {
+        func measure(_ metric: MetricID, _ value: Double, points: Double) -> HealthMeasure {
+            HealthMeasure(id: metric.rawValue, title: LocalText("a", "a"), kind: .metric, metric: metric, value: value, points: points, share: 1)
+        }
+        let nutrition = measure(.nutrition, 83.2, points: 83.2), recovery = measure(.recovery, 83, points: 83), stress = measure(.stress, 12, points: 88), steps = measure(.steps, 8_200, points: 83)
+        #expect([nutrition, recovery].allSatisfy { $0.ownText == nil && $0.valueText != nil } && stress.ownText == stress.valueText && steps.ownText == steps.valueText)
+        func shown(_ measures: [HealthMeasure]) -> Int {
+            StandingPart(id: .nutrition, value: 83.4, coverage: 1, share: 0.1, source: .hera, measures: measures).shownMeasures.count
+        }
+        // The questionnaire says where the number comes from, so it stays.
+        #expect(shown([HealthMeasure(id: "answers", title: LocalText("a", "a"), kind: .answer, points: 83.4, share: 1)]) == 1)
+        #expect(shown([nutrition]) == 0 && shown([recovery]) == 0 && shown([steps]) == 1 && shown([nutrition, recovery]) == 2)
+    }
 }

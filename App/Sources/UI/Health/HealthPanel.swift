@@ -7,6 +7,9 @@ struct HealthPanel: View {
     /// The line in the chart: the total or one of its parts.
     @State private var line = MetricID.healthScore
 
+    /// Once for all parts, so nobody reads "Stress 88" as a high stress.
+    static var whatPointsAre: String { tr("Points from six weeks, more is better", "Punkte aus sechs Wochen, mehr ist besser") }
+
     var body: some View {
         if app.health.isPreparing {
             MetricPlaceholder()
@@ -39,6 +42,7 @@ struct HealthPanel: View {
         HealthStepsCard(steps: history.steps)
         // Without a total this is what helps most.
         if standing.value == nil { HealthMissing(standing: standing) }
+        SectionTitle(tr("What went in", "Was hineinzählt"), detail: Self.whatPointsAre)
         ForEach(HealthPillar.allCases) { pillar in
             if let known = standing[pillar] { PillarCard(standing: known, isLeftOut: person.health.leftOut.contains(pillar.rawValue)) }
         }

@@ -53,8 +53,6 @@ public extension HealthSource {
     /// The app that owns the part. nil for Hera's own.
     var app: SiblingApp? { if case .app(let app, _) = self { app } else { nil } }
     var day: DayKey? { if case .app(_, let day) = self { day } else { nil } }
-    /// Maria's newest number is taken as it is. George's and Nina's parts are averages of their days, like Hera's own.
-    var isAverage: Bool { app != .maria }
 }
 
 public extension HealthHistory {
@@ -71,7 +69,21 @@ public extension HealthHistory {
     }
 }
 
+public extension StandingPart {
+    /// What went in, without a line that only says the number of the part once more, as a score of the day does.
+    var shownMeasures: [HealthMeasure] {
+        guard measures.count == 1, let only = measures.first, only.kind == .metric, only.ownText == nil, only.points.rounded() == value?.rounded() else { return measures }
+        return []
+    }
+}
+
 public extension HealthMeasure {
+    /// `valueText`, but nil when it is the number from 0 to 100 that stands next to it anyway.
+    var ownText: String? {
+        let shown = [HeraFormat.number(points), MetricID.recovery.text(points)]
+        return valueText.flatMap { shown.contains($0) ? nil : $0 }
+    }
+
     /// "8,200", "3h 30m a week", "1.5 days a week". nil when there is nothing to say but the points.
     var valueText: String? {
         guard let value else { return nil }

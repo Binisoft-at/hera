@@ -59,7 +59,7 @@ middle. What somebody types has the colour of all other text; without one the sy
 One small number needs a sign, not a sentence. Building blocks: `StatSign` and `Stat` in Core, and `StatMark`, `StatStrip`, `DeltaLabel`,
 `UsualNote` and `ShortText` for the pages.
 
-- "Ø" only for real averages. What is usual for a person is a median and has its own sign, the little green bar, like the band in a chart.
+- "Ø" only for real averages. The parts of the Health Score are points made from an average, so they have no sign. What is usual for a person is a median and has its own sign, the little green bar, like the band in a chart.
 - "≈" means estimated, or that it may still move, for example while the night isn't surely over. "±" is "varies by". Arrows are more and less,
   for clock times later and earlier. "=" is as usual. A number next to an arrow has no plus or minus: "↑ 4 ms"
   (`HeraFormat.withoutSign`), but VoiceOver hears it.

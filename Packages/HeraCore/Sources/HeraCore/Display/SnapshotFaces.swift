@@ -22,7 +22,7 @@ public extension HeraSnapshot {
     }
 
     /// The plan in the order that helps now: what comes next, then what was left out, then what is done. The same hour of grace as
-    /// "Next on your plan" in the app, so both name the same step.
+    /// "Next to tick off" in the app. That one leaves out reminders, because nobody ticks them off.
     func planAhead(at date: Date) -> [PlanItem] {
         let open = plan.filter { !$0.isDone }
         func isAhead(_ item: PlanItem) -> Bool { item.time.map { $0 > date.addingTimeInterval(-3_600) } ?? true }

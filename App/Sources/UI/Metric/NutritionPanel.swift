@@ -45,7 +45,7 @@ struct NutritionPanel: View {
             let target = food.calorieTarget
             MetricPanel(MetricID.calories.title, detail: food.isOver ? nil : tr("So far today", "Heute bisher")) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-                    Text(MetricID.calories.text(eaten)).font(.title2.weight(.semibold)).fontDesign(.rounded).foregroundStyle(Palette.text).monospacedDigit()
+                    Text(MetricID.calories.text(eaten, withUnit: target == nil)).font(.title2.weight(.semibold)).fontDesign(.rounded).foregroundStyle(Palette.text).monospacedDigit()
                     if let target {
                         ShortText("/ " + MetricID.calories.text(target), spoken: tr("of \(MetricID.calories.text(target))", "von \(MetricID.calories.text(target))")).font(.subheadline).foregroundStyle(Palette.label)
                     }

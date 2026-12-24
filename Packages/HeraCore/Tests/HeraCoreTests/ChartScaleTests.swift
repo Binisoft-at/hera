@@ -89,6 +89,10 @@ struct ChartScaleTests {
             == "Usually\u{00A0}9,000 in\u{00A0}a\u{00A0}whole day")
         #expect(MetricGlance(.steps, series: series(9_000), on: today).usualValue(isRunning: true) == "9,000\u{00A0}/\u{00A0}day")
         #expect(MetricGlance(.steps, series: series(9_000), on: today).usualValue(isRunning: false) == "9,000")
+        // A score of the day isn't an amount per day; Strain grows all day, so it is.
+        #expect(MetricGlance(.nutrition, series: series(83), on: today).usualValue(isRunning: true) == "83")
+        #expect(MetricGlance(.stress, series: series(21), on: today).usualValue(isRunning: true) == "21")
+        #expect(MetricGlance(.strain, series: series(60), on: today).usualValue(isRunning: true) == "60%\u{00A0}/\u{00A0}day")
         HeraLanguage.$forced.withValue(true) {
             #expect(MetricGlance(.energy, series: series(18), on: today).usualTextOfWholeDay == "Sonst\u{00A0}18\u{00A0}% am\u{00A0}Abend")
             let training = MetricGlance(.exerciseMinutes, series: series(65), on: today)

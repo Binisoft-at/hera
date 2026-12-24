@@ -252,7 +252,11 @@ struct HeraVoice {
         let all = context.facts.filter { $0.id.hasPrefix("\(kind.rawValue).driver.") && abs($0.effect ?? 0) >= 2 }
         let best = all.filter { ($0.effect ?? 0) > 0 }.max { ($0.effect ?? 0) < ($1.effect ?? 0) }
         let worst = all.filter { ($0.effect ?? 0) < 0 }.min { ($0.effect ?? 0) < ($1.effect ?? 0) }
-        func text(_ fact: BuddyFact) -> String { "\(fact.label.text), \(HeraFormat.number(abs(fact.effect ?? 0)))\u{00A0}" + tr("points.", "Punkte.") }
+        func text(_ fact: BuddyFact) -> String {
+            // "Asleep" fits a row. After "Lowers it most:" a noun has to follow.
+            let name = fact.id == HeraFactID.driver(.stress, "sleep") ? tr("Sleep", "Schlaf") : fact.label.text
+            return "\(name), \(HeraFormat.number(abs(fact.effect ?? 0)))\u{00A0}" + tr("points.", "Punkte.")
+        }
         // More Stress or Strain is no plus.
         let isLoad = kind == .stress || kind == .strain
         let plus = best.map { (isLoad ? tr("Raises it most: ", "Am meisten hebt: ") : tr("Biggest plus: ", "Größtes Plus: ")) + text($0) }
@@ -439,7 +443,7 @@ struct HeraVoice {
         // Titles come from the person and can be any length.
         let title = Self.short(next.label.text, 60)
         return HeraInsight(topic: .plan, rank: isSoon ? 72 : 43, title: tr("Your plan", "Dein Plan"),
-                           line: BuddyLine(symbol: "calendar", text: tr("Next on your plan: \(title) (\(next.valueText)).", "Als Nächstes auf deinem Plan: \(title) (\(next.valueText))."),
+                           line: BuddyLine(symbol: "calendar", text: tr("Next to tick off: \(title) (\(next.valueText)).", "Als Nächstes zum Abhaken: \(title) (\(next.valueText))."),
                                            why: [next.id], action: start(next)),
                            urgency: isSoon ? .normal : .quiet, state: next.id, screens: screens)
     }

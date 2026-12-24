@@ -14,7 +14,7 @@ struct HealthPartPage: View {
                 MetricPlaceholder()
             } else if let known = app.health.standing?.today?[part], !app.store.person.isTooYoungForHealthScore {
                 header(known)
-                if !known.measures.isEmpty { ingredients(known) }
+                if !known.shownMeasures.isEmpty { ingredients(known) }
                 facts(known)
                 links(known)
                 if !app.health.isMirror {
@@ -101,8 +101,8 @@ struct HealthPartPage: View {
             SectionTitle(tr("What went in", "Was hineinzählt"), detail: tr("Each from 0 to 100", "Jeweils von 0 bis 100"))
             RowCard {
                 VStack(spacing: 0) {
-                    ForEach(known.measures) { measure in
-                        if measure.id != known.measures.first?.id { Hairline() }
+                    ForEach(known.shownMeasures) { measure in
+                        if measure.id != known.shownMeasures.first?.id { Hairline() }
                         row(measure)
                     }
                 }
@@ -115,7 +115,7 @@ struct HealthPartPage: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(measure.title.text).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                    if let value = measure.valueText { Text(value).font(.footnote).monospacedDigit().foregroundStyle(Palette.label) }
+                    if let value = measure.ownText { Text(value).font(.footnote).monospacedDigit().foregroundStyle(Palette.label) }
                 }
                 Spacer(minLength: Space.small)
                 Text(verbatim: "\(Int(measure.points.rounded()))").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.text)

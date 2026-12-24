@@ -308,13 +308,6 @@ struct SisterScoreTests {
         #expect(try standing([.mind: mind(-1)])[.wellbeing]?.source == .hera && standing([.mind: mind(0, running: true)])[.wellbeing]?.source == .hera)
     }
 
-    @Test("Everything but Maria's newest number is an average, and is marked as one")
-    func averages() {
-        let day = HealthEngineTests.today - 1
-        #expect(HealthSource.hera.isAverage && HealthSource.app(.george, day: day).isAverage && HealthSource.app(.nina, day: day).isAverage)
-        #expect(!HealthSource.app(.maria, day: day).isAverage)
-    }
-
     @Test("How sure the app is decides the weight")
     func confidence() throws {
         for (confidence, coverage) in [(Confidence.high, 1.0), (.medium, 0.8), (.low, 0.5)] { #expect(try standing([.mind: mind(0, 63, confidence)])[.wellbeing]?.coverage == coverage) }

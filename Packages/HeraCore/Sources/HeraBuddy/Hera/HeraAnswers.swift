@@ -288,7 +288,7 @@ public enum HeraAnswers {
         guard let best = parts.first, let last = parts.last, best.number != last.number else { return nil }
         // "Part of the Health Score: Maria, How you feel" is for the list of facts.
         func name(_ fact: BuddyFact) -> String { fact.label.text.components(separatedBy: ": ").last?.components(separatedBy: ", ").last ?? "" }
-        return BuddyLine(symbol: symbol, text: tr("Strongest: \(name(best)). Most room: \(name(last)).", "Am stärksten: \(name(best)). Am meisten Luft: \(name(last))."), why: [best.id, last.id])
+        return BuddyLine(symbol: symbol, text: tr("Strongest: \(name(best)). Most room: \(name(last)).", "Am stärksten: \(name(best)). Am meisten Luft nach oben: \(name(last))."), why: [best.id, last.id])
     }
 
     /// The three drivers with the most points, each with its own numbers.
