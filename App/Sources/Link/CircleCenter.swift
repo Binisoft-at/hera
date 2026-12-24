@@ -279,7 +279,8 @@ final class CircleCenter {
         await eraseValues()
         hasConsent = false
         if !isDemo { [Self.consentKey, Self.consentDateKey].forEach { UserDefaults.standard.removeObject(forKey: $0) } }
-        return links.isEmpty
+        // Not loaded: the keychain or the database didn't answer, so nobody can say that everybody is gone.
+        return isLoaded && links.isEmpty
     }
 
     /// For "Delete health data": the people stay, every number of theirs and of mine goes.

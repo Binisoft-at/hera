@@ -24,8 +24,13 @@ extension AppModel {
         let letter = Result { isFile ? try CircleFile.read(url) : try CircleLetter(text: url.absoluteString, for: .hera).bytes }
         if isFile { OpenedFiles.done(url) }
         Task { @MainActor in
-            // Hera may have been started by this file, and the first words and the tour come before.
-            while !circle.isLoaded || tour != nil || sheet == .welcome || needsWelcome { try? await Task.sleep(for: .milliseconds(400)) }
+            // Hera may have been started by this file. Without knowing who is there she would call a friend's file a stranger's.
+            for _ in 0..<25 where !circle.isLoaded { try? await Task.sleep(for: .milliseconds(400)) }
+            guard circle.isLoaded else {
+                return toasts.show(tr("That didn't open. Try it again in a moment.", "Das ging gerade nicht auf. Versuch es gleich noch einmal."), symbol: "info.circle.fill")
+            }
+            // The first words and the tour come before.
+            while tour != nil || sheet == .welcome || needsWelcome { try? await Task.sleep(for: .milliseconds(400)) }
             // Unreadable bytes lead to the same page, which then says so.
             let bytes = (try? letter.get()) ?? Data()
             if case .friend(let id) = circle.receive(bytes) { open(.friend(id)) } else { open(.letter(bytes)) }
