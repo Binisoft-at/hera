@@ -33,7 +33,8 @@ struct AgeRingView: View {
     var body: some View {
         VStack(spacing: 6) {
             if let ownAge {
-                Text(ownAge).font(.footnote.weight(.semibold)).foregroundStyle(Palette.body).lineLimit(1).minimumScaleFactor(0.7)
+                Text(ownAge).font(size == .picture ? .system(size: 15, weight: .semibold) : .footnote.weight(.semibold)).foregroundStyle(Palette.body)
+                    .lineLimit(1).minimumScaleFactor(size == .picture ? 1 : 0.7)
             }
             HStack(spacing: 6) {
                 if size != .card { side("−", alignment: .trailing) }
@@ -155,10 +156,15 @@ struct WaitingRing: View {
 
     private let diameter: CGFloat = 190
     private let line: CGFloat = 14
+    /// So long that the last stroke doesn't meet the first one.
+    private var dash: [CGFloat] {
+        let length = (diameter - line) * .pi
+        return [3, length / (length / 9).rounded() - 3]
+    }
 
     var body: some View {
         ZStack {
-            Circle().inset(by: line / 2).stroke(Palette.track, style: StrokeStyle(lineWidth: line, dash: [3, 6]))
+            Circle().inset(by: line / 2).stroke(Palette.track, style: StrokeStyle(lineWidth: line, dash: dash))
             if let share {
                 RingArc(from: 0, to: 360 * min(max(share, 0), 1), line: line).stroke(Palette.info, style: StrokeStyle(lineWidth: line, lineCap: .round))
             }

@@ -98,7 +98,8 @@ struct BioAgePanel: View {
                 }
                 .buttonStyle(.plain)
                 // As large as a finger without pushing the card apart.
-                .padding(-12)
+                .padding(.horizontal, -12).padding(.top, -14).padding(.bottom, -10)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .accessibilityLabel(tr("Share", "Teilen"))
             }
         }

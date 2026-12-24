@@ -18,7 +18,9 @@ struct BioBalanceSection: View {
     private static let short = 10
 
     var body: some View {
-        let all = result.movers(), rows = showsAll ? all : result.movers(limit: Self.short), typical = result.typicalRows
+        // A button for one or two more would take as much room as they do.
+        let all = result.movers(), isLong = all.count > Self.short + 2
+        let rows = showsAll || !isLong ? all : result.movers(limit: Self.short), typical = result.typicalRows
         let widest = max(1, all.compactMap(\.years).map { abs($0) }.max() ?? 1)
         VStack(alignment: .leading, spacing: Space.medium) {
             SectionTitle(tr("What makes you younger and older", "Was dich jünger und älter macht"),
@@ -31,7 +33,7 @@ struct BioBalanceSection: View {
                     } else {
                         BalanceHeader()
                         list(rows, widest: widest)
-                        if all.count > Self.short {
+                        if isLong {
                             Button { change { showsAll.toggle() } } label: {
                                 Text(showsAll ? tr("Show less", "Weniger zeigen") : tr("Show all \(all.count)", "Alle \(all.count) zeigen"))
                                     .font(.subheadline.weight(.medium)).foregroundStyle(Palette.accent)
