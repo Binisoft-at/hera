@@ -184,7 +184,9 @@ struct EraseSettingsView: View {
             VStack(alignment: .leading, spacing: Space.small) {
                 SettingsFooter(tr("On this device: health data, scores, lab reports, measurements, your profile, the chats and the reminders. Also on your other devices and in iCloud: journal, programs and goals. Nothing goes to the trash.",
                                   "Auf diesem Gerät: Gesundheitsdaten, Scores, Laborbefunde, Messwerte, dein Profil, die Chats und die Erinnerungen. Auch auf deinen anderen Geräten und in iCloud: Journal, Programme und Ziele. Nichts davon landet im Papierkorb."))
-                if !app.circle.friends.isEmpty {
+                if PlatformInfo.isMac {
+                    SettingsFooter(tr("Sharing with others ends, also on your iPhone.", "Das Teilen mit anderen endet, auch auf deinem iPhone."))
+                } else if !app.circle.friends.isEmpty {
                     SettingsFooter(tr("Sharing with others ends. They see your last numbers for 30 days at most. If they should go at once, first stop sharing with each person and send the goodbye.",
                                       "Das Teilen mit anderen endet. Deinen letzten Stand sehen sie noch höchstens 30 Tage. Soll er gleich weg, beende es vorher bei jeder Person und schick die Abmeldung."))
                 }

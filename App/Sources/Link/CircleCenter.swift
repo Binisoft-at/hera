@@ -276,11 +276,13 @@ final class CircleCenter {
             await telling.value
             limit.cancel()
         }
+        // Also whom this version can't read, and on a Mac whom it never loaded. The other devices then forget them too.
+        let isGone = isDemo || CircleKeychain.deleteAll(except: Set(links.map(\.id)))
         await eraseValues()
         hasConsent = false
         if !isDemo { [Self.consentKey, Self.consentDateKey].forEach { UserDefaults.standard.removeObject(forKey: $0) } }
         // Not loaded: the keychain or the database didn't answer, so nobody can say that everybody is gone.
-        return isLoaded && links.isEmpty
+        return isLoaded && isGone && links.isEmpty
     }
 
     /// For "Delete health data": the people stay, every number of theirs and of mine goes.
