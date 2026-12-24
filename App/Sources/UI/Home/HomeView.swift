@@ -26,11 +26,7 @@ struct HomeView: View {
             }
             HomeFooter()
         }
-        .refreshable {
-            // The sign in the bar goes on from here.
-            Task { await app.health.refresh() }
-            try? await Task.sleep(for: .milliseconds(400))
-        }
+        .refreshable { await app.pulledToRefresh() }
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > 48
         } action: { _, isBelow in

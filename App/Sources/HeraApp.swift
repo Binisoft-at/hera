@@ -21,6 +21,8 @@ struct HeraApp: App {
         if !LaunchOptions.current.isDemo { InstallAge.settle() }
         SystemLanguage.follow()
         HeraLanguage.load()
+        // The made-up person has these apps. Written only in a demo launch: the tour runs inside the real app.
+        if LaunchOptions.current.isDemo { SiblingApps.remember([.maria, .george, .nina]) }
         DemoAppearance.apply()
         BinisoftTips.configure()
         NotificationDelegate.install()

@@ -120,21 +120,11 @@ private struct EnergyRibbon: View {
                         .font(.system(size: 8, weight: .bold))
                         .foregroundStyle(Palette.background)
                         .frame(width: Self.circle, height: Self.circle)
-                        .background(color(phase.kind).opacity(phase.isPlanned ? 0.6 : 1), in: .circle)
+                        .background(ChartInk.phase(phase.kind).opacity(phase.isPlanned ? 0.6 : 1), in: .circle)
                         .offset(x: CGFloat(place.lowerBound + place.upperBound) / 2 - Self.circle / 2)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-    }
-
-    /// The same colours as on the iPhone: what somebody did has one everywhere.
-    private func color(_ kind: DayRibbon.Phase.Kind) -> Color {
-        switch kind {
-        case .sleep, .nap: ScoreKind.sleep.ink
-        case .workout, .active: ScoreKind.strain.ink
-        case .mindful: ScoreKind.recovery.ink
-        case .tense: ScoreKind.stress.ink
-        }
     }
 }

@@ -192,6 +192,9 @@ extension AppModel {
             sources[source] = max(sources[source] ?? date, date)
         }
         if let last = DemoWorld.shared.health.strength.map(\.end).max() { sources[SiblingApp.george.rawValue] = last }
+        for app in SisterScoreFile.supportedApps {
+            if let date = DemoWorld.shared.look(app)?.writtenAt { sources[app.rawValue] = max(sources[app.rawValue] ?? date, date) }
+        }
         return AppsBoard(sources: sources, problems: [])
     }
 }

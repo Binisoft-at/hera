@@ -10,7 +10,6 @@ struct HeraWatchWidgets: WidgetBundle {
 
     var body: some Widget {
         ScoreComplication()
-        HealthComplication()
         OverviewComplication()
         HealthComplication()
     }
@@ -24,17 +23,6 @@ struct ScoreComplication: Widget {
         .configurationDisplayName(tr("Hera Score", "Hera-Score"))
         .description(tr("One of your scores.", "Einer deiner Scores."))
         .supportedFamilies([.accessoryCircular, .accessoryCorner])
-    }
-}
-
-struct HealthComplication: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "HealthScore", provider: HealthProvider()) { entry in
-            HealthFace(entry: entry).widgetURL(URL(string: "hera://health")).containerBackground(.clear, for: .widget)
-        }
-        .configurationDisplayName(MetricID.healthScore.title)
-        .description(tr("Body, Mind and Soul in one ring.", "Körper, Geist und Seele in einem Ring."))
-        .supportedFamilies([.accessoryCircular])
     }
 }
 

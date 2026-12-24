@@ -31,7 +31,7 @@ enum GuideTexts {
         for id in MetricID.allCases { add("\(id)", MetricGuide.guide(for: id).howToImprove) }
         for guide in ScoreGuide.all { add("score \(guide.id)", guide.steps + guide.notIncluded) }
         add("reads", HealthReading.writes + HealthReading.notRead)
-        add("places", DataPlaces.facts + DataPlaces.control)
+        add("places", DataPlaces.facts + [DataPlaces.sharedFolder] + DataPlaces.control)
         add("blood test", BloodTestGuide.before)
         add("comparison", ComparisonNote.reasons)
         add("smoking", SmokingGuide.tips)
@@ -101,7 +101,7 @@ enum GuideTexts {
             list += group.items.map { PlacedText(place: "reads \(group.id) item", role: .body, text: $0) }
         }
         list += tips("writes", HealthReading.writes) + tips("not read", HealthReading.notRead)
-        list += tips("places", DataPlaces.facts) + tips("control", DataPlaces.control) + tips("blood test", BloodTestGuide.before)
+        list += tips("places", DataPlaces.facts + [DataPlaces.sharedFolder]) + tips("control", DataPlaces.control) + tips("blood test", BloodTestGuide.before)
         for part in BloodTestGuide.parts {
             list += [PlacedText(place: "blood test", role: .title, text: part.title), PlacedText(place: "blood test \(part.title.en)", role: .body, text: part.text)]
         }

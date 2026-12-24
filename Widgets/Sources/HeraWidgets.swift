@@ -11,7 +11,6 @@ struct HeraWidgets: WidgetBundle {
     var body: some Widget {
         TodayWidget()
         ScoreWidget()
-        HealthWidget()
         LockOverviewWidget()
         HealthWidget()
     }
@@ -35,17 +34,6 @@ struct ScoreWidget: Widget {
         }
         .configurationDisplayName(tr("One Score", "Ein Score"))
         .description(tr("One score with its most important reason.", "Ein Score mit seinem wichtigsten Grund."))
-        .supportedFamilies([.systemSmall, .accessoryCircular])
-    }
-}
-
-struct HealthWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "HealthScore", provider: HealthProvider()) { entry in
-            HealthFace(entry: entry).widgetURL(URL(string: "hera://metric/healthScore")).containerBackground(Palette.card, for: .widget)
-        }
-        .configurationDisplayName(MetricID.healthScore.title)
-        .description(tr("Body, Mind and Soul in one ring.", "Körper, Geist und Seele in einem Ring."))
         .supportedFamilies([.systemSmall, .accessoryCircular])
     }
 }

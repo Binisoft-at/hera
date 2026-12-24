@@ -363,9 +363,6 @@ final class BuddyCenter {
         return await shelf.eraseAll()
     }
 
-    /// For "Delete everything".
-    func clearChat() { Task { _ = await eraseChats() } }
-
     func stop() {
         work?.cancel()
         answerProposal(false)

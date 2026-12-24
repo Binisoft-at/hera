@@ -23,6 +23,7 @@ and where they live in the code. Everything here is the first version, made from
 | text / body / label | 17213B / 3C4863 / 526078 | F5F7FC / D2DAE9 / B8C2D6 | text, from strong to quiet |
 | accent, onAccent | A52B50, FFFFFF | FF9CB4, 17213B | what can be tapped, and the words on a filled button |
 | better, worse, info, danger | 17653F, 825500, 2459AE, AD2636 | 8DDAB0, F1CD79, A8C8FF, FFABB4 | state, always with a word or a symbol |
+| betterFill, worseFill | 17917A, C97C12 | 2BA88B, CC8228 | bars, rings and lines with two directions, never text |
 | brand | CF426F | CF426F | the app icon and large areas without text |
 
 Every text colour reaches 4.5 : 1 on all three surfaces. The scores keep their own colours (`ScoreKind.ink`, `.gradient`), checked on the same

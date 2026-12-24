@@ -125,7 +125,10 @@ final class HealthCenter {
         onResult?()
         guard !isMirror else { return }
         await scanApps()
-        guard !isDemo else { return recalculate(from: nil) }
+        guard !isDemo else {
+            try? await DemoWorld.shared.deliver(to: archive)
+            return recalculate(from: nil)
+        }
         let today = DayKey(Date())
         if let reason = try? await calculator.fullRunReason(store.inputs(sources: apps.sources)) {
             changesScores = reason

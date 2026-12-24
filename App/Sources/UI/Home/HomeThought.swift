@@ -104,7 +104,7 @@ private struct HomeThoughtCard: View {
         if let action = note.action {
             Button(action.title) { app.buddy.perform(action) }.buttonStyle(.heraMain)
         }
-        Button(tr("Ask Hera", "Frag Hera"), systemImage: "bubble.left.and.text.bubble.right") { app.open(.buddy(question: nil)) }.buttonStyle(.hera)
+        Button(tr("Ask Hera", "Frag Hera"), systemImage: "bubble.left.and.text.bubble.right") { app.open(.buddy(question: nil, isNew: true)) }.buttonStyle(.hera)
     }
 
     private var awayButton: some View {

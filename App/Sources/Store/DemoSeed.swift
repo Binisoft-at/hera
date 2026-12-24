@@ -14,7 +14,8 @@ enum DemoSeed {
         let record = JournalFactorRecord(factorID: world.customFactor.id, definition: json(world.customFactor))
         record.sortOrder = 90
         context.insert(record)
-        for id in ["magnesium", "readInBed", "lateMeal", "sauna", "screenTime", "stressFelt"] {
+        for id in ["magnesium", "readInBed", "lateMeal", "sauna", "screenTime", "stressFelt",
+                   "worthwhile", "gratitude", "socialTime", "familyTime", "natureTime", "lastMeal"] {
             let choice = JournalFactorRecord(factorID: id)
             choice.sortOrder = 40
             context.insert(choice)

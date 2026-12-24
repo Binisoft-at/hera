@@ -551,7 +551,7 @@ final class CircleCenter {
         #endif
         do {
             let now = Date()
-            for friend in try DemoCircle.friends(ownName: "", sender: device, now: now, asksFirst: LaunchOptions.current.screen == "confirm", crypto: crypto) {
+            for friend in try DemoCircle.friends(ownName: "Alex", sender: device, now: now, asksFirst: LaunchOptions.current.screen == "confirm", crypto: crypto) {
                 links.append(friend.link)
                 states[friend.link.id] = CircleState(link: friend.link.id, received: friend.card, lookedAt: now, sentAt: friend.link.isConfirmed ? now - 26 * 3_600 : nil)
             }

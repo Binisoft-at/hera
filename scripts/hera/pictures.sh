@@ -16,7 +16,7 @@ PHONE=${PHONE:-"home:6 journal:4 fitness:6 biology:4 healthscore:4 soulscore:3 h
   create:1 session:1 session/training:1 goal:1 experiment:1 experiment/new:1 factor:1 factor/alcohol:1 journalsetup:1 buddy:1 buddy/why:1 buddy/chats:1 buddy/old:1 import:2 import/training:1 questionnaire:1 welcome:1 welcome/profile:1 checkin:1
   people:2 person:3 person/Mia:2 invite:1 invite/file:1 accept:1 confirm:1 sharechoice:2 consent:1 work/reading:1 work/history-open:1 work/lock-open:1 work/failed-open:1 work/news-open:1
   profile:2 sleepnote:1 daypicker:1 arrange:1 measurement:1 measurement/weight:1 labscan:1 labscan/review:2 settings:1 settings/buddy:1 settings/claude:1 settings/voice:1 settings/health:1 settings/person:1
-  settings/sleep:1 settings/link:1 settings/export:1 settings/erase:1 settings/reminders:1 settings/devices:1 settings/places:1 settings/trash:1 widgets:4 widgets/older:2 widgets/empty:2 tour:1 tour/journal:1 tour/presence:1"}
+  settings/sleep:1 settings/link:1 settings/export:1 settings/erase:1 settings/reminders:1 settings/devices:1 settings/places:1 settings/trash:1 widgets:4 widgets/older:2 widgets/empty:2 tour:1 tour/journal:1 tour/presence:1 tour/health:1 tour/graph:1 tour/chats:1 tour/circle:1 tour/watch-night:1"}
 # The same pages with very large text, and without Hera ("Quiet").
 LARGE=${LARGE:-"home recovery healthscore biology bioage journal program charts sleepnote profile settings welcome buddy buddy/chats people"}
 QUIET=${QUIET:-"home recovery biology journal buddy settings welcome import"}

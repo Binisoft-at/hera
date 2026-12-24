@@ -20,7 +20,7 @@ struct AppDetailPage: View {
             }
             if let guide { use(guide) }
             if sibling == .george { log }
-            if SisterScoreFile.supportedApps.contains(sibling), !app.health.isMirror, !app.health.isDemo { score }
+            if SisterScoreFile.supportedApps.contains(sibling), !app.health.isMirror { score }
             if sibling == .serena, let row, !app.health.isMirror, !app.health.isDemo { nights(row) }
             if let guide { GuideTips(title: tr("Switch this on there", "Das schaltest du dort ein"), tips: guide.steps, tint: sibling.tint, isNumbered: true) }
             if !sibling.metrics.isEmpty { values }
@@ -98,7 +98,7 @@ struct AppDetailPage: View {
 
     /// The number this app hands over, because Hera has one of her own until it arrives.
     private var score: some View {
-        let look = SisterInbox.shared.looks[sibling], today = DayKey(Date())
+        let look = app.health.isDemo ? DemoWorld.shared.look(sibling) : SisterInbox.shared.looks[sibling], today = DayKey(Date())
         let newest = (look?.newest ?? []).filter { $0.kind != .fitness || look?.fitness == nil }
         return StartCard {
             VStack(spacing: 0) {

@@ -13,11 +13,14 @@ enum InstallAge {
     /// Decides once, at the first launch of this version, before anything else is written.
     static func settle(_ defaults: UserDefaults = .standard) {
         guard defaults.string(forKey: key) == nil else { return }
-        guard traces.contains(where: { defaults.object(forKey: $0) != nil }) else { defaults.set(new, forKey: key); return }
+        guard hasStore || traces.contains(where: { defaults.object(forKey: $0) != nil }) else { defaults.set(new, forKey: key); return }
         if defaults.object(forKey: AppLanguage.storageKey) == nil { defaults.set(AppLanguage.german.rawValue, forKey: AppLanguage.storageKey) }
         SiblingApps.remember(Set(SiblingApp.allCases))
         defaults.set(before, forKey: key)
     }
+
+    /// Before the first unlock after a restart iOS hides the settings, but a file can still be seen. Asked before the store is opened.
+    private static var hasStore: Bool { FileManager.default.fileExists(atPath: URL.applicationSupportDirectory.appending(path: "\(AppInfo.name)Device.store").path) }
 
     static var isNew: Bool { UserDefaults.standard.string(forKey: key) == new }
 }

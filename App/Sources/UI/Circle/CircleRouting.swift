@@ -30,7 +30,7 @@ extension AppModel {
                 return toasts.show(tr("That didn't open. Try it again in a moment.", "Das ging gerade nicht auf. Versuch es gleich noch einmal."), symbol: "info.circle.fill")
             }
             // The first words and the tour come before.
-            while tour != nil || sheet == .welcome || needsWelcome { try? await Task.sleep(for: .milliseconds(400)) }
+            while isIntroducing { try? await Task.sleep(for: .milliseconds(400)) }
             // Unreadable bytes lead to the same page, which then says so.
             let bytes = (try? letter.get()) ?? Data()
             if case .friend(let id) = circle.receive(bytes) { open(.friend(id)) } else { open(.letter(bytes)) }
