@@ -251,6 +251,8 @@ actor Archive: DayStore {
         try modelContext.delete(model: DayRow.self)
         try modelContext.delete(model: SeriesRow.self)
         try modelContext.delete(model: BioAgeRow.self)
+        // The values that went to other people and came from them.
+        try modelContext.delete(model: CircleRow.self)
         let chat = Self.chatKey, place = Self.placeKey, entries = Self.entriesKey
         try modelContext.delete(model: CacheRow.self, where: #Predicate { $0.key != chat && $0.key != place && $0.key != entries })
         try modelContext.endLink()
