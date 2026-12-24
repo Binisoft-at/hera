@@ -246,7 +246,8 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         return face(self) == face(other)
     }
 
-    /// Only what widgets and complications show. Their folder is shared with the other Binisoft apps, so the journal and the reasons in detail stay out of it.
+    /// Only what widgets and complications show. Their folder is shared with the other Binisoft apps, so the journal and all but the first reason stay out
+    /// of it. For Recovery that reason can be the check-in: then its average is in there ("4,2/5"), but no single answer.
     public var forWidgets: HeraSnapshot {
         var copy = self
         for index in copy.scores.indices {
