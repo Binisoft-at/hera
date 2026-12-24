@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// How values become graphics. Pure maths, so every ring, dial and rail can be tested without a screen.
 public enum Geometry {
