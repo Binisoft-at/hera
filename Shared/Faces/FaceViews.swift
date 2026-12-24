@@ -8,14 +8,14 @@ struct CircularFace: View {
     let entry: FaceEntry
 
     var body: some View {
-        let result = entry.result(entry.kind)
+        let result = entry.result(entry.kind), isAbout = entry.isAbout(entry.kind)
         GeometryReader { space in
             let size = min(space.size.width, space.size.height)
             Gauge(value: result.value ?? 0, in: 0...100) {
                 Image(systemName: entry.kind.symbol)
             } currentValueLabel: {
                 VStack(spacing: 0) {
-                    Text(result.rounded.map(String.init) ?? "–").font(.system(size: size * 0.31, weight: .semibold, design: .rounded)).monospacedDigit()
+                    Text(FaceText.number(result.rounded, isAbout: isAbout)).font(.system(size: size * 0.31, weight: .semibold, design: .rounded)).monospacedDigit()
                     Image(systemName: entry.kind.symbol).font(.system(size: size * 0.17, weight: .semibold)).foregroundStyle(entry.kind.ink)
                 }
                 .fixedSize()
@@ -29,7 +29,7 @@ struct CircularFace: View {
         .widgetURL(FaceLink.url(entry.kind))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(entry.kind.title)
-        .accessibilityValue(FaceText.spoken(result))
+        .accessibilityValue(FaceText.spoken(result, isAbout: isAbout))
     }
 }
 
@@ -58,21 +58,23 @@ struct RectangularFace: View {
     }
 
     private var today: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        // As wide for all three, so that the bars end at one line.
+        let width: CGFloat = Self.kinds.contains(where: entry.isAbout) ? 34 : 26
+        return VStack(alignment: .leading, spacing: 3) {
             ForEach(Self.kinds) { kind in
-                let result = entry.result(kind)
+                let result = entry.result(kind), isAbout = entry.isAbout(kind)
                 HStack(spacing: 6) {
                     Text(kind.title).font(Self.font.weight(.semibold)).foregroundStyle(kind.ink).widgetAccentable().frame(width: 62, alignment: .leading)
                     Gauge(value: result.value ?? 0, in: 0...100) { EmptyView() }
                         .gaugeStyle(.accessoryLinearCapacity)
                         .tint(Gradient(colors: kind.gradient))
-                    Text(result.rounded.map(String.init) ?? "–").font(Self.font.weight(.semibold).monospacedDigit()).frame(width: 26, alignment: .trailing)
+                    Text(FaceText.number(result.rounded, isAbout: isAbout)).font(Self.font.weight(.semibold).monospacedDigit()).frame(width: width, alignment: .trailing)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(kind.title)
-                .accessibilityValue(FaceText.spoken(result))
+                .accessibilityValue(FaceText.spoken(result, isAbout: isAbout))
             }
         }
     }
@@ -86,7 +88,7 @@ struct RectangularFace: View {
                     let result = entry.lastResult(kind)
                     HStack(spacing: 3) {
                         Image(systemName: kind.symbol).imageScale(.small).foregroundStyle(kind.ink).widgetAccentable()
-                        Text(result.rounded.map(String.init) ?? "–").monospacedDigit()
+                        Text(FaceText.number(result.rounded, isAbout: false)).monospacedDigit()
                     }
                     .font(Self.font.weight(.semibold))
                     .accessibilityElement(children: .ignore)
@@ -132,7 +134,7 @@ struct InlineFace: View {
     }
 
     private func label(_ text: String, _ kind: ScoreKind = .recovery) -> some View { Label(text, systemImage: kind.symbol) }
-    private func text(_ kind: ScoreKind) -> String { "\(kind.title) \(entry.lastResult(kind).rounded.map(String.init) ?? "–")" }
+    private func text(_ kind: ScoreKind) -> String { "\(kind.title) \(FaceText.number(entry.lastResult(kind).rounded, isAbout: entry.isAbout(kind)))" }
 }
 
 /// The few words faces and widgets have in common.
@@ -148,8 +150,10 @@ enum FaceText {
         return isAbout && value < 100 ? "≈\(value)" : "\(value)"
     }
     /// For VoiceOver, which would read a dash as nothing.
-    static func spoken(_ result: ScoreResult) -> String {
-        result.value == nil || !result.state.hasNumber ? tr("No number yet", "Noch kein Wert") : result.kind.metric.text(result.value)
+    static func spoken(_ result: ScoreResult, isAbout: Bool = false) -> String {
+        guard result.value != nil, result.state.hasNumber else { return tr("No number yet", "Noch kein Wert") }
+        let value = result.kind.metric.text(result.value)
+        return isAbout ? AboutText.spoken(value) : value
     }
 }
 

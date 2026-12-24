@@ -42,8 +42,8 @@ private struct ScoreFace: View {
 
     var body: some View {
         if family == .accessoryCorner {
-            let result = entry.result(entry.kind)
-            Text(result.rounded.map(String.init) ?? "–")
+            let result = entry.result(entry.kind), isAbout = entry.isAbout(entry.kind)
+            Text(FaceText.number(result.rounded, isAbout: isAbout))
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(entry.kind.ink)
                 .widgetCurvesContent()
@@ -52,7 +52,7 @@ private struct ScoreFace: View {
                 .privacySensitive()
                 .widgetURL(FaceLink.url(entry.kind))
                 .accessibilityLabel(entry.kind.title)
-                .accessibilityValue(FaceText.spoken(result))
+                .accessibilityValue(FaceText.spoken(result, isAbout: isAbout))
         } else {
             CircularFace(entry: entry)
         }
