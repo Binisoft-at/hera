@@ -27,10 +27,14 @@ final class AppModel {
     /// The only place that changes what the person entered.
     let store: HeraStore
     let buddy: BuddyCenter
+    /// The sign in the bar while Hera is reading or calculating.
+    let workSignal = WorkSignal()
+    /// The people this person shares with.
+    let circle: CircleCenter
     /// iPhone ↔ Mac on the local network. nil in demos and on the tour's practice page.
     let macLink: MacLink?
     #if os(iOS)
-    @ObservationIgnored private let watch = WatchLink()
+    @ObservationIgnored let watch = WatchLink()
     /// Notices when somebody is up, and says how the night was.
     let morning: MorningCenter
     #endif
@@ -51,7 +55,7 @@ final class AppModel {
     var day = DayKey(Date())
     var sheet: AppPlace?
     /// What the buddy, the widgets and the watch know right now.
-    private(set) var moment: HeraMoment?
+    var moment: HeraMoment?
     var tour: TourRequest?
     /// The practice page's model while the tour is open: menu commands act there.
     var tourModel: AppModel?
@@ -67,6 +71,7 @@ final class AppModel {
         let isDemo = isSandbox || mode == .demo
         health = HealthCenter(container: container, store: store, isDemo: isDemo)
         buddy = BuddyCenter(isDemo: isDemo)
+        circle = CircleCenter(isDemo: isDemo)
         macLink = health.realArchive.map { MacLink(archive: $0) }
         #if os(iOS)
         morning = MorningCenter(isDemo: isDemo)
@@ -196,7 +201,7 @@ final class AppModel {
         let new = HeraMoment(record: record, series: health.series, profile: store.person.profile, bedtime: health.tonight.bedtime, caffeine: health.tonight.caffeine,
                              forecast: health.tonight.forecast, plan: agenda.plan(timeZone: zone), questions: watchQuestions(on: journalToday), questionsDay: journalToday,
                              planItems: agenda.snapshotItems(timeZone: zone), openQuestions: openQuestions(on: journalToday), bioAge: health.currentBioAge, labs: latest,
-                             workoutNames: names, now: Date())
+                             health: health.standing, workoutNames: names, now: Date())
         moment = new
         buddy.momentChanged()
         guard !isSandbox, !launch.isDemo else { return }
@@ -217,7 +222,7 @@ final class AppModel {
     // MARK: Watch
 
     /// The first questions of the day in a form a watch can ask: yes and no, or one tap more.
-    private func watchQuestions(on day: DayKey) -> [HeraSnapshot.Question] {
+    func watchQuestions(on day: DayKey) -> [HeraSnapshot.Question] {
         store.activeFactors.compactMap { factor -> HeraSnapshot.Question? in
             // Somebody who is marked as sick isn't asked again on the wrist.
             let isSick = factor.id == JournalCatalog.sickID && store.dayModes.mode(on: day) == .sick

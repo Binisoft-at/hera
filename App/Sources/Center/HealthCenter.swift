@@ -22,6 +22,8 @@ final class HealthCenter {
     private(set) var records: [DayKey: DayRecord] = [:]
     private(set) var series: [MetricID: MetricSeries] = [:]
     private(set) var bioAge: [BioAgeResult] = []
+    /// The Health Score of the last weeks. nil until it was worked out once.
+    var standing: HealthHistory?
     private(set) var tonight = TonightPlan()
     private(set) var insights: InsightRun?
     private(set) var isSearchingPatterns = false
@@ -33,6 +35,8 @@ final class HealthCenter {
     private static let changedScoresKey = "calculation.changedScores"
     /// The same before everything has been calculated again. Until then nothing has changed yet.
     @ObservationIgnored private var changesScores: FullRunReason?
+    /// The last calculation broke off with an error.
+    private(set) var hasFailed = false
     /// Counts up with every new result, so pages can animate and caches notice.
     private(set) var version = 0
 
@@ -46,7 +50,7 @@ final class HealthCenter {
 
     @ObservationIgnored let archive: any DayStore
     @ObservationIgnored let store: HeraStore
-    @ObservationIgnored private let calculator: DayCalculator
+    @ObservationIgnored let calculator: DayCalculator
     /// nil in demos.
     @ObservationIgnored let realArchive: Archive?
     @ObservationIgnored var onResult: (() -> Void)?
@@ -62,7 +66,7 @@ final class HealthCenter {
     @ObservationIgnored private var patternTask: Task<Void, Never>?
     @ObservationIgnored private var patternSearch = 0
     @ObservationIgnored private var loading: Set<DayKey> = []
-    @ObservationIgnored private var serenaLook: Task<Void, Never>?
+    @ObservationIgnored var serenaLook: Task<Void, Never>?
 
     private struct Wanted {
         var from: DayKey?
@@ -137,7 +141,7 @@ final class HealthCenter {
 
     private func show(_ demo: DemoCache) {
         for record in demo.records { records[record.day] = record }
-        (series, bioAge, tonight, insights) = (demo.series, demo.bioAge, demo.tonight, demo.insights)
+        (series, bioAge, standing, tonight, insights) = (demo.series, demo.bioAge, demo.standing, demo.tonight, demo.insights)
         phase = .ready
         version += 1
         onResult?()
@@ -146,7 +150,8 @@ final class HealthCenter {
     private func saveDemo() {
         guard usesDemoCache else { return }
         let today = DayKey(Date())
-        let demo = DemoCache(stamp: DemoCache.stamp(today: today), records: Array(records.values), series: series, bioAge: bioAge, tonight: tonight, insights: insights)
+        let demo = DemoCache(stamp: DemoCache.stamp(today: today), records: Array(records.values), series: series, bioAge: bioAge, standing: standing,
+                             tonight: tonight, insights: insights)
         Task.detached(priority: .utility) { demo.save() }
     }
 
@@ -170,6 +175,7 @@ final class HealthCenter {
         }
         series = (try? await archive.allSeries()) ?? [:]
         bioAge = (try? await archive.bioAge()) ?? []
+        standing = (try? await archive.cached(HealthHistory.key)).flatMap { try? JSONDecoder().decode(HealthHistory.self, from: $0) }
         insights = await calculator.lastInsights()
         span = try? await archive.healthSpan()
         guard !isDemo else { return }
@@ -395,6 +401,7 @@ final class HealthCenter {
             loading = result.isFull ? [] : loading.filter { !result.range.contains($0) }
             series = result.series
             bioAge = result.bioAge
+            standing = result.health
             tonight = result.tonight
             version += 1
             let seconds = Date().timeIntervalSince(started)
@@ -494,7 +501,7 @@ final class HealthCenter {
     private static let serenaPausedKey = "hera.serena.paused"
 
     /// After "Delete health data" Serena's nights would be back at once. They wait until Hera may read Apple Health again.
-    private var isSerenaPaused: Bool {
+    var isSerenaPaused: Bool {
         guard UserDefaults.standard.bool(forKey: Self.serenaPausedKey) else { return false }
         guard hasBeenAsked else { return true }
         UserDefaults.standard.removeObject(forKey: Self.serenaPausedKey)
@@ -539,6 +546,7 @@ final class HealthCenter {
             loading = []
             series = [:]
             bioAge = []
+            standing = nil
             insights = nil
             tonight = TonightPlan()
             span = nil
