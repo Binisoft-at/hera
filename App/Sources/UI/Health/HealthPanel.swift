@@ -52,7 +52,7 @@ struct HealthPanel: View {
                 .contentMargins(.horizontal, Space.page - Space.large, for: .scrollContent)
                 .padding(.horizontal, -Space.page)
             MetricHistoryCard(metric: line)
-            HealthChanges(changes: Array(history.strongestChanges.prefix(3)))
+            StandingChanges(changes: Array(history.strongestChanges.prefix(3)))
         }
     }
 
@@ -82,7 +82,7 @@ struct HealthPanel: View {
 }
 
 extension Person {
-    var isTooYoungForHealthScore: Bool { profile.age(on: DayKey(Date())).map { $0 < BioAgeEngine.minimumAge } ?? false }
+    var isTooYoungForHealthScore: Bool { profile.age(on: DayKey(Date())).map { Double($0) < BioAgeEngine.minimumAge } ?? false }
 }
 
 // MARK: - At the top
@@ -136,7 +136,10 @@ struct HealthHero: View {
 
     private var spoken: String {
         let numbers = HealthRing.spoken(body: standing[.body]?.value, mind: standing[.mind]?.value, soul: standing[.soul]?.value, value: standing.value)
-        return change.map { numbers + ", " + $0.spoken + tr(", four weeks ago", ", vor vier Wochen") } ?? numbers
+        guard let change else { return numbers }
+        let points = HeraFormat.number(abs(change.difference))
+        return numbers + ", " + (change.difference > 0 ? tr("up \(points) in four weeks", "\(points) mehr als vor vier Wochen")
+            : tr("down \(points) in four weeks", "\(points) weniger als vor vier Wochen"))
     }
 
     private var waiting: some View {
@@ -193,7 +196,7 @@ extension HealthHistory {
 // MARK: - What moved it
 
 /// The parts that moved the total the most in four weeks. An arrow says the direction, no colour says whether it was good.
-private struct HealthChanges: View {
+private struct StandingChanges: View {
     let changes: [StandingChange]
 
     var body: some View {

@@ -54,7 +54,8 @@ struct HealthRing: View {
     /// "73, Stable, Body 80, Mind 68, Soul 69".
     static func spoken(body: Double?, mind: Double?, soul: Double?, value: Double?) -> String {
         let total = value.map { "\(Int($0.rounded())), \(HealthWord($0).title)" } ?? tr("No number yet", "Noch keine Zahl")
-        let parts = [(HealthPillar.body, body), (.mind, mind), (.soul, soul)].compactMap { pillar, value in value.map { "\(pillar.title) \(Int($0.rounded()))" } }
+        let known: [(HealthPillar, Double?)] = [(.body, body), (.mind, mind), (.soul, soul)]
+        let parts = known.compactMap { pillar, value in value.map { "\(pillar.title) \(Int($0.rounded()))" } }
         return ([total] + parts).joined(separator: ", ")
     }
 
