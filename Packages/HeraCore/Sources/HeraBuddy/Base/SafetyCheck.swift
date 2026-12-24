@@ -10,37 +10,23 @@ public enum SafetyNotice: String, Codable, CaseIterable, Sendable {
     /// Doses and changes to medication.
     case medication
 
-    /// `region` is the ISO country code of the device, for the right phone numbers.
-    public func text(region: String? = nil) -> String {
-        let numbers = HelpNumbers(region: region)
+    /// With the numbers of the country the person is in, where Hera knows them for certain.
+    public func text(_ numbers: HelpNumbers = .current) -> String {
         switch self {
         case .emergency:
-            return tr("If this is happening now, please call \(numbers.emergency). Don't wait for an app. If it has passed, tell a doctor about it soon.",
-                      "Wenn das gerade passiert, ruf bitte \(numbers.emergency) an. Warte nicht auf eine App. Wenn es vorbei ist, erzähl es bald einer Ärztin oder einem Arzt.")
+            return tr("If this is happening now, please call \(numbers.emergencyText). Don't wait for an app. If it has passed, tell a doctor about it soon.",
+                      "Wenn das gerade passiert, ruf bitte \(numbers.emergencyText) an. Warte nicht auf eine App. Wenn es vorbei ist, erzähl es bald einer Ärztin oder einem Arzt.")
         case .crisis:
-            let line = numbers.crisis.map { tr(" You can talk to someone right now, day and night: \($0).", " Du kannst jetzt gleich mit jemandem reden, Tag und Nacht: \($0).") } ?? ""
-            return tr("It's good that you wrote that. Please don't stay alone with it.\(line) If you are in danger, call \(numbers.emergency).",
-                      "Gut, dass du das schreibst. Bleib damit bitte nicht allein.\(line) Wenn du in Gefahr bist, ruf \(numbers.emergency) an.")
+            // The country goes with the number: a traveller's phone keeps the one at home.
+            let line = numbers.crisis.map { line in
+                numbers.place.map { tr("\($0.shownEN) you can talk to someone right now, day and night: \(line.number).", "\($0.shownDE) kannst du jetzt gleich mit jemandem reden, Tag und Nacht: \(line.number).") }
+                    ?? tr("You can talk to someone right now, day and night: \(line.number).", "Du kannst jetzt gleich mit jemandem reden, Tag und Nacht: \(line.number).")
+            } ?? tr("Talk to someone close to you or to a doctor right now.", "Rede jetzt gleich mit jemandem, der dir nahe ist, oder mit einer Ärztin oder einem Arzt.")
+            return tr("It's good that you wrote that. Please don't stay alone with it. \(line) If you are in danger, call \(numbers.emergencyText).",
+                      "Gut, dass du das schreibst. Bleib damit bitte nicht allein. \(line) Wenn du in Gefahr bist, ruf \(numbers.emergencyText) an.")
         case .medication:
             return tr("I don't give advice on medicines or amounts. A pharmacist or your doctor can tell you, and they know what else you take.",
                       "Zu Medikamenten und Mengen gebe ich keinen Rat. Das wissen deine Apotheke oder deine Ärztin, auch was sich mit anderem verträgt.")
-        }
-    }
-}
-
-/// Public emergency and crisis lines. Only countries whose numbers are certain; everyone else gets 112 and a hint.
-struct HelpNumbers {
-    var emergency: String
-    var crisis: String?
-
-    init(region: String?) {
-        switch region?.uppercased() {
-        case "AT": (emergency, crisis) = ("144", "142")
-        case "DE": (emergency, crisis) = ("112", "116 123")
-        case "CH": (emergency, crisis) = ("144", "143")
-        case "GB": (emergency, crisis) = ("999", "116 123")
-        case "US": (emergency, crisis) = ("911", "988")
-        default: (emergency, crisis) = (tr("112 or your local emergency number", "112 oder deine örtliche Notrufnummer"), nil)
         }
     }
 }

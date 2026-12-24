@@ -292,10 +292,11 @@ import Testing
     }
 
     @Test func numbersPerCountry() {
-        #expect(SafetyNotice.crisis.text(region: "AT").contains("142") && SafetyNotice.emergency.text(region: "at").contains("144"))
-        #expect(SafetyNotice.crisis.text(region: "DE").contains("116 123") && SafetyNotice.emergency.text(region: "US").contains("911"))
-        #expect(SafetyNotice.crisis.text(region: "GB").contains("999") && SafetyNotice.crisis.text(region: "CH").contains("143"))
-        #expect(SafetyNotice.crisis.text(region: nil).contains("112"))
+        #expect(SafetyNotice.crisis.text(HelpNumbers(region: "AT")).contains("142") && SafetyNotice.emergency.text(HelpNumbers(region: "at")).contains("144"))
+        // No number that isn't certain. Then other words help.
+        let unknown = HelpNumbers(region: nil)
+        #expect(SafetyNotice.crisis.text(unknown).contains("someone close to you") && SafetyNotice.emergency.text(unknown).contains("your local emergency number"))
+        for notice in SafetyNotice.allCases { #expect(!notice.text(unknown).contains { $0.isNumber }) }
         for notice in SafetyNotice.allCases {
             for german in [false, true] {
                 HeraLanguage.$forced.withValue(german) { #expect(WordingGuard.problems(in: notice.text()) == []) }

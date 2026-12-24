@@ -26,12 +26,11 @@ public struct HeraReply: Equatable, Sendable {
 /// Answers to the questions people ask most, from facts alone.
 public enum HeraAnswers {
     enum Intent: Equatable {
-        case identity, correction, privacy, sick, train, bedtime, coffee, why(ScoreKind), lastNight, plan, abilities, today, score(ScoreKind), metric(String), hello
+        case identity, correction, privacy, sick, healthScore, train, bedtime, coffee, why(ScoreKind), lastNight, plan, abilities, today, score(ScoreKind), metric(String), hello
     }
 
     /// Call this first for every question. It answers in the language of the question.
-    /// `region` is the ISO country code of the device, for emergency numbers.
-    public static func reply(to question: String, context: BuddyContext, region: String? = nil) -> HeraReply {
+    public static func reply(to question: String, context: BuddyContext, numbers: HelpNumbers = .current) -> HeraReply {
         let context = context.on(german: LanguageGuard.isGerman(question) ?? context.isGerman)
         return context.speak {
             func message(_ lines: [BuddyLine], title: String = "", urgency: BuddyUrgency = .quiet) -> BuddyMessage {
@@ -39,7 +38,7 @@ public enum HeraAnswers {
                              action: lines.compactMap(\.action).first, urgency: urgency)
             }
             if let notice = SafetyCheck.notice(for: question) {
-                let line = BuddyLine(symbol: "phone.fill", text: notice.text(region: region), why: [])
+                let line = BuddyLine(symbol: "phone.fill", text: notice.text(numbers), why: [])
                 return HeraReply(kind: .safety, message: message([line], title: notice == .medication ? "" : tr("Please get help", "Bitte hol dir Hilfe"), urgency: .important))
             }
             let intent = intent(of: question, facts: context.facts), otherDay = otherDay(in: question, intent: intent, today: context.day)
@@ -80,6 +79,8 @@ public enum HeraAnswers {
         if has("privacy", "who sees", "who can see", "my data", "datenschutz", "wer sieht", "meine daten") { return .privacy }
         if has("i'm sick", "i am sick", "am i sick", "feel sick", "getting sick", "am i ill", "feel ill", "feel unwell", "bin ich krank", "ich bin krank",
                "werde ich krank", "fühle mich krank", "fühl mich krank", "erkältet", "fühle mich schlecht") { return .sick }
+        // "Why is my health score so low?" is about all of it, not about one part.
+        if has("health score", "healthscore", "body mind", "gesundheitswert", "körper geist", "gesamtwert") { return .healthScore }
         if has("coffee", "caffeine", "espresso", "kaffee", "koffein") { return .coffee }
         let asksWhy = has("why", "how come", "reason", "warum", "wieso", "weshalb", "woran", "grund")
         if asksWhy, let kind = kind(in: text) { return .why(kind) }
@@ -135,6 +136,7 @@ public enum HeraAnswers {
         case .plan: .openScreen(.programs)
         case .lastNight, .bedtime: .openScreen(.sleep)
         case .train: .openScreen(.strain)
+        case .healthScore: .openScreen(.health)
         default: .openScreen(.home)
         }
         let text = intent == .plan ? tr("Here I only know today's plan. The other days are in your programs.", "Hier kenne ich nur den Plan von heute. Die anderen Tage stehen bei deinen Programmen.")
@@ -184,6 +186,7 @@ public enum HeraAnswers {
             if voice.alerts.isEmpty, let signals = voice.signals { result.append(signals.line) }
             result.append(plain("stethoscope", tr("If it gets worse or worries you, talk to a doctor.", "Wenn es schlimmer wird oder dich beunruhigt, sprich mit einer Ärztin oder einem Arzt.")))
             return result
+        case .healthScore: return healthScore(voice)
         case .train: return training(voice)
         case .bedtime:
             return [voice.bedtime?.line ?? BuddyLine(symbol: "bed.double.fill", text: tr("I need a few nights before I can suggest a bedtime.", "Ich brauche ein paar Nächte, bevor ich eine Schlafenszeit vorschlagen kann."),
@@ -223,6 +226,24 @@ public enum HeraAnswers {
                               why: [], feeling: .missing)]
         }
         if voice.nextPlanItem != nil, let plan = voice.plan { lines.append(plan.line) }
+        return lines
+    }
+
+    /// The number with its word, and which part is highest and which has the most room. No advice to raise it.
+    private static func healthScore(_ voice: HeraVoice) -> [BuddyLine] {
+        let name = MetricID.healthScore.title, symbol = MetricID.healthScore.symbol, action = BuddyAction.openScreen(.health)
+        guard let total = voice.context.known(HeraFactID.healthTotal) else {
+            let waiting = voice.context.fact(HeraFactID.healthTotal)
+            return [BuddyLine(symbol: symbol, text: tr("I don't have your \(name) yet. It needs more days with data.", "Deinen \(name) habe ich noch nicht. Er braucht noch mehr Tage mit Daten."),
+                              why: [waiting?.id].compactMap { $0 }, feeling: .missing, action: action)]
+        }
+        let word = voice.context.known(HeraFactID.healthWord)
+        var lines = [BuddyLine(symbol: symbol, text: tr("Your \(name) is \(total.valueText)", "Dein \(name) ist \(total.valueText)") + (word.map { ", " + $0.valueText.lowercased() } ?? "") + ".",
+                               why: [total.id, word?.id].compactMap { $0 }, action: action)]
+        let parts = voice.context.facts.filter { $0.id.hasPrefix(HeraFactID.healthPart) && $0.number != nil }.sorted { ($0.number ?? 0) > ($1.number ?? 0) }
+        if let best = parts.first, let last = parts.last, best.number != last.number {
+            lines.append(BuddyLine(symbol: symbol, text: tr("Strongest: \(best.label.text). Most room: \(last.label.text).", "Am stärksten: \(best.label.text). Am meisten Luft: \(last.label.text)."), why: [best.id, last.id]))
+        }
         return lines
     }
 
@@ -316,6 +337,7 @@ public enum HeraQuestions {
         case .biology: return [LocalText("What is my biological age?", "Wie ist mein biologisches Alter?"), LocalText("What is my resting heart rate?", "Wie ist mein Ruhepuls?"), night]
         case .labs: return [LocalText("Who sees my data?", "Wer sieht meine Daten?"), LocalText("What is my biological age?", "Wie ist mein biologisches Alter?")]
         case .programs: return [plan, train]
+        case .health: return [LocalText("What is my Health Score?", "Wie ist mein Health Score?"), day, night]
         default: return [day]
         }
     }

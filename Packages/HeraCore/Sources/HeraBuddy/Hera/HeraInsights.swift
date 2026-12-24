@@ -114,7 +114,7 @@ public enum HeraInsights {
     // MARK: One screen
 
     /// These pages open with their own number, its word and a sentence. The same words again right below would tell nothing.
-    private static let tellThemselves: Set<BuddyScreen> = [.strain, .recovery, .sleep, .stress, .energy, .nutrition, .biology]
+    private static let tellThemselves: Set<BuddyScreen> = [.strain, .recovery, .sleep, .stress, .energy, .nutrition, .biology, .health]
 
     /// One line for the top of a screen. There is always one.
     public static func hint(_ context: BuddyContext) -> BuddyMessage {
@@ -160,6 +160,7 @@ public enum HeraInsights {
         case .biology: .biologicalAge
         case .labs: .labs
         case .programs: .plan
+        case .health: .health
         default: nil
         }
     }
@@ -172,6 +173,7 @@ public enum HeraInsights {
         case .biology: tr("Biological Age appears here once there are enough days with data.", "Das biologische Alter steht hier, sobald es genug Tage mit Daten gibt.")
         case .labs: tr("No lab report yet. Add one as a PDF or type in the values.", "Noch kein Befund. Füge ein PDF hinzu oder tippe die Werte ein.")
         case .programs: tr("Nothing is planned today. A program brings a few small steps for each day. You can choose one here.", "Heute ist nichts geplant. Ein Programm bringt ein paar kleine Schritte für jeden Tag. Hier kannst du dir eines aussuchen.")
+        case .health: tr("The Health Score appears here once there are enough days with data.", "Der Health Score steht hier, sobald es genug Tage mit Daten gibt.")
         default: tr("I don't have any numbers for this yet.", "Dafür habe ich noch keine Zahlen.")
         }
         return BuddyLine(symbol: "sparkles", text: text, why: [], feeling: .missing)

@@ -25,8 +25,8 @@ public struct ClaudeRequest: Equatable, Sendable {
     /// Values of the `anthropic-beta` header.
     public var betas: [String]
 
-    /// Sampling settings, a thinking budget and a forced tool are left out on purpose: these models reject them.
-    /// `format`: a JSON schema when the answer has to be data and not text.
+    /// Sampling settings, a thinking budget and a forced tool are left out on purpose: current models reject them. What only some models
+    /// take goes along when the list of models says so. `format`: a JSON schema when the answer has to be data and not text.
     public init(model: ClaudeModel, system: String, tools: [ToolSpec] = [], messages: [JSONValue], effort: Effort = .low, format: JSONValue? = nil,
                 maxTokens: Int = ClaudeRequest.defaultMaxTokens, allowsTools: Bool = true, allowsFallback: Bool = true) {
         var body: [String: JSONValue] = [
@@ -35,26 +35,50 @@ public struct ClaudeRequest: Equatable, Sendable {
             "stream": true,
             // Marks the end of the chat so far; the fixed part has its own mark below.
             "cache_control": ["type": "ephemeral"],
-            "output_config": ["effort": .string(effort.rawValue)],
             "system": [["type": "text", "text": .string(system), "cache_control": ["type": "ephemeral"]]],
             "messages": .array(messages),
         ]
-        if let format { body["output_config"] = ["effort": .string(effort.rawValue), "format": ["type": "json_schema", "schema": format]] }
+        var output: [String: JSONValue] = [:]
+        if model.efforts.contains(effort) { output["effort"] = .string(effort.rawValue) }
+        if let format, model.takesSchemas { output["format"] = ["type": "json_schema", "schema": format] }
+        if !output.isEmpty { body["output_config"] = .object(output) }
         if !tools.isEmpty {
             body["tools"] = .array(tools.map { tool in
-                ["name": .string(tool.name), "description": .string(tool.description), "strict": true,
-                 // Long inputs (a whole program) arrive while they are written. `ToolSpec.check` checks them.
-                 "eager_input_streaming": true, "input_schema": tool.schema]
+                // Long inputs (a whole program) arrive while they are written. `ToolSpec.check` checks them, whoever wrote them.
+                var entry: [String: JSONValue] = ["name": .string(tool.name), "description": .string(tool.description), "eager_input_streaming": true, "input_schema": tool.schema]
+                if model.takesSchemas { entry["strict"] = true }
+                return .object(entry)
             })
             // The list stays the same for the whole chat; only the permission changes.
             if !allowsTools { body["tool_choice"] = ["type": "none"] }
         }
         betas = []
-        if allowsFallback, model.hasFallback {
+        if allowsFallback {
             body["fallbacks"] = "default"
-            betas = ["server-side-fallback-2026-07-01"]
+            betas = [Self.fallbackBeta]
         }
         self.body = .object(body)
+    }
+
+    private static let fallbackBeta = "server-side-fallback-2026-07-01"
+
+    /// The same request without the extra that this error names, or nil when it names none that is in here. The list of models doesn't say
+    /// everything about them. Only names are looked for: the message itself is for people and can change.
+    public func without(namedIn error: Data) -> ClaudeRequest? {
+        guard let message = (try? JSONDecoder().decode(JSONValue.self, from: error))?["error"]?["message"]?.string?.lowercased(), var body = body.object else { return nil }
+        var result = self
+        if message.contains("fallback"), body["fallbacks"] != nil {
+            body["fallbacks"] = nil
+            result.betas.removeAll { $0 == Self.fallbackBeta }
+        } else if message.contains("effort"), let output = body["output_config"]?.object, output["effort"] != nil {
+            body["output_config"] = output.count == 1 ? nil : .object(output.filter { $0.key != "effort" })
+        } else if ["output_config", "json_schema"].contains(where: message.contains), body["output_config"] != nil {
+            body["output_config"] = nil
+        } else if let word = ["eager_input_streaming", "strict"].first(where: message.contains), let tools = body["tools"]?.array, tools.contains(where: { $0[word] != nil }) {
+            body["tools"] = .array(tools.map { .object(($0.object ?? [:]).filter { $0.key != word }) })
+        } else { return nil }
+        result.body = .object(body)
+        return result
     }
 
     /// The key is only here, never in the body.

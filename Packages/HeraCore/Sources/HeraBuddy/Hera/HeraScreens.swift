@@ -14,10 +14,11 @@ public extension BuddyScreen {
     static let biology = BuddyScreen(rawValue: "biology")
     static let labs = BuddyScreen(rawValue: "labs")
     static let programs = BuddyScreen(rawValue: "programs")
+    static let health = BuddyScreen(rawValue: "health")
 
     /// All screens Hera has something to say on.
     static let hera: [BuddyScreen] = [.home, .strain, .recovery, .sleep, .stress, .energy, .nutrition, .journal, .fitness,
-                                      .biology, .labs, .programs]
+                                      .biology, .labs, .programs, .health]
 
     static func of(_ kind: ScoreKind) -> BuddyScreen {
         switch kind {
@@ -45,6 +46,7 @@ public extension BuddyScreen {
         case .biology: tr("Biology", "Biologie")
         case .labs: tr("Lab values", "Laborwerte")
         case .programs: tr("Programs", "Programme")
+        case .health: MetricID.healthScore.title
         default: rawValue
         }
     }
@@ -80,6 +82,7 @@ public extension BuddyTopic {
     static let fitness = BuddyTopic(rawValue: "fitness")
     static let biologicalAge = BuddyTopic(rawValue: "biologicalAge")
     static let labs = BuddyTopic(rawValue: "labs")
+    static let health = BuddyTopic(rawValue: "health")
 }
 
 /// Low, medium or high, the same everywhere: 0–33, 34–66, 67–100 of the rounded number (score spec 04).

@@ -105,8 +105,20 @@ enum Sample {
         if random.chance(0.5) { facts.append(HeraFacts.journalOpen(Int(random.double(0...12)), day: day)) }
         if random.chance(0.4) { facts += HeraFacts.labs(total: Int(random.double(1...60)), outside: Int(random.double(0...9)), reportDay: day - 30) }
         if random.chance(0.4) { facts += HeraFacts.biologicalAge(random.chance(0.8) ? random.double(20...80) : nil, exactAge: random.double(20...80), day: day) }
-        return BuddyContext(screen: BuddyScreen.hera[Int(random.double(0...11.99))], day: day, time: clock(), facts: facts, isGerman: random.chance(0.5),
+        if random.chance(0.4) { facts += health(random.double(0...100), change: random.double(-9...9), day: day) }
+        return BuddyContext(screen: BuddyScreen.hera[Int(random.double(0...12.99))], day: day, time: clock(), facts: facts, isGerman: random.chance(0.5),
                             persona: .hera(BuddyTone.allCases[Int(random.double(0...2.99))]), wake: random.chance(0.3) ? clock() : nil, bedtime: random.chance(0.3) ? clock() : nil)
+    }
+
+    /// The facts of the Health Score as its page gives them.
+    static func health(_ value: Double, change: Double = 0, day: DayKey = day) -> [BuddyFact] {
+        let plain = FactFormat.number(decimals: 0, unit: LocalText("", ""))
+        func part(_ id: String, _ label: LocalText, _ value: Double) -> BuddyFact { BuddyFact(id: HeraFactID.healthPart + id, label: label, number: value, format: plain, day: day) }
+        return [BuddyFact(id: HeraFactID.healthTotal, label: MetricID.healthScore.info.title, number: value, format: .metric(.healthScore), day: day, metric: .healthScore),
+                HeraFacts.note(HeraFactID.healthWord, LocalText("Health Score, word", "Health Score, Wort"), LocalText("Stable", "Stabil"), day: day),
+                BuddyFact(id: HeraFactID.healthChange, label: LocalText("Health Score, change in 28 days", "Health Score, Veränderung in 28 Tagen"), number: change,
+                          format: .signed(decimals: 0, unit: LocalText("points", "Punkte")), day: day),
+                part("sleep", LocalText("Sleep", "Schlaf"), 81), part("strength", LocalText("Strength", "Kraft"), 44), part("people", LocalText("People", "Menschen"), 62)]
     }
 
     static func fixture(_ name: String) throws -> Data {
@@ -119,4 +131,10 @@ enum Sample {
         _ = try parser.feed(data: data)
         return try parser.turn()
     }
+}
+
+/// Made-up models: one that takes everything, and one the list says nothing about.
+extension ClaudeModel {
+    static let a = ClaudeModel(id: "model-a", name: "Model A", efforts: [.low, .medium, .high], takesSchemas: true)
+    static let b = ClaudeModel(id: "model-b", name: "Model B")
 }

@@ -192,7 +192,7 @@ import Testing
 
 @Suite struct AnswerTests {
     func reply(_ question: String, at time: String = "09:00", german: Bool = false, facts: [BuddyFact] = Sample.facts()) -> HeraReply {
-        HeraAnswers.reply(to: question, context: Sample.context(at: time, german: german, facts: facts), region: "AT")
+        HeraAnswers.reply(to: question, context: Sample.context(at: time, german: german, facts: facts), numbers: HelpNumbers(region: "AT"))
     }
 
     @Test func whyIsMyRecoveryLow() {

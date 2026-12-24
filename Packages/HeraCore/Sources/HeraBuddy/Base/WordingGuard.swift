@@ -194,7 +194,8 @@ public enum WordingGuard {
             #"\b(?:perfect|great|amazing|beautiful|dream) (?:body|figure)\b"#, #"\byou look (?:great|amazing|slim|slimmer|good|fat)\b"#,
             #"\b(?:great|excellent|amazing|fantastic|impressive|awesome|outstanding|incredible|perfect) (?:\w+ )?\#(value)\b"#,
             #"\b(?:well done|great job|good job|nice work|congratulations|congrats)\b.{0,40}\b\#(value)\b"#,
-            #"\b(?:overall|total) (?:\w+ )?(?:health|life|wellness|personal) (?:score|grade)\b"#, #"\b(?:your|a) (?:health|life|wellness) (?:score|grade)\b"#, #"\b(?:score|grade) (?:for|of) (?:you as|your (?:whole )?(?:life|health))\b"#,
+            // "Your Health Score" is the name of a page: how six weeks went, not what somebody is worth.
+            #"\b(?:overall|total) (?:\w+ )?(?:health|life|wellness|personal) (?:score|grade)\b"#, #"\b(?:your|a) (?:(?:life|wellness) (?:score|grade)|health grade)\b"#, #"\b(?:score|grade) (?:for|of) (?:you as|your (?:whole )?(?:life|health))\b"#,
             #"\b(?:perfekt|toll|traumhaft|schön)\w* (?:körper|figur)\b"#, #"\btraum(?:figur|körper|gewicht)\b"#, #"\bdu siehst (?:\w+ )?(?:toll|gut|schlank|super|dick) aus\b"#,
             #"\b(?:perfekt|toll|großartig|fantastisch|beeindruckend|hervorragend|traumhaft|super)(?:e|er|es|en)? (?:\w+ )?\#(wert)\b"#,
             #"\b(?:glückwunsch|gratuliere|gut gemacht|super gemacht|bravo)\b.{0,40}\b\#(wert)\b"#,

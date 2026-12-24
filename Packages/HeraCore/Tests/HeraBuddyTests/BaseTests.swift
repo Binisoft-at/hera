@@ -175,6 +175,7 @@ import Testing
     let ready = BrainAvailability(onDevice: .available, hasKey: true, isOnline: true, allowsCloud: true)
     func settings(cloud: Bool = false, consent: Bool = true, hides: Bool = false) -> BrainSettings {
         var settings = HeraCloud.standardSettings
+        settings.cloudModelID = "model-a"
         settings.usesCloud = cloud
         settings.hidesHealthDataFromCloud = hides
         if consent { settings.consent = HeraCloud.consent(for: settings, on: Sample.day) }
@@ -218,7 +219,7 @@ import Testing
     @Test func consentCoversOnlyWhatWasAsked() {
         var changed = settings(cloud: true)
         #expect(changed.hasConsent)
-        changed.cloudModelID = "claude-sonnet-5-6"
+        changed.cloudModelID = "model-b"
         #expect(!changed.hasConsent)
         var hidden = settings(cloud: true, hides: true)
         #expect(hidden.hasConsent)
@@ -269,7 +270,7 @@ import Testing
 
     @Test func exchanges() {
         let chat = BuddyChat(messages: [message(.buddy, "Hi"), message(.person, "A"), message(.person, "B"), message(.notice, "Offline"), message(.buddy, "b"), message(.person, "C")])
-        #expect(chat.exchanges == [.init(question: "B", answer: "b")])
+        #expect(chat.exchanges == [.init(question: "B", answer: "b", askedAt: Date(timeIntervalSince1970: 0))])
         #expect(BuddyChat().recentExchanges(maxTokens: 100).isEmpty)
     }
 
@@ -284,7 +285,7 @@ import Testing
 
     @Test func onlyCloudExchangesGoOut() {
         let chat = BuddyChat(messages: [message(.person, "A"), message(.buddy, "a", .cloud), message(.person, "B"), message(.buddy, "b", .onDevice), message(.person, "C"), message(.buddy, "c", .templates)])
-        #expect(chat.recentExchanges(maxTokens: 10_000) == [.init(question: "A", answer: "a", brain: .cloud)])
+        #expect(chat.recentExchanges(maxTokens: 10_000) == [.init(question: "A", answer: "a", brain: .cloud, askedAt: Date(timeIntervalSince1970: 0))])
     }
 
     @Test func cloudAnswersCanBeDeleted() {
