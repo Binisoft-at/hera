@@ -17,11 +17,11 @@ PHONE=${PHONE:-"home:6 journal:4 fitness:6 biology:4 strain:5 recovery:5 sleep:6
   daypicker:1 arrange:1 measurement:1 measurement/weight:1 labscan:1 labscan/review:2 settings:1 settings/buddy:1 settings/claude:1 settings/voice:1 settings/health:1 settings/person:1
   settings/sleep:1 settings/link:1 settings/export:1 settings/erase:1 settings/reminders:1 settings/devices:1 settings/places:1 settings/trash:1 widgets:4 widgets/older:2 widgets/empty:2 tour:1 tour/journal:1 tour/presence:1"}
 # The same pages with very large text, and without Hera ("Quiet").
-LARGE=${LARGE:-"home recovery biology journal program settings welcome buddy"}
-QUIET=${QUIET:-"home recovery biology journal buddy settings welcome import"}
+LARGE=${LARGE:-"biology bioage bioage/waiting"}
+QUIET=${QUIET:-"biology"}
 WATCH=${WATCH:-"scores energy journal plan breathe breathed older older:energy empty"}
-MAC=${MAC:-"home journal fitness biology sleep bioage programs settings buddy tour"}
-MAC_DARK=${MAC_DARK:-"home recovery settings buddy tour"}
+MAC=${MAC:-"biology bioage confidence"}
+MAC_DARK=${MAC_DARK:-"biology bioage"}
 
 arguments() {
   case "$1" in
@@ -77,7 +77,7 @@ start_phone() {
   local app="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/$IOS_PRODUCT.app"
   [ -d "$app" ] || { echo "no iOS build"; return 1; }
   bundle=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist")
-  id=$(device iPhone iOS Pro)
+  id=$(device iPhone iOS "${WANTED:-Pro}")
   xcrun simctl boot "$id" 2>/dev/null; xcrun simctl bootstatus "$id" -b
   xcrun simctl spawn "$id" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
   xcrun simctl status_bar "$id" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
@@ -129,6 +129,20 @@ extra() {
     shoot "iphone-$(echo "$name" | tr '/' '-')-large" 9 $(arguments "$name")
   done
   xcrun simctl ui "$id" content_size large
+  xcrun simctl shutdown "$id"
+}
+
+small() {
+  local id bundle page WANTED=Small
+  xcrun simctl create "iPhone Small" "iPhone SE (3rd generation)" || WANTED=e
+  start_phone || return
+  xcrun simctl ui "$id" appearance light
+  shoot iphone-biology-small 9 -Demo -DemoScreen biology
+  shoot iphone-bioage-small 9 -Demo -DemoScreen bioage
+  for page in 1 2; do shoot "iphone-bioage-small-$((page + 1))" 10 -Demo -DemoScreen bioage -DemoScroll $page; done
+  xcrun simctl ui "$id" content_size accessibility-large
+  for page in 1 2 3 4; do shoot "iphone-bioage-small-large-$((page + 1))" 10 -Demo -DemoScreen bioage -DemoScroll $page; done
+  shoot iphone-biology-small-large 10 -Demo -DemoScreen biology -DemoScroll 1
   xcrun simctl shutdown "$id"
 }
 
