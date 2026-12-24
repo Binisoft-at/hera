@@ -197,6 +197,7 @@ public struct HeraMoment: Sendable {
                                     questions: questions, questionsDay: questionsDay, plan: planItems, bedtime: bedtime?.lightsOut)
         snapshot.presence = presence
         snapshot.nightEnd = record.night?.wokeUp
+        snapshot.isNightJudged = record.night?.isJudged == true ? true : nil
         snapshot.settlesAt = wake?.settlesAt(record, now: now)
         snapshot.readAt = readAt
         snapshot.phases = phases

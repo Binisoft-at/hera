@@ -269,6 +269,22 @@ struct HealthEngineTests {
         #expect(HealthEngine.standing(on: Self.today, inputs) == morning)
     }
 
+    /// Nobody writes down the glass they didn't have.
+    @Test("Two evenings with a glass are two evenings, not seven")
+    func dryDays() throws {
+        var inputs = Self.person(60, scatter: 0)
+        func grams() -> Double? { HealthEngine.standing(on: Self.today, inputs)?[.substances]?.measures.first { $0.metric == .alcohol }?.value }
+        #expect(grams() == nil)
+        for day in Self.today.lastDays(60) where [2, 5].contains(day.weekday) { inputs.series[.alcohol, default: MetricSeries()][day] = 40 }
+        #expect(abs(try #require(grams()) - 80) < 8, "\(grams() ?? 0)")
+
+        let first = Self.today - 40, entries = [first: 20.0, first + 3: 0, Self.today: 10]
+        let sparse = AlcoholDays.grams(entries, logged: [first + 30], today: Self.today)
+        #expect(sparse[first - 1] == nil && sparse[first + 1] == 0 && sparse[first + 17] == 0 && sparse[first + 18] == nil && sparse[first + 30] == 0)
+        #expect(entries.allSatisfy { sparse[$0.key] == $0.value } && sparse[Self.today - 1] == nil)
+        #expect(AlcoholDays.grams([Self.today: 10], logged: [], today: Self.today) == [Self.today: 10] && AlcoholDays.grams([:], logged: [first], today: Self.today).isEmpty)
+    }
+
     @Test("A sick day says nothing")
     func sick() throws {
         var inputs = Self.person(60, scatter: 0)
@@ -390,7 +406,7 @@ struct HealthEngineTests {
         history.fitness = FitnessState(day: Self.today, score: 72, change: 4)
         let facts = history.buddyFacts
         #expect(facts.allSatisfy { $0.id.hasPrefix("health.") && $0.isHealthData } && Set(facts.map(\.id)).count == facts.count)
-        #expect(["health.total", "health.pillar.body", "health.fitness", "health.part.sleep"].allSatisfy { id in facts.contains { $0.id == id } })
+        #expect(["health.total", "health.pillar.body", "health.fitness", "health.part.body.sleep"].allSatisfy { id in facts.contains { $0.id == id } })
         HeraLanguage.$forced.withValue(true) { #expect(facts.first { $0.id == "health.fitness" }?.valueText == "72, Stark, +4 seit deinem Start") }
         #expect(HealthHistory.empty.buddyFacts.isEmpty)
         let waiting = HealthEngine.history(Self.person(6, watchOnly: true)).buddyFacts

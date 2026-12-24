@@ -122,7 +122,9 @@ struct HealthLanes {
         }
         let food = series(.nutrition, 0...100)
         nutrition = zip(days, food).map { inputs.openFoodDays.contains($0) ? .nan : $1 }
-        alcohol = series(.alcohol, 0...1_000)
+        let drunk = (inputs.series[.alcohol]?.dictionary(to: end) ?? [:]).filter { (0...1_000).contains($0.value) }
+        let grams = AlcoholDays.grams(drunk, logged: AlcoholDays.logged(series: inputs.series, journal: inputs.journal), today: inputs.today)
+        alcohol = lane { grams[$0] }
 
         mood = series(.mood, 1...5)
         pressure = merged(answers("stressFelt", 1...5), answers("anxiety", 1...5)) { ($0 + $1) / 2 }

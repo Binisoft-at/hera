@@ -166,6 +166,7 @@ public struct DayRun {
         // The window begins the evening before and can end after midnight.
         let window = DateInterval(start: stress.window.start, end: max(stress.window.start, stress.window.end))
         let mindful = near.flatMap(\.mindful).compactMap { $0.intersection(with: window) }.filter { $0.duration > 0 }.sorted { $0.start < $1.start }
+        let late = training.map(\.workout).filter { $0.start >= health.day.end(in: health.timeZone) && $0.start < window.end }
         let record = DayRecord(day: day, timeZoneID: health.timeZoneID, mode: mode, strain: strain, target: target, night: night,
                                naps: naps, inBedOnly: night == nil ? inBedOnly[day] : nil, signals: signals, recovery: recovery,
                                stress: stress, energy: energy, nutrition: nutrition,
@@ -173,7 +174,8 @@ public struct DayRun {
                                tiles: HealthMonitor.tiles(on: day, nights: past.nights, timeAsleep: past.timeAsleep), body: body,
                                fatigue: fatigue, workouts: workouts,
                                journal: journal,
-                               caffeineDoses: health.caffeine, values: values, isNightRunning: isRunning ? true : nil, mindful: mindful)
+                               caffeineDoses: health.caffeine, values: values, isNightRunning: isRunning ? true : nil,
+                               lateWorkouts: late.isEmpty ? nil : late, mindful: mindful)
         let memory = DayMemory(day: day, signals: signals, sleepScore: night?.score.value, timeAsleep: night?.asleepMinutes,
                                fellAsleep: past.fellAsleep[day], recovery: recovery.score.value, load: strain.loadPoints, cardio: strain.cardioLoadPoints,
                                muscular: strain.muscularLoadPoints, strain: strain.score.value, restingHeartRate: health.restingHeartRate,

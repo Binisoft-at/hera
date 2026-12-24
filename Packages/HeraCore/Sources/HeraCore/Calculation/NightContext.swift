@@ -92,8 +92,10 @@ public struct NightContext: Codable, Sendable {
         engines == DayRun.engines && (0...Self.goodForDays).contains(DayKey(now, timeZone: timeZone) - madeOn)
     }
 
-    /// The days the watch reads from its own Apple Health, and in which time zone the iPhone counted the ones it knows.
-    public func daysToRead(now: Date, timeZone: TimeZone = .current) -> ClosedRange<DayKey> { madeOn...max(madeOn, DayKey(now, timeZone: timeZone)) }
+    /// The days the watch reads from its own Apple Health. From the day before `madeOn` on: made after midnight by a locked iPhone, the
+    /// evening is missing in here, and with it the first part of the night.
+    public func daysToRead(now: Date, timeZone: TimeZone = .current) -> ClosedRange<DayKey> { first...max(madeOn, DayKey(now, timeZone: timeZone)) }
+    /// In which time zone the iPhone counted the days it knows.
     public var timeZones: [DayKey: TimeZone] { Dictionary(full.map { ($0.day, $0.timeZone) }) { _, new in new } }
 
     /// When the person usually gets up on a day.

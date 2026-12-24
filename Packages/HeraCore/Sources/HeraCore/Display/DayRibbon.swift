@@ -327,7 +327,8 @@ extension DayRibbon {
             for run in runs(record.stress.bins, atLeast: 2, where: { $0.kind == .asleep }) { add("sleep-\(Int(run.start.timeIntervalSince1970))", .sleep, run.start, run.end) }
         }
         for nap in record.naps { add("nap-\(Int(nap.start.timeIntervalSince1970))", .nap, nap.start, nap.end) }
-        for workout in record.workouts where workout.end.timeIntervalSince(workout.start) >= 300 {
+        // On the calendar day of Strain the late ones begin after the last step and fall out by themselves.
+        for workout in record.workouts + (record.lateWorkouts ?? []) where workout.end.timeIntervalSince(workout.start) >= 300 {
             add("workout-\(workout.id.uuidString)", .workout, workout.start, workout.end) {
                 $0.workout = workout.id
                 $0.activity = workout.kind

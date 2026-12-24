@@ -16,6 +16,9 @@ public enum ChatTitles {
             case .why(let kind): return tr("\(kind.title): why?", "\(kind.title): warum?")
             case .score(let kind): return kind.title
             case .healthScore: return MetricID.healthScore.title
+            case .pillar(let id): return facts[id: HeraFactID.healthPillar + id]?.metric?.title ?? MetricID.healthScore.title
+            // Never a name.
+            case .somebodyElse: return tr("Sharing", "Teilen")
             case .metric(let id): return facts[id: id]?.label.text ?? MetricID(rawValue: id)?.title
             case .lastNight: return tr("Last night", "Letzte Nacht")
             case .bedtime: return tr("Bedtime", "Schlafenszeit")

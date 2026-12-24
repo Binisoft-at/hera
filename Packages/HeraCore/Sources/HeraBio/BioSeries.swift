@@ -37,7 +37,7 @@ public struct BioDailySeries: Sendable {
     public var vo2Max: [DayKey: Double]
     /// Days with food logged only.
     public var nutritionScore: [DayKey: Double]
-    /// Grams of pure alcohol, days with an entry only (zero is an entry).
+    /// Grams of pure alcohol, only days somebody knows about. A dry one is a zero.
     public var alcoholGrams: [DayKey: Double]
     public var cigarettes: [DayKey: Double]
     public var bloodPressure: [BioPressureReading]

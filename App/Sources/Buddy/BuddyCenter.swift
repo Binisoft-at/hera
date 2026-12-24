@@ -128,7 +128,9 @@ final class BuddyCenter {
     func context(_ screen: BuddyScreen) -> BuddyContext? {
         guard var moment = app?.moment else { return nil }
         if !isDemo { moment.now = Date() }
-        return moment.context(screen, persona: persona)
+        var context = moment.context(screen, persona: persona)
+        context.people = app?.circle.friends.map(\.link.name).filter { !$0.isEmpty } ?? []
+        return context
     }
 
     /// The card on Home for this part of the day. nil when the person wants it quiet or has put the card away.
@@ -523,7 +525,7 @@ final class BuddyCenter {
         let specs = HeraTools.specs(factors: factors, programGuide: guide, hidesHealthData: settings.hidesHealthDataFromCloud)
         var talk = HeraCloud.conversation(continuing: conversations[id], chat: shelf.thread(id)?.chat ?? BuddyChat(), model: model, persona: persona, tools: specs, settings: settings,
                                           names: hiddenNames, today: context.today)
-        HeraCloud.ask(question, in: &talk, context: context, settings: settings)
+        HeraCloud.ask(question, in: &talk, context: context, settings: settings, chat: shelf.thread(id)?.chat ?? BuddyChat())
         var attempt = 0, writesProgram = false
         do {
             while true {

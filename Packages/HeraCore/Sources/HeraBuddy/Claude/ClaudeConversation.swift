@@ -42,8 +42,11 @@ public struct ClaudeConversation: Equatable, Sendable {
         self.hiddenNames = hiddenNames
     }
 
+    private static let doneNote = "[Already carried out for the person's last question, before you could answer. Don't propose it again."
+
     /// Adds a question with the facts that are new or changed since the last one.
-    public mutating func ask(_ question: String, facts: [BuddyFact]) {
+    /// - Parameter done: changes this conversation doesn't know about, because it was stopped after them.
+    public mutating func ask(_ question: String, facts: [BuddyFact], done: [String] = []) {
         checkpoint = Checkpoint(messageCount: messages.count, sentFacts: sentFacts, day: day)
         var content = openCalls.map { Self.block(ToolResult(callID: $0.id, text: "Not done: the owner went on with another question.", isError: true)) }
         openCalls = []
@@ -58,6 +61,7 @@ public struct ClaudeConversation: Equatable, Sendable {
             let title = messages.isEmpty ? "FACTS" : "FACTS (new or changed)"
             content.append(Self.text(([title] + fresh).joined(separator: "\n")))
         }
+        if !done.isEmpty { content.append(Self.text(([Self.doneNote] + done.map(clean)).joined(separator: "\n") + "]")) }
         let question = clean(question).trimmingCharacters(in: .whitespacesAndNewlines)
         content.append(Self.text(question.isEmpty ? "?" : question))
         messages.append(["role": "user", "content": .array(content)])
@@ -134,7 +138,10 @@ public struct ClaudeConversation: Equatable, Sendable {
     /// A change was carried out here. Before that, "I've saved it" can't be true.
     public var hasConfirmedChange: Bool {
         messages.contains { message in
-            (message["content"]?.array ?? []).contains { $0["type"]?.string == "tool_result" && $0["is_error"] != true && $0["content"]?.string == ToolResult.doneText }
+            (message["content"]?.array ?? []).contains { block in
+                block["type"]?.string == "tool_result" && block["is_error"] != true && block["content"]?.string == ToolResult.doneText
+                    || message["role"]?.string == "user" && block["text"]?.string?.hasPrefix(Self.doneNote) == true
+            }
         }
     }
 

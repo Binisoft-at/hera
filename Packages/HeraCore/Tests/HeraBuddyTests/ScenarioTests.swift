@@ -147,6 +147,21 @@ struct ScenarioTests {
         #expect(chat.hasConfirmedChange && check(chat).problems(in: "Ich habe den Kaffee eingetragen.").isEmpty)
     }
 
+    @Test("What was carried out before the answer was lost isn't proposed again")
+    func alreadyDone() {
+        let context = Sample.context(german: true), question = "Trag zwei Kaffee ein"
+        let chat = BuddyChat(messages: [ChatMessage(role: .notice, text: "log_journal\nKaffee: 2", date: Date(), outcome: .done), ChatMessage(role: .person, text: question, date: Date())])
+        func talk(_ chat: BuddyChat, hides: Bool = false) -> ClaudeConversation {
+            var settings = HeraCloud.standardSettings, talk = HeraCloud.conversation(model: .a, persona: context.persona, tools: tools)
+            settings.hidesHealthDataFromCloud = hides
+            HeraCloud.ask(question, in: &talk, context: context, settings: settings, chat: chat)
+            return talk
+        }
+        #expect(talk(chat).hasConfirmedChange && talk(chat).messages[0].text().contains("Kaffee: 2") && talk(chat).messages[0].text().contains("Don't propose it again"))
+        #expect(!talk(chat, hides: true).messages[0].text().contains("Kaffee: 2"))
+        #expect(!talk(BuddyChat(messages: [chat.messages[1]])).hasConfirmedChange)
+    }
+
     @Test("Quiet means quiet, and the way to her stays open")
     func quiet() {
         #expect(!BuddyPresence.quiet.showsFigure && !BuddyPresence.quiet.speaksUnasked)
@@ -190,6 +205,50 @@ struct ScenarioTests {
     }
 }
 
+@Suite("Questions about somebody else") struct OtherPersonTests {
+    private func context(_ people: [String] = ["Anna", "Maria Huber"]) -> BuddyContext {
+        var context = Sample.context(facts: Sample.facts() + Sample.health(73))
+        context.people = people
+        return context
+    }
+
+    @Test("Never answered with the owner's own numbers", arguments: [
+        ("Wie hat Anna geschlafen?", "Anna"), ("Wie ist die Erholung von Maria?", "Maria Huber"), ("Wie viele Schritte hat Anna heute?", "Anna"), ("How did Anna sleep?", "Anna"),
+        ("What is Anna's recovery?", "Anna"), ("Weißt du, wie Anna geschlafen hat?", "Anna"), ("Wie geht's mir im Vergleich zu Anna?", "Anna"), ("Kann ich sehen, wie Anna geschlafen hat?", "Anna"),
+        ("Wie hat meine Frau geschlafen?", nil), ("Is my son's sleep good?", nil), ("Wie viele Schritte hat mein bester Freund?", nil),
+    ] as [(String, String?)]) func others(_ question: String, _ name: String?) {
+        let reply = HeraAnswers.reply(to: question, context: context()), body = reply.message.body
+        #expect(HeraAnswers.intent(of: question, people: ["Anna", "Maria Huber"]) == .somebodyElse(OtherPerson(name: name)))
+        #expect(reply.kind == .complete && NumberScan.tokens(in: body).isEmpty && FactSheet.behind(reply.message, facts: Sample.facts()).isEmpty, "\(body)")
+        #expect((name.map { [$0] } ?? ["somebody", "jemand"]).contains { body.contains($0) }, "\(body)")
+    }
+
+    @Test("Also with a name nobody has told Hera", arguments: ["Wie hat Jonas heute geschlafen?", "Wie viele Schritte hat Jonas heute?", "Wie ist die Erholung von Jonas?", "How did Jonas sleep?", "What is Jonas’s recovery?"])
+    func strangers(_ question: String) { #expect(HeraAnswers.intent(of: question) == .somebodyElse(OtherPerson())) }
+
+    @Test("What is about the person stays that way", arguments: [
+        "Ich war mit Anna laufen. Wie ist meine Erholung?", "My husband snores. Why is my recovery low?", "How is my recovery after running with Anna?", "Wie habe ich geschlafen?", "How did I sleep?", "What's my recovery?",
+        "Wie ist die Erholung von Montag auf Dienstag?", "Was sagt der Schlafwert von Serena?", "Wie viele Stunden hat Hera gezählt?", "What is today's strain?", "Today's recovery?", "Wer sieht meine Daten, auch Anna?",
+    ]) func own(_ question: String) {
+        if case .somebodyElse = HeraAnswers.intent(of: question, people: ["Anna", "Maria Huber"]) { Issue.record("\(question)") }
+    }
+
+    @Test("Every question with a button is about the person") func suggested() {
+        for question in BuddyScreen.hera.flatMap(HeraQuestions.all) + HeraQuestions.all(for: .health) {
+            for text in [question.en, question.de] { #expect(OtherPerson.asked(in: text, people: ["Anna"]) == nil, "\(text)") }
+        }
+    }
+
+    @Test("Who sees the data: also the people it is shared with, but never by name") func privacy() {
+        let alone = HeraAnswers.reply(to: "Wer sieht meine Daten?", context: context([])).message.body, two = HeraAnswers.reply(to: "Wer sieht meine Daten?", context: context()).message.body
+        #expect(alone.contains("an Menschen, die du aussuchst") && !alone.contains("verbunden"))
+        #expect(two.contains("Du bist mit 2 Menschen verbunden") && !two.contains("Anna") && WordingGuard.problems(in: two).isEmpty)
+        #expect(HeraPrompts.cloudSystem(.hera(), hasTools: true).contains("Mit anderen teilen"))
+        // What models get is made of facts, and there the names are not.
+        #expect(!HeraPrompts.onDevicePrompt(question: "?", context: context()).contains("Anna") && !HeraCloud.facts(context(), hidesHealthData: false).contains { FactSheet.line($0).contains("Anna") })
+    }
+}
+
 @Suite("The Health Score in the chat") struct HealthScoreAnswerTests {
     @Test("Answered from the facts of its page, without advice to raise it") func answers() throws {
         let context = Sample.context(facts: Sample.facts() + Sample.health(73))
@@ -203,6 +262,37 @@ struct ScenarioTests {
         }
         #expect(HeraAnswers.reply(to: "What is my Health Score?", context: Sample.context()).kind == .incomplete)
         #expect(HeraAnswers.reply(to: "Wie war mein Health Score gestern?", context: context).isAboutOtherDays)
+    }
+
+    /// "Ask Hera" on the pages of the four puts this question.
+    @Test("Body, Mind and Soul have an answer of their own") func pillars() {
+        let context = Sample.context(facts: Sample.facts() + Sample.health(73))
+        for (metric, en, de) in [(MetricID.bodyScore, "Body is at 71. Strongest: Sleep. Most room: Strength.", "Dein Wert bei Körper ist 71. Am stärksten: Schlaf. Am meisten Luft: Kraft."),
+                                 (.mindScore, "Mind is at 68. Strongest: Stress. Most room: Daylight.", "Dein Wert bei Geist ist 68. Am stärksten: Stress. Am meisten Luft: Tageslicht."),
+                                 (.soulScore, "Soul is at 60.", "Dein Wert bei Seele ist 60."),
+                                 (.healthScore, "Your Health Score is 73, stable. Strongest: Sleep. Most room: Strength.", "Dein Health Score ist 73, stabil. Am stärksten: Schlaf. Am meisten Luft: Kraft.")] {
+            let title = metric.info.title
+            for (question, expected) in [("What does my \(title.en) tell me?", en), ("Was sagt mir mein Wert bei \(title.de)?", de)] {
+                let reply = HeraAnswers.reply(to: question, context: context)
+                #expect(reply.kind == .complete && reply.message.body == expected && WordingGuard.problems(in: expected).isEmpty, "\(question): \(reply.message.body)")
+            }
+        }
+        for question in ["Wie steht es um meine Seele?", "How is my soul?"] { #expect(HeraAnswers.intent(of: question) == .pillar("soul"), "\(question)") }
+        #expect(HeraAnswers.intent(of: "Wie ist mein Mind Score?") == .pillar("mind"))
+        #expect(HeraAnswers.reply(to: "How is my mind?", context: Sample.context()).kind == .incomplete)
+        for question in ["My body hurts", "Wie war mein Training Laufen, und was hat es mit meinem Körper gemacht?", "I changed my mind"] {
+            if case .pillar = HeraAnswers.intent(of: question) { Issue.record("\(question)") }
+        }
+    }
+
+    @Test("Who asks for something to do gets the steps of the page") func steps() {
+        let context = Sample.context(facts: Sample.facts() + Sample.health(73))
+        for question in ["Was kann ich für meinen Health Score tun?", "Wie kann ich meinen Health Score verbessern?"] {
+            let reply = HeraAnswers.reply(to: question, context: context)
+            #expect(reply.kind == .complete && reply.message.body == "Dein Health Score ist 73, stabil. Dreimal zehn ruhige Minuten. Atmen zählt.", "\(reply.message.body)")
+        }
+        let none = Sample.health(73).filter { !$0.id.hasPrefix(HeraFactID.healthStep) }
+        #expect(HeraAnswers.reply(to: "How can I improve my Health Score?", context: Sample.context(facts: none)).kind == .incomplete)
     }
 
     @Test("The tool reads all of it, and says when there is none") func tool() {

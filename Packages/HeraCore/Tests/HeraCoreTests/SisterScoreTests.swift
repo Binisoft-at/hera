@@ -158,9 +158,15 @@ struct SisterScoreTests {
 
         try folder.remove(.maria)
         look = try await calculator.readSister(.maria, in: folder.url)
-        #expect(look.changedKinds == [.mind] && look.writtenAt == nil && look.newest.isEmpty)
+        // Taken back is what the file held. The day it was already too old for stays, as with a newer file.
+        #expect(look.changedKinds == [.mind] && look.firstChanged == Self.today && look.hasStopped && look.writtenAt == nil && look.newest.isEmpty)
         book = await calculator.sisterBook(.maria)
-        #expect(book == SisterScoreBook())
+        #expect(book.scores.map(\.day) == [Self.today - 90] && book.writtenAt == nil)
+        #expect(try await calculator.readSister(.maria, in: folder.url) == SisterLook())
+        #expect(await calculator.sisterBook(.maria) == book)
+        try folder.write(.maria, [Self.entry("mind", Self.today, 65)])
+        look = try await calculator.readSister(.maria, in: folder.url)
+        #expect(look.isNewSource && !look.hasStopped && look.newest.map(\.value) == [65])
         #expect(SisterScoreBook.key(.maria).hasPrefix("local."))
     }
 
@@ -197,7 +203,7 @@ struct SisterScoreTests {
 
         try folder.remove(.nina)
         let gone = try await calculator.readSister(.nina, in: folder.url)
-        #expect(gone.firstChanged == Self.today - 2)
+        #expect(gone.firstChanged == Self.today - 2 && gone.hasStopped && !gone.isNewSource)
         #expect(try await calculator.run(from: gone.firstChanged, inputs: inputs).records.suffix(3) == own.records.suffix(3))
     }
 

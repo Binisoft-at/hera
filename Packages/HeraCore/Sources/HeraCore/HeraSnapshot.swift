@@ -157,8 +157,10 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
     /// `presence` as text. nil in snapshots of older versions, and a word only a newer iPhone knows must not make everything else unreadable.
     public var presenceRaw: String?
 
-    /// When the person woke up, as far as these numbers know. This and the next three are nil in snapshots of older versions.
+    /// When the person woke up, as far as these numbers know. This and the next four are nil in snapshots of older versions.
     public var nightEnd: Date?
+    /// `SleepNight.isJudged`: then an end earlier than the watch's is no missing sleep. nil otherwise.
+    public var isNightJudged: Bool?
     /// Until then Sleep and Recovery can still change, because the night may not be over.
     public var settlesAt: Date?
     /// When Apple Health was read for these numbers. `updatedAt` also moves with an answer in the journal.

@@ -91,6 +91,8 @@ public struct BuddyContext: Equatable, Sendable {
     public let facts: [BuddyFact]
     public let isGerman: Bool
     public let persona: BuddyPersona
+    /// Names of the people the person is connected with. Only for `HeraAnswers`: they are no facts, and nothing a model gets has them.
+    public var people: [String] = []
     private let index: [String: Int]
 
     /// `wake` and `bedtime` are the person's own times; they only decide which part of the day it is.
@@ -133,6 +135,7 @@ public struct BuddyContext: Equatable, Sendable {
         part = other.part
         facts = other.facts
         persona = other.persona
+        people = other.people
         index = other.index
     }
 

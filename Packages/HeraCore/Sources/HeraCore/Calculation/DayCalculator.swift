@@ -25,8 +25,8 @@ public enum FullRunReason: String, Sendable {
     case settled
     /// Serena gives Hera her sleep numbers for the first time, or no longer.
     case serena, withoutSerena
-    /// Nina's nutrition scores have arrived. Only two months change, so this one needs no calculation of everything.
-    case nina
+    /// Nina's nutrition scores have arrived, or she has taken them back. Only two months change, so these need no calculation of everything.
+    case nina, withoutNina
 
     public var notice: (title: String, text: String)? {
         switch self {
@@ -51,6 +51,10 @@ public enum FullRunReason: String, Sendable {
             (tr("Your Nutrition score now comes from Nina", "Dein Ernährungswert kommt jetzt von Nina"),
              tr("Both apps now show the same number for a day. Some of the last two months have changed a little.",
                 "Beide Apps zeigen jetzt dieselbe Zahl für einen Tag. Manche aus den letzten zwei Monaten haben sich etwas geändert."))
+        case .withoutNina:
+            (tr("Nina no longer sends your Nutrition score", "Nina liefert deinen Ernährungswert nicht mehr"),
+             tr("Hera works it out herself again. Some numbers of the last two months have changed a little.",
+                "Hera berechnet ihn wieder selbst. Manche Zahlen aus den letzten zwei Monaten haben sich etwas geändert."))
         }
     }
 }
@@ -184,7 +188,9 @@ public actor DayCalculator {
             for (metric, value) in values where value.isFinite { series[metric, default: MetricSeries()][day] = value }
         }
 
-        let bio = BioAgeHistory(memories: memories + fresh, series: series, alcohol: series[.alcohol]?.dictionary() ?? [:],
+        let alcohol = AlcoholDays.grams(series[.alcohol]?.dictionary() ?? [:],
+                                        logged: AlcoholDays.logged(series: series, journal: inputs.healthJournal), today: inputs.today)
+        let bio = BioAgeHistory(memories: memories + fresh, series: series, alcohol: alcohol,
                                 cigarettes: inputs.cigarettes, blood: inputs.blood, profile: inputs.person.profile, answers: inputs.person.answers)
             .update(isFull ? [] : try await store.bioAge(), today: BioWeek.day(at: inputs.now, timeZone: inputs.timeZone))
         try await store.store(bioAge: bio)

@@ -90,6 +90,9 @@ public extension SleepNight {
         return max(abs(first.start.timeIntervalSince(fellAsleep)), abs(last.end.timeIntervalSince(wokeUp))) > 5 * 60 || abs(recorded - asleepMinutes) > 5
     }
 
+    /// More than one recording speaks for this night: an entry of the person, Serena's diary or correction, or a choice between two devices.
+    var isJudged: Bool { usesNote || !otherSourceNames.isEmpty || serena?.isDiary == true || chartDiffers }
+
     /// Where the number comes from. `stand`: "today, 07:05"; `isDelivering`: Serena gives Hera her numbers for other nights.
     func origin(stand: String, isDelivering: Bool) -> (title: String, text: String) {
         guard let serena else {

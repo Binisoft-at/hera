@@ -113,12 +113,20 @@ enum Sample {
     /// The facts of the Health Score as its page gives them.
     static func health(_ value: Double, change: Double = 0, day: DayKey = day) -> [BuddyFact] {
         let plain = FactFormat.number(decimals: 0, unit: LocalText("", ""))
-        func part(_ id: String, _ label: LocalText, _ value: Double) -> BuddyFact { BuddyFact(id: HeraFactID.healthPart + id, label: label, number: value, format: plain, day: day) }
+        func part(_ id: String, _ label: LocalText, _ value: Double) -> BuddyFact {
+            BuddyFact(id: HeraFactID.healthPart + id, label: LocalText("Part of the Health Score: \(label.en)", "Teil des Health Scores: \(label.de)"), number: value, format: plain, day: day)
+        }
+        func pillar(_ id: String, _ metric: MetricID, _ value: Double) -> BuddyFact {
+            BuddyFact(id: HeraFactID.healthPillar + id, label: LocalText("Health Score, \(metric.info.title.en)", "Health Score, \(metric.info.title.de)"), number: value, format: .metric(metric), day: day, metric: metric)
+        }
         return [BuddyFact(id: HeraFactID.healthTotal, label: MetricID.healthScore.info.title, number: value, format: .metric(.healthScore), day: day, metric: .healthScore),
                 HeraFacts.note(HeraFactID.healthWord, LocalText("Health Score, word", "Health Score, Wort"), LocalText("Stable", "Stabil"), day: day),
                 BuddyFact(id: HeraFactID.healthChange, label: LocalText("Health Score, change in 28 days", "Health Score, Veränderung in 28 Tagen"), number: change,
                           format: .signed(decimals: 0, unit: LocalText("points", "Punkte")), day: day),
-                part("sleep", LocalText("Sleep", "Schlaf"), 81), part("strength", LocalText("Strength", "Kraft"), 44), part("people", LocalText("People", "Menschen"), 62)]
+                pillar("body", .bodyScore, 71), pillar("mind", .mindScore, 68), pillar("soul", .soulScore, 60),
+                part("body.sleep", LocalText("Sleep", "Schlaf"), 81), part("body.strength", LocalText("Strength", "Kraft"), 44),
+                part("mind.stress", LocalText("Stress", "Stress"), 70), part("mind.daylight", LocalText("Daylight", "Tageslicht"), 55), part("soul.people", LocalText("People", "Menschen"), 62),
+                HeraFacts.note(HeraFactID.healthStep + "1", LocalText("Idea 1", "Idee 1"), LocalText("Ten quiet minutes, three times. Breathing counts.", "Dreimal zehn ruhige Minuten. Atmen zählt."), day: day)]
     }
 
     static func fixture(_ name: String) throws -> Data {

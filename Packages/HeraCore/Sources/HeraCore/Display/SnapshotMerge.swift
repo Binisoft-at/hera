@@ -5,7 +5,7 @@ public extension HeraSnapshot {
     private enum Merge {
         /// The same as `DayRun` allows for a morning that is final: this much more sleep is another night.
         static let unseenSleep: TimeInterval = 30 * 60
-        /// Who has read Apple Health this long after the end of the night has seen all of it, and may know better why it ended earlier.
+        /// Who has read Apple Health this long after the end of the night has seen all of it, and may say that it ended earlier.
         static let knowsBetter: TimeInterval = 2 * 3_600
         /// Strain and Energy move all day. A few minutes are no reason to change the source.
         static let newer: TimeInterval = 15 * 60
@@ -34,7 +34,7 @@ public extension HeraSnapshot {
         if !knowsNight {
             result.take([.sleep, .recovery], from: own)
             (result.strainTarget, result.headline, result.insight, result.bedtime) = (own.strainTarget, own.headline, own.insight, own.bedtime)
-            (result.nightEnd, result.settlesAt, result.isFromWatch) = (own.nightEnd, own.settlesAt, true)
+            (result.nightEnd, result.isNightJudged, result.settlesAt, result.isFromWatch) = (own.nightEnd, own.isNightJudged, own.settlesAt, true)
         }
         result.updatedAt = max(own.updatedAt, phone.updatedAt)
         result.readAt = [own.readAt, phone.readAt].compactMap { $0 }.max()
@@ -43,10 +43,12 @@ public extension HeraSnapshot {
 
     private func knowsNight(of own: HeraSnapshot) -> Bool {
         guard let end = own.nightEnd else { return true }
-        if let nightEnd, nightEnd >= end.addingTimeInterval(-Merge.unseenSleep) { return true }
         // An older version on the iPhone doesn't say what it has read. Then a number is a number.
         guard let readAt else { return nightEnd != nil || score(.sleep)?.result.state.hasNumber == true }
-        return readAt >= end.addingTimeInterval(Merge.knowsBetter)
+        // Unlocked for the first time hours later, it often reads before the watch's sleep has arrived. No night, or only the first part of
+        // it, says nothing then, no matter how late it is.
+        guard let nightEnd else { return false }
+        return nightEnd >= end.addingTimeInterval(-Merge.unseenSleep) || isNightJudged == true && readAt >= end.addingTimeInterval(Merge.knowsBetter)
     }
 
     private mutating func take(_ kinds: [ScoreKind], from other: HeraSnapshot) {

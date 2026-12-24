@@ -52,9 +52,12 @@ public enum HeraCloud {
     }
 
     /// Adds a question with everything new since the last one.
-    public static func ask(_ question: String, in conversation: inout ClaudeConversation, context: BuddyContext, settings: BrainSettings) {
+    /// - Parameter chat: with the question in it.
+    public static func ask(_ question: String, in conversation: inout ClaudeConversation, context: BuddyContext, settings: BrainSettings, chat: BuddyChat = BuddyChat()) {
+        // A record can hold answers from the journal.
+        let done = settings.hidesHealthDataFromCloud ? chat.alreadyDone.map { _ in "A change the person confirmed" } : chat.alreadyDone
         let sent = facts(context, hidesHealthData: settings.hidesHealthDataFromCloud)
-        context.speak { conversation.ask(question, facts: sent) }
+        context.speak { conversation.ask(question, facts: sent, done: done) }
         conversation.day = context.today
     }
 

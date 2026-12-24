@@ -183,9 +183,14 @@ public enum HealthSteps {
         return newest.tip
     }
 
+    /// From the finished days of two weeks: at breakfast every day lacks something, and one day alone decides nothing.
     private static func weakestFood(_ days: [DayKey: SisterScore]?, on day: DayKey) -> LocalText? {
-        guard let newest = days?.values.filter({ $0.day <= day }).max(by: { $0.day < $1.day }), day - newest.day <= 14 else { return nil }
-        return newest.parts.filter { $0.value < 70 }.max { ($0.weight * (100 - $0.value)) < ($1.weight * (100 - $1.value)) }?.title
+        let known = (days ?? [:]).values.filter { !$0.isRunning && $0.day <= day && day - $0.day <= 14 }.sorted { $0.day > $1.day }
+        let parts = Dictionary(grouping: known.flatMap(\.parts), by: \.id).values.compactMap { part -> (title: LocalText, id: String, room: Double)? in
+            guard let value = Stats.mean(part.map(\.value)), value < 70, let weight = Stats.mean(part.map(\.weight)) else { return nil }
+            return (part[0].title, part[0].id, weight * (100 - value))
+        }
+        return parts.max { ($0.room, $1.id) < ($1.room, $0.id) }?.title
     }
 
     private static func action(_ id: HealthStepID, tip: SisterTip?, _ window: HealthWindow, running: Set<String>) -> HealthAction {

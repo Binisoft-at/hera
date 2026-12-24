@@ -55,7 +55,7 @@ struct SleepDayTests {
         let draft = SleepNoteDraft(day: day, note: nil, night: nil, inBed: nil, morning: SleepSettings.defaultWeek[0], timeZone: DayCalculatorTests.zone)
         inputs.person.sleepNotes[day.text] = draft.note()
         let after = try await calculator.run(from: day, inputs: inputs)
-        #expect(after.records.count == 4 && after.records.first?.night?.usesNote == true && after.records.first?.night?.score.value != nil)
+        #expect(after.records.count == 4 && after.records.first?.night?.usesNote == true && after.records.first?.night?.isJudged == true && after.records.first?.night?.score.value != nil)
         // The nights after it know about it, and the whole history would come to the same.
         #expect(after.records.last?.night?.bank.nights.contains { $0.day == day } == true)
         let whole = try await calculator.run(from: nil, inputs: inputs)
