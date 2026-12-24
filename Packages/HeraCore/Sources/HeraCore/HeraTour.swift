@@ -27,21 +27,19 @@ public struct HeraTourSnapshot: Equatable {
 /// Hera's tour. She leads through it herself, so she says "I"; only the app and its buttons are called Hera. New steps get `since` = the new
 /// version, so people who know the tour only see what is new.
 public enum HeraTour {
-    public static let version = 3
+    public static let version = 4
 
     public static func catalog() -> TourCatalog<HeraTourSnapshot> {
         TourCatalog(
             version: version,
-            welcome: TourStep(id: "welcome", symbol: "hand.wave", title: tr("Hello, I'm Hera", "Hallo, ich bin Hera"),
-                              body: tr("Three minutes to try things out, with a made-up person. Your own data stays untouched. Whatever you have done ticks itself off.",
-                                       "Drei Minuten zum Ausprobieren, mit einer erfundenen Person. Deine eigenen Daten bleiben unberührt. Was du gemacht hast, hakt sich von selbst ab.")),
+            welcome: TourStep(id: "welcome", symbol: "hand.wave", title: tr("Take a look around", "Schau dich um"),
+                              body: tr("A few minutes to try things out, with a made-up person. Your own data stays untouched. Whatever you have done ticks itself off.",
+                                       "Ein paar Minuten zum Ausprobieren, mit einer erfundenen Person. Deine eigenen Daten bleiben unberührt. Was du gemacht hast, hakt sich von selbst ab.")),
             whatsNew: TourStep(id: "whats-new", symbol: "sparkles", title: tr("What's new in Hera", "Neu in Hera"),
                                body: tr("A few new things, right on the practice page.", "Ein paar neue Dinge, gleich auf der Übungsseite.")),
             finish: TourStep(id: "finish", symbol: "checkmark.seal.fill", title: tr("That's it", "Das war's"),
-                             body: tr("Next, I ask for Apple Health and then read your past, newest days first. You can replay the tour in Settings.",
-                                      "Als Nächstes frage ich nach Apple Health und lese dann deine Vergangenheit, die neuesten Tage zuerst. Die Tour findest du jederzeit in den Einstellungen."),
-                             macBody: tr("On the Mac, I show what your iPhone sends. You can replay the tour in the Help menu.",
-                                         "Am Mac zeige ich dir, was dein iPhone schickt. Die Tour findest du jederzeit im Menü Hilfe.")),
+                             body: tr("You can replay the tour in Settings at any time.", "Die Tour findest du jederzeit in den Einstellungen."),
+                             macBody: tr("You can replay the tour in the Help menu at any time.", "Die Tour findest du jederzeit im Menü „Hilfe“.")),
             steps: steps)
     }
 
@@ -54,6 +52,18 @@ public enum HeraTour {
             TourStep(id: "how", symbol: "function", title: tr("Nothing is a secret", "Nichts ist geheim"),
                      body: tr("Every page ends with “How Hera calculates this”: the parts, their weight and how sure I am. Each number exists only once in the whole app. Go back when you're ready.",
                               "Auf jeder Seite steht unten „So rechnet Hera“: die Teile, ihr Gewicht und wie sicher ich bin. Jede Zahl gibt es in der ganzen App nur einmal. Geh zurück, wenn du so weit bist.")),
+            // Before the day changes: the Health Score is only on Home today.
+            TourStep(id: "health", since: 4, symbol: "figure.mind.and.body", title: tr("Body, Mind and Soul", "Körper, Geist und Seele"),
+                     body: tr("The Health Score on Home looks at six weeks and changes slowly. Tap it: up to three small steps there fit you and your goals.",
+                              "Der Health Score auf der Startseite schaut auf sechs Wochen und ändert sich nur langsam. Tippe darauf: Dort stehen bis zu drei kleine Schritte, die zu dir und deinen Zielen passen."),
+                     macBody: tr("The Health Score on Home looks at six weeks and changes slowly. Click it: up to three small steps there fit you and your goals.",
+                                 "Der Health Score auf der Startseite schaut auf sechs Wochen und ändert sich nur langsam. Klicke darauf: Dort stehen bis zu drei kleine Schritte, die zu dir und deinen Zielen passen."),
+                     goal: .increased(\.openMetrics)),
+            TourStep(id: "graph", since: 4, symbol: "chart.xyaxis.line", title: tr("Your day as a line", "Dein Tag als Linie"),
+                     body: tr("Go back and open Energy on Home. Move your finger along the line and see what your night, a workout or a quiet moment did. Then go back to Home.",
+                              "Geh zurück und öffne auf der Startseite die Energie. Fahr mit dem Finger über die Linie und sieh, was die Nacht, ein Training oder ein ruhiger Moment bewirkt hat. Dann geh zurück zur Startseite."),
+                     macBody: tr("Go back and open Energy on Home. Move the pointer along the line and see what your night, a workout or a quiet moment did. Then go back to Home.",
+                                 "Geh zurück und öffne auf der Startseite die Energie. Fahr mit dem Mauszeiger über die Linie und sieh, was die Nacht, ein Training oder ein ruhiger Moment bewirkt hat. Dann geh zurück zur Startseite.")),
             TourStep(id: "day", symbol: "calendar", title: tr("Travel in time", "Durch die Zeit reisen"),
                      body: tr("Swipe across the rings to see yesterday, or tap the date for the calendar.", "Wische über die Ringe zu gestern oder tippe auf das Datum für den Kalender."),
                      macBody: tr("Use the arrows next to the date, or press ⌘← and ⌘→.", "Nimm die Pfeile neben dem Datum oder drücke ⌘← und ⌘→."),
@@ -83,6 +93,11 @@ public enum HeraTour {
                               "Tippe auf die Leiste über den Tabs und wähle eine Frage. Ich antworte auf deinem iPhone. Gesendet wird nur etwas, wenn du in den Einstellungen Claude einschaltest."),
                      macBody: tr("Click Ask Hera in the sidebar and pick a question.", "Klicke in der Seitenleiste auf „Frag Hera“ und wähle eine Frage."),
                      goal: .isTrue(\.isBuddyOpen)),
+            TourStep(id: "chats", since: 4, symbol: "bubble.left.and.bubble.right", title: tr("Our chats stay", "Unsere Chats bleiben"),
+                     body: tr("In the chat with me, the clock at the top shows all your chats, and the pencil starts a new one. I keep them only on this device.",
+                              "Im Chat mit mir zeigt dir die Uhr oben alle deine Chats, und der Stift beginnt einen neuen. Ich hebe sie nur auf diesem Gerät auf."),
+                     macBody: tr("In the chat with me, all your chats are on the left, and the pencil starts a new one. I keep them only on this Mac.",
+                                 "Im Chat mit mir stehen links alle deine Chats, und der Stift beginnt einen neuen. Ich hebe sie nur auf diesem Mac auf.")),
             TourStep(id: "presence", since: 2, symbol: "slider.horizontal.3", title: tr("As much of me as you like", "So viel von mir, wie du magst"),
                      body: tr("Tap the gear on Home, then Hera Buddy. There you choose how much of me you see: visible, small or quiet. When I am quiet, I only speak if you ask me.",
                               "Tippe auf der Startseite auf das Zahnrad und dann auf „Hera Buddy“. Dort wählst du, wie viel du von mir siehst: sichtbar, klein oder ruhig. Bin ich ruhig, spreche ich nur, wenn du mich fragst."),
@@ -94,13 +109,26 @@ public enum HeraTour {
                               "Ich merke selbst, wenn du aufwachst. Ein paar Minuten später schicke ich dir eine einzige Mitteilung mit Schlaf, Erholung und Körpersignalen. Was drinsteht, wählst du in den Einstellungen unter „Mitteilungen“."),
                      macBody: tr("Your iPhone notices when you wake up. A few minutes later it sends you one message with your sleep, your recovery and your body signals.",
                                  "Dein iPhone merkt, wenn du aufwachst. Ein paar Minuten später schickt es dir eine einzige Mitteilung mit Schlaf, Erholung und Körpersignalen.")),
+            TourStep(id: "sign", since: 4, symbol: "arrow.triangle.2.circlepath", title: tr("When I'm still working", "Wenn ich noch rechne"),
+                     body: tr("A small sign at the top left then says that something is going on. Tap it and I tell you what. Whenever it's gone, I'm done.",
+                              "Dann erscheint oben links ein kleines Zeichen. Tippe darauf, und ich sage dir, was ich gerade mache. Ist es weg, bin ich fertig."),
+                     macBody: tr("A small sign at the top of the window then says that something is going on. Click it and I tell you what. Whenever it's gone, I'm done.",
+                                 "Dann erscheint oben im Fenster ein kleines Zeichen. Klicke darauf, und ich sage dir, was ich gerade mache. Ist es weg, bin ich fertig.")),
             TourStep(id: "yours", symbol: "star.fill", title: tr("Make it yours", "Mach es zu deinem"),
                      body: tr("On any metric, tap the star to keep it on Home. “Arrange” at the end of Home moves or hides cards.",
                               "Tippe bei einem Messwert auf den Stern, dann bleibt er auf der Startseite. Mit „Anordnen“ ganz unten verschiebst oder versteckst du Karten."),
                      goal: .changed(\.favourites)),
+            TourStep(id: "circle", since: 4, symbol: "person.2.fill", title: tr("Together, if you like", "Miteinander, wenn du magst"),
+                     body: tr("Show people you trust a few numbers, and see theirs. You choose for each person what they see, and you can stop at any time. It starts in Settings under Share with others.",
+                              "Zeig Menschen, denen du vertraust, ein paar Werte, und sieh ihre. Du wählst für jede Person, was sie sieht, und kannst jederzeit aufhören. Los geht es in den Einstellungen unter „Mit anderen teilen“."),
+                     macBody: tr("On your iPhone you can show people you trust a few numbers, and see theirs. You choose for each person what they see, and you can stop at any time.",
+                                 "Auf deinem iPhone kannst du Menschen, denen du vertraust, ein paar Werte zeigen und ihre sehen. Du wählst für jede Person, was sie sieht, und kannst jederzeit aufhören.")),
             TourStep(id: "wrist", symbol: "applewatch", title: tr("On your wrist", "An deinem Handgelenk"),
                      body: tr("The watch app shows your scores, asks the journal questions and guides your breathing. Add Hera to a watch face, and the widgets to your Home and Lock Screen.",
                               "Die Uhr-App zeigt deine Werte, stellt die Journal-Fragen und führt dich beim Atmen. Leg Hera auf ein Zifferblatt und die Widgets auf Start- und Sperrbildschirm.")),
+            TourStep(id: "watch-night", since: 4, symbol: "moon.stars.fill", title: tr("Your watch works out the night", "Deine Uhr rechnet die Nacht aus"),
+                     body: tr("In Hera on your watch, open the Night page and allow Apple Health there too. Then your watch works out the night itself, even while your iPhone is still locked.",
+                              "Öffne in Hera auf der Uhr die Seite „Nacht“ und erlaube Apple Health auch dort. Dann rechnet deine Uhr die Nacht selbst aus, auch wenn dein iPhone noch gesperrt ist.")),
         ]
     }
 }
