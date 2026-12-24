@@ -16,8 +16,9 @@ extension HeraStore {
     // MARK: The person
 
     func loadPerson() {
-        guard let row = fetch(nil as Predicate<ProfileRow>?).first, let known = Packed.unpack(row.payload, as: Person.self) else { return }
-        person = known
+        guard let row = fetch(nil as Predicate<ProfileRow>?).first else { return }
+        photo = row.photo
+        if let known = Packed.unpack(row.payload, as: Person.self) { person = known }
     }
 
     /// Changes the profile, the questionnaire or a setting that belongs to the body. Scores follow by themselves.
@@ -46,6 +47,22 @@ extension HeraStore {
             save(.scores(from: DayKey(Date())))
         }
     }
+
+    /// nil takes it away. Its row keeps its date, because the picture doesn't travel to the Mac.
+    func setPhoto(_ data: Data?) {
+        if let row = fetch(nil as Predicate<ProfileRow>?).first {
+            row.photo = data
+        } else if let data {
+            let row = ProfileRow(payload: Packed.pack(person) ?? Data())
+            row.photo = data
+            context.insert(row)
+        }
+        photo = data
+        save(.display)
+    }
+
+    /// The times of a night, entered by hand. nil takes them away.
+    func setSleepNote(_ note: SleepNote?, on day: DayKey) { updatePerson { $0.sleepNotes[day.text] = note } }
 
     // MARK: Measurements
 

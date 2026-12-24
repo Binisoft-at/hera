@@ -111,6 +111,8 @@ final class BioAgeRow {
 @Model
 final class ProfileRow {
     var payload: Data?
+    /// A small picture of the person. It never leaves this device by itself.
+    @Attribute(.externalStorage) var photo: Data?
     /// Like in `LabReportRow`.
     var isCopy: Bool = false
     var updatedAt: Date = Date()
@@ -151,21 +153,45 @@ final class StrengthRow {
     }
 }
 
-/// A message in the conversation with the buddy.
+/// A saved chat with Hera. Only on this device: its answers quote health values.
 @Model
 final class ChatRow {
     var uuid: UUID = UUID()
+    var title: String = ""
+    /// `ChatTitle.Origin`
+    var titleOrigin: String = "made"
+    var isPinned: Bool = false
+    var startedAt: Date = Date()
+    /// Of the last message.
     var date: Date = Date()
-    /// "person" or "hera".
-    var role: String = "person"
-    var text: String = ""
+    /// The messages, packed.
     var payload: Data?
+    var deletedAt: Date?
 
-    init(role: String, text: String, payload: Data? = nil) {
-        self.role = role
-        self.text = text
+    init(uuid: UUID, title: String, titleOrigin: String, startedAt: Date, date: Date, payload: Data?) {
+        self.uuid = uuid
+        self.title = title
+        self.titleOrigin = titleOrigin
+        self.startedAt = startedAt
+        self.date = date
         self.payload = payload
     }
+}
+
+/// The newest card of one other person, and what this device sent them last.
+@Model
+final class CircleRow {
+    /// `CircleLink.id`
+    var link: String = ""
+    var received: Data?
+    var receivedSerial: Int64 = 0
+    var tag: String?
+    var lookedAt: Date?
+    var sent: Data?
+    var sentSerial: Int64 = 0
+    var sentAt: Date?
+
+    init(link: String) { self.link = link }
 }
 
 /// Small calculated things under a name, for example the found patterns. Can always be made again.

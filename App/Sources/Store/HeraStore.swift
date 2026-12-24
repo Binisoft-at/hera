@@ -58,6 +58,8 @@ final class HeraStore {
     var ownSessions: [DoneMark] = []
     // Body, only on this device
     var person: Person
+    /// See `setPhoto`.
+    var photo: Data?
     var measurements: [BodyMeasurement] = []
     var labReports: [LabReport] = []
     var strength: [StrengthSession] = []
@@ -196,6 +198,7 @@ final class HeraStore {
         erase(MeasurementRow.self)
         erase(StrengthRow.self)
         erase(ChatRow.self)
+        erase(CircleRow.self)
         erase(ProfileRow.self)
         // The rows are gone without a mark, so a Mac has to hear of it.
         do { try context.endLink() } catch {
@@ -203,6 +206,7 @@ final class HeraStore {
             AppLog.error("Ending the link failed: \(error.localizedDescription)", category: "store")
         }
         person = Person(startedOn: DayKey(Date()))
+        photo = nil
         reload()
         save(.everything)
         return isComplete && isSaved
