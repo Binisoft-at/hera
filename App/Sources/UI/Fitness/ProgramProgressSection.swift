@@ -7,7 +7,7 @@ struct ProgramProgressSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
-            SectionTitle(tr("Progress", "Fortschritt"), detail: totalText)
+            SectionTitle(tr("Progress", "Fortschritt"), detail: total?.short, spokenDetail: total?.spoken)
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.large) {
                     ProgramWeekBars(weeks: progress.weeks, weekCount: progress.program.weekCount)
@@ -18,9 +18,10 @@ struct ProgramProgressSection: View {
         }
     }
 
-    private var totalText: String? {
-        guard progress.total.planned > 0 else { return nil }
-        return tr("\(progress.total.done) of \(progress.total.planned) done so far", "Bisher \(progress.total.done) von \(progress.total.planned) erledigt")
+    private var total: (short: String, spoken: String)? {
+        let done = progress.total.done, planned = progress.total.planned
+        guard planned > 0 else { return nil }
+        return (HeraFormat.count(done, of: planned), tr("\(done) of \(planned) done so far", "Bisher \(done) von \(planned) erledigt"))
     }
 
     private func targets(_ week: ProgramWeekProgress) -> some View {
@@ -127,7 +128,7 @@ private struct ProgramWeekBars: View {
     private func amount(_ week: ProgramWeekProgress?) -> String {
         guard let week else { return tr("to come", "kommt noch") }
         guard week.adherence.planned > 0 else { return "–" }
-        return tr("\(week.adherence.done) of \(week.adherence.planned)", "\(week.adherence.done) von \(week.adherence.planned)")
+        return "\(week.adherence.done)/\(week.adherence.planned)"
     }
 
     private func words(_ week: ProgramWeekProgress) -> some View {

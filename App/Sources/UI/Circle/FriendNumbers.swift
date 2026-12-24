@@ -148,7 +148,7 @@ private struct FriendNight: View {
             Text(HeraFormat.duration(minutes: Double(night.asleep))).font(.title2.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.text)
             if night.need > 0 {
                 let need = HeraFormat.duration(minutes: Double(night.need))
-                Text(tr("of \(need) needed", "von \(need) Bedarf")).font(.footnote).foregroundStyle(Palette.label)
+                ShortText("/ " + need, spoken: tr("of \(need) needed", "von \(need) Bedarf")).font(.footnote).foregroundStyle(Palette.label)
             }
         }
     }

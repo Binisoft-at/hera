@@ -49,7 +49,7 @@ struct SessionCounter: View {
     private var hints: some View {
         HStack(spacing: Space.small) {
             if let planned = model.step?.step.count { Pill(text: tr("Plan \(planned)", "Plan \(planned)"), symbol: "target", tint: Palette.body) }
-            if let last = model.lastAnswer { Pill(text: tr("Last time \(last)", "Letztes Mal \(last)"), symbol: "clock.arrow.circlepath", tint: Palette.body) }
+            if let last = model.lastAnswer { Pill(text: last, symbol: "clock.arrow.circlepath", tint: Palette.body).accessibilityElement(children: .ignore).accessibilityLabel(tr("Last time \(last)", "Letztes Mal \(last)")) }
             if let intensity = model.step?.step.intensity { Pill(text: intensity.title, symbol: intensity.isHard ? "flame.fill" : "heart.fill", tint: Palette.body) }
         }
     }

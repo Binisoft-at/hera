@@ -57,7 +57,7 @@ struct SessionFinish: View {
                 HeraCard {
                     VStack(alignment: .leading, spacing: 4) {
                         Label(fact.title, systemImage: fact.symbol).font(.footnote).foregroundStyle(Palette.label)
-                        Text(fact.value).font(.title2.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.text).minimumScaleFactor(0.7)
+                        ShortText(fact.value).font(.title2.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.text).minimumScaleFactor(0.7)
                     }
                 }
                 .accessibilityElement(children: .combine)

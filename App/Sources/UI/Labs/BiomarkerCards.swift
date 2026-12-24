@@ -81,8 +81,8 @@ struct LabTrendCard: View {
             GeometryReader { box in zone(rise, fall, width: box.size.width) }
                 .frame(height: 20)
                 .accessibilityHidden(true)
-            Text(tr("Normal fluctuation: \(Self.percent(fall)) to \(Self.percent(rise))",
-                    "Normale Schwankung: \(Self.percent(fall)) bis \(Self.percent(rise))"))
+            ShortText(tr("Normal fluctuation: \(Self.percent(fall)) – \(Self.percent(rise))",
+                         "Normale Schwankung: \(Self.percent(fall)) – \(Self.percent(rise))"))
                 .font(.caption)
                 .foregroundStyle(Palette.label)
                 .monospacedDigit()

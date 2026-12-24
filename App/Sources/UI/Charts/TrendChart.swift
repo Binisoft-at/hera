@@ -69,8 +69,9 @@ struct TrendChart: View {
 
     private func bubble(_ point: ChartPoint) -> ChartBubble {
         guard data.bucketDays > 1 else {
-            let note = usual.range(on: point.day).map { tr("usually \(span($0.lowerBound, $0.upperBound))", "sonst \(span($0.lowerBound, $0.upperBound))") }
-            return ChartBubble(value: metric.text(point.value), moment: period(point), note: note)
+            // The green sign for "usual", as in the band behind the line.
+            return ChartBubble(value: metric.text(point.value), moment: period(point), symbol: "capsule.fill", tint: Palette.better,
+                               note: usual.range(on: point.day).map { span($0.lowerBound, $0.upperBound) })
         }
         let days = "\(point.days)/\(min(data.bucketDays, data.to - point.day + 1)) " + tr("days", "Tage")
         return ChartBubble(value: "Ø " + metric.text(point.value), moment: period(point), note: (point.low < point.high ? span(point.low, point.high) + " · " : "") + days)

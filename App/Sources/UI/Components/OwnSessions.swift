@@ -29,7 +29,7 @@ struct OwnSessionsSection: View {
                 SymbolBadge(symbol: item.symbol, tint: item.isCalm ? ScoreKind.stress.ink : ScoreKind.strain.ink)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title).font(.body).foregroundStyle(Palette.text)
-                    Text(lastTime(item)).font(.footnote).foregroundStyle(Palette.label)
+                    lastTime(item).font(.footnote).foregroundStyle(Palette.label)
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: Space.small)
@@ -48,10 +48,10 @@ struct OwnSessionsSection: View {
         }
     }
 
-    private func lastTime(_ item: ProgramItem) -> String {
-        guard let day = app.store.ownSessions.filter({ $0.item == item.key }).map(\.day).max() else { return tr("Not done yet", "Noch nicht gemacht") }
+    private func lastTime(_ item: ProgramItem) -> Text {
+        guard let day = app.store.ownSessions.filter({ $0.item == item.key }).map(\.day).max() else { return Text(tr("Not done yet", "Noch nicht gemacht")) }
         let text = HeraFormat.day(day)
-        return tr("Last time: \(text)", "Zuletzt: \(text)")
+        return Text("\(StatSign.last.inline) \(text)").accessibilityLabel(tr("Last time: \(text)", "Zuletzt: \(text)"))
     }
 }
 
