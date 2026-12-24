@@ -50,8 +50,9 @@ struct WorkoutPulseCard: View {
     private var facts: [Stat] {
         let values = samples.map(\.value)
         guard let low = values.min(), let high = values.max() else { return [] }
-        // The same average as at the top of the page.
-        return [Stat(.lowest, HeraFormat.number(low)), workout.averageHeartRate.map { Stat(.average, HeraFormat.number($0)) }, Stat(.highest, HeraFormat.number(high))].compactMap { $0 }
+        // The same average and highest value as at the top of the page: the curve is a little smoother than the watch's own numbers.
+        let peak = workout.peakHeartRate ?? workout.maxHeartRate ?? high
+        return [Stat(.lowest, HeraFormat.number(low)), workout.averageHeartRate.map { Stat(.average, HeraFormat.number($0)) }, Stat(.highest, HeraFormat.number(peak))].compactMap { $0 }
     }
 
     private func bubble(_ sample: TimedSample) -> ChartBubble {

@@ -40,6 +40,7 @@ struct FoodWeekTests {
     func sentence() {
         func text(_ net: Double) -> String? { FoodWeek(through: today, today: today, series: series([.netEnergy: [1: net, 2: net, 3: net]])).netText }
         #expect(text(-500)?.contains("500") == true && text(-500)?.contains("less") == true && text(400)?.contains("more") == true)
+        #expect(text(-500)?.contains("+") == false && text(400)?.contains("+") == false)
         #expect(text(-120)?.contains("about as much") == true)
         HeraLanguage.$forced.withValue(true) { #expect(text(-500)?.contains("weniger gegessen als verbraucht") == true) }
     }

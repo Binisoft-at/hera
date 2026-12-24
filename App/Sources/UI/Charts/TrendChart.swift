@@ -103,7 +103,8 @@ struct TrendChart: View {
                 if let last = data.points.last, isRunningUntilToday { newest(last) }
             }
             if point == nil {
-                if let lowest = data.lowest { edge(lowest, .lowest) }
+                // Above a low bar the words would lie on its neighbours.
+                if !data.isBars, let lowest = data.lowest { edge(lowest, .lowest) }
                 if let highest = data.highest { edge(highest, .highest) }
             }
             if let point, !data.isBars { cursor(point) }
@@ -130,8 +131,10 @@ struct TrendChart: View {
         return data.to >= today && data.points.last.map { $0.day + data.bucketDays > today } ?? false
     }
 
+    /// Only behind single days. Averages of weeks have the reach of their days around them, in the same colour.
     private var bandPoints: [UsualBand.Point] {
-        usual.clipped(to: axis).filter { $0.day >= data.from && $0.day <= data.to }
+        guard data.bucketDays == 1 else { return [] }
+        return usual.clipped(to: axis).filter { $0.day >= data.from && $0.day <= data.to }
     }
 
     private func moment(_ point: ChartPoint) -> Date { point.day.start().addingTimeInterval(Double(data.bucketDays) * 43_200) }
@@ -238,7 +241,7 @@ struct TrendChart: View {
     private func edge(_ extreme: ChartExtreme, _ sign: StatSign) -> some ChartContent {
         PointMark(x: .value("Day", extreme.day.start().addingTimeInterval(43_200)), y: .value("Value", extreme.value))
             .symbolSize(0)
-            .annotation(position: sign == .highest || data.isBars ? .top : .bottom, spacing: 7,
+            .annotation(position: sign == .highest ? .top : .bottom, spacing: 7,
                         overflowResolution: .init(x: .fit(to: .plot), y: .disabled)) {
                 Text("\(sign.inline) \(metric.text(extreme.value, withUnit: false))")
                     .font(.caption2.weight(.semibold))

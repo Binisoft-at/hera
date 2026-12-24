@@ -21,6 +21,13 @@ struct RibbonReadingTests {
         #expect(RibbonSeam.trim([piece(60, 60, true)], gap: 5) == [60...60])
     }
 
+    @Test func theAxisHasNoEmptyTop() {
+        #expect(ChartData.withoutEmptyTop([0, 2_000, 4_000, 6_000], high: 3_500, minimumSpan: 1_000) == [0, 2_000, 4_000])
+        // The highest value needs room for its label, and small changes keep their calm axis.
+        #expect(ChartData.withoutEmptyTop([0, 2_000, 4_000, 6_000], high: 3_900, minimumSpan: 1_000).count == 4)
+        #expect(ChartData.withoutEmptyTop([50, 55, 60, 65], high: 57, minimumSpan: 12).count == 4)
+    }
+
     /// Two crowded symbols give way to more important ones, but the first of them has room once the last one is gone.
     @Test func aFreePlaceIsUsed() {
         typealias Item = RibbonLane.Item

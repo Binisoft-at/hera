@@ -56,7 +56,7 @@ public struct FoodWeek: Equatable, Sendable {
     /// What the complete days have in common. Fewer than three days are no pattern.
     public var netText: String? {
         guard net.count >= 3 else { return nil }
-        let average = net.reduce(0, +) / Double(net.count), amount = MetricID.netEnergy.text(abs(average))
+        let average = net.reduce(0, +) / Double(net.count), amount = MetricID.calories.text(abs(average))
         // The same limit as for one day: below it the errors of watch and log are larger than the difference.
         guard abs(average) > 200 else {
             return tr("On \(net.count) complete days you ate about as much as you burned.",
