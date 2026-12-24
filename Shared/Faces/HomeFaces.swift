@@ -170,7 +170,7 @@ struct TodayFace: View {
 
     private func row(_ item: HeraSnapshot.PlanItem) -> some View {
         HStack {
-            Image(systemName: item.isDone ? "checkmark.circle.fill" : item.symbol)
+            Image(systemName: item.shownSymbol)
                 .frame(width: 20).foregroundStyle(item.isDone ? Palette.better : Palette.label).widgetAccentable()
                 .accessibilityLabel(item.isDone ? tr("Done", "Erledigt") : "")
             Text(item.title).foregroundStyle(item.isDone ? Palette.label : Palette.body)

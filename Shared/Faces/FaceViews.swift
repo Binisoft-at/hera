@@ -16,7 +16,8 @@ struct CircularFace: View {
             } currentValueLabel: {
                 VStack(spacing: 0) {
                     Text(FaceText.number(result.rounded, isAbout: isAbout)).font(.system(size: size * 0.31, weight: .semibold, design: .rounded)).monospacedDigit()
-                    Image(systemName: entry.kind.symbol).font(.system(size: size * 0.17, weight: .semibold)).foregroundStyle(entry.kind.ink)
+                    // As high for every score, so that the numbers of two faces side by side stand on one line.
+                    Image(systemName: entry.kind.symbol).font(.system(size: size * 0.17, weight: .semibold)).foregroundStyle(entry.kind.ink).frame(height: size * 0.2)
                 }
                 .fixedSize()
             }
@@ -37,10 +38,11 @@ struct CircularFace: View {
 struct RectangularFace: View {
     let entry: FaceEntry
     private static let kinds: [ScoreKind] = [.recovery, .strain, .sleep]
+    /// "Belastung" is the widest name. In a narrower place only this one would get smaller.
     #if os(watchOS)
-    private static let font = Font.footnote
+    private static let font = Font.footnote, nameWidth: CGFloat = 70
     #else
-    private static let font = Font.caption
+    private static let font = Font.caption, nameWidth: CGFloat = 62
     #endif
 
     var body: some View {
@@ -64,7 +66,7 @@ struct RectangularFace: View {
             ForEach(Self.kinds) { kind in
                 let result = entry.result(kind), isAbout = entry.isAbout(kind)
                 HStack(spacing: 6) {
-                    Text(kind.title).font(Self.font.weight(.semibold)).foregroundStyle(kind.ink).widgetAccentable().frame(width: 62, alignment: .leading)
+                    Text(kind.title).font(Self.font.weight(.semibold)).foregroundStyle(kind.ink).widgetAccentable().frame(width: Self.nameWidth, alignment: .leading)
                     Gauge(value: result.value ?? 0, in: 0...100) { EmptyView() }
                         .gaugeStyle(.accessoryLinearCapacity)
                         .tint(Gradient(colors: kind.gradient))

@@ -99,19 +99,20 @@ struct EnergyPage: View {
 private struct EnergyRibbon: View {
     let ribbon: DayRibbon
 
-    private static let circle: CGFloat = 14, mostSymbols = 6
+    private static let circle: CGFloat = 14, height: CGFloat = 54, mostSymbols = 6
 
     var body: some View {
         VStack(spacing: 3) {
             // Without phases, from an older iPhone, there is only the line.
             if !ribbon.phases.isEmpty { GeometryReader { space in lane(Double(space.size.width)) }.frame(height: Self.circle) }
-            RibbonCanvas(ribbon: ribbon, style: .watch).frame(height: 54)
+            RibbonCanvas(ribbon: ribbon, style: .watch).frame(height: Self.height)
         }
     }
 
     private func lane(_ width: Double) -> some View {
-        let phases = ribbon.phases, start = ribbon.domain.lowerBound, scale = width / ribbon.domain.upperBound.timeIntervalSince(start)
-        let items = phases.map { RibbonLane.Item(start: $0.from.timeIntervalSince(start) * scale, width: $0.to.timeIntervalSince($0.from) * scale, weight: $0.weight) }
+        // The same places as the line below, which keeps some room at its edges.
+        let phases = ribbon.phases, chart = RibbonCanvas.Place(ribbon, size: CGSize(width: CGFloat(width), height: Self.height), style: .watch)
+        let items = phases.map { RibbonLane.Item(start: Double(chart.x($0.from)), width: Double(chart.x($0.to) - chart.x($0.from)), weight: $0.weight) }
         let places = RibbonLane.place(items, in: width, minimum: Double(Self.circle), gap: 2)
         return ZStack(alignment: .topLeading) {
             ForEach(Array(zip(phases, places).prefix(Self.mostSymbols)), id: \.0.id) { phase, place in

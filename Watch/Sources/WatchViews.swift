@@ -9,6 +9,8 @@ struct WatchRoot: View {
         @Bindable var model = model
         if model.showsDemoNight {
             NavigationStack { NightPage() }
+        } else if model.showsDemoFaces {
+            DemoFaces(snapshot: model.snapshot)
         } else if let snapshot = model.snapshot {
             TabView(selection: $model.page) {
                 NavigationStack { ScoresPage(snapshot: snapshot) }.tag(WatchPage.scores)
@@ -73,18 +75,28 @@ private struct StateNote: View {
     var body: some View {
         if let note = isAbout ? AboutText.note : state.note {
             Text(note).font(.caption2).foregroundStyle(Palette.label)
+                // Beside a ring "Kein Schlaf aufgezeichnet" has two lines, and its long word is wider than one. Smaller is better than broken.
+                .lineLimit(isAbout ? 1 : 2).minimumScaleFactor(0.6)
                 .accessibilityLabel(isAbout ? tr("For now", "Vorläufig") : state.spokenNote ?? note)
         }
     }
 }
 
-/// From when the numbers below are. Nothing while they are from today.
+/// From when the numbers are. Nothing while they are from today. It stands beside a ring, where "Stand: Donnerstag," has no room: so the day
+/// and the time have lines of their own, and a long one gets smaller instead of breaking inside the word.
 struct AgeNote: View {
     let snapshot: HeraSnapshot
 
     var body: some View {
         if let age = snapshot.age(at: Date()) {
-            Text(FaceText.asOf(age)).font(.footnote.weight(.medium)).foregroundStyle(Palette.text)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach([tr("As of", "Stand:")] + age.components(separatedBy: ", "), id: \.self) { line in Text(line) }
+            }
+            .font(.footnote.weight(.medium)).foregroundStyle(Palette.text)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(FaceText.asOf(age))
         }
     }
 }
@@ -119,7 +131,8 @@ private struct ScoresPage: View {
     private func page(at date: Date) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.small) {
-                if !model.isCurrent { AgeNote(snapshot: snapshot) }
+                // First, because the watch can only be early once this was answered. Gone afterwards.
+                NightRow()
                 NavigationLink(value: ScoreKind.recovery) { recovery(at: date) }.buttonStyle(.plain)
                 HStack(spacing: 0) {
                     small(.strain, at: date)
@@ -133,7 +146,6 @@ private struct ScoresPage: View {
                 } else {
                     WaitingNote()
                 }
-                NightRow()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .besidePageDots()
@@ -148,8 +160,11 @@ private struct ScoresPage: View {
                 // The ring says the name to VoiceOver already.
                 Text(ScoreKind.recovery.title).font(.footnote.weight(.medium)).foregroundStyle(ScoreKind.recovery.ink).accessibilityHidden(true)
                 if model.isCurrent, let score = snapshot.score(.recovery) {
-                    if !score.word.isEmpty { Text(score.word).font(.title3.weight(.semibold)).foregroundStyle(Palette.text) }
+                    if !score.word.isEmpty { Text(score.word).font(.title3.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1) }
                     StateNote(state: score.result.state, isAbout: isAbout)
+                } else if !model.isCurrent {
+                    // Where today's word stands. A line above the rings would push the names of the small ones off the screen.
+                    AgeNote(snapshot: snapshot)
                 }
             }
             .minimumScaleFactor(0.7)
@@ -190,7 +205,10 @@ struct ScorePage: View {
                 HStack(spacing: Space.medium) {
                     ScoreRing(score: result, size: 72 * WatchSize.scale, lineWidth: 8 * WatchSize.scale, target: target, isAbout: isAbout).paler(!model.isCurrent)
                     VStack(alignment: .leading, spacing: 2) {
-                        if let word = score?.word, !word.isEmpty { Text(word).font(.headline).foregroundStyle(Palette.text) }
+                        if let word = score?.word, !word.isEmpty {
+                            // "Ausgezeichnet" is wider than the place beside the ring.
+                            Text(word).font(.headline).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.5)
+                        }
                         if model.isCurrent {
                             StateNote(state: result.state, isAbout: isAbout)
                         } else if result.state.hasNumber {
@@ -207,7 +225,9 @@ struct ScorePage: View {
                 ForEach(score?.reasons ?? []) { reason in
                     HStack(spacing: Space.small) {
                         VStack(alignment: .leading) {
+                            // One long word like "Handgelenktemperatur" gets smaller on a small watch, instead of breaking in the middle.
                             Text(reason.title).font(.footnote.weight(.medium)).foregroundStyle(Palette.text)
+                                .lineLimit(reason.title.contains(" ") ? nil : 1).minimumScaleFactor(0.7)
                             // The parts of Strain only have the points that stand at the end of the row.
                             if kind != .strain { Text(reason.detail).font(.caption2).foregroundStyle(Palette.label) }
                         }
@@ -329,7 +349,8 @@ private struct AmountRow: View {
                     if !question.unit.isEmpty { Text(question.unit).font(.caption2).foregroundStyle(Palette.label) }
                 }
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                // "Zigaretten" between the two buttons of a small watch.
+                .minimumScaleFactor(0.5)
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .combine)
                 Button { model.answer(question, question.stepped(up: true)) } label: { Image(systemName: "plus") }

@@ -84,4 +84,6 @@ public struct LocalText: Codable, Hashable, Sendable {
 public extension LocalText {
     /// Coffee: said on Home, in the plan and by Hera.
     static let noMoreToday = LocalText("no more today", "heute keiner mehr")
+    /// The row on the watch that leads to the question for Apple Health. The tour and the settings name it, so that people find it.
+    static let nightOnWatch = LocalText("There when you wake up", "Beim Aufwachen schon da")
 }

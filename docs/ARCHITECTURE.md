@@ -145,8 +145,9 @@ backup, the archive doesn't.
 
 **Watch**: works out the night of today itself, because the iPhone may still be locked when somebody gets up. For everything else it shows the
 iPhone's snapshot and sends answers and check-ins back. No database, nothing in CloudKit, nothing written to Apple Health.
-- `NightWatch` asks for permission once (page "Night"), listens for new sleep and looks by itself around the usual time of getting up,
-  for an hour after it also when the night seemed over, because it may have gone on. It reads only the kinds a night needs (`HealthTypes.night`).
+- `NightWatch` asks for permission once (page "Night", behind a row on top of the scores), listens for new sleep and looks by itself around
+  the usual time of getting up, for an hour after it also when the night seemed over, because it may have gone on. It reads only the kinds
+  a night needs (`HealthTypes.night`).
 - `NightContext` comes from the iPhone (`sendNight`, at most every few hours): the days before, what is usual, the settings. No journal
   answers, no tasks. It is good for two days and only for the same engines (`DayRun.engines`).
 - `HeraSnapshot.merged` decides which numbers win: the ones that know the night. The watch sends its night to the iPhone for the widgets
@@ -202,4 +203,4 @@ have a default; nothing synced is renamed or removed. Device-only models can cha
 - **Sharing**: `people person person:<name> invite invite:file accept confirm sharechoice consent`.
 - **The sign in the bar**: `work:<reading|history|calculating|lock|failed|news>`, with `-open` its explanation too.
 - **Widgets**: `widgets widgets:older widgets:empty`.
-- **Watch**: `scores about energy health night journal plan breathe breathed older older:energy empty`.
+- **Watch**: `scores about energy health night journal plan faces breathe breathed older older:energy empty`.

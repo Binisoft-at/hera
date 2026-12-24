@@ -34,12 +34,12 @@ struct NightPage: View {
     }
 }
 
-/// The quiet way there, at the end of the scores. Gone once it was asked.
+/// The way there, on top of the scores. Gone once it was asked.
 struct NightRow: View {
     var body: some View {
         if NightWatch.shared.access == .notAsked {
             NavigationLink { NightPage() } label: {
-                Label { Text(tr("There when you wake up", "Beim Aufwachen schon da")).foregroundStyle(Palette.text) } icon: {
+                Label { Text(LocalText.nightOnWatch.text).foregroundStyle(Palette.text).lineLimit(2).minimumScaleFactor(0.6) } icon: {
                     Image(systemName: "moon.zzz.fill").foregroundStyle(ScoreKind.sleep.ink)
                 }
                 .font(.footnote.weight(.medium))

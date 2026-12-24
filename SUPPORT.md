@@ -18,8 +18,8 @@ values and programs work as always. Recovery and Stress need a pulse, for exampl
 **Recovery is missing although I slept.** Recovery needs your pulse at night. In the first days Hera also has to learn what is usual for you.
 
 **My Apple Watch shows nothing or old numbers.** Open Hera once on the iPhone and once on the watch, with both close to each other. In the
-Watch app on the iPhone you can see whether Hera is installed on the watch. So that your night is there when you wake up, open the page
-"Night" in Hera on the watch and allow Apple Health there too.
+Watch app on the iPhone you can see whether Hera is installed on the watch. So that your night is there when you wake up, open Hera on the
+watch, tap "There when you wake up" at the top and allow Apple Health there too.
 
 **There is a "≈" next to a number.** Then it can still change, for example because your night may not be over yet.
 
@@ -79,8 +79,8 @@ Essen, Laborwerte und Programme gehen wie immer. Erholung und Stress brauchen ei
 dir üblich ist.
 
 **Meine Apple Watch zeigt nichts oder alte Zahlen.** Öffne Hera einmal am iPhone und einmal auf der Uhr, beide nah beieinander. In der App Watch
-am iPhone siehst du, ob Hera auf der Uhr installiert ist. Damit deine Nacht beim Aufwachen schon da ist, öffne in Hera auf der Uhr die Seite
-„Nacht“ und erlaube Apple Health auch dort.
+am iPhone siehst du, ob Hera auf der Uhr installiert ist. Damit deine Nacht beim Aufwachen schon da ist, öffne Hera auf der Uhr, tipp ganz
+oben auf „Beim Aufwachen schon da“ und erlaube Apple Health auch dort.
 
 **Neben einer Zahl steht „≈“.** Dann kann sie sich noch ändern, zum Beispiel weil deine Nacht vielleicht noch nicht vorbei ist.
 
