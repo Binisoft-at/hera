@@ -246,3 +246,32 @@ Sources:
 - [Mandsager 2018: fitness in 122,000 treadmill tests](https://pmc.ncbi.nlm.nih.gov/articles/PMC6324439/)
 - [Paluch 2022: daily steps in 15 studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC9289978/)
 - [Cribb 2023: sleep regularity and health](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10666928/)
+
+## Health Score
+
+*How are Body, Mind and Soul doing?*
+
+1. **Six weeks** I look at the last six weeks. Newer days count more.
+2. **0 to 100 for each part** Each part gets 0 to 100 from curves with sources.
+3. **What is missing** What I don't know has no weight. It isn't zero.
+4. **One owner for each part** If Maria, George, Nina or Serena has a score, theirs counts.
+5. **The weights** The weights are my choice. There is no study that fixes them.
+
+| Part | Weight | How it counts |
+|---|---|---|
+| Body | 40% | Of this part sleep counts 25%, fitness 20%, movement and nutrition 15% each, Recovery 10%, body values 8%, alcohol and smoking 7%. |
+| Mind | 30% | Of this part how you feel counts 55%, stress 30% and daylight 15%. |
+| Soul | 30% | Of this part calm and meaning count 45%, people 40% and nature 15%. |
+
+Not included, and why:
+
+- **What is made of the same numbers** Strain, Energy, Biological Age, tasks and focus time: they are made of the same numbers.
+- **Losing weight** Weight loss is never rewarded.
+
+Example: Good sleep, 8,200 steps a day, regular training, a mood a little above the middle and few meetings with others give Body 80, Mind 68 and Soul 69. Together that is 73.
+
+Engine: `health.v1`
+
+Sources:
+
+- [Doherty 2025: 14 recovery and readiness scores compared](https://doaj.org/article/e06b2cf2d8a0402d9af92b0a4c3cb1f9)

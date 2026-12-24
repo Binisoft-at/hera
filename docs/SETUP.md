@@ -24,8 +24,10 @@ All identifiers are defined in [`Config/Base.xcconfig`](../Config/Base.xcconfig)
 
 1. **GitHub** – public repo `Binisoft-at/hera`, attached to the session.
 2. **Portal** – iCloud container `iCloud.at.binisoft.hera`; App IDs `at.binisoft.hera`
-   (App Groups, iCloud with CloudKit, Push Notifications; groups/containers configured),
-   `at.binisoft.hera.watchkitapp` (same), `at.binisoft.hera.widgets` (App Groups).
+   (App Groups, iCloud with CloudKit, Push Notifications, HealthKit with background delivery; groups/containers configured),
+   `at.binisoft.hera.watchkitapp` (App Groups, **HealthKit** with background delivery),
+   `at.binisoft.hera.widgets` and `at.binisoft.hera.watchkitapp.widgets` (App Groups). After a capability has changed, the old
+   provisioning profile of that App ID no longer fits and a new one has to be made.
 3. **App Store Connect** – New App (iOS + macOS) "Hera - Your Health Buddy", bundle ID and SKU
    `at.binisoft.hera`; TestFlight → Internal Testing → `Binisoft Team`, automatic distribution.
 4. **Repository secrets** – `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`,
@@ -58,3 +60,12 @@ Hera works without either. The keys are typed into the app, never into a file, a
 - **ElevenLabs**: API key with Text to Speech, Voices and User. In Hera: Einstellungen → Hera Buddy → Stimme.
 
 Both keys sit in the iCloud Keychain and are shared with the other Binisoft apps.
+
+## Other people
+
+Texts for TestFlight and the App Store, the answers to Apple's questions and the owner's steps: [REVIEW.md](REVIEW.md). What Hera does with
+data: [PRIVACY.md](../PRIVACY.md). Help: [SUPPORT.md](../SUPPORT.md). The app links to the last two on GitHub (`HeraLinks`), so they stay
+where they are.
+
+`CIRCLE_HOST` in `Config/Base.xcconfig` stays empty: then people hand their files over themselves and nothing goes to a server. Before
+somebody sets it, `relay/` has to run, and PRIVACY.md, REVIEW.md and the App Privacy answers need the relay in them.

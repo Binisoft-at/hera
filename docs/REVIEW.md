@@ -56,8 +56,11 @@ Nobody can fill these in but the owner. Until then they stay out of the public t
 > Nothing read from HealthKit is stored in iCloud (5.1.3(ii)). CloudKit only holds what the user types into the journal, programs and goals,
 > in the user's private database.
 >
-> People can show each other values they pick, one person at a time. Off by default, explicit consent first, end-to-end encrypted, handed
-> over by the user as a file. There is no public content.
+> People can show each other values they pick, one person at a time (Settings > Share with others). Off by default, explicit consent first,
+> end-to-end encrypted, no health data in iCloud, handed over by the user as a file. There is no public content. To try it: two devices, or
+> the tour, which has made-up people.
+>
+> The watch app can read the night from HealthKit itself, if the user allows it there. It writes nothing.
 >
 > Hera compares people with their own usual values. She names no disease, gives no dose, and says that she doesn't replace a doctor (1.4.1).
 > Methods and sources are in the app under "What the numbers mean" and in docs/ALGORITHMS.md.
@@ -74,7 +77,8 @@ Nobody can fill these in but the owner. Until then they stay out of the public t
   CryptoKit).
 - **App Privacy** (App Store only), the careful answer, because facts about health can go to Anthropic when somebody connects their own key:
   **Health** and **Other User Content**, purpose App Functionality, linked to the person, no tracking.
-  `App/Resources/PrivacyInfo.xcprivacy` says the same. Change both together.
+  `App/Resources/PrivacyInfo.xcprivacy` says the same. Change both together. Sharing by hand adds nothing, because nothing reaches Binisoft.
+  With a relay (`CIRCLE_HOST`) **Fitness** would come on top.
 - **Needed**: iPhone or iPad with iOS 26. Apple Watch with watchOS 26 and Mac with macOS 26 are optional.
 - **Pictures** only come from the demo (`-Demo`). Never real values, names or screenshots of a real person.
 

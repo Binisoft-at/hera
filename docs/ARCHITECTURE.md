@@ -7,25 +7,41 @@ Packages/HeraCore     everything that can be calculated or decided, without Appl
   HeraSleep           wraps Serena's engine                          HeraBio        biological age, body values
   HeraLabs            reading and rating lab reports                 HeraJournal    questions, what helps, experiments
   HeraPrograms        plans, sessions, the Hera file                 HeraBuddy      what the buddy says and may do
-  HeraGuide           explanations and sources                       HeraCore       the day, plan, demo person, link, tour
+  HeraGuide           explanations, signs and sources                CircleCore     keys, invitations and parcels for sharing
+  HeraCore            the day, Health Score, plan, display, exchange with other apps, sharing, links, demo person, tour
 Packages/SerenaCore   the files of Serena's engine that sleep needs, unchanged: both apps show the same sleep score
-Shared/               design, charts, faces, widget bridge (app, watch, widgets)
+Shared/               design, chart drawing, faces, widget bridge (app, watch, widgets)
 App/Sources           iPhone, iPad and Mac, one source tree
-  Health/             Apple Health: permissions, reading, background updates
-  Center/             HealthCenter runs the engines and publishes results
-  Store/              SwiftData: HeraStore (synced), Archive (device only), demo
-  Buddy/              on-device model, optional Claude client, chat
-  Link/               watch and Mac connections
+  Health/             Apple Health: permissions, reading, background updates. The watch compiles reader, types and units too
+  Center/             HealthCenter runs the engines and publishes results; the morning message; the sign in the bar
+  Store/              SwiftData: HeraStore (synced), Archive (device only), demo; CircleKeychain
+  Buddy/              BuddyCenter, ChatShelf, on-device model, optional Claude client
+  Link/               watch, Mac and the people somebody shares with
+  Services/           start, language, keys, notifications, screens of the demo
   UI/                 the pages, one folder per area
-Watch/, WatchWidgets/, Widgets/   watch app, complications, widgets: show a snapshot, never calculate
+Watch/                watch app: reads and works out the night itself, shows the iPhone's snapshot for the rest
+WatchWidgets/, Widgets/   complications and widgets: show a snapshot, never calculate
+relay/                a small server for sharing over the internet. Not in use while `CIRCLE_HOST` is empty
 ```
+
+## The start
+
+`HeraApp.init`: region, `InstallAge.settle()` (new, or here before Hera was made for everybody), language, then
+the stores and `AppModel`. Who is new gets the Welcome, which offers the tour at its end; everybody else only the new steps of the tour
+(`offerIntroduction`). One sheet at a time: `open` and the tour wait until the one before has left. Links and files wait while somebody is
+introduced.
+
+- Hera speaks the language of the device. An install from before stays German until the person chooses.
+- `SiblingApps` knows which of our other apps the person has. **Everything that names one asks there first**, and texts have a version for
+  people who only have Hera (`LocalText.alone`). An install from before counts as having all of them.
+- `HeraRegion` is the country of the device: which emergency number and which helpline a text names.
 
 ## One number, one owner
 
-Each score is calculated in exactly one place and stored once per calendar day; every page, widget and watch face reads that
-result. Sleep belongs to Serena, Recovery to Hera. Recovery is fixed from noon on so that it doesn't move all day; only
-another check-in changes it later. When the night's sleep score changes after that, the page says which one Recovery counts with
-(`DayRecord.sleepScoreNote`).
+Each score is calculated by exactly one engine and stored once per calendar day; every page, widget and watch face reads that
+result. The iPhone is the one that calculates and keeps. The watch runs the same engine (`DayRun`) for the night of today, the Mac never.
+Sleep belongs to Serena, Recovery to Hera. Recovery is fixed from noon on so that it doesn't move all day; only another check-in changes it
+later. When the night's sleep score changes after that, the page says which one Recovery counts with (`DayRecord.sleepScoreNote`).
 
 **A night that goes on.** Before five in the morning, less than half of the needed sleep is no night yet (`DayRecord.isNightRunning`):
 no sleep score, no Recovery, no debt. Stress and Energy still use the hours there are.
@@ -48,6 +64,16 @@ a night stays Hera's, from Apple Health.
 - A higher `scoreVersion` is taken for its nights, without points for the parts, and the page says so.
 - After "Delete health data" the file is left alone until the person lets Hera read Apple Health again.
 - Never in the demo, on the tour, in previews or on the Mac, which gets the finished nights from the iPhone.
+
+**The Health Score** (`health.v1`, `HeraCore/Health`) is a slow number beside the scores of the day: Body 40, Mind 30, Soul 30, 13 parts,
+from the last six weeks: nights up to today, days up to yesterday. What isn't known has no weight. Under 18 there is none.
+- `HealthWindow` collects the days, `HealthCurves` turns a mean into points, `HealthEngine` weighs them, `HealthSteps` finds at most three
+  next steps with their gain. It is always calculated as a whole (at most two years) and kept as one entry `health.standing` plus four series.
+  A new `HealthEngine.version` just calculates everything again.
+- Maria's Mind and Soul, George's cardio, strength and consistency, and Nina's Nutrition take the place of Hera's own part
+  (`HealthSisters`), so nothing counts twice. Files and rules: [SISTER-APPS](SISTER-APPS.md).
+- What a person left out or put aside is in `HealthChoices`, part of the profile and only on the device.
+- `HealthCenter+Standing` calculates it after the days and after every change of journal, questionnaire or lab values.
 
 **The message in the morning.** One of the two apps tells the person about the night, and that is Hera. Serena owns the alarm and the
 question on the watch, and speaks about the night only where Hera doesn't. They leave each other word in the App Group, without any
@@ -75,19 +101,25 @@ choice replaces an answer that says the opposite (`DayModeChoice.isContradicted`
 
 Values are kept in one unit. Only glucose is shown in two: `MetricID.shownFactor` and `shownUnit` follow the unit of the person.
 
-When an update calculates differently, or the first six weeks are over, the whole history is calculated again, and Home says so.
+When an update calculates differently, or the first six weeks are over, the whole history is calculated again, and the sign in the
+bar says so until it was opened.
 
 ## Where data lives
 
 | Data | Where | Leaves the device? |
 |---|---|---|
-| Apple Health values, scores, lab values, own measurements, gym sessions, questionnaire | SwiftData, device only (`cloudKitDatabase: .none`), excluded from backup | Only to the owner's Mac, over the local network, when switched on |
+| Apple Health values, scores, Health Score, lab values, own measurements, gym sessions, questionnaire | SwiftData, device only (`cloudKitDatabase: .none`), excluded from backup: `HealthDayRow`, `DayRow`, `SeriesRow`, `BioAgeRow`, `LabReportRow`, `MeasurementRow`, `StrengthRow`, `ProfileRow`, `CacheRow` | Only to the owner's Mac, over the local network, when switched on |
+| Profile photo | `ProfileRow.photo`: square, at most 512 pixels, without place and time | No, not even to the Mac |
+| Chats | `ChatRow`, one per chat, device only. In the trash for 30 days | No. With Claude the last exchanges of the chat that goes on |
+| People somebody shares with: names, keys, what they may see | iCloud Keychain (`CircleKeychain`), one item per person, never a health value | The owner's devices, end-to-end encrypted |
+| The newest numbers of a friend, what was sent last | `CircleRow`, device only, at most 30 days | As a file the person hands over, encrypted for one friend |
 | Journal, programs, goals, arrangement | SwiftData in the private database of `iCloud.at.binisoft.hera` | The owner's iCloud |
-| Snapshot for the watch | WatchConnectivity, the watch app's own folder, excluded from backup | No |
-| What widgets and complications show | shared App Group of each device: scores in words, the main reason, energy curve, plan. No journal answers | No |
+| Snapshot for the watch | WatchConnectivity; on the watch `snapshot.json` (from the iPhone), `own.json` (the night the watch worked out) and `night.hera` (what it needs for that) in the app's Application Support, excluded from backup | No |
+| What widgets and complications show | `Hera/snapshot.json` in the shared App Group of each device: scores in words, the main reason, energy curve, plan. No journal answers | No |
+| Day scores for George and Nina | `Hera/sisters/scores.json` in the shared App Group, 14 days, only while one of them is there and the switch is on | No |
 | Sleep numbers from Serena | read from her file in the shared App Group, kept in the device-only database (`local.serena.nights`), excluded from backup, not in the export | Only as part of the finished nights, like the scores |
 | The message about the night | made on the iPhone, a local notification; iOS shows it on the watch too. What is remembered about it (day, time, what gave it away) has no health value | No |
-| Day files of the other apps | `iCloud.at.binisoft.shared`, read only | The owner's iCloud |
+| Files of the other apps | shared App Group, read only; kept as `FactRow`, because they disappear after 62 days | Not from Hera |
 | Claude and ElevenLabs keys | iCloud Keychain (shared access group) | Only to the service they belong to |
 
 Apple Health data never goes to iCloud (App Store guideline 5.1.3). The first read goes newest day first, so the last weeks
@@ -111,12 +143,45 @@ for good, and says so when the health data were deleted. What a restored or new 
 can be the last copy. How far a transfer has got is kept in the archive on both sides, never in the settings: those come back with a
 backup, the archive doesn't.
 
-**Watch**: gets the snapshot from the phone, sends answers and check-ins back. No database of its own.
+**Watch**: works out the night of today itself, because the iPhone may still be locked when somebody gets up. For everything else it shows the
+iPhone's snapshot and sends answers and check-ins back. No database, nothing in CloudKit, nothing written to Apple Health.
+- `NightWatch` asks for permission once (page "Night"), listens for new sleep and looks by itself around the usual time of getting up. It
+  reads only the kinds a night needs (`HealthTypes.night`).
+- `NightContext` comes from the iPhone (`sendNight`, at most every few hours): the days before, what is usual, the settings. No journal
+  answers, no tasks. It is good for two days and only for the same engines (`DayRun.engines`).
+- `HeraSnapshot.merged` decides which numbers win: the ones that know the night. The watch sends its night to the iPhone for the widgets
+  until the iPhone has its own.
+- Refused, not asked, or an older version on one side: the numbers of the iPhone, as before.
+- "≈" stands beside a number while the night may still go on, and goes by itself (`settlesAt`).
+
+## Sharing
+
+One person shows another one what they pick, both ways, without an account. `CircleCore` has the letters (invitation, answer, parcel; X25519
+and ChaCha20-Poly1305, `KitCrypto` in the app), `HeraCore/Circle` what a person may see (`CircleTopic`, `CircleCard`), `CircleCenter` in the
+app does it.
+
+- `CircleCard` has no field for a chat, a note, a journal answer or a lab value, and none for the photo, a place or a device. New things
+  can only be shared by adding a field there.
+- By hand (`CIRCLE_HOST` empty): a file `.heracard` through the share sheet. iPhone and iPad only, the Mac shows a hint.
+- Consent first, from 16. An invitation is open for three days. Numbers older than 30 days are deleted when Hera is next opened.
+- `CircleClient` and `relay/` are ready for sending over the internet, and nothing calls them without a host.
+
+## What goes on
+
+`HeraWork` says what is going on right now, `WorkSignal` waits 0.6 seconds and `WorkSignItem` shows it in the bar. No page has a wheel or a
+card of its own for it.
 
 ## The buddy
 
 Fixed texts from the engines first, then Apple's on-device model, then Claude if the owner has added a key and agreed. The
 numbers always come from the engines; a language model only words them. Changes are shown as a proposal and need a tap.
+
+`ChatShelf` keeps the chats, `BuddyCenter` answers. When somebody goes on in an old chat, Claude gets
+the last four exchanges it answered itself at most, as plain text; what was answered on the device stays there. The model on the device gets the
+last two questions without the answers, because those are full of old values. Both get the numbers of today. A proposal is never stored with the chat, because it belongs to the moment it was made in.
+
+Before anything goes to Claude, `PrivacyFilter` cuts out the person's names, e-mail addresses, phone and insurance numbers, IBANs and keys.
+Claude can ask for more through tools (`HeraBuddy/Claude`), and those only give what the person allowed: health values can be held back.
 
 ## Changing the synced models
 
@@ -125,6 +190,16 @@ have a default; nothing synced is renamed or removed. Device-only models can cha
 
 ## Launch arguments
 
-`-Demo` (made-up person, in memory), `-DemoScreen <name>`, `-DemoAppearance dark` (only with `-Demo`), `-Tour`,
-`-TourStep <id>`. CI's list is in `Config/ci.env`. Widgets: `widgets`, `widgets:older`, `widgets:empty`, each further down with
-`-DemoScroll <n>`. Watch: `scores`, `energy`, `journal`, `plan`, `breathe`, `older`, `older:energy`, `empty`, `breathed`.
+`-Demo` (made-up person, in memory), `-DemoScreen <name>`, `-DemoScroll <n>`, `-DemoAppearance dark` (only with `-Demo`), `-Tour`,
+`-TourStep <id>`. CI's lists are in `Config/ci.env`, the names in `DemoScreens.swift`:
+
+- **Pages**: `home home:morning journal fitness biology biology:share metrics metric:<id> strain recovery sleep stress energy nutrition hrv
+  bioage confidence contributor:<id> biomarkers biomarker:<id> labreport programs program newprogram workouts workout insights apps guide guide:bloodtest`.
+- **Health Score**: `healthscore healthpart:<id> soulscore`. **Charts**, all on one page: `charts`.
+- **Sheets**: `create checkin sleepnote daypicker arrange measurement:<id> goal experiment factor:<id> journalsetup session session:training
+  labscan labscan:review import import:<kind> questionnaire settings settings:<page> profile welcome welcome:<page>`.
+- **Buddy**: `buddy`, `buddy:why` (asks something), `buddy:chats` (the list), `buddy:old` (an old chat). **Tour**: `tour`, `tour:<step>`.
+- **Sharing**: `people person person:<name> invite invite:file accept confirm sharechoice consent`.
+- **The sign in the bar**: `work:<reading|history|calculating|lock|failed|news>`, with `-open` its explanation too.
+- **Widgets**: `widgets widgets:older widgets:empty`.
+- **Watch**: `scores about energy health night journal plan breathe breathed older older:energy empty`.

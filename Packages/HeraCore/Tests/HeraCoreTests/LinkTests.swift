@@ -247,4 +247,26 @@ struct HeraTourTests {
             #expect(catalog.steps.count >= 10)
         }
     }
+
+    @Test("People who know Hera see only what is new")
+    func news() {
+        let ids = HeraTour.catalog().steps(newerThan: 3).map(\.id)
+        #expect(ids == ["whats-new", "health", "graph", "chats", "sign", "circle", "watch-night", "finish"])
+    }
+
+    @Test("The Health Score comes before the day changes, because Home shows it only today")
+    func order() throws {
+        let ids = HeraTour.catalog().steps.map(\.id)
+        #expect(try #require(ids.firstIndex(of: "health")) < #require(ids.firstIndex(of: "day")))
+    }
+
+    @Test("Every text is short enough for the bubble", arguments: [true, false])
+    func short(_ german: Bool) {
+        HeraLanguage.$forced.withValue(german) {
+            for step in HeraTour.catalog().allSteps {
+                #expect(step.title.count <= 44, "\(step.id): \(step.title.count)")
+                #expect(step.body.count <= 240 && step.macBody.count <= 240, "\(step.id): \(step.body.count)")
+            }
+        }
+    }
 }

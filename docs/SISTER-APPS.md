@@ -1,73 +1,89 @@
-# What the other Binisoft apps can tell Hera
+# What the other Binisoft apps and Hera tell each other
 
-Hera works without any of this. Every order makes one part of her numbers better. The apps talk through small day files in
-the shared iCloud folder (exchange format v1, the same Thalia reads); nobody opens another app's database.
+Hera works without any of this. Every file makes one part of her numbers better. The apps talk through files in the shared App Group
+`group.at.binisoft.shared`: on one device, not in iCloud, and nobody opens another app's database. Hera says the name of an app only to
+people who have it (`SiblingApps`).
 
-How to use it: open a Claude session for the app, paste the block, done. Start with **George and Nina**, they help most.
+## The files
 
-| App | What Hera reads today | What the order adds | What it improves |
+| File in the group | Who writes | What Hera does with it |
+|---|---|---|
+| `<App>/exchange/days/<day>.json` | all of them, exchange format v1, the same Thalia reads | facts of a day, see below. Hera writes none herself |
+| `Serena/hera/sleep.json`, `Serena/hera/wake.json` | Serena | her sleep numbers win, and whether somebody is up ([ARCHITECTURE](ARCHITECTURE.md)) |
+| `Maria/hera/score.json` | Maria: `mind`, `soul` | the parts "How you feel" and "Calm and meaning" of the Health Score |
+| `Nina/hera/score.json` | Nina: `nutrition` | takes the place of Hera's own Nutrition score, with her parts |
+| `George/hera/fitness.json` | George | the part "Fitness" of the Health Score, and his own number wherever it says "Fitness Score" |
+| `Hera/sisters/scores.json` | Hera, for George and Nina | 14 days: Recovery, Sleep, Stress, Energy, Strain with its target, Nutrition, mood, sleep, HRV, resting heart rate, kind of day |
+| `Hera/morning.json` | Hera, for Serena | whether Hera sends the message about the night |
+
+Each app says that something is new with the Darwin notification `at.binisoft.<app>.hera.changed`, Hera with
+`at.binisoft.hera.sisters.changed`. All of these files stay out of the backup, are written atomically and only when something has changed,
+and never by the demo, the tour or the watch.
+
+### `score.json` (Maria, Nina)
+
+`v, source, appVersion, writtenAt, scoreVersion, scores[]` for today and the 61 days before, read by `SisterScoreFile`.
+- A day the app can't judge is left out. It is never 0.
+- `value` 0 to 100, `confidence` low, medium or high, `isRunning` while the day isn't over (such a day never counts in the Health Score),
+  `parts` with `id, value, weight, en, de`, `tip` only on the newest day, with a `url` in the app's own scheme.
+- **Maria**: a value is the rolling estimate of the seven days that end on that day. So Hera takes it as it is and never smooths it again.
+  A day is missing below 40 % coverage or without anything she was told. She writes only while she is open, so the newest day can be some
+  days old; Hera shows the date, counts it fully for 14 days and lets it fade until day 42. `connection` in her Soul has the people in
+  it, so Hera doesn't count them a second time.
+- **Nina**: one value per diary day. Part ids are Hera's `NutritionPart` where they mean the same; others are shown with their `en` and `de`.
+- Neither puts anything from Apple Health, a diary text, a chat or a note into it. A switch in the app deletes the file.
+
+### `fitness.json` (George)
+
+`HeraFitnessFormat.swift` is George's file, copied as it is; so is `HeraScoresFormat.swift` for the way back. His score moves over weeks.
+- **His part `recovery` is made of Hera's own scores and `body` of weight.** So his whole number never goes into the Health Score, because
+  it would count twice and run in a circle. `HeraFitnessParts` takes only `cardio`, `strength` and `consistency`, weighted by his training
+  goal, as the mean of the last 14 days, and needs two of the three. Without them Hera uses her own fitness part.
+- No confidence in the file: 80 % coverage and more is high, 60 % medium, else low.
+
+### `scores.json` (Hera)
+
+Written by `SisterScoresOut` only on iPhone and iPad and only while `George/` or `Nina/` exists. The switch is on the page "Binisoft apps"
+and on by default. Off, or "Delete health data", deletes the file. The Health Score is never in it, because parts of it come from them.
+On sick and rest days the target starts at 0 and `mode` says why.
+
+## What Hera uses of the day files
+
+`AppFacts.combine` sorts the facts. Only facts with `origin` "app" count, each id once; what an app has from Apple Health Hera reads there.
+
+| App | Used | Kept, but in no number yet | Left out on purpose |
 |---|---|---|---|
-| George | finished workouts, cardio | effort, hard sets, load per muscle | Strain, muscular load, muscle freshness |
-| Nina | calories, protein, water, supplements | caffeine and alcohol with time, last meal, targets | Sleep and Energy, Nutrition, patterns |
-| Maria | meditations done | minutes, how it felt before and after, shared voice key | Stress, mindfulness, spoken guides |
-| Theo | tasks and focus blocks done | what is planned and overdue | mental load in Stress |
-| Finn | spending by category | the day's total, also when it is zero | patterns only, never a score |
-| Serena | her sleep score, sleep, need and debt from a file on the device ([ARCHITECTURE](ARCHITECTURE.md)), her diary | details per night | one sleep score for both apps |
-| Thalia | goals | knows Hera as a source | goals can follow Hera's numbers |
+| George | nothing: workouts come from Apple Health (`GeorgeSessionID`) and his CSV file | finished workouts, `training_min`, `cardio_min`, `session_effort`, `energy_before`, `hard_sets`, `volume_kg`, `muscle_load` | `fitness_score`, `fitness_strength`, `fitness_consistency` (one source: `fitness.json`) |
+| Nina | `kcal`, protein, carbs, fat, water, weight, the food checks; `kcal_target`, `protein_target_g`, `fiber_g`, `sugar_g`, `saturated_fat_g`, `sodium_mg`, `caffeine_mg`, `alcohol_g` as sums of the day | `first_meal`, `last_meal`, the time of a coffee or a drink | |
+| Maria | the kind of a session, `mindful_min` | `mood_before`, `mood_after` | `mind_score`, `soul_score` (one source: `score.json`) |
+| Theo | finished tasks with their time, focused time | `ph_planned`, `tasks_overdue` | |
+| Finn | spending by category, only for patterns | | every other figure, `spend_total` too |
+| Serena | nothing: her nights come from `sleep.json` | hours, quality, bedtime, getting up and habits from her diary, `sleep_latency_min`, `awake_min`, `morning_energy`, `sleep_debt_h`, `bedtime_spread_min` | |
+
+## The orders
+
+How to use one: open a session for the app, paste the block, done.
+
+| App | State of the order | What it improves |
+|---|---|---|
+| George | **delivered** with George 2.0 | not used yet, see below |
+| Nina | agreed, comes with her next version | Nutrition and its targets, patterns. Times of coffee and meals wait for a use |
+| Maria | agreed, comes with her next version | spoken guides (shared voice key); minutes and moods wait for a use |
+| Theo | open | mental load, needs a use in Hera too |
+| Finn | open, optional | patterns only, never a score. Hera leaves `spend_total` out until then |
+| Serena | delivered with five extras of her own choice; `awakenings` and `nap_min` are not among them | nothing yet, the sleep numbers come in their own file |
+| Thalia | open. She already knows Serena's extras (1.18) | goals can follow Hera's numbers |
 
 ## George
 
-````markdown
-# Order: George tells Hera how hard a workout was (Binisoft exchange, format v1)
+His order is done. Every finished workout brings `workout.done` and `cardio.done` with `value` in minutes, and `session_effort` (1 to 10),
+`energy_before` (1 to 5), `hard_sets`, `volume_kg` and one `muscle_load` per muscle, with the UUID of the workout in the id
+(`hard_sets-<UUID>`, `muscle_load-<UUID>-<muscle>`) and the muscle in `ref` (`muscle-chest`).
 
-Hera is Binisoft's new health app. It reads the same day files George already writes for Thalia. It needs effort, sets and
-muscle load per workout, because workouts recorded on the watch carry none of that in Apple Health. The format stays v1.
-Thalia ignores the new metrics. Work by the handbook: short plan in docs/THALIA.md, logic in GeorgeCore with tests, version
-up, TestFlight, short report. If something is unclear: ask, don't guess.
-
-## 1. Format file
-Replace `ExchangeFormat.swift` with Thalia's copy, verbatim:
-https://github.com/Binisoft-at/thalia/blob/main/Packages/ThaliaCore/Sources/ThaliaCore/ExchangeFormat.swift
-The new metric names are plain strings in `ThaliaExport`, not entries in the table.
-
-## 2. Minutes on the existing facts
-`workout.done` and `cardio.done` get `value` = active whole minutes of that part and `unit` = "min". Everything else stays.
-Leave both out when the minutes are 0.
-
-## 3. New facts per finished workout (`kind` "value", `origin` "app", `at` = end of the workout)
-| metric | value | leave out when |
-|---|---|---|
-| `session_effort` | the owner's rating 1-10 | not rated |
-| `energy_before` | the answer 1-5 | not asked |
-| `hard_sets` | hard sets (`countsOnce`), warm-ups not counted | 0 |
-| `volume_kg` | whole kg | 0 |
-| `muscle_load` | hard-set equivalents of one muscle, 2 decimals, exactly what `MuscleEngine.events` gives; one fact per muscle | 0 |
-
-- `id` = `<metric>-<workout UUID>`; for muscles `<metric>-<workout UUID>-<muscle>`. Hera joins on that UUID.
-- `ref` = the workout's usual ref (template UUID, `frei-tennis` ...); for muscles `muscle-<raw value>` (`muscle-upperBack`).
-- `refTitle` German. At most 19 muscle facts per workout.
-
-```json
-{"v":1,"source":"george","day":"2026-11-22","generatedAt":"2026-11-22T19:02:00+01:00","facts":[
- {"id":"hard_sets-3B0C5C0E-0000-4000-8000-000000000001","kind":"value","metric":"hard_sets","value":18,"ref":"7A11D2F4-0000-4000-8000-000000000002","refTitle":"Oberkörper A","title":"Harte Sätze","at":"2026-11-22T18:58:00+01:00","origin":"app"},
- {"id":"muscle_load-3B0C5C0E-0000-4000-8000-000000000001-chest","kind":"value","metric":"muscle_load","value":6.56,"ref":"muscle-chest","refTitle":"Brust","title":"Muskellast · Brust","at":"2026-11-22T18:58:00+01:00","origin":"app"},
- {"id":"session_effort-3B0C5C0E-0000-4000-8000-000000000001","kind":"value","metric":"session_effort","value":7,"ref":"7A11D2F4-0000-4000-8000-000000000002","refTitle":"Oberkörper A","title":"Anstrengung","at":"2026-11-22T18:58:00+01:00","origin":"app"},
- {"id":"wo-3B0C5C0E-0000-4000-8000-000000000001","kind":"workout.done","ref":"7A11D2F4-0000-4000-8000-000000000002","refTitle":"Oberkörper A","title":"Oberkörper A","value":52,"unit":"min","at":"2026-11-22T18:58:00+01:00","origin":"app"}]}
-```
-
-## 4. Tests
-Ids stable across two runs; a workout without rating has no `session_effort`; the sum of `muscle_load` per muscle equals
-`MuscleEngine`; `training_min` and all old ids, refs and days unchanged; Thalia's reader accepts the file with no skipped fact;
-a day with three workouts stays far under 256 KB.
-
-## Rules
-Only workouts recorded in George. **Nothing from Apple Health**: no heart rate, no calories, no loads of tennis or runs that came
-from Health. Effort only if the owner rated it in George. The switch "An Thalia liefern" covers this too. No CloudKit schema
-change. Never on the watch, never from demo or in-memory stores. Public repo: neutral examples.
-
-## Report
-Version and build, which metrics are delivered, a sample day file with made-up numbers.
-````
+**Hera doesn't calculate with them yet.** Strain and the freshness of the muscles take a workout from Apple Health with the effort rated
+there, and the sets from George's CSV file (`StrengthRow`). `AppFacts` keeps the new facts as one sum or one last value per day, and
+`muscle_load` even without the muscle. To use them it has to keep them per workout and muscle, join them with the workout by its UUID and give
+a CSV of the same workout the first place, so that nothing counts twice. That changes Strain, so it needs a new `strain` version.
 
 ## Nina
 
@@ -327,5 +343,3 @@ ticks a linked item; all old fixtures give the same result.
 ## Report
 Version and build, answer to question 4.
 ````
-
----
