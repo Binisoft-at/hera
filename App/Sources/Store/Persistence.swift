@@ -11,7 +11,7 @@ enum Persistence {
     ]
     static let deviceOnly: [any PersistentModel.Type] = [
         HealthDayRow.self, DayRow.self, SeriesRow.self, LabReportRow.self, MeasurementRow.self, BioAgeRow.self, ProfileRow.self,
-        FactRow.self, StrengthRow.self, ChatRow.self, CacheRow.self,
+        FactRow.self, StrengthRow.self, ChatRow.self, CircleRow.self, CacheRow.self,
     ]
 
     #if DEBUG
