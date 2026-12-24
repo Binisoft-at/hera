@@ -471,8 +471,8 @@ public enum RibbonLane {
     /// - Parameter drift: how far a symbol may stand beside the middle of its phase. Further away nobody would connect the two.
     public static func place(_ items: [Item], in width: Double, minimum: Double, gap: Double = 3, drift: Double = 10) -> [ClosedRange<Double>?] {
         func size(_ index: Int) -> Double { min(width, max(minimum, items[index].width)) }
-        var kept = Array(items.indices)
-        while !kept.isEmpty {
+        /// The left edges when just these stand there, nil when one of them would have to move too far.
+        func edges(_ kept: [Int]) -> [Double]? {
             let wanted = kept.map { min(max(0, items[$0].start + items[$0].width / 2 - size($0) / 2), width - size($0)) }
             var left = wanted
             for place in kept.indices.dropFirst() { left[place] = max(left[place], left[place - 1] + size(kept[place - 1]) + gap) }
@@ -480,19 +480,17 @@ public enum RibbonLane {
                 let end = place == kept.count - 1 ? width : left[place + 1] - gap
                 left[place] = min(left[place], end - size(kept[place]))
             }
-            guard let tight = kept.indices.first(where: { abs(left[$0] - wanted[$0]) > drift || left[$0] < -0.01 }) else {
-                var result = [ClosedRange<Double>?](repeating: nil, count: items.count)
-                for (place, index) in kept.enumerated() { result[index] = left[place]...(left[place] + size(index)) }
-                return result
-            }
-            // The least important of the ones that push each other goes.
-            var low = tight, high = tight
-            while low > 0, left[low] - left[low - 1] - size(kept[low - 1]) < gap + 0.01 { low -= 1 }
-            while high < kept.count - 1, left[high + 1] - left[high] - size(kept[high]) < gap + 0.01 { high += 1 }
-            let least = (low...high).min { (items[kept[$0]].weight, items[kept[$0]].width) < (items[kept[$1]].weight, items[kept[$1]].width) } ?? tight
-            kept.remove(at: least)
+            return zip(left, wanted).allSatisfy { abs($0 - $1) <= drift && $0 >= -0.01 } ? left : nil
         }
-        return Array(repeating: nil, count: items.count)
+        // The most important ones choose first. The others get what is left, so a free place never stays empty.
+        var kept: [Int] = [], left: [Double] = []
+        for index in items.indices.sorted(by: { (items[$0].weight, items[$0].width, $1) > (items[$1].weight, items[$1].width, $0) }) {
+            let more = (kept + [index]).sorted()
+            if let found = edges(more) { (kept, left) = (more, found) }
+        }
+        var result = [ClosedRange<Double>?](repeating: nil, count: items.count)
+        for (place, index) in kept.enumerated() { result[index] = left[place]...(left[place] + size(index)) }
+        return result
     }
 }
 

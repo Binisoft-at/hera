@@ -149,7 +149,8 @@ struct GlanceNote: View {
             } else if let word = app.word(glance) {
                 label(word).foregroundStyle(word.tone.color).accessibilityElement(children: .ignore).accessibilityLabel(word.spoken)
             } else if glance.usualValue(isRunning: app.isToday) != nil {
-                UsualNote(glance: glance, isRunning: app.isToday).foregroundStyle(Palette.label)
+                // "1h 4m / Tag" beside the small line of a tile.
+                UsualNote(glance: glance, isRunning: app.isToday).foregroundStyle(Palette.label).lineLimit(1).minimumScaleFactor(0.75)
             } else {
                 Text(verbatim: " ")
             }
