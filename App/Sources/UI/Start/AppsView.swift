@@ -8,6 +8,9 @@ struct AppsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var isChecking = false
     @State private var checks = 0
+    #if os(iOS)
+    @State private var sharesDays = WidgetBridge.sharesDays
+    #endif
 
     var body: some View {
         let board = app.appsBoard
@@ -16,6 +19,9 @@ struct AppsView: View {
             if app.health.isMirror { mirrorNote } else if !app.health.isDemo, AppsState.folder == nil { folderNote }
             if board.problemCount > 0 { AppsProblems(board: board) }
             list(board)
+            #if os(iOS)
+            if hasReader, !app.health.isDemo { sharing }
+            #endif
             privacy
             tools(board)
         }
@@ -115,11 +121,39 @@ struct AppsView: View {
         }
     }
 
+    /// George and Nina are the two that can use Hera's day scores.
+    private var hasReader: Bool { SiblingApps.knows(.george) || SiblingApps.knows(.nina) }
+
+    #if os(iOS)
+    private var sharing: some View {
+        StartCard {
+            Toggle(isOn: $sharesDays) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tr("Give my day scores to George and Nina", "Meine Tageswerte an George und Nina geben")).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
+                    Text(tr("Recovery, sleep, strain and the like from the last 14 days, so they can plan around them. Only on this device, and never your Health Score.",
+                            "Erholung, Schlaf, Belastung und Ähnliches aus den letzten 14 Tagen, damit sie danach planen können. Nur auf diesem Gerät, und nie dein Health Score."))
+                        .font(.footnote).foregroundStyle(Palette.label)
+                }
+            }
+            .tint(Palette.accent)
+            .padding(.vertical, Space.small)
+            .onChange(of: sharesDays) { _, shares in
+                WidgetBridge.sharesDays = shares
+                if shares { app.refreshMoment() }
+            }
+        }
+    }
+    #endif
+
     private var privacy: some View {
         StartCard {
             StartRow(symbol: "lock.fill", tint: Palette.label, title: tr("It stays on this device", "Es bleibt auf diesem Gerät"),
-                     detail: tr("Every app puts small files into a shared folder, and Hera only reads them. She puts there what her widgets show: today's scores and your plan.",
-                                "Jede App legt kleine Dateien in einen gemeinsamen Ordner, und Hera liest sie nur. Sie selbst legt dort ab, was ihre Widgets zeigen: deine Scores von heute und deinen Plan."), trailing: nil)
+                     detail: hasReader
+                         ? tr("Every app puts small files into a shared folder, and Hera only reads them. She puts there what her widgets show and, if you like, your day scores for George and Nina.",
+                              "Jede App legt kleine Dateien in einen gemeinsamen Ordner, und Hera liest sie nur. Sie selbst legt dort ab, was ihre Widgets zeigen, und wenn du magst deine Tageswerte für George und Nina.")
+                         : tr("Every app puts small files into a shared folder, and Hera only reads them. She puts there what her widgets show: today's scores and your plan.",
+                              "Jede App legt kleine Dateien in einen gemeinsamen Ordner, und Hera liest sie nur. Sie selbst legt dort ab, was ihre Widgets zeigen: deine Scores von heute und deinen Plan."),
+                     trailing: nil)
         }
     }
 
@@ -145,7 +179,12 @@ struct AppsView: View {
 extension AppModel {
     /// The state of every app. The demo shows what its made-up person uses.
     var appsBoard: AppsBoard {
-        guard health.isDemo else { return AppsBoard(sources: health.apps.sources, problems: health.apps.problems, serena: health.apps.serena) }
+        guard health.isDemo else {
+            // An app that only hands over its score is connected as well.
+            let inbox = SisterInbox.shared, wrote = inbox.looks.compactMapValues(\.writtenAt)
+            let sources = health.apps.sources.merging(wrote.map { ($0.key.rawValue, $0.value) }) { max($0, $1) }
+            return AppsBoard(sources: sources, problems: health.apps.problems + inbox.problems, serena: health.apps.serena)
+        }
         var sources: [String: Date] = [:]
         for file in DemoWorld.shared.files {
             guard let date = file.generatedDate else { continue }

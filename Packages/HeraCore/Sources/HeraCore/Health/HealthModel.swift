@@ -304,10 +304,14 @@ public struct HealthHistory: Codable, Equatable, Sendable {
     /// Oldest first.
     public var standings: [HealthStanding]
     public var steps: [HealthStep]
+    /// Without a total: days until there is one, when they go like the last ones. nil when nobody can say.
+    public var daysToGo: Int?
+    /// George's own Fitness Score, which is another number than the fitness part.
+    public var fitness: FitnessState?
     /// The four metrics. Not coded here, they are stored with all other series.
     public var series: [MetricID: MetricSeries] = [:]
 
-    private enum CodingKeys: String, CodingKey { case engine, standings, steps }
+    private enum CodingKeys: String, CodingKey { case engine, standings, steps, daysToGo, fitness }
 
     public init(engine: String = "", standings: [HealthStanding] = [], steps: [HealthStep] = [], series: [MetricID: MetricSeries] = [:]) {
         self.engine = engine

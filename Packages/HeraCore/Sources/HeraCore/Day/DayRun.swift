@@ -268,9 +268,11 @@ public struct DayRun {
         let log = context.foodDays[day] ?? (isToday ? .running : facts?.isFoodUnconfirmed == true ? .markedIncomplete : .over)
         let earlier = (day - 1).lastDays(42).compactMap { past.expenditure[$0] }
         let sessions = (day - 1).lastDays(28).reduce(0) { $0 + (past.strengthSessions[$1] ?? 0) }
-        return NutritionEngine.day(NutritionInput(
+        var result = NutritionEngine.day(NutritionInput(
             day: day, totals: totals, log: log, isToday: isToday, profile: context.profile, targets: targets, earlierExpenditure: Array(earlier.suffix(14)),
             workoutHours: strain.workoutMinutes / 60, strengthSessionsPerWeek: Double(sessions) / 4, switchedOff: context.switchedOffNutrition))
+        if let hers = facts?.nutrition { result.take(hers) }
+        return result
     }
 
     /// Values that belong to no engine.

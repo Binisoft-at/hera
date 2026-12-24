@@ -2,7 +2,7 @@ import SwiftUI
 import BinisoftKit
 import HeraCore
 
-/// Every number Hera knows, with search and a filter. Own groups and favourites first, then the six scores, then the rest.
+/// Every number Hera knows, with search and a filter. Own groups and favourites first, then the scores, then the rest.
 struct AllMetricsView: View {
     @Environment(AppModel.self) private var app
     @State private var search = ""
@@ -89,14 +89,14 @@ struct AllMetricsView: View {
         }
     }
 
-    /// The six scores are the main numbers; Biological Age stands with the body.
+    /// The scores are the main numbers; Biological Age stands with the body.
     private func metrics(in group: MetricGroup) -> [MetricID] {
         let all: [MetricID] = switch group {
-        case .scores: ScoreKind.allCases.map(\.metric)
+        case .scores: [.healthScore] + ScoreKind.allCases.map(\.metric) + HealthPillar.allCases.map(\.metric)
         case .body: [.biologicalAge] + MetricCatalog.metrics(in: .body)
         default: MetricCatalog.metrics(in: group)
         }
-        return all.filter { $0.matches(search) }
+        return all.filter { $0.matches(search) && $0.isOffered(hasData: hasData($0)) }
     }
 
     private func hasData(_ metric: MetricID) -> Bool { !app.health[metric].isEmpty }

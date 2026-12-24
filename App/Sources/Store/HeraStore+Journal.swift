@@ -207,7 +207,9 @@ extension HeraStore {
             return
         }
         for copy in copies { if let factor = factors[copy.factorID] { write(factor, copy.value, on: day, source: .copied, at: copy.changedAt) } }
-        let change = copies.map { self.change(for: $0.factorID, on: day) }.first { $0.from != nil } ?? .patterns
+        let changes = copies.map { self.change(for: $0.factorID, on: day) }
+        var change = changes.first { $0.from != nil } ?? .patterns
+        change.touchesStanding = changes.contains(where: \.touchesStanding)
         loadJournal()
         save(change)
         let message = copies.count == 1 ? tr("1 answer copied from yesterday", "1 Antwort von gestern übernommen")
@@ -260,9 +262,11 @@ extension HeraStore {
         loadJournal()
     }
 
-    /// Only a few answers are part of a score; the rest is for the patterns.
+    /// Only a few answers are part of a score or of the Health Score; the rest is for the patterns.
     private func change(for factorID: String, on day: DayKey) -> DataChange {
-        CalculationInputs.scoredAnswers.contains(factorID) ? .scores(from: day) : .patterns
+        var change = CalculationInputs.scoredAnswers.contains(factorID) ? DataChange.scores(from: day) : .patterns
+        change.touchesStanding = HealthJournal.ids.contains(factorID)
+        return change
     }
 
     // MARK: Check-in and kind of day

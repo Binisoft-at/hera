@@ -2,6 +2,7 @@ import Foundation
 import HeraBase
 import HeraBio
 import HeraJournal
+import HeraPrograms
 import HeraReadiness
 import HeraSleep
 
@@ -19,6 +20,9 @@ public struct CalculationInputs: Sendable {
     /// When each Binisoft app last wrote something.
     public var sources: [String: Date]
     public var blood: [BioBloodValue]
+    /// Goals that aren't reached yet, and the keys of the programs that are running: the suggestions fit to them.
+    public var goals: [GoalPlan] = []
+    public var runningPrograms: Set<String> = []
     public var now: Date
     public var timeZone: TimeZone
 
