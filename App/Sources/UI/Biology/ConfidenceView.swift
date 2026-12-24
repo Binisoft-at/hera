@@ -14,7 +14,7 @@ struct ConfidenceView: View {
             } else if let result = app.health.bioAge.result(on: app.day) ?? app.health.currentBioAge {
                 content(result)
             } else if app.health.isCalculating {
-                HeraCard { CalculatingNote(progress: app.health.progress) }
+                BioPlaceholder()
             } else {
                 HeraCard {
                     EmptyHint(symbol: "checkmark.seal", title: tr("Nothing to judge yet", "Noch nichts zu beurteilen"),
@@ -58,7 +58,7 @@ struct ConfidenceView: View {
         return HeraCard {
             VStack(spacing: Space.medium) {
                 ConfidenceArc(confidence: result.confidence, level: level)
-                Text(checks.text).font(.subheadline.weight(.medium)).foregroundStyle(Palette.body).monospacedDigit()
+                ShortText(checks.text).font(.subheadline.weight(.medium)).foregroundStyle(Palette.body).monospacedDigit()
                 Text(meaning(level)).font(.footnote).foregroundStyle(Palette.label).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity)
@@ -134,7 +134,7 @@ struct ConfidenceArc: View {
         ZStack {
             ForEach(ConfidenceBar.parts, id: \.lowerBound) { part in
                 HalfRing(from: part.lowerBound + 0.8, to: part.upperBound - 0.8).stroke(Palette.track, style: stroke)
-                HalfRing(from: part.lowerBound + 0.8, to: part.upperBound - 0.8, limit: shown).stroke(level.tint, style: stroke)
+                HalfRing(from: part.lowerBound + 0.8, to: part.upperBound - 0.8, limit: shown).stroke(level.fill, style: stroke)
             }
             HalfRingMarker(at: shown).stroke(Palette.text, style: StrokeStyle(lineWidth: 4, lineCap: .round))
         }

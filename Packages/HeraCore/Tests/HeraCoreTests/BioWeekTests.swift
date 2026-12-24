@@ -144,14 +144,4 @@ struct BioWeekTests {
         let weighed = BioAgeEngine.evaluate(Self.inputs(waist: nil, weight: 80), on: Self.today)
         #expect(BioScale.of(.bodyMassIndex, in: weighed)?.row.value != nil && BioScale.of(.weight, in: weighed) == nil && BioScale.of(.waist, in: weighed) == nil)
     }
-
-    @Test("The ring stays grey for what doesn't count")
-    func ring() throws {
-        let result = BioAgeEngine.evaluate(Self.inputs(waist: nil), on: Self.today)
-        for group in result.groups {
-            let rows = result.rows(in: group), known = rows.count { $0.years != nil }
-            #expect(abs(result.split(of: group).missing - (1 - Double(known) / Double(rows.count))) < 1e-9)
-        }
-        #expect(result.split(of: .blood).missing == 1 && result.split(of: .blood).share == nil && result.split(of: .activity).missing < 0.5)
-    }
 }

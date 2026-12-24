@@ -18,11 +18,6 @@ public enum Geometry {
         fraction(value, low, high).map { 135 + $0 * 270 }
     }
 
-    /// Biological Age dial: 9 degrees per year, 0 = the calendar age at the bottom centre, + = older.
-    public static func bioAgeAngle(delta years: Double) -> Double {
-        years.isFinite ? Stats.clamp(years, -9.5, 9.5) * 9 : 0
-    }
-
     /// Ticks lit in a bar; anything above zero lights at least one.
     public static func litTicks(percent: Double, of count: Int) -> Int {
         guard percent.isFinite, percent > 0, count > 0 else { return 0 }

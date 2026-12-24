@@ -3,34 +3,33 @@ import CoreTransferable
 import UniformTypeIdentifiers
 import HeraCore
 
-/// The Biological Age as a picture for others: dial, number, range and one sentence. No lab values, nothing about the reasons.
+/// The Biological Age as a picture for others: ring, number, range and one sentence. No lab values, no own age, nothing about the reasons.
 struct BioAgePicture: Transferable, Identifiable, Sendable {
     let id: String
-    let number: String
-    let delta: Double?
-    let halfWidth: Double?
+    let ring: AgeRing?
+    let number: Int
     let comparison: String?
     let range: String?
     let day: String
+    /// Everything that stands on the picture, for people who listen to it.
+    let spoken: String
 
     /// nil without a number, and while a very high blood pressure comes first.
     init?(_ result: BioAgeResult) {
-        guard !result.isUrgent, let number = BioTexts.headline(result) else { return nil }
+        guard !result.isUrgent, let number = result.rounded else { return nil }
         id = result.id
+        ring = AgeRing(result)
         self.number = number
-        delta = result.delta
-        halfWidth = result.halfWidth80
         comparison = BioTexts.ownComparison(result)
-        range = BioTexts.range(result)
+        range = BioTexts.shortRange(result)
         day = HeraFormat.day(result.computedOn, withYear: true)
+        spoken = ["\(Self.title): \(BioTexts.headline(result) ?? "\(number)")", comparison, BioTexts.range(result), Self.note(day)]
+            .compactMap { $0 }.joined(separator: ". ")
     }
 
     static var title: String { tr("My Biological Age", "Mein biologisches Alter") }
 
-    /// Everything that stands on the picture, for people who listen to it.
-    var spoken: String { ["\(Self.title): \(number)", comparison, range, note].compactMap { $0 }.joined(separator: ". ") }
-
-    var note: String { tr("An estimate as of \(day)", "Eine Schätzung vom \(day)") }
+    static func note(_ day: String) -> String { tr("an estimate as of \(day)", "Schätzung vom \(day)") }
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .png) { picture in try await picture.png() }
@@ -45,55 +44,36 @@ private struct BioAgePictureView: View {
     let picture: BioAgePicture
 
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 18) {
+            Text(BioAgePicture.title).font(.system(size: 22, weight: .bold)).foregroundStyle(Palette.text)
+            AgeRingView(ring: picture.ring, number: picture.number, ownAge: tr("my age", "mein Alter"), size: .picture)
             VStack(spacing: 6) {
-                HeartShape().fill(Palette.brand).frame(width: 30, height: 28)
-                Text(BioAgePicture.title).font(.system(size: 22, weight: .bold)).foregroundStyle(Palette.text)
+                if let comparison = picture.comparison {
+                    Text(comparison).font(.system(size: 19, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                if let range = picture.range {
+                    Text(tr("likely \(range)", "wahrscheinlich \(range)")).font(.system(size: 15)).foregroundStyle(Palette.body)
+                }
             }
-            dial
-            words
+            HStack(spacing: 6) {
+                HeartShape().fill(Palette.brand).frame(width: 16, height: 15)
+                Text("Hera · " + BioAgePicture.note(picture.day)).font(.system(size: 12)).foregroundStyle(Palette.label)
+            }
         }
         .padding(28)
         .frame(width: 390)
-        .background(Palette.card)
+        .frame(minHeight: 488)
+        .background { background }
     }
 
-    private var dial: some View {
-        VStack(spacing: 6) {
-            ZStack(alignment: .top) {
-                BioAgeDial(delta: picture.delta, halfWidth: picture.halfWidth).padding(.top, 52)
-                VStack(spacing: -4) {
-                    Text(picture.number).font(.system(size: 78, weight: .semibold, design: .rounded)).foregroundStyle(Palette.text)
-                    Text(tr("years", "Jahre")).font(.system(size: 15)).foregroundStyle(Palette.label)
-                }
-            }
-            HStack(spacing: 8) {
-                Label(tr("younger", "jünger"), systemImage: "arrow.left").foregroundStyle(Palette.better)
-                Spacer(minLength: 0)
-                HStack(spacing: 4) {
-                    Text(tr("older", "älter"))
-                    Image(systemName: "arrow.right")
-                }
-                .foregroundStyle(Palette.worse)
-            }
-            .overlay { Text(tr("my age", "mein Alter")).foregroundStyle(Palette.body) }
-            .font(.system(size: 12, weight: .medium))
+    /// A breath of the direction. Close to the own age there is none.
+    @ViewBuilder private var background: some View {
+        if let ring = picture.ring, abs(ring.value) >= 0.5 {
+            let colour = YearsText.fill(ring.value)
+            Palette.card.overlay { LinearGradient(colors: [colour.opacity(0), colour.opacity(0.12)], startPoint: .top, endPoint: .bottom) }
+        } else {
+            Palette.raised
         }
-        .frame(width: 330)
-    }
-
-    private var words: some View {
-        VStack(spacing: 6) {
-            if let comparison = picture.comparison {
-                Text(comparison).font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            if let range = picture.range {
-                Text(range).font(.system(size: 15)).foregroundStyle(Palette.body)
-            }
-            Text(picture.note).font(.system(size: 12)).foregroundStyle(Palette.label).padding(.top, 8)
-        }
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

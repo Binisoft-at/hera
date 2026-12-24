@@ -1,16 +1,16 @@
 import SwiftUI
 import HeraCore
 
-/// The body of the detail page about the Biological Age: how it moved, why, what would help, and how it is calculated.
+/// The body of the detail page about the Biological Age: the number, how it moved, why, what would help, and how sure it is.
 struct BioAgePanel: View {
     @Environment(AppModel.self) private var app
-    @State private var range = ChartRange.half
-
-    /// One value a week, so shorter ranges would show a single dot.
-    private static let ranges: [ChartRange] = [.quarter, .half, .year, .all]
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Kept as it was when "Share" was tapped, so the picture that is sent is the one on the screen.
+    @State private var picture: BioAgePicture?
 
     var body: some View {
-        let result = app.health.bioAge.result(on: app.day)
+        let stored = app.health.bioAge.result(on: app.day)
+        let result = AppModel.demoBioAge.flatMap { change in stored.map(change) } ?? stored
         VStack(alignment: .leading, spacing: Space.section) {
             if app.health.phase == .starting {
                 BioPlaceholder()
@@ -23,7 +23,7 @@ struct BioAgePanel: View {
                     BioMissingCard(result: result)
                 }
             } else if app.health.isCalculating {
-                HeraCard { CalculatingNote(progress: app.health.progress) }
+                BioPlaceholder()
             } else {
                 HeraCard {
                     EmptyHint(symbol: "hourglass", title: tr("No number yet", "Noch keine Zahl"),
@@ -32,58 +32,98 @@ struct BioAgePanel: View {
                               action: app.health.isMirror ? nil : { app.open(.questionnaire) }, hera: .uncertain)
                 }
             }
-            BioAgeMethod()
-            MetricPatterns(metric: .biologicalAge)
-            MetricGuideSections(metric: .biologicalAge)
+            method
         }
         .respectsReduceMotion()
+        .sheet(item: $picture) { picture in ShareBioAgeSheet(picture: picture) }
     }
 
     @ViewBuilder private func number(_ result: BioAgeResult) -> some View {
         let before = app.health.bioAge.previous(to: result)
+        hero(result, before)
+        BioTrendSection(result: result)
+        if let before { BioChangeSection(result: result, before: before) }
+        BioBalanceSection(result: result)
+        BioLeverSection(result: result)
         VStack(alignment: .leading, spacing: Space.medium) {
-            HeraCard {
-                BioAgeHeadline(result: result, change: before.flatMap { result.change(since: $0) }, changeText: before.flatMap { result.changeText(since: $0) })
-            }
+            SectionTitle(tr("Confidence", "Sicherheit"))
             ConfidenceCard(result: result, labs: app.store.labHistory)
         }
-        history(result)
-        if let before { BioChangeSection(result: result, before: before) }
-        BioLeverSection(result: result)
-        BioReasonList(result: result)
         BioNoteSection(result: result)
     }
 
-    // MARK: History
+    // MARK: Hero
 
-    private func history(_ result: BioAgeResult) -> some View {
-        let data = ChartData.make(app.health.bioAge.series, metric: .biologicalAge, range: range, end: app.day)
-        return VStack(alignment: .leading, spacing: Space.medium) {
-            SectionTitle(tr("History", "Verlauf"), detail: tr("One number a week, every Monday", "Eine Zahl pro Woche, jeden Montag"))
-            HeraCard(padding: 0) {
-                VStack(alignment: .leading, spacing: Space.small) {
-                    ChipRow(items: Self.ranges, selection: $range, title: { $0.title }).padding(.top, Space.small)
-                    TrendChart(metric: .biologicalAge, data: data).padding(.horizontal, Space.large)
-                    if data.points.count < 2 {
-                        NoteLine(symbol: "calendar", text: tr("The line grows by one point every Monday.", "Die Linie wächst jeden Montag um einen Punkt."))
-                            .padding(.horizontal, Space.large)
+    private func hero(_ result: BioAgeResult, _ before: BioAgeResult?) -> some View {
+        let change = before.flatMap { result.change(since: $0) }, changeText = before.flatMap { result.changeText(since: $0) }
+        let facts = BioAgeFacts(result: result, weeks: app.health.bioAge.weeks(until: result))
+        return HeraCard {
+            VStack(spacing: Space.large) {
+                stand(result)
+                ViewThatFits(in: .horizontal) {
+                    if !typeSize.isAccessibilitySize {
+                        HStack(spacing: 28) {
+                            AgeRingView(ring: AgeRing(result), number: result.rounded, ownAge: result.ownAgeText)
+                            VStack(alignment: .leading, spacing: Space.large) {
+                                BioAgeWords(result: result, change: change, changeText: changeText, alignment: .leading, font: .title.weight(.semibold))
+                                Hairline()
+                                facts
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .frame(minWidth: 560)
                     }
-                    ForEach(updates(from: data.from, to: data.to)) { item in
-                        NoteLine(symbol: "smallcircle.filled.circle", text: updateText(item), tint: Palette.info).padding(.horizontal, Space.large)
+                    VStack(spacing: Space.large) {
+                        BioAgeHeadline(result: result, change: change, changeText: changeText)
+                        Hairline()
+                        facts
                     }
                 }
-                .padding(.bottom, Space.large)
+            }
+        }
+        .animation(.snappy, value: app.health.version)
+    }
+
+    private func stand(_ result: BioAgeResult) -> some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: Space.small) {
+                Text(result.standText(isToday: app.isToday)).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+                if !app.isToday { ShowTodayButton() }
+            }
+            Spacer(minLength: Space.medium)
+            if let new = BioAgePicture(result) {
+                Button { picture = new } label: {
+                    Image(systemName: "square.and.arrow.up").font(.body.weight(.medium)).foregroundStyle(Palette.accent)
+                        .frame(width: 44, height: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                // As large as a finger without pushing the card apart.
+                .padding(-12)
+                .accessibilityLabel(tr("Share", "Teilen"))
             }
         }
     }
 
-    /// Weeks whose number changed between two Mondays, because something new came in. The newest three are enough.
-    private func updates(from first: DayKey, to last: DayKey) -> [BioAgeResult] {
-        Array(app.health.bioAge.filter { !$0.updates.isEmpty && $0.week >= first && $0.week <= last }.suffix(3).reversed())
-    }
+    // MARK: Method
 
-    private func updateText(_ result: BioAgeResult) -> String {
-        HeraFormat.day(result.computedOn) + ": " + result.updates.map(\.title).joined(separator: ", ")
+    /// Everything about the method is one page of the guide.
+    private var method: some View {
+        VStack(alignment: .leading, spacing: Space.medium) {
+            Button { app.open(.guideTopic(.score(.biologicalAge))) } label: {
+                RowCard {
+                    HStack(spacing: Space.medium) {
+                        SymbolBadge(symbol: "function")
+                        Text(tr("How I calculate this", "So rechne ich")).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
+                        Spacer(minLength: Space.small)
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.label)
+                    }
+                    .frame(minHeight: 36)
+                }
+            }
+            .pressable()
+            .accessibilityElement(children: .combine)
+            Text(BioTexts.limits).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+        }
     }
 }
 
@@ -97,13 +137,11 @@ struct BioChangeSection: View {
 
     var body: some View {
         let changes = result.changes(since: before)
-        VStack(alignment: .leading, spacing: Space.medium) {
-            SectionTitle(tr("What changed", "Was sich geändert hat"), detail: result.changeText(since: before))
-            HeraCard {
-                if changes.isEmpty {
-                    NoteLine(symbol: "equal.circle", text: tr("No value moved the number noticeably. That is normal for one week.",
-                                                              "Kein Wert hat die Zahl spürbar bewegt. Das ist für eine Woche normal."))
-                } else {
+        // The number itself already says "as last week".
+        if !changes.isEmpty {
+            VStack(alignment: .leading, spacing: Space.medium) {
+                SectionTitle(tr("What changed", "Was sich geändert hat"))
+                HeraCard {
                     VStack(alignment: .leading, spacing: Space.medium) {
                         ForEach(changes.prefix(6)) { change in
                             Button { app.open(change.row.place(in: result)) } label: { line(change) }.buttonStyle(.plain)
@@ -138,12 +176,13 @@ struct BioLeverSection: View {
     let result: BioAgeResult
 
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var levers: [BioImprovement] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
             if !levers.isEmpty {
-                SectionTitle(tr("What would help most", "Was am meisten helfen würde"),
+                SectionTitle(tr("What would help most", "Was am meisten bringt"),
                              detail: tr("A comparison between groups of people, not a promise.", "Ein Vergleich zwischen Gruppen von Menschen, kein Versprechen."))
                 HeraCard {
                     VStack(alignment: .leading, spacing: Space.medium) {
@@ -161,11 +200,12 @@ struct BioLeverSection: View {
                 SymbolBadge(symbol: lever.item.symbol)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(lever.text(gramsPerDrink: app.store.person.gramsPerDrink)).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                    Text(BioTexts.effect(lever)).font(.footnote).foregroundStyle(Palette.better)
+                    if typeSize.isAccessibilitySize { effect(lever) }
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Space.small)
+                if !typeSize.isAccessibilitySize { effect(lever) }
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.label)
             }
             .frame(minHeight: 44)
@@ -174,6 +214,12 @@ struct BioLeverSection: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+    }
+
+    private func effect(_ lever: BioImprovement) -> some View {
+        Text("≈ " + BioTexts.shortYears(lever.years)).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.better).monospacedDigit()
+            .lineLimit(1).fixedSize()
+            .accessibilityLabel(BioTexts.effect(lever))
     }
 
     private func open(_ lever: BioImprovement) {

@@ -34,10 +34,10 @@ public enum BioWeek {
         return (end - (windowDays - 1))...end
     }
 
-    /// "Next update in 3 days".
+    /// "New in 3 days", next to the day the number is from.
     public static func nextUpdateText(from day: DayKey) -> String {
         let days = daysUntilUpdate(from: day)
-        return days == 1 ? tr("Next update tomorrow", "Nächstes Update morgen")
-            : tr("Next update in \(days) days", "Nächstes Update in \(days) Tagen")
+        return days == 1 ? tr("new tomorrow", "neu morgen")
+            : tr("new in \(days) days", "neu in \(days) Tagen")
     }
 }

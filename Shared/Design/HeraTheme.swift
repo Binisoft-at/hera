@@ -27,6 +27,10 @@ enum Palette {
 
     static let better = Color(light: 0x17653F, dark: 0x8DDAB0)
     static let worse = Color(light: 0x825500, dark: 0xF1CD79)
+    /// The same two directions for bars, rings and lines, never for text: 3 : 1 on a card, and apart from each other also for people who
+    /// don't see red or green.
+    static let betterFill = Color(light: 0x17917A, dark: 0x2BA88B)
+    static let worseFill = Color(light: 0xC97C12, dark: 0xCC8228)
     static let info = Color(light: 0x2459AE, dark: 0xA8C8FF)
     /// Everything that can be tapped. Text on a filled button is `onAccent`.
     static let accent = Color(light: 0xA52B50, dark: 0xFF9CB4)

@@ -62,10 +62,10 @@ import HeraBase
     }
 
     @Test func texts() {
-        #expect(BioWeek.nextUpdateText(from: Make.monday + 6) == "Next update tomorrow")
-        #expect(BioWeek.nextUpdateText(from: Make.monday + 4) == "Next update in 3 days")
+        #expect(BioWeek.nextUpdateText(from: Make.monday + 6) == "new tomorrow")
+        #expect(BioWeek.nextUpdateText(from: Make.monday + 4) == "new in 3 days")
         HeraLanguage.$forced.withValue(true) {
-            #expect(BioWeek.nextUpdateText(from: Make.monday) == "Nächstes Update in 7 Tagen")
+            #expect(BioWeek.nextUpdateText(from: Make.monday) == "neu in 7 Tagen")
         }
     }
 }

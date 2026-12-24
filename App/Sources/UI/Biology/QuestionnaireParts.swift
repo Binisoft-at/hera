@@ -113,7 +113,8 @@ struct QuestionnaireStart: View {
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Space.small)
-            Text(note(state)).font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
+            ShortText(note(state), spoken: state.due.isEmpty && !state.isDone ? tr("\(state.answered) of \(state.total)", "\(state.answered) von \(state.total)") : note(state))
+                .font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.label)
         }
         .padding(.horizontal, Space.large)
@@ -130,7 +131,7 @@ struct QuestionnaireStart: View {
 
     private func note(_ state: QuestionBlockState) -> String {
         if !state.due.isEmpty { return tr("Still true?", "Stimmt das noch?") }
-        return state.isDone ? "" : tr("\(state.answered) of \(state.total)", "\(state.answered) von \(state.total)")
+        return state.isDone ? "" : "\(state.answered)/\(state.total)"
     }
 }
 
@@ -157,7 +158,7 @@ struct QuestionnaireResult: View {
 
     var body: some View {
         HeraPage(spacing: Space.large) {
-            if isReady { answer } else { HeraCard { CalculatingNote(progress: app.health.progress) }.padding(.top, Space.section) }
+            if isReady { answer } else { CalculatingNote().padding(.top, Space.section) }
         }
         .animation(.snappy, value: isReady)
         .safeAreaInset(edge: .bottom) { bar }
@@ -200,7 +201,7 @@ struct QuestionnaireResult: View {
                 if !result.gaps.isEmpty { surer(result) }
             } else {
                 saved(nil)
-                BioMissingCard(result: result, showsHera: false).transition(.opacity)
+                BioMissingCard(result: result).transition(.opacity)
             }
         } else {
             saved(tr("Your first number comes as soon as your watch has some days of data.", "Deine erste Zahl kommt, sobald deine Uhr ein paar Tage Daten hat."))
@@ -230,5 +231,19 @@ struct QuestionnaireResult: View {
                 }
             }
         }
+    }
+}
+
+/// Someone waits for the result of their own answers, so here Hera says that she calculates.
+private struct CalculatingNote: View {
+    var body: some View {
+        VStack(spacing: Space.medium) {
+            BuddyFigure(mood: .thinking, size: 64)
+            Text(tr("Hera is calculating", "Hera rechnet")).font(.headline).foregroundStyle(Palette.text)
+            ProgressView()
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Space.large)
+        .accessibilityElement(children: .combine)
     }
 }

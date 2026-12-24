@@ -171,7 +171,7 @@ public extension BioUnit {
         case .percent: return HeraFormat.number(value, decimals: 1) + tr("%", "\u{00A0}%")
         case .bodyMassIndex: return "BMI\u{00A0}" + HeraFormat.number(value, decimals: 1)
         case .kilograms: return number(0, "kg", "kg")
-        case .score: return tr("\(HeraFormat.number(value)) of 100", "\(HeraFormat.number(value)) von 100")
+        case .score: return HeraFormat.number(value) + "/100"
         case .cigarettesPerDay: return number(0, "a day", "am Tag")
         case .yearsSinceQuitting: return number(0, "years smoke-free", "Jahre rauchfrei")
         case .gramsPerDay: return number(0, "g a day", "g am Tag")
@@ -217,6 +217,16 @@ public extension BioUpdateReason {
         case .answers: tr("New answers", "Neue Antworten")
         case .measurement: tr("New measurement", "Neue Messung")
         case .person: tr("Your data changed", "Deine Angaben geändert")
+        }
+    }
+
+    /// SF Symbol above the line of the chart.
+    var symbol: String {
+        switch self {
+        case .blood: "drop.fill"
+        case .answers: "checklist"
+        case .measurement: "ruler"
+        case .person: "person.fill"
         }
     }
 }
@@ -287,9 +297,7 @@ public extension PhenoMarker {
 public extension BioNote {
     var text: String {
         switch self {
-        case .veryHighBloodPressure:
-            tr("Your blood pressure is very high. Rest for five minutes and measure again. If the upper value stays at 180 or more or the lower one at 110 or more, call your doctor or 1450 today. With chest pain, shortness of breath, weakness, or trouble speaking or seeing, call 144.",
-               "Dein Blutdruck ist sehr hoch. Ruh dich fünf Minuten aus und miss noch einmal. Bleibt der obere Wert bei 180 oder mehr oder der untere bei 110 oder mehr, ruf heute deine Ärztin, deinen Arzt oder 1450 an. Bei Brustschmerzen, Atemnot, Schwäche oder Problemen beim Sprechen oder Sehen ruf 144.")
+        case .veryHighBloodPressure: Self.veryHighText(.current)
         case .possibleInfection:
             tr("Your CRP is above 10 mg/l. That often happens with an infection. Repeat the test in 2 to 4 weeks; until then your blood counts half.",
                "Dein CRP liegt über 10 mg/l. Das kommt oft bei einer Infektion vor. Wiederhol den Test in 2 bis 4 Wochen; bis dahin zählt dein Blut nur halb.")
@@ -324,5 +332,12 @@ public extension BioNote {
             tr("Hera uses the middle of the values for women and men, so the range is wider.",
                "Hera nimmt die Mitte der Werte von Frauen und Männern, deshalb ist der Bereich breiter.")
         }
+    }
+
+    /// Who to call depends on the country; without a certain number none is named.
+    private static func veryHighText(_ numbers: HelpNumbers) -> String {
+        let doctor = numbers.health.map { tr("your doctor or \($0.number)", "deine Ärztin, deinen Arzt oder \($0.number)") } ?? tr("your doctor", "deine Ärztin oder deinen Arzt")
+        return tr("Your blood pressure is very high. Rest for five minutes and measure again. If the upper value stays at 180 or more or the lower one at 110 or more, call \(doctor) today. With chest pain, shortness of breath, weakness, or trouble speaking or seeing, call \(numbers.emergencyText).",
+                  "Dein Blutdruck ist sehr hoch. Ruh dich fünf Minuten aus und miss noch einmal. Bleibt der obere Wert bei 180 oder mehr oder der untere bei 110 oder mehr, ruf heute \(doctor) an. Bei Brustschmerzen, Atemnot, Schwäche oder Problemen beim Sprechen oder Sehen ruf \(numbers.emergencyText).")
     }
 }

@@ -40,7 +40,7 @@ public struct BioCheck: Equatable, Identifiable, Sendable {
     public var title: String
     public var symbol: String
     public var status: BioDataStatus
-    /// "Tested on 3 November", "21 of 28 days with data".
+    /// "Tested on 3 November", "21/28 days". Spoken with `HeraFormat.spoken`.
     public var detail: String
     /// What to do. nil when nothing is needed.
     public var step: Step?
@@ -128,9 +128,9 @@ public extension BioAgeResult {
                 return count == 1 ? tr("1 estimate in 3 months", "1 Schätzung in 3 Monaten") : tr("\(count) estimates in 3 months", "\(count) Schätzungen in 3 Monaten")
             }
             if item.id == .sleepRegularity { return tr("\(count) nights compared", "\(count) Nächte verglichen") }
-            return tr("\(min(count, BioWeek.windowDays)) of \(BioWeek.windowDays) days with data", "\(min(count, BioWeek.windowDays)) von \(BioWeek.windowDays) Tagen mit Daten")
-        case .foodLog: return tr("\(count) of \(BioWeek.windowDays) days logged", "\(count) von \(BioWeek.windowDays) Tagen eingetragen")
-        case .journal: return tr("\(count) of \(BioWeek.windowDays) days in your journal", "\(count) von \(BioWeek.windowDays) Tagen im Journal")
+            return tr("\(min(count, BioWeek.windowDays))/\(BioWeek.windowDays) days", "\(min(count, BioWeek.windowDays))/\(BioWeek.windowDays) Tage")
+        case .foodLog: return tr("\(count)/\(BioWeek.windowDays) days logged", "\(count)/\(BioWeek.windowDays) Tage eingetragen")
+        case .journal: return tr("\(count)/\(BioWeek.windowDays) days in your journal", "\(count)/\(BioWeek.windowDays) Tage im Journal")
         case .manual where item.id == .bloodPressure:
             // Several readings of a day are one: their average.
             let readings = count == 1 ? tr("1 day with readings", "1 Tag mit Messungen") : tr("\(count) days with readings", "\(count) Tage mit Messungen")
@@ -151,10 +151,10 @@ public extension [BioCheck] {
     /// Values left out on purpose are neither missing nor up to date.
     var counted: [BioCheck] { filter { $0.status != .notCounted } }
 
-    /// "18 of 23 up to date".
+    /// "18/23 up to date". Spoken with `HeraFormat.spoken`.
     var text: String {
         let current = counted.filter(\.status.isCurrent).count
-        return tr("\(current) of \(counted.count) up to date", "\(current) von \(counted.count) aktuell")
+        return tr("\(current)/\(counted.count) up to date", "\(current)/\(counted.count) aktuell")
     }
 }
 
