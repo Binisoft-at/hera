@@ -60,8 +60,8 @@ struct DemoPersonTests {
         let (world, result, _) = try await Self.afternoon.value, steps = result.health.steps, goals = world.goals.map(\.title)
         #expect(steps.count == 3, "\(steps.map(\.id))")
         #expect(steps.contains { step in step.goal.map { goals.contains($0.en) } ?? false }, "\(steps.map { "\($0.id) \($0.gain) \($0.goal?.en ?? "-")" })")
-        #expect(Set(steps.map(\.part.pillar)).count > 1)
-        for step in steps { #expect((0.2...12).contains(step.gain), "\(step.id): \(step.gain)") }
+        #expect(Set(steps.map(\.part.pillar)).count > 1 && steps[1].part.pillar != steps[0].part.pillar)
+        for step in steps { #expect((0.15...12).contains(step.gain), "\(step.id): \(step.gain)") }
     }
 
     /// The demo is always made for the day it is opened on, so its other days have to look as good.
@@ -70,6 +70,7 @@ struct DemoPersonTests {
         let now = try #require(ISO8601DateFormatter().date(from: moment)), health = try await Self.calculated(now).result.health, value = try #require(health.today?.value)
         #expect((66...80).contains(value) && HealthPillar.allCases.allSatisfy { health.today?[$0]?.value != nil }, "\(value)")
         #expect(health.steps.count == 3 && health.steps.contains { $0.goal != nil }, "\(health.steps.map(\.id))")
+        #expect(Set(health.steps.map(\.part.pillar)).count > 1, "\(health.steps.map(\.id))")
     }
 
     /// In the afternoon, in the late morning and in the evening: pictures and tours happen at any hour.

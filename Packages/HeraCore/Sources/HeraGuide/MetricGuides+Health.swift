@@ -72,7 +72,7 @@ extension MetricGuide {
         howHeraGetsIt: both("From your check-in and mood, your Stress score and the daylight your watch counts.",
                             "Aus deinen Angaben am Morgen und deiner Stimmung, deinem Stresswert und dem Tageslicht, das deine Uhr zählt."),
         goodToKnow: both("It describes the last weeks and is no test for an illness. If you feel low for longer than two weeks, talk to someone about it.",
-                         "Er beschreibt die letzten Wochen und ist kein Test auf eine Krankheit. Geht es dir länger als zwei Wochen nicht gut, rede mit jemandem darüber."),
+                         "Der Wert beschreibt die letzten Wochen und ist kein Test auf eine Krankheit. Geht es dir länger als zwei Wochen nicht gut, rede mit jemandem darüber."),
         sources: [.stressAndHRV, .shortBreaks])
 
     static let soulScore = MetricGuide(
@@ -100,5 +100,5 @@ extension MetricGuide {
         sources: [.mindfulness])
 
     private static let healthPace = both("It moves slowly: after four weeks of a new habit most of the effect is in.",
-                                         "Er bewegt sich langsam: Nach vier Wochen mit einer neuen Gewohnheit ist das meiste drin.")
+                                         "Der Wert bewegt sich langsam: Nach vier Wochen mit einer neuen Gewohnheit ist das meiste drin.")
 }

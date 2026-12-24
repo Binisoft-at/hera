@@ -52,6 +52,9 @@ public enum SiblingApps {
         UserDefaults.standard.set(all.map(\.rawValue).sorted(), forKey: storageKey)
     }
 
+    /// For a demo launch: the made-up person has exactly these. Nothing is stored, so what the real person has stays as it is.
+    public static func pretend(_ apps: Set<SiblingApp>) { SiblingAppsChoice.shared.known = apps }
+
     /// With "Delete everything".
     public static func forget() {
         UserDefaults.standard.removeObject(forKey: storageKey)

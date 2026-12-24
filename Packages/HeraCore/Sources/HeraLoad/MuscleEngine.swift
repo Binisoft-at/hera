@@ -116,7 +116,7 @@ public struct MuscleEngine: Sendable {
         firstSession = strength.sessions.first?.start
     }
 
-    /// Without a single session from George nothing is known about the muscles: show "Log a workout in George", not 100 %.
+    /// Without a single session from George nothing is known about the muscles: show "Log a workout in George" or nothing, not 100 %.
     public func hasData(at date: Date) -> Bool { firstSession.map { $0 <= date } ?? false }
 
     private func slice(_ muscle: MuscleGroup, from: Date, through date: Date) -> ArraySlice<Event> {

@@ -14,10 +14,11 @@ struct DemoCache: Codable {
 
     private static let file = FileManager.default.temporaryDirectory.appendingPathComponent("hera-demo.json")
 
-    /// Another day, another version of the formulas or another build start from the beginning.
+    /// Another day, another version of the formulas, another build or somebody with other apps start from the beginning.
     static func stamp(today: DayKey) -> String {
         let size = (try? FileManager.default.attributesOfItem(atPath: Bundle.main.executablePath ?? "")[.size]) as? Int
-        return [today.text, "\(DayRun.engines)", "\(size ?? 0)", "\(HeraLanguage.isGerman)"].joined(separator: "|")
+        let apps = SiblingApps.known.map(\.rawValue).sorted().joined(separator: ",")
+        return [today.text, "\(DayRun.engines)", "\(size ?? 0)", "\(HeraLanguage.isGerman)", apps].joined(separator: "|")
     }
 
     static func load(today: DayKey) -> DemoCache? {

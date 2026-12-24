@@ -205,6 +205,7 @@ struct SisterScoreTests {
 
         let day = try #require(result.records.first { $0.day == Self.today - 2 }), before = try #require(own.records.first { $0.day == Self.today - 2 })
         #expect(day.nutrition.score.value == 71 && day.nutrition.score.engine == "nina.2" && day.nutrition.score.state == .ready)
+        #expect(day.nutrition.isFromNina && !before.nutrition.isFromNina, "the page says whose number it is")
         #expect(day[.nutrition] == 71 && result.series[.nutrition]?[Self.today - 2] == 71)
         #expect(abs((day.nutrition.quality(.fibre) ?? 0) - 40) < 1e-9 && day.nutrition.weakest == .fibre)
         let drivers = day.nutrition.score.drivers.reduce(0) { $0 + $1.effect }
@@ -274,6 +275,13 @@ struct SisterScoreTests {
         #expect(try standing([.mind: mind(0).merging(mind(1, 10)) { a, _ in a }])[.wellbeing]?.value == 63)
         // A score for today would change during the day, and a running one isn't finished.
         #expect(try standing([.mind: mind(-1)])[.wellbeing]?.source == .hera && standing([.mind: mind(0, running: true)])[.wellbeing]?.source == .hera)
+    }
+
+    @Test("Everything but Maria's newest number is an average, and is marked as one")
+    func averages() {
+        let day = HealthEngineTests.today - 1
+        #expect(HealthSource.hera.isAverage && HealthSource.app(.george, day: day).isAverage && HealthSource.app(.nina, day: day).isAverage)
+        #expect(!HealthSource.app(.maria, day: day).isAverage)
     }
 
     @Test("How sure the app is decides the weight")

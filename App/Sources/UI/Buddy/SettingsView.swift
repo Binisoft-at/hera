@@ -137,8 +137,9 @@ struct SettingsView: View {
         return app.sync.state.isHealthy ? Palette.better : Palette.worse
     }
 
+    /// The same count as on the page behind it: an app that only hands over its score is connected as well.
     private var apps: String {
-        let connected = SiblingApp.allCases.filter { app.health.apps.isConnected($0) }.map(\.name)
+        let connected = app.appsBoard.rows.filter { $0.status != .neverSeen }.map(\.app.name)
         return connected.isEmpty ? tr("None connected yet", "Noch keine verbunden") : connected.joined(separator: ", ")
     }
 

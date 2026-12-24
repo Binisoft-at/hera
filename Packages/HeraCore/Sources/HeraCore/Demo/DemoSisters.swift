@@ -8,17 +8,18 @@ import HeraSleep
 struct DemoSisters: Sendable {
     let books: [SiblingApp: SisterScoreBook]
 
-    init(_ days: [HealthDay], today: DayKey, now: Date) {
+    init(_ days: [HealthDay], today: DayKey, now: Date, apps: Set<SiblingApp>) {
         func book(_ scores: [SisterScore], fitness: FitnessState? = nil) -> SisterScoreBook {
             SisterScoreBook(fileDate: now, writtenAt: now, scores: scores.sorted { ($0.day, $0.kind.rawValue) < ($1.day, $1.kind.rawValue) }, fitness: fitness)
         }
         // As far back as their files reach.
         let range = Array(DayKey.range(today - (SisterScoreFile.keepDays - 1), today))
-        books = [
+        let all: [SiblingApp: SisterScoreBook] = [
             .maria: book(range.flatMap { [Self.mind($0, today), Self.soul($0, today)] }),
             .george: book(range.map { Self.fitness($0, today) }, fitness: FitnessState(day: today, score: 74, change: 4)),
             .nina: book(Self.nutrition(days, range: range, today: today)),
         ]
+        books = all.filter { apps.contains($0.key) }
     }
 
     // MARK: Maria

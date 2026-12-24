@@ -13,8 +13,8 @@ extension BuddyMessage {
 }
 
 extension String {
-    /// "7h 45m" stays on one line. Only for showing: her texts are also compared, copied and checked, always with a normal space.
-    var unbrokenDurations: String { replacingOccurrences(of: #"(\d)h (\d)"#, with: "$1h\u{00A0}$2", options: .regularExpression) }
+    /// "7h 45m" and "52–71 %" stay on one line. Only for showing: her texts are also compared, copied and checked, always with a normal space.
+    var unbrokenDurations: String { replacingOccurrences(of: #"(\d)h (\d)"#, with: "$1h\u{00A0}$2", options: .regularExpression).keepingRanges }
 }
 
 /// Her sentences, one below the other.

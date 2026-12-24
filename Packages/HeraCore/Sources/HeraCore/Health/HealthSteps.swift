@@ -162,16 +162,18 @@ public enum HealthSteps {
     static func rank(_ candidates: [Candidate], shown: Set<String> = [], interests: Set<StandingPartID> = []) -> [Candidate] {
         func fit(_ candidate: Candidate) -> Double { candidate.goal != nil ? 2 : interests.contains(candidate.id.part) ? 1.4 : 1 }
         // Smoke-free starts small in the score and is the biggest step of all, so it doesn't need the half point.
-        var open = candidates.filter { $0.gain >= (fit($0) > 1 || $0.id == .smokeFree ? 0.2 : 0.5) }, chosen: [Candidate] = []
+        // What fits a goal counts from 0.15 on, which is written as 0.2.
+        var open = candidates.filter { $0.gain >= (fit($0) > 1 || $0.id == .smokeFree ? 0.15 : 0.5) }, chosen: [Candidate] = []
         while chosen.count < 3 {
-            // Something from another pillar comes first, and what stood there yesterday keeps a small lead.
+            // What stood there yesterday keeps a small lead.
             func rank(_ candidate: Candidate) -> Double {
                 candidate.gain * candidate.id.ease * fit(candidate) * (shown.contains(candidate.id.rawValue) ? 1.2 : 1)
-                    * pow(0.6, Double(chosen.filter { $0.id.part.pillar == candidate.id.part.pillar }.count))
             }
-            guard let best = open.map(rank).max(), let index = open.firstIndex(where: { rank($0) == best }) else { break }
-            chosen.append(open[index])
-            open.removeAll { $0.id.part == chosen.last?.id.part }
+            // Something from another pillar always comes first, also when it brings less. Else all three can be about the same one.
+            let named = Set(chosen.map(\.id.part.pillar)), others = open.filter { !named.contains($0.id.part.pillar) }, pool = others.isEmpty ? open : others
+            guard let best = pool.map(rank).max(), let next = pool.first(where: { rank($0) == best }) else { break }
+            chosen.append(next)
+            open.removeAll { $0.id.part == next.id.part }
         }
         return chosen
     }

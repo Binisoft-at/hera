@@ -191,7 +191,8 @@ have a default; nothing synced is renamed or removed. Device-only models can cha
 ## Launch arguments
 
 `-Demo` (made-up person, in memory), `-DemoScreen <name>`, `-DemoScroll <n>`, `-DemoAppearance dark` (only with `-Demo`), `-Tour`,
-`-TourStep <id>`. CI's lists are in `Config/ci.env`, the names in `DemoScreens.swift`:
+`-TourStep <id>`. `-DemoAlone YES` makes the made-up person somebody without our other apps (pictures: `scripts/hera/pictures.sh alone`).
+CI's lists are in `Config/ci.env`, the names in `DemoScreens.swift`:
 
 - **Pages**: `home home:morning journal fitness biology biology:share metrics metric:<id> strain recovery sleep stress energy nutrition hrv
   bioage confidence contributor:<id> biomarkers biomarker:<id> labreport programs program newprogram workouts workout insights apps guide guide:bloodtest`.

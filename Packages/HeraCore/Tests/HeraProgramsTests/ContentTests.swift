@@ -105,6 +105,19 @@ struct BuiltInTests {
         }
     }
 
+    /// Home shows the wind-down from the sleep settings too, 45 minutes before the light goes out. Two times under one name look like a mistake.
+    @Test("The session in bed has another name than the start of the evening")
+    func evening() throws {
+        for german in [false, true] {
+            let program = try #require(BuiltInProgram.betterSleep.program(german: german))
+            HeraLanguage.$forced.withValue(german) {
+                #expect(program.items.allSatisfy { $0.title != StatSign.windDown.word.text }, "\(program.items.map(\.title))")
+                // Other AIs copy the example, so its evening session would come back in every plan.
+                #expect(!HeraFileExample.full(german: german).contains("\"\(StatSign.windDown.word.text)\""))
+            }
+        }
+    }
+
     @Test("The 4x4 grows from two to four rounds; a low recovery makes it easy")
     func norwegian() throws {
         let program = try #require(BuiltInProgram.norwegian.program(german: false))

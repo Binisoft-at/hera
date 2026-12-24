@@ -10,7 +10,7 @@ struct PillarParts: View {
     var body: some View {
         if let standing = app.health.standing?.today?[pillar], !app.store.person.isTooYoungForHealthScore {
             let isLeftOut = app.store.person.health.leftOut.contains(pillar.rawValue)
-            PillarCard(standing: standing, isLeftOut: isLeftOut, title: tr("What it stands on", "Worauf er steht"))
+            PillarCard(standing: standing, isLeftOut: isLeftOut, title: tr("What went in", "Was hineinzählt"))
             // On the Mac there is nobody who would work it out again.
             if !app.health.isMirror {
                 RowCard {
@@ -82,8 +82,7 @@ struct HealthPartRow: View {
                 Spacer(minLength: Space.small)
                 if let value = part.value {
                     HStack(spacing: Space.small) {
-                        // Another app's newest number is shown as it is, so it is no average.
-                        if part.source == .hera { StatMark(sign: .average).font(.footnote).foregroundStyle(Palette.label) }
+                        if part.source.isAverage { StatMark(sign: .average).font(.footnote).foregroundStyle(Palette.label) }
                         Text(verbatim: "\(Int(value.rounded()))").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.text)
                     }
                     if !typeSize.isAccessibilitySize { HealthBar(value: value, pillar: part.id.pillar).frame(width: 72) }

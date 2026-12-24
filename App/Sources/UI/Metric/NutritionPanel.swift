@@ -28,6 +28,7 @@ struct NutritionPanel: View {
             MacroCard(macros: food.macros)
             let card = app.scoreCard(.nutrition, in: record)
             MetricReasons(card: card, footnote: food.alcoholText)
+            if food.isFromNina { MetricNote(tr("The score and its parts come from Nina.", "Der Wert und seine Teile kommen von Nina.")) }
             amounts(besides: card)
         }
         water

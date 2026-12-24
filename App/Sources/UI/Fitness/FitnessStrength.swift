@@ -1,7 +1,8 @@
 import SwiftUI
 import HeraCore
 
-/// Sets, lifted weight and how fresh each muscle is. The sets come from George; without him Hera can't know them.
+/// Sets, lifted weight and how fresh each muscle is. The sets come from George. Without him Hera only knows how long somebody
+/// trained, so she shows the time and claims nothing about the muscles.
 struct FitnessStrengthSection: View {
     let span: FitnessSpan
 
@@ -16,19 +17,24 @@ struct FitnessStrengthSection: View {
                     FitnessTotalCard(metric: .hardSets, span: span, title: tr("Sets", "Sätze"))
                     FitnessTotalCard(metric: .liftedVolume, span: span, title: tr("Volume", "Volumen"))
                 }
+            } else if !canHaveSets {
+                FitnessTotalCard(metric: .strengthMinutes, span: span)
             }
-            FitnessFreshnessCard(muscles: muscles)
+            if canHaveSets { FitnessFreshnessCard(muscles: muscles) }
         }
         .task(id: Request(day: app.day, version: app.health.version, sessions: app.store.strength.count)) { await calculate() }
     }
 
     /// The choice of the period stands above, over another section.
     private var source: String {
-        guard SiblingApps.knows(.george) else { return hasSets ? tr("Last \(span.title)", "Letzte \(span.title)") : tr("Estimated from length and effort", "Geschätzt aus Dauer und Anstrengung") }
+        guard SiblingApps.knows(.george) else { return tr("Last \(span.title)", "Letzte \(span.title)") }
         return hasSets ? tr("From George, last \(span.title)", "Aus George, letzte \(span.title)") : tr("Sets and weights from George", "Sätze und Gewichte aus George")
     }
 
     private var hasSets: Bool { !app.health[.hardSets].isEmpty || !app.health[.liftedVolume].isEmpty }
+
+    /// On the Mac nobody tells that George is there, only his sets do.
+    private var canHaveSets: Bool { SiblingApps.knows(.george) || hasSets || !app.store.strength.isEmpty }
 
     private struct Request: Equatable {
         var day: DayKey
@@ -196,9 +202,10 @@ private struct FitnessFreshnessCard: View {
 
     @ViewBuilder private var logFirst: some View {
         if SiblingApps.knows(.george) { logInGeorge } else {
-            EmptyHint(symbol: "dumbbell", title: tr("Do a strength workout", "Mach ein Krafttraining"),
-                      message: tr("Record it as strength training on your watch. I estimate which muscles worked and when they are fresh again.",
-                                  "Zeichne es auf der Uhr als Krafttraining auf. Ich schätze, welche Muskeln gearbeitet haben und wann sie wieder frisch sind."))
+            // Only for a day before the first sets.
+            EmptyHint(symbol: "dumbbell", title: tr("No sets yet", "Noch keine Sätze"),
+                      message: tr("From the first workout with sets on I show which muscles are fresh again.",
+                                  "Ab dem ersten Training mit Sätzen zeige ich, welche Muskeln wieder frisch sind."))
         }
     }
 

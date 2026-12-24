@@ -38,6 +38,16 @@ struct GuideTests {
         }
     }
 
+    /// They stand on pages called "Seele" and "Körper", where "Er" would be somebody else.
+    @Test("The texts about the Health Score and its pillars name what they talk about")
+    func pronouns() {
+        for guide in [MetricID.healthScore, .bodyScore, .mindScore, .soulScore].map(MetricGuide.guide) {
+            for text in [guide.whatItIs, guide.whyItMatters, guide.howFast, guide.howHeraGetsIt, guide.goodToKnow] {
+                #expect(!["Er ", "Sie "].contains(where: text.de.hasPrefix), "\(text.de)")
+            }
+        }
+    }
+
     // MARK: Scores
 
     @Test("Each score explains itself")

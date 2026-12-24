@@ -14,9 +14,10 @@ public struct DemoHealth: Sendable {
     ///   - count: days up to `now`, today included.
     ///   - hasEarlyStart: today began with a meditation and a ride on the bike. The day people look at then has more than a night in it, long
     ///     before the training in the evening.
-    public init(count: Int, now: Date, timeZone: TimeZone, hasEarlyStart: Bool = false) {
+    ///   - hasGeorge: strength training comes from George with every set. Without him the watch records it, and nobody knows the sets.
+    public init(count: Int, now: Date, timeZone: TimeZone, hasEarlyStart: Bool = false, hasGeorge: Bool = true) {
         let today = DayKey(now, timeZone: timeZone), first = today - (count - 1)
-        var builder = Builder(first: first, today: today, now: now, timeZone: timeZone, hasEarlyStart: hasEarlyStart)
+        var builder = Builder(first: first, today: today, now: now, timeZone: timeZone, hasEarlyStart: hasEarlyStart, hasGeorge: hasGeorge)
         for day in DayKey.range(first, today) { builder.night(before: day) }
         for day in DayKey.range(first, today) { builder.day(day) }
         days = builder.result()
@@ -44,13 +45,13 @@ public struct DemoHealth: Sendable {
     }
 
     private struct Builder {
-        let first: DayKey, today: DayKey, now: Date, timeZone: TimeZone, hasEarlyStart: Bool
+        let first: DayKey, today: DayKey, now: Date, timeZone: TimeZone, hasEarlyStart: Bool, hasGeorge: Bool
         var days: [DayKey: HealthDay] = [:]
         var strength: [StrengthSession] = []
         var wake: [DayKey: Date] = [:], asleep: [DayKey: Date] = [:]
 
-        init(first: DayKey, today: DayKey, now: Date, timeZone: TimeZone, hasEarlyStart: Bool) {
-            (self.first, self.today, self.now, self.timeZone, self.hasEarlyStart) = (first, today, now, timeZone, hasEarlyStart)
+        init(first: DayKey, today: DayKey, now: Date, timeZone: TimeZone, hasEarlyStart: Bool, hasGeorge: Bool) {
+            (self.first, self.today, self.now, self.timeZone, self.hasEarlyStart, self.hasGeorge) = (first, today, now, timeZone, hasEarlyStart, hasGeorge)
             for day in DayKey.range(first - 1, today) {
                 let length = Int(day.end(in: timeZone).timeIntervalSince(day.start(in: timeZone)) / 60)
                 days[day] = HealthDay(day: day, timeZoneID: timeZone.identifier, minuteCount: length)
@@ -223,7 +224,7 @@ public struct DemoHealth: Sendable {
             case 0, 2, 4:
                 let session = lift(day, weekday, start: start, &dice)
                 record = workout(.strength, session.end.timeIntervalSince(start) / 60, rate: 118, spread: 17, steps: 8, effort: session.effort ?? 7,
-                                 kcal: 8.4, session: session.id, sets: session.sets.count)
+                                 kcal: 8.4, session: hasGeorge ? session.id : nil, sets: hasGeorge ? session.sets.count : nil)
             case 1: record = workout(.running, dice.between(32, 41), rate: 141, spread: 5, steps: 164, effort: 5, kcal: 11.3, metersPerMinute: 172)
             case 5: record = workout(.running, dice.between(58, 74), rate: 154, spread: 8, steps: 168, effort: 8, kcal: 11.9, metersPerMinute: 178)
             default: return
@@ -261,7 +262,7 @@ public struct DemoHealth: Sendable {
             let names = [0: "Push", 2: "Pull", 4: "Beine"]
             let session = StrengthSession(id: id(day, 2), title: names[weekday] ?? "Training", start: start, end: time.addingTimeInterval(240),
                                           effort: dice.around(7.4, 0.6), sets: sets)
-            if session.end <= now { strength.append(session) }
+            if hasGeorge, session.end <= now { strength.append(session) }
             return session
         }
 

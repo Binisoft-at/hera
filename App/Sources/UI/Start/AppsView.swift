@@ -150,7 +150,7 @@ struct AppsView: View {
             StartRow(symbol: "lock.fill", tint: Palette.label, title: tr("It stays on this device", "Es bleibt auf diesem Gerät"),
                      detail: hasReader
                          ? tr("Every app puts small files into a shared folder, and Hera only reads them. She puts there what her widgets show and, if you like, your day scores for George and Nina.",
-                              "Jede App legt kleine Dateien in einen gemeinsamen Ordner, und Hera liest sie nur. Sie selbst legt dort ab, was ihre Widgets zeigen, und wenn du magst deine Tageswerte für George und Nina.")
+                              "Jede App legt kleine Dateien in einen gemeinsamen Ordner, und Hera liest sie nur. Sie selbst legt dort ab, was ihre Widgets zeigen, und, wenn du magst, deine Tageswerte für George und Nina.")
                          : tr("Every app puts small files into a shared folder, and Hera only reads them. She puts there what her widgets show: today's scores and your plan.",
                               "Jede App legt kleine Dateien in einen gemeinsamen Ordner, und Hera liest sie nur. Sie selbst legt dort ab, was ihre Widgets zeigen: deine Scores von heute und deinen Plan."),
                      trailing: nil)

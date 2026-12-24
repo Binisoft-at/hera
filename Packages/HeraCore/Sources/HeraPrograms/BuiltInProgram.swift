@@ -53,7 +53,7 @@ public enum BuiltInProgram: String, CaseIterable, Identifiable, Sendable {
     card,end,"{{Two weeks done|Zwei Wochen geschafft}}","{{Look at your last nights. Keep the two habits that helped most and drop the rest.|Schau dir deine letzten Nächte an. Behalte die zwei Gewohnheiten, die am meisten geholfen haben, und lass den Rest.}}",day 14,,
 
     type,key,title,text,say,kind,days,time,sound,bell
-    session,wind-down,"{{Wind down|Runterkommen}}","{{Lie down. Put the phone out of reach, the voice is enough.|Leg dich hin. Leg das Handy weg, die Stimme reicht.}}","{{Good evening. [pause 2s] Lie down so that you are comfortable. [pause 4s] The day is over. Whatever is still open can wait until tomorrow. [pause 5s]|Guten Abend. [pause 2s] Leg dich so hin, dass es bequem ist. [pause 4s] Der Tag ist vorbei. Was noch offen ist, hat Zeit bis morgen. [pause 5s]}}",audio,daily,bed-15,rain,
+    session,wind-down,"{{Fall asleep calmly|Ruhig einschlafen}}","{{Lie down. Put the phone out of reach, the voice is enough.|Leg dich hin. Leg das Handy weg, die Stimme reicht.}}","{{Good evening. [pause 2s] Lie down so that you are comfortable. [pause 4s] The day is over. Whatever is still open can wait until tomorrow. [pause 5s]|Guten Abend. [pause 2s] Leg dich so hin, dass es bequem ist. [pause 4s] Der Tag ist vorbei. Was noch offen ist, hat Zeit bis morgen. [pause 5s]}}",audio,daily,bed-15,rain,
 
     type,title,say,kind,duration,breath,style
     step,"{{Slow breath|Langsamer Atem}}","{{Breathe in through your nose. Breathe out a little longer than in. No effort.|Atme durch die Nase ein. Atme etwas länger aus als ein. Ohne Anstrengung.}}",breathe,3m,4-0-6-0,

@@ -102,7 +102,9 @@ public struct HeraMoment: Sendable {
         let known = Set(facts.compactMap(\.metric))
         for metric in Self.extraMetrics where !known.contains(metric) {
             guard let value = record[metric] else { continue }
-            facts.append(HeraFacts.metric(metric, value, day: day, typical: usual(metric)))
+            // It stands among the signals of the night too, so she judges it with the same range as its row.
+            let range = metric == .restingHeartRate ? series[metric].map { MetricGlance(metric, series: $0, on: day).range } : nil
+            facts.append(HeraFacts.metric(metric, value, day: day, typical: usual(metric), low: range?.low, high: range?.high))
         }
         for metric in Self.weekly {
             guard let series = series[metric], let fact = HeraFacts.week(metric, values: series.dictionary(from: day - 14, to: day), until: day) else { continue }
