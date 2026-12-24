@@ -29,12 +29,13 @@ struct EnergyPage: View {
                 }
                 if isCurrent {
                     if snapshot.energy.count > 1 {
+                        let ribbon = DayRibbon(snapshot: snapshot, now: date)
                         VStack(spacing: 2) {
-                            EnergyRibbon(ribbon: DayRibbon(snapshot: snapshot, now: date))
+                            EnergyRibbon(ribbon: ribbon)
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(tr("Energy through the day", "Energie über den Tag"))
                                 .accessibilityValue(spokenEnd)
-                            times
+                            times(ribbon.domain)
                         }
                     }
                 } else {
@@ -71,15 +72,15 @@ struct EnergyPage: View {
         return last.isForecast && abs(bedtime.timeIntervalSince(last.date)) <= 1_800
     }
 
-    /// The first and the last hour of the curve, so its length means something.
-    private var times: some View {
+    /// The first and the last hour of the chart, so its length means something.
+    private func times(_ domain: ClosedRange<Date>) -> some View {
         HStack {
-            Text((snapshot.energy.first?.date).map { ClockTime($0).text } ?? "").foregroundStyle(Palette.label).accessibilityHidden(true)
+            Text(ClockTime(domain.lowerBound).text).foregroundStyle(Palette.label).accessibilityHidden(true)
             Spacer(minLength: 0)
             if endsAtBedtime, let bedtime = snapshot.bedtime {
                 lightsOut(bedtime)
             } else {
-                Text((snapshot.energy.last?.date).map { ClockTime($0).text } ?? "").foregroundStyle(Palette.label).accessibilityHidden(true)
+                Text(ClockTime(domain.upperBound).text).foregroundStyle(Palette.label).accessibilityHidden(true)
             }
         }
         .font(.caption2.monospacedDigit())
