@@ -256,7 +256,7 @@ struct NutritionTests {
         input.totals[.water] = 300
         input.totals[.caffeine] = 900
         #expect(NutritionEngine.day(input).score == score)
-        #expect(NutritionEngine.day(input).waterText == "0.3 of 2.5\u{00A0}l")
+        #expect(NutritionEngine.day(input).waterText == "0.3\u{00A0}/\u{00A0}2.5\u{00A0}l")
     }
 
     private struct Golden: Decodable {

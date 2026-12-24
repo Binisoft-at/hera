@@ -287,11 +287,11 @@ public struct SleepTiming: Codable, Equatable, Sendable {
     public var usualMiddle: Int?
     /// The average time of waking up of the same 14 days.
     public var usualWake: Int?
-    /// The planned lights out.
-    public var targetBedtime: Int
+    /// The planned lights out. nil while the week is only a suggestion: nobody is measured against a plan they never made.
+    public var targetBedtime: Int?
 
     public init(lightsOut: Int, fellAsleep: Int, wokeUp: Int, middle: Int, usualMiddle: Int? = nil, usualWake: Int? = nil,
-                targetBedtime: Int) {
+                targetBedtime: Int? = nil) {
         self.lightsOut = lightsOut
         self.fellAsleep = fellAsleep
         self.wokeUp = wokeUp
@@ -306,7 +306,7 @@ public struct SleepTiming: Codable, Equatable, Sendable {
     /// Woke up later (+) or earlier (−) than usual.
     public var wakeShift: Int? { usualWake.map { ClockMinutes.signedDifference(wokeUp, $0) } }
     /// After (+) or before (−) the planned bedtime.
-    public var late: Int { ClockMinutes.signedDifference(lightsOut, targetBedtime) }
+    public var late: Int? { targetBedtime.map { ClockMinutes.signedDifference(lightsOut, $0) } }
 }
 
 /// One main sleep with everything Hera shows about it. It belongs to the day of waking up. Holds codes and numbers only.

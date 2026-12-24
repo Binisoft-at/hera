@@ -20,5 +20,14 @@ public struct HealthReach: Equatable, Sendable {
     public var isPhoneOnly: Bool { hasSteps && !hasPulse }
 
     /// What to say instead of "No data". nil = the word as today.
-    public func word(_ kind: ScoreKind, state: ScoreState) -> String? { nil }
+    public func word(_ kind: ScoreKind, state: ScoreState) -> String? {
+        // A night that is still running and a Mac without an iPhone have their own words.
+        guard case .noData(let reason) = state, reason != .nightRunning, reason != .notOnThisDevice else { return nil }
+        switch kind {
+        case .recovery where !hasNightPulse: return tr("Needs a pulse at night", "Braucht Puls in der Nacht")
+        case .sleep where !hasSleep: return tr("Enter the night", "Nacht eintragen")
+        case .stress where !hasPulse, .energy where !hasPulse: return tr("Needs a pulse", "Braucht einen Puls")
+        default: return nil
+        }
+    }
 }

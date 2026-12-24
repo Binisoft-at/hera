@@ -92,12 +92,15 @@ public extension SleepSettings {
         (1...7).compactMap { weekday in week.first { $0.weekday == weekday } ?? Self.defaultWeek.first { $0.weekday == weekday } }
     }
 
+    /// A morning somebody set themselves makes the week theirs.
     mutating func set(_ morning: Morning) {
+        weekIsSuggested = false
         week = fullWeek.map { $0.weekday == morning.weekday ? morning : $0 }
     }
 
     /// Gives other mornings the times and the alarm of this one.
     mutating func copy(_ morning: Morning, to weekdays: Set<Int>) {
+        weekIsSuggested = false
         week = fullWeek.map { day in
             weekdays.contains(day.weekday) ? Morning(weekday: day.weekday, wake: morning.wake, bedtime: morning.bedtime, alarm: morning.alarm) : day
         }

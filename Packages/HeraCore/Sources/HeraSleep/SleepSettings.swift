@@ -72,6 +72,50 @@ public struct SleepSettings: Codable, Equatable, Sendable {
         Morning(weekday: $0.weekday, wake: ClockTime(minutes: $0.wake), bedtime: ClockTime(minutes: $0.bedtime), alarm: $0.alarmOn)
     }
 
+    /// A night as the learned week sees it, minutes after midnight.
+    public struct KnownNight: Equatable, Sendable {
+        /// The day of waking up.
+        public var day: DayKey
+        public var fellAsleep: Int
+        public var wokeUp: Int
+
+        public init(day: DayKey, fellAsleep: Int, wokeUp: Int) {
+            self.day = day
+            self.fellAsleep = fellAsleep
+            self.wokeUp = wokeUp
+        }
+    }
+
+    /// Four weekends.
+    public static let learningDays = 28
+    /// Workdays and free days each need this many before their times mean something.
+    public static let learningNights = 3
+
+    /// The week as it was lived in the four weeks before a day: medians, workdays and free days apart. Too few nights leave the default
+    /// morning. The alarms stay the default ones, because the need reads from them which nights ended on their own.
+    public static func learnedWeek(_ nights: [KnownNight], workdays: Set<Int>, before day: DayKey) -> [Morning] {
+        func times(_ isWorkday: Bool) -> (wake: ClockTime, bedtime: ClockTime)? {
+            let known = nights.filter { $0.day < day && $0.day >= day - learningDays && workdays.contains($0.day.weekday) == isWorkday }
+            guard known.count >= learningNights, let wake = median(known.map(\.wokeUp)), let asleep = median(known.map(\.fellAsleep)) else { return nil }
+            // Falling asleep takes 5 to 20 minutes when it goes well.
+            return (ClockTime(minutes: roundedToFive(wake)), ClockTime(minutes: roundedToFive(asleep - 15)))
+        }
+        let work = times(true), free = times(false)
+        return defaultWeek.map { morning in
+            guard let known = workdays.contains(morning.weekday) ? work : free else { return morning }
+            return Morning(weekday: morning.weekday, wake: known.wake, bedtime: known.bedtime, alarm: morning.alarm)
+        }
+    }
+
+    /// The middle of clock times: 23:50, 00:10 and 00:30 give 00:10.
+    private static func median(_ times: [Int]) -> Double? {
+        // Times spread evenly around the clock have no middle; then the first one is as good a start as any.
+        guard let center = ClockMinutes.mean(times) ?? times.first else { return nil }
+        return Stats.median(times.map { Double(ClockMinutes.signedDifference($0, center)) }).map { Double(center) + $0 }
+    }
+
+    private static func roundedToFive(_ minutes: Double) -> Int { Int((minutes / 5).rounded()) * 5 }
+
     /// Serena's default sleep goal, 8 hours.
     public static let defaultGoalMinutes = SerenaSettings().sleepGoalMinutes
 

@@ -38,8 +38,8 @@ public extension SleepDriver {
             tr("How much of the time in bed was sleep, how long you were awake and how often you woke up. When nobody recorded the breaks, only the first of the three counts.",
                "Wie viel der Zeit im Bett du geschlafen hast, wie lange du wach warst und wie oft du aufgewacht bist. Hat niemand die Wachphasen aufgezeichnet, zählt nur das Erste.")
         case .timing:
-            tr("The middle of your night and your wake-up time against your usual ones, and your bedtime against the plan. Going to bed earlier costs no points when you wake up as usual.",
-               "Die Mitte deiner Nacht und deine Aufwachzeit im Vergleich zu sonst, dazu deine Bettzeit im Vergleich zum Plan. Früher ins Bett gehen kostet keine Punkte, wenn du wie sonst aufwachst.")
+            tr("The middle of your night and your wake-up time against your usual ones, and your bedtime against your plan, when you have one. Going to bed earlier costs no points when you wake up as usual.",
+               "Die Mitte deiner Nacht und deine Aufwachzeit im Vergleich zu sonst, dazu deine Bettzeit im Vergleich zum Plan, wenn du einen hast. Früher ins Bett gehen kostet keine Punkte, wenn du wie sonst aufwachst.")
         case .depth:
             tr("The shares of deep and REM sleep. They count little, because a watch can only estimate sleep stages.",
                "Die Anteile von Tief- und REM-Schlaf. Sie zählen wenig, weil eine Uhr die Schlafphasen nur schätzen kann.")
@@ -80,7 +80,8 @@ public extension SleepNight {
     var headline: String {
         let asleep = HeraFormat.duration(minutes: asleepMinutes)
         if sourceName != nil, asleepMinutes < SleepEngine.shortNightMinutes {
-            return tr("Very short: \(asleep) asleep. Was the watch charging?", "Sehr kurz: \(asleep) Schlaf. Hing die Uhr am Ladegerät?")
+            let device = sourceName == "Apple Watch" ? tr("watch", "die Uhr") : tr("device", "das Gerät")
+            return tr("Very short: \(asleep) asleep. Was the \(device) charging?", "Sehr kurz: \(asleep) Schlaf. Hing \(device) am Ladegerät?")
         }
         let base = switch band {
         case .excellent: tr("An excellent night: \(asleep) asleep.", "Eine ausgezeichnete Nacht: \(asleep) Schlaf.")
@@ -123,7 +124,7 @@ public extension SleepNight {
         } else {
             tr("You slept about as much as you needed.", "Du hast ungefähr so viel geschlafen, wie du gebraucht hast.")
         }
-        return ScoreRowText(title: SleepDriver.duration.title, value: tr("\(asleep) of \(goal)", "\(asleep) von \(goal)"),
+        return ScoreRowText(title: SleepDriver.duration.title, value: HeraFormat.ratio(asleep, goal),
                          explanation: explanation)
     }
 
@@ -161,8 +162,7 @@ public extension SleepNight {
         guard let awakenings else {
             return ScoreRowText(title: title, value: "\(share) · " + tr("\(awake) awake", "\(awake) wach"), explanation: explanation)
         }
-        let times = awakenings == 1 ? tr("woke up once", "1-mal wach") : tr("woke up \(awakenings) times", "\(awakenings)-mal wach")
-        return ScoreRowText(title: title, value: "\(share) · \(times) · \(awake)", explanation: explanation)
+        return ScoreRowText(title: title, value: "\(share) · " + tr("\(awakenings)× awake", "\(awakenings)× wach") + " · \(awake)", explanation: explanation)
     }
 
     private var timingText: ScoreRowText {
@@ -208,8 +208,11 @@ public extension SleepNight {
     private var latencyText: ScoreRowText {
         let title = SleepDriver.latency.title
         guard let latencyMinutes else {
-            return ScoreRowText(title: title, value: "–", explanation: tr("Your watch doesn't record when you turn off the lights, so this part is left out.",
-                                                                       "Deine Uhr merkt sich nicht, wann du das Licht ausmachst. Darum zählt dieser Teil nicht mit."))
+            return ScoreRowText(title: title, value: "–", explanation: serena != nil || SiblingApps.knows(.serena)
+                ? tr("Your watch doesn't record when you turn off the lights, so this part is left out.",
+                     "Deine Uhr merkt sich nicht, wann du das Licht ausmachst. Darum zählt dieser Teil nicht mit.")
+                : tr("It isn't known when you turned off the light, so this part is left out. You can add it on this page.",
+                     "Es ist nicht bekannt, wann du das Licht ausgemacht hast. Darum zählt dieser Teil nicht mit. Du kannst es auf dieser Seite ergänzen."))
         }
         let took = HeraFormat.duration(minutes: latencyMinutes)
         let explanation = if latencyMinutes < 5 {
@@ -236,7 +239,7 @@ private extension SleepTiming {
         let forBed = SleepScore.timingScore(midpointDeviation: nil, minutesLateForBed: late) ?? 100
         func amount(_ minutes: Int) -> String { HeraFormat.duration(minutes: Double(abs(minutes))) }
 
-        if late > 15, forBed < forMiddle, forBed <= forWaking {
+        if let late, let targetBedtime, late > 15, forBed < forMiddle, forBed <= forWaking {
             let target = ClockTime(minutes: targetBedtime).text
             return tr("You went to bed \(amount(late)) after your planned \(target).",
                       "Du bist \(amount(late)) nach deiner geplanten Zeit (\(target)) ins Bett gegangen.")
@@ -248,10 +251,11 @@ private extension SleepTiming {
             return first + tr(" A steady wake-up time keeps your rhythm steady.", " Eine feste Aufwachzeit hält deinen Rhythmus stabil.")
         }
         guard let shift else {
-            return wakeShift == nil
-                ? tr("You went to bed on time. Your usual time is known after three nights.",
-                     "Du bist rechtzeitig ins Bett gegangen. Deine übliche Zeit kennt Hera nach drei Nächten.")
-                : tr("You slept at your usual time.", "Du hast zu deiner üblichen Zeit geschlafen.")
+            guard wakeShift != nil else {
+                let soon = tr("Your usual time is known after three nights.", "Deine übliche Zeit kennt Hera nach drei Nächten.")
+                return targetBedtime == nil ? soon : tr("You went to bed on time. ", "Du bist rechtzeitig ins Bett gegangen. ") + soon
+            }
+            return tr("You slept at your usual time.", "Du hast zu deiner üblichen Zeit geschlafen.")
         }
         guard abs(shift) > 20 else { return tr("You slept at your usual time.", "Du hast zu deiner üblichen Zeit geschlafen.") }
         if early {

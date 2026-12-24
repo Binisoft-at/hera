@@ -43,6 +43,25 @@ struct SleepDayTests {
         #expect(record.night?.awakeMinutes == nil && record[.awakeMinutes] == nil && record[.awakenings] == nil)
     }
 
+    /// What `setSleepNote` asks for: the days from the noted one on are calculated again, and nothing before it.
+    @Test func aNightEnteredThreeDaysLaterCountsFromThere() async throws {
+        let demo = DemoHealth(count: 40, now: DayCalculatorTests.now, timeZone: DayCalculatorTests.zone), today = DayCalculatorTests.today, day = today - 3
+        var days = demo.days
+        for index in days.indices { days[index].sleep.removeAll { DayKey($0.end.addingTimeInterval(6 * 3_600), timeZone: DayCalculatorTests.zone) == day } }
+        var inputs = DayCalculatorTests.inputs(demo)
+        let store = MemoryDayStore(days: days), calculator = DayCalculator(store: store)
+        let before = try await calculator.run(from: nil, inputs: inputs)
+        #expect(before.records.first { $0.day == day }?.night == nil)
+        let draft = SleepNoteDraft(day: day, note: nil, night: nil, inBed: nil, morning: SleepSettings.defaultWeek[0], timeZone: DayCalculatorTests.zone)
+        inputs.person.sleepNotes[day.text] = draft.note()
+        let after = try await calculator.run(from: day, inputs: inputs)
+        #expect(after.records.count == 4 && after.records.first?.night?.usesNote == true && after.records.first?.night?.score.value != nil)
+        // The nights after it know about it, and the whole history would come to the same.
+        #expect(after.records.last?.night?.bank.nights.contains { $0.day == day } == true)
+        let whole = try await calculator.run(from: nil, inputs: inputs)
+        #expect(whole.records.suffix(4).map(\.night) == after.records.map(\.night))
+    }
+
     @Test func aStoredNightFromBeforeCanStillBeRead() throws {
         let record = try #require(DayRunTests.all.last { $0.record.night != nil }).record
         var stored = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(record)) as? [String: Any])
