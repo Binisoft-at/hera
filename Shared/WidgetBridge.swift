@@ -29,21 +29,29 @@ enum WidgetBridge {
         }
     }
 
-    /// Writes the snapshot and reloads the widgets when a face would change.
-    static func publish(_ snapshot: HeraSnapshot) {
-        guard let file else { return }
+    /// Writes the snapshot and reloads the widgets when a face would change. Returns what was there before.
+    @discardableResult
+    static func publish(_ snapshot: HeraSnapshot) -> HeraSnapshot? {
+        guard let file else { return nil }
         let snapshot = snapshot.forWidgets, before = file.read()
         do {
             try file.write(snapshot)
             protect(file.url)
         } catch {
             AppLog.warning("Widget snapshot not written: \(error.localizedDescription)", category: "widgets")
-            return
+            return before
         }
-        guard !snapshot.looksLike(before) else { return }
+        guard !snapshot.looksLike(before) else { return before }
         #if os(iOS) || os(watchOS)
         WidgetCenter.shared.reloadAllTimelines()
         #endif
+        return before
+    }
+
+    /// Today's night as the watch calculated it, while the widgets still show that one.
+    static var nightFromWatch: HeraSnapshot? {
+        guard let known = file?.read(), known.isFromWatch == true, known.day == DayKey(Date()) else { return nil }
+        return known
     }
 
     /// The snapshot to show. It brings the language chosen on the iPhone, because widgets and the watch have no setting

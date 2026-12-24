@@ -108,9 +108,7 @@ final class MorningCenter {
             return
         }
         let health = await app.health.healthDay(today)
-        let signs = WakeSigns(now: now, openedAt: openedAt, isPhoneInUse: Self.isPhoneInUse, serena: Self.wake,
-                              usualWake: WakeHabit.usual(app.health[.wakeTime], on: today))
-        let state = WakeState(record, health: health, signs: signs)
+        let state = WakeState(record, health: health, signs: signs(now: now))
         let next = MorningStep.next(state, on: today, memory: memory, shownFor: shownFor(state, now), now: now)
         switch next.step {
         case .nothing: break
@@ -121,6 +119,12 @@ final class MorningCenter {
         case .correct: await correct(record)
         }
         keep(next.memory)
+    }
+
+    /// Everything on this iPhone that says whether somebody is up.
+    func signs(now: Date) -> WakeSigns {
+        WakeSigns(now: now, openedAt: openedAt, isPhoneInUse: Self.isPhoneInUse, serena: Self.wake,
+                  usualWake: app.flatMap { WakeHabit.usual($0.health[.wakeTime], on: DayKey(now)) })
     }
 
     /// How long the finished night has been on the screen. Another look follows when that is long enough.
