@@ -6,6 +6,8 @@ import HeraSleep
 
 /// Everything about the person that only this device keeps: body, questionnaire, sleep plan, food goals.
 public struct Person: Codable, Equatable, Sendable {
+    /// What Hera calls the person. nil until they say it.
+    public var name: String?
     public var profile: Profile
     public var answers: BioAnswers
     public var sleep: SleepSettings
@@ -22,6 +24,8 @@ public struct Person: Codable, Equatable, Sendable {
     public var labNames: [String: String]
     /// Finn's categories linked with a journal factor.
     public var spendingFactors: [String: String]
+    /// What counts in the Health Score.
+    public var health: HealthChoices
     public var startedOn: DayKey
 
     public init(profile: Profile = Profile(), answers: BioAnswers = BioAnswers(), startedOn: DayKey) {
@@ -37,11 +41,22 @@ public struct Person: Codable, Equatable, Sendable {
         labs = LabSettings()
         labNames = [:]
         spendingFactors = [:]
+        health = HealthChoices()
         self.startedOn = startedOn
     }
 
+    /// Somebody who starts with this version: their sleep times are only a suggestion until they set their own, and deep and REM sleep are
+    /// judged by their age. Who was here before keeps today's numbers.
+    public static func fresh(on day: DayKey) -> Person {
+        var person = Person(startedOn: day)
+        person.sleep.weekIsSuggested = true
+        person.sleep.ageForStageRanges = 0
+        return person
+    }
+
     private enum Keys: String, CodingKey {
-        case profile, answers, sleep, sleepNotes, nutrition, switchedOffNutrition, foodDays, caffeine, gramsPerDrink, labs, labNames, spendingFactors, startedOn
+        case name, profile, answers, sleep, sleepNotes, nutrition, switchedOffNutrition, foodDays, caffeine, gramsPerDrink, labs, labNames, spendingFactors
+        case health, startedOn
     }
 
     /// Every part can be missing or unreadable after an update without losing the others.
@@ -49,6 +64,7 @@ public struct Person: Codable, Equatable, Sendable {
         let box = try decoder.container(keyedBy: Keys.self)
         self.init(startedOn: try box.decode(DayKey.self, forKey: .startedOn))
         func take<Value: Decodable>(_ key: Keys, _ value: inout Value) { if let known = try? box.decode(Value.self, forKey: key) { value = known } }
+        name = (try? box.decodeIfPresent(String.self, forKey: .name)) ?? nil
         take(.profile, &profile)
         take(.answers, &answers)
         take(.sleep, &sleep)
@@ -61,6 +77,7 @@ public struct Person: Codable, Equatable, Sendable {
         take(.labs, &labs)
         take(.labNames, &labNames)
         take(.spendingFactors, &spendingFactors)
+        take(.health, &health)
     }
 
     /// Biological Age and the lab values both need to know. It is an answer of the questionnaire, and the settings show the same one.

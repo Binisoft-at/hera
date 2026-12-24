@@ -52,6 +52,8 @@ public struct SleepSettings: Codable, Equatable, Sendable {
     /// Age for the healthy ranges of deep and REM sleep. nil = adult ranges, which Serena also uses until a birth year is
     /// entered there. `Person.sleepSettings(on:)` keeps the number up to date.
     public var ageForStageRanges: Int?
+    /// The week is only a suggestion the person hasn't looked at yet. nil or false = their own.
+    public var weekIsSuggested: Bool?
 
     public init(week: [Morning] = SleepSettings.defaultWeek, oneOffs: [OneOff] = [], workdays: Set<Int> = [1, 2, 3, 4, 5],
                 windDownMinutes: Int = 45, sourcePriority: [String] = [], ignoredSources: Set<String> = [],

@@ -20,6 +20,8 @@ public extension HeraSnapshot {
         if phone.day < own.day {
             var result = own
             result.presenceRaw = phone.presenceRaw
+            // Only the iPhone knows it, and it has a day of its own.
+            result.health = phone.health
             // Between midnight and four, or when the context knew nothing about this day.
             if own.questions.isEmpty { (result.questions, result.questionsDay) = (phone.questions, phone.questionsDay ?? phone.day) }
             return result
@@ -28,7 +30,7 @@ public extension HeraSnapshot {
         guard !knowsNight || isOwnNewer else { return phone }
         var result = phone
         result.take([.strain, .stress, .energy], from: own)
-        result.energy = own.energy
+        (result.energy, result.phases) = (own.energy, own.phases)
         if !knowsNight {
             result.take([.sleep, .recovery], from: own)
             (result.strainTarget, result.headline, result.insight, result.bedtime) = (own.strainTarget, own.headline, own.insight, own.bedtime)

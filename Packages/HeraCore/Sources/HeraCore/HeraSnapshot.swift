@@ -51,6 +51,41 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         }
     }
 
+    /// The night, a workout, a meditation: what the curve is cut into.
+    public struct Phase: Codable, Equatable, Sendable {
+        /// `DayRibbon.Phase.Kind`. One that only a newer iPhone knows is left out.
+        public var kind: String
+        public var from: Date
+        public var to: Date
+        public var symbol: String
+
+        public init(kind: String, from: Date, to: Date, symbol: String) {
+            self.kind = kind
+            self.from = from
+            self.to = to
+            self.symbol = symbol
+        }
+    }
+
+    /// The Health Score in whole numbers. It has a day of its own.
+    public struct Health: Codable, Equatable, Sendable {
+        public var value, body, mind, soul: Int?
+        public var word: String?
+        /// Against 28 days before. nil when hardly anything moved.
+        public var change: Int?
+        public var day: DayKey
+
+        public init(value: Int? = nil, body: Int? = nil, mind: Int? = nil, soul: Int? = nil, word: String? = nil, change: Int? = nil, day: DayKey) {
+            self.value = value
+            self.body = body
+            self.mind = mind
+            self.soul = soul
+            self.word = word
+            self.change = change
+            self.day = day
+        }
+    }
+
     /// A journal question that can be answered on the watch.
     public struct Question: Codable, Equatable, Identifiable, Sendable {
         public var id: String
@@ -130,6 +165,9 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
     public var readAt: Date?
     /// The watch has calculated the night itself.
     public var isFromWatch: Bool?
+    /// What `energy` is cut into. This and `health` are nil in snapshots of older versions.
+    public var phases: [Phase]?
+    public var health: Health?
 
     public init(day: DayKey, updatedAt: Date, isGerman: Bool = false, scores: [Score] = [], strainTarget: ClosedRange<Double>? = nil,
                 headline: String = "", insight: String = "", energy: [CurvePoint] = [], questions: [Question] = [],
@@ -196,6 +234,10 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
             }
             parts += [snapshot.day.text, snapshot.questionsDay?.text ?? "", snapshot.headline, snapshot.insight]
             parts += ["\(snapshot.isGerman)", "\(minute(snapshot.bedtime))", snapshot.presence.rawValue, "\(minute(snapshot.settlesAt))"]
+            if let health = snapshot.health {
+                let numbers: [Int] = [health.value, health.body, health.mind, health.soul, health.change].map { $0 ?? -100 }
+                parts.append("\(health.day.text) \(health.word ?? "") \(numbers)")
+            }
             parts.append(snapshot.strainTarget.map { "\($0.lowerBound.rounded(.down))–\($0.upperBound.rounded(.down))" } ?? "")
             return parts
         }
@@ -213,6 +255,7 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         copy.questionsDay = nil
         copy.strainTarget = nil
         copy.bedtime = nil
+        copy.phases = nil
         // They show Hera only when there is no snapshot at all.
         copy.presenceRaw = nil
         return copy

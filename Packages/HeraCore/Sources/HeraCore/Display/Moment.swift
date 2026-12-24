@@ -40,6 +40,7 @@ public struct HeraMoment: Sendable {
     public var openQuestions: Int
     public var bioAge: BioAgeResult?
     public var labs: Labs?
+    public var health: HealthHistory?
     public var workoutNames: [UUID: String]
     /// Is the night over? Until it is, the watch and the widgets show Sleep and Recovery as "about".
     public var wake: WakeState?
@@ -51,7 +52,7 @@ public struct HeraMoment: Sendable {
     public init(record: DayRecord, series: [MetricID: MetricSeries] = [:], profile: Profile = Profile(), bedtime: BedtimePlan? = nil,
                 caffeine: CaffeineDay? = nil, forecast: EnergyForecast? = nil, plan: [HeraPlanItem] = [],
                 questions: [HeraSnapshot.Question] = [], questionsDay: DayKey? = nil, planItems: [HeraSnapshot.PlanItem] = [], openQuestions: Int = 0,
-                bioAge: BioAgeResult? = nil, labs: Labs? = nil, workoutNames: [UUID: String] = [:], now: Date, timeZone: TimeZone = .current) {
+                bioAge: BioAgeResult? = nil, labs: Labs? = nil, health: HealthHistory? = nil, workoutNames: [UUID: String] = [:], now: Date, timeZone: TimeZone = .current) {
         self.record = record
         self.series = series
         self.profile = profile
@@ -65,6 +66,7 @@ public struct HeraMoment: Sendable {
         self.openQuestions = openQuestions
         self.bioAge = bioAge
         self.labs = labs
+        self.health = health
         self.workoutNames = workoutNames
         self.now = now
         self.timeZone = timeZone
@@ -129,6 +131,7 @@ public struct HeraMoment: Sendable {
                                             high: bioAge.shownRange?.upperBound, day: day)
         }
         if let labs { facts += HeraFacts.labs(total: labs.total, outside: labs.outside, reportDay: labs.day) }
+        if let health { facts += health.buddyFacts }
         return facts
     }
 
@@ -183,7 +186,9 @@ public struct HeraMoment: Sendable {
         }
         let past = record.energy.curve.filter { $0.date <= now }
         // A point every half hour is enough for a face as small as a complication.
-        let thin = past.enumerated().filter { $0.offset % 2 == 0 || $0.offset == past.count - 1 }.map(\.element)
+        // The ends of a phase stay, so that the watch cuts the line where it belongs.
+        let phases = shownPhases(), ends = Set(phases.flatMap { [$0.from, $0.to] })
+        let thin = past.enumerated().filter { $0.offset % 2 == 0 || $0.offset == past.count - 1 || ends.contains($0.element.date) }.map(\.element)
         let curve = thin.map { HeraSnapshot.CurvePoint(date: $0.date, value: $0.value) }
             + (forecast?.curve.dropFirst().enumerated().filter { $0.offset % 2 == 1 }.map { HeraSnapshot.CurvePoint(date: $0.element.date, value: $0.element.value, isForecast: true) } ?? [])
         var snapshot = HeraSnapshot(day: day, updatedAt: now, isGerman: HeraLanguage.isGerman, scores: scores,
@@ -194,7 +199,16 @@ public struct HeraMoment: Sendable {
         snapshot.nightEnd = record.night?.wokeUp
         snapshot.settlesAt = wake?.settlesAt(record, now: now)
         snapshot.readAt = readAt
+        snapshot.phases = phases
+        snapshot.health = health.flatMap(HeraSnapshot.Health.init)
         return snapshot
+    }
+
+    /// The most important ones of the energy line. A walk or a tense hour would be too much on a wrist.
+    private func shownPhases() -> [HeraSnapshot.Phase] {
+        DayRibbon.energy(record, forecast: forecast).phases.filter { $0.kind != .active && $0.kind != .tense }
+            .sorted { ($0.weight, $1.from) > ($1.weight, $0.from) }.prefix(6).sorted { $0.from < $1.from }
+            .map { HeraSnapshot.Phase(kind: $0.kind.rawValue, from: $0.from, to: $0.to, symbol: $0.symbol) }
     }
 
     /// The numbers behind a reason. The parts of Strain add up to it, in % as on its page: "19 of 19" says nothing on a widget. No steps,
@@ -215,5 +229,18 @@ public extension DayRecord {
 
     var fatigueAlert: HeraAlert? {
         fatigue.map { flag in HeraAlert(id: "fatigue", title: .both { flag.title }, text: .both { flag.text }, day: day) }
+    }
+}
+
+public extension HeraSnapshot.Health {
+    /// nil without a standing.
+    init?(_ history: HealthHistory) {
+        guard let today = history.today else { return nil }
+        func whole(_ value: Double?) -> Int? { value.map { Int($0.rounded()) } }
+        // Less than 1.5 points in four weeks is no change.
+        let before = history.standings.first { $0.day == today.day - 28 }?.value
+        let change = today.value.flatMap { value in before.map { value - $0 } }.flatMap { abs($0) >= 1.5 ? whole($0) : nil }
+        self.init(value: whole(today.value), body: whole(today[.body]?.value), mind: whole(today[.mind]?.value), soul: whole(today[.soul]?.value),
+                  word: today.word?.title, change: change, day: today.day)
     }
 }

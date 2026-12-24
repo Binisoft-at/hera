@@ -109,9 +109,9 @@ struct SettingsLogicTests {
     @Test("Every field of the person is on one of the pages") func mergeIsComplete() throws {
         // A new field has to be added to `take(_:since:)` too, otherwise its page would not save.
         let fields = Mirror(reflecting: Person(startedOn: Self.day)).children.compactMap(\.label)
-        #expect(fields.count == 13)
+        #expect(fields.count == 15)
         #expect(Mirror(reflecting: Profile()).children.count == 8)
-        #expect(Mirror(reflecting: SleepSettings()).children.count == 7)
+        #expect(Mirror(reflecting: SleepSettings()).children.count == 8)
         #expect(Mirror(reflecting: NutritionTargets()).children.count == 6)
     }
 

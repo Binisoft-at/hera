@@ -382,6 +382,29 @@ extension DayRibbon {
     }
 }
 
+public extension DayRibbon {
+    /// The energy line from what the watch and the widgets have. Without phases (an older iPhone) it is one line.
+    init(snapshot: HeraSnapshot, now: Date) {
+        let points = snapshot.energy.filter { !$0.isForecast }.map { Point(date: $0.date, value: $0.value) }
+        let phases = (snapshot.phases ?? []).compactMap { phase in
+            Phase.Kind(rawValue: phase.kind).map {
+                Phase(id: "\(phase.kind)-\(Int(phase.from.timeIntervalSince1970))", kind: $0, start: phase.from, end: phase.to, from: phase.from, to: phase.to,
+                      isPlanned: $0 == .sleep && phase.from > (points.last?.date ?? now))
+            }
+        }
+        let first = points.first?.date ?? now, isRunning = snapshot.isCurrent(at: now) && !points.isEmpty
+        var pieces = Self.pieces(points, phases: phases, reach: 0, sharesEdges: true)
+        let ahead = points.suffix(1) + snapshot.energy.filter { $0.isForecast && $0.date > (points.last?.date ?? first) }.map { Point(date: $0.date, value: $0.value, isEstimated: true) }
+        if ahead.count > 1 { pieces.append(Piece(id: pieces.count, points: Array(ahead), isForecast: true)) }
+        let end = [ahead.count > 1 || !isRunning ? ahead.last?.date : first.addingTimeInterval(86_400), phases.last?.to].compactMap { $0 }.max() ?? first
+        self.init(topic: .energy, timeZone: .current, domain: first...max(end, first.addingTimeInterval(3_600)), lines: [0, 50, 100], pieces: pieces, phases: phases, marks: [])
+        self.now = isRunning ? snapshot.energyNow(at: now).map { Point(date: min(max(now, first), domain.upperBound), value: $0) } : nil
+        lowest = points.min { $0.value < $1.value }
+        highest = points.max { $0.value < $1.value }
+        atBedtime = ahead.count > 1 ? ahead.last : nil
+    }
+}
+
 /// Where the pieces of a line end, so that a gap of the same width stands between any two of them.
 public enum RibbonSeam {
     public struct Piece: Equatable, Sendable {
