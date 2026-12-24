@@ -49,7 +49,8 @@ struct MetricTile: View {
         Button { app.open(.metric(metric)) } label: {
             VStack(alignment: .leading, spacing: 4) {
                 // The name has the whole width: "Handgelenktemperatur" doesn't fit beside the rail.
-                Label(metric.title, systemImage: metric.symbol)
+                Label(metric.shortTitle, systemImage: metric.symbol)
+                    .accessibilityLabel(metric.title)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(metric.tint)
                     .lineLimit(1)
@@ -85,7 +86,7 @@ struct MetricTile: View {
             // In the corner of the tile, clear of a long value such as "46,1 ml/kg/min".
             .overlay(alignment: .bottomTrailing) {
                 if hasLine {
-                    Sparkline(values: glance.line, colors: metric.gradient, reference: metric.info.zero, size: Self.line).opacity(0.9).padding(Space.medium)
+                    Sparkline(values: recent(glance.line), colors: metric.gradient, reference: metric.info.zero, size: Self.line).padding(Space.medium)
                 }
             }
             .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
@@ -94,6 +95,12 @@ struct MetricTile: View {
         .metricMenu(metric)
         .accessibilityElement(children: .combine)
     }
+}
+
+/// Two weeks: four would be noise in so little room. Values that come now and then keep the whole time.
+private func recent(_ line: [Double?]) -> [Double?] {
+    let end = Array(line.suffix(14))
+    return end.compactMap { $0 }.count > 4 ? end : line
 }
 
 /// One metric as a list row with a small line and the usual range behind it. Opens the metric's page.
@@ -135,13 +142,14 @@ struct GlanceNote: View {
     var body: some View {
         Group {
             if glance.value == nil {
-                Text(app.health.isPreparing ? tr("Calculating", "Wird berechnet") : nothing).foregroundStyle(Palette.label)
+                // The dash above says it to the eye.
+                ShortText(app.health.isPreparing ? "…" : " ", spoken: app.health.isPreparing ? tr("Calculating", "Wird berechnet") : nothing).foregroundStyle(Palette.label)
             } else if glance.isOlder, let day = glance.day {
                 Text(older(day)).foregroundStyle(Palette.label)
             } else if let word = app.word(glance) {
                 label(word).foregroundStyle(word.tone.color).accessibilityElement(children: .ignore).accessibilityLabel(word.spoken)
-            } else if let usual = glance.usualText(isRunning: app.isToday) {
-                Text(usual).foregroundStyle(Palette.label)
+            } else if glance.usualValue(isRunning: app.isToday) != nil {
+                UsualNote(glance: glance, isRunning: app.isToday).foregroundStyle(Palette.label)
             } else {
                 Text(verbatim: " ")
             }

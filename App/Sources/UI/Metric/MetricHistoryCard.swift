@@ -38,13 +38,11 @@ struct MetricHistoryCard: View {
                 VStack(alignment: .leading, spacing: Space.medium) {
                     TrendChart(metric: metric, data: data, usual: usual)
                     if data.points.isEmpty { jump(series, data) }
+                    if !usual.points.isEmpty, !data.points.isEmpty { key(data) }
                     controls(series, data)
-                    Text(caption(data, hasBand: !usual.points.isEmpty))
-                        .font(.caption)
-                        .foregroundStyle(Palette.label)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity)
-                        .multilineTextAlignment(.center)
+                    if data.leavesOutOpenDay {
+                        MetricNote(tr("Today isn't over, so the average is without it.", "Der heutige Tag läuft noch und zählt nicht zum Schnitt."))
+                    }
                     if metric == .alcohol { AlcoholWeek(average: data.average) }
                 }
             }
@@ -92,7 +90,7 @@ struct MetricHistoryCard: View {
             HStack(spacing: 0) {
                 arrow("chevron.left", tr("Earlier", "Früher"), isOff: isAtStart(series, data)) { move(-1) }
                 Button { app.open(.dayPicker) } label: {
-                    Label(span(data), systemImage: "calendar")
+                    Label(HeraFormat.days(data.from, data.to, withYear: data.to.year != today.year), systemImage: "calendar")
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(Palette.body)
                         .monospacedDigit()
@@ -152,31 +150,23 @@ struct MetricHistoryCard: View {
         }
     }
 
-    private func span(_ data: ChartData) -> String {
-        let isOtherYear = data.from.year != today.year
-        let from = HeraFormat.day(data.from, withYear: isOtherYear), to = HeraFormat.day(data.to, withYear: data.to.year != today.year)
-        return tr("\(from) to \(to)", "\(from) bis \(to)")
-    }
-
-    private func caption(_ data: ChartData, hasBand: Bool) -> String {
-        var parts = [caption(data)]
-        if data.leavesOutOpenDay { parts.append(tr("Today isn't over, so the average is without it.", "Der heutige Tag läuft noch und zählt nicht zum Schnitt.")) }
-        if hasBand { parts.append(tr("The green band shows what was usual for you at the time.", "Das grüne Band zeigt, was jeweils für dich üblich war.")) }
-        return parts.joined(separator: " ")
-    }
-
-    /// How a point is made, so nobody reads a week as a day.
-    private func caption(_ data: ChartData) -> String {
-        guard data.bucketDays > 1 else {
-            switch metric.info.daily {
-            case .sum: return tr("Each point is one day's total.", "Jeder Punkt ist die Summe eines Tages.")
-            case .average where metric == .energy: return tr("Each point is the evening of a day.", "Jeder Punkt ist der Stand am Abend.")
-            case .average: return tr("Each point is one day.", "Jeder Punkt ist ein Tag.")
-            case .latest: return tr("Each point is the last value of a day.", "Jeder Punkt ist der letzte Wert eines Tages.")
+    /// The band and the filled dots. The chart fills them only when every dot is one day.
+    private func key(_ data: ChartData) -> some View {
+        HStack(spacing: Space.large) {
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 3).fill(Palette.better.opacity(0.35)).frame(width: 16, height: 9)
+                Text(tr("usual", "üblich"))
+            }
+            if data.bucketDays == 1, data.points.count <= 40, !data.isBars {
+                HStack(spacing: 6) {
+                    Circle().fill(ChartInk.trend(metric)).frame(width: 7, height: 7)
+                    Text(tr("outside", "außerhalb"))
+                }
             }
         }
-        let days = data.bucketDays
-        return tr("Each point is the average of \(days) days. Days without data are left out.",
-                  "Jeder Punkt ist der Schnitt aus \(days) Tagen. Tage ohne Daten zählen nicht mit.")
+        .font(.caption)
+        .foregroundStyle(Palette.label)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("The green band shows what was usual for you at the time.", "Das grüne Band zeigt, was jeweils für dich üblich war."))
     }
 }

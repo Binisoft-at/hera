@@ -60,7 +60,7 @@ struct RingsCard: View {
                 ring(kind)
                 VStack(spacing: 2) {
                     Text(kind.title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).accessibilityHidden(true)
-                    Text(word(kind)).font(.footnote).foregroundStyle(kind.ink).multilineTextAlignment(.center)
+                    word(kind).font(.footnote).foregroundStyle(kind.ink).multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, 4)
             }
@@ -79,7 +79,7 @@ struct RingsCard: View {
                 ring(kind)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(kind.title).font(.headline).foregroundStyle(Palette.text).accessibilityHidden(true)
-                    Text(word(kind)).font(.subheadline).foregroundStyle(kind.ink)
+                    word(kind).font(.subheadline).foregroundStyle(kind.ink)
                 }
                 Spacer(minLength: 0)
             }
@@ -106,14 +106,16 @@ struct RingsCard: View {
         return min(low, high)...max(low, high)
     }
 
-    private func word(_ kind: ScoreKind) -> String {
-        guard let record else { return "…" }
+    private func word(_ kind: ScoreKind) -> ShortText {
+        guard let record else { return ShortText("…", spoken: tr("loading", "wird geladen")) }
         let card = record.card(kind)
-        if !card.word.isEmpty { return card.word }
+        if !card.word.isEmpty { return ShortText(card.word) }
         switch card.result.state {
-        case .tooEarly, .calibrating: return tr("Still learning", "Lernt noch")
-        case .noData(.nightRunning): return tr("In the morning", "Am Morgen")
-        default: return tr("No data", "Keine Daten")
+        case .tooEarly, .calibrating: return ShortText(tr("Still learning", "Lernt noch"))
+        case .noData(.nightRunning): return ShortText(tr("In the morning", "Am Morgen"))
+        default:
+            // The ring has its own dash. The words say what would fill it.
+            return ShortText(app.reachWord(kind, card.result.state) ?? "–", spoken: app.reachWord(kind, card.result.state) ?? tr("No data", "Keine Daten"))
         }
     }
 

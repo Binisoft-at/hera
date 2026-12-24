@@ -12,7 +12,7 @@ struct WorkoutPulseCard: View {
     let zoneMinutes: [Double]
 
     @Environment(AppModel.self) private var app
-    @State private var chosen: Date?
+    @State private var touch: ChartTouch?
 
     private struct Band: Identifiable {
         let zone: HeartZone
@@ -22,19 +22,22 @@ struct WorkoutPulseCard: View {
     }
 
     var body: some View {
-        MetricPanel(tr("Heart rate", "Puls"), detail: detail, info: LoadInfo.zones.text) {
+        MetricPanel(tr("Heart rate", "Puls"), info: LoadInfo.zones.text) {
             if samples.count > 1 {
-                chart
+                VStack(alignment: .leading, spacing: Space.small) {
+                    ChartHeader(x: touch?.x, bubble: sample.map(bubble)) { StatStrip(stats: facts) }
+                    chart.chartReveal()
+                }
             } else if isLoading {
-                RoundedRectangle(cornerRadius: Space.smallCorner, style: .continuous).fill(Palette.raised).frame(height: 190)
+                RoundedRectangle(cornerRadius: Space.smallCorner, style: .continuous).fill(Palette.raised).frame(height: 242)
                     .accessibilityElement()
                     .accessibilityLabel(tr("Loading", "Lädt"))
             } else if app.health.isMirror, workout.averageHeartRate != nil {
                 MetricNote(tr("Your Mac keeps the curves of about the last 60 days. Open this workout on your iPhone to see it.",
                               "Dein Mac behält die Kurven von etwa 60 Tagen. Öffne dieses Training auf deinem iPhone, um sie zu sehen."))
             } else {
-                MetricNote(tr("No heart rate was recorded for this workout. Hera estimates it from its kind, length and effort.",
-                              "Für dieses Training wurde kein Puls aufgezeichnet. Hera schätzt es aus Art, Dauer und Anstrengung."))
+                MetricNote(tr("No heart rate was recorded for this workout. I estimate it from its kind, length and effort.",
+                              "Für dieses Training wurde kein Puls aufgezeichnet. Ich schätze es aus Art, Dauer und Anstrengung."))
             }
             if zoneMinutes.contains(where: { $0 >= 0.5 }) {
                 Hairline()
@@ -44,23 +47,43 @@ struct WorkoutPulseCard: View {
         .sensoryFeedback(.selection, trigger: sample?.start)
     }
 
-    /// The value under the finger, otherwise what the chart shows.
-    private var detail: String {
-        guard let sample else { return tr("With the 3 minutes after it", "Mit den 3 Minuten danach") }
-        let minute = HeraFormat.duration(minutes: max(0, sample.start.timeIntervalSince(workout.start) / 60).rounded())
-        return tr("\(MetricID.daytimeHeartRate.text(sample.value)) after \(minute)", "\(MetricID.daytimeHeartRate.text(sample.value)) nach \(minute)")
-            + ", " + anchors.zone(sample.value).title
+    private var facts: [Stat] {
+        let values = samples.map(\.value)
+        guard let low = values.min(), let high = values.max() else { return [] }
+        // The same average as at the top of the page.
+        return [Stat(.lowest, HeraFormat.number(low)), workout.averageHeartRate.map { Stat(.average, HeraFormat.number($0)) }, Stat(.highest, HeraFormat.number(high))].compactMap { $0 }
+    }
+
+    private func bubble(_ sample: TimedSample) -> ChartBubble {
+        let minute = HeraFormat.duration(minutes: max(0, sample.start.timeIntervalSince(workout.start) / 60).rounded()), zone = anchors.zone(sample.value)
+        let isAfter = sample.start > workout.end
+        return ChartBubble(value: MetricID.daytimeHeartRate.text(sample.value), moment: clock(sample.start), symbol: isAfter ? nil : "circle.fill", tint: color(zone),
+                           note: isAfter ? tr("after the workout", "nach dem Training") : minute + " · " + zone.title)
+    }
+
+    private func clock(_ date: Date) -> String { ClockTime(date).text }
+
+    private func color(_ zone: HeartZone) -> Color { Palette.zones[min(zone.rawValue, Palette.zones.count - 1)] }
+
+    /// The line has the colour of the zone it runs through, with hard borders where the zones have theirs.
+    private var byZone: LinearGradient {
+        let shown = domain, span = shown.upperBound - shown.lowerBound
+        let stops = bands.flatMap { band in
+            [Gradient.Stop(color: color(band.zone), location: (band.low - shown.lowerBound) / span),
+             Gradient.Stop(color: color(band.zone), location: (band.high - shown.lowerBound) / span)]
+        }
+        return LinearGradient(stops: stops, startPoint: .bottom, endPoint: .top)
     }
 
     private var sample: TimedSample? {
-        guard let chosen else { return nil }
-        return samples.min { abs($0.start.timeIntervalSince(chosen)) < abs($1.start.timeIntervalSince(chosen)) }
+        guard let date = touch?.date else { return nil }
+        return samples.min { abs($0.start.timeIntervalSince(date)) < abs($1.start.timeIntervalSince(date)) }
     }
 
     private func zoneName(_ zone: HeartZone) -> String {
         let range = anchors.bpmRange(of: zone)
-        guard let low = range.low else { return "\(zone.rawValue) · \(range.high.map { tr("below", "unter") + " \($0 + 1)" } ?? zone.title)" }
-        return "\(zone.rawValue) · \(tr("from", "ab")) \(low)"
+        guard let low = range.low else { return "\(zone.rawValue) · \(range.high.map { "< \($0 + 1)" } ?? zone.title)" }
+        return "\(zone.rawValue) · ≥ \(low)"
     }
 
     private var domain: ClosedRange<Double> {
@@ -86,26 +109,30 @@ struct WorkoutPulseCard: View {
         return Chart {
             ForEach(bands) { band in
                 RectangleMark(xStart: .value("From", start), xEnd: .value("To", end), yStart: .value("Low", band.low), yEnd: .value("High", band.high))
-                    .foregroundStyle(Palette.zones[min(band.id, Palette.zones.count - 1)].opacity(0.2))
+                    .foregroundStyle(color(band.zone).opacity(0.1))
             }
             ForEach(samples, id: \.start) { item in
                 LineMark(x: .value("Time", item.start), y: .value("Heart rate", item.value))
-                    .foregroundStyle(ScoreKind.strain.ink)
-                    .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round))
+                    .foregroundStyle(byZone)
+                    .alignsMarkStylesWithPlotArea()
+                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.monotone)
             }
             RuleMark(x: .value("End", workout.end)).foregroundStyle(Palette.axis).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 4]))
             if let sample {
-                PointMark(x: .value("Time", sample.start), y: .value("Heart rate", sample.value)).foregroundStyle(Palette.text).symbolSize(60)
+                RuleMark(x: .value("Time", sample.start)).foregroundStyle(Palette.text.opacity(0.55)).lineStyle(StrokeStyle(lineWidth: 1.5))
+                PointMark(x: .value("Time", sample.start), y: .value("Heart rate", sample.value)).symbol {
+                    Circle().fill(color(anchors.zone(sample.value))).frame(width: 2 * ChartSize.touched)
+                        .padding(ChartSize.touchedRing - ChartSize.touched).background(Palette.card, in: .circle)
+                }
             }
         }
         .chartXScale(domain: start...max(end, start.addingTimeInterval(60)))
         .chartYScale(domain: domain)
-        .chartXSelection(value: $chosen)
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) { value in
                 AxisValueLabel {
-                    if let date = value.as(Date.self) { Text(ClockTime(date).text).font(.caption2).foregroundStyle(Palette.axis).fixedSize() }
+                    if let date = value.as(Date.self) { Text(clock(date)).font(.caption2).foregroundStyle(Palette.axis).fixedSize() }
                 }
             }
         }
@@ -116,6 +143,7 @@ struct WorkoutPulseCard: View {
                 }
             }
         }
+        .chartReading($touch)
         .frame(height: 190)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Heart rate during the workout", "Puls während des Trainings"))
@@ -140,7 +168,8 @@ struct WorkoutSetsCard: View {
     var body: some View {
         let muscles = MuscleWork.of(session), exercises = ExerciseWork.of(session)
         if !muscles.isEmpty {
-            MetricPanel(tr("Sets per muscle", "Sätze pro Muskel"), detail: tr("From George, without warm-ups", "Aus George, ohne Aufwärmsätze"),
+            MetricPanel(tr("Sets per muscle", "Sätze pro Muskel"),
+                        detail: LocalText("From George, without warm-ups", "Aus George, ohne Aufwärmsätze", alone: .init(.george, "Without warm-ups", "Ohne Aufwärmsätze")).text,
                         info: tr("A muscle that only helps counts as part of a set.", "Ein Muskel, der nur mithilft, zählt als Teil eines Satzes.")) {
                 let most = max(muscles.map(\.sets).max() ?? 1, 1)
                 ForEach(muscles) { work in muscle(work, most) }
@@ -205,10 +234,10 @@ struct WorkoutMusclesCard: View {
                 if worked.origin != .unknown { BodyFigureView(states: states, height: 150).padding(.bottom, Space.small) }
                 ForEach(worked.list) { muscle in row(muscle) }
                 if worked.origin == .sport {
-                    MetricNote(tr("Hera goes by the muscles this sport usually works.", "Hera geht von den Muskeln aus, die bei dieser Sportart meistens arbeiten."))
+                    MetricNote(tr("I go by the muscles this sport usually works.", "Ich gehe von den Muskeln aus, die bei dieser Sportart meistens arbeiten."))
                 }
                 if worked.list.contains(where: \.isCalibrating) {
-                    MetricNote(tr("Hera is still learning how much your muscles are used to.", "Hera lernt noch, wie viel deine Muskeln gewohnt sind."))
+                    MetricNote(tr("I am still learning how much your muscles are used to.", "Ich lerne noch, wie viel deine Muskeln gewohnt sind."))
                 }
             }
         }
@@ -225,7 +254,7 @@ struct WorkoutMusclesCard: View {
                 Text(muscle.muscle.title).foregroundStyle(Palette.body)
             } number: {
                 HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-                    Text(ready(muscle)).font(.caption).foregroundStyle(Palette.label)
+                    ShortText(ready(muscle)).font(.caption).foregroundStyle(Palette.label)
                     Text(tr("\(percent)%", "\(percent)\u{00A0}%")).fontWeight(.semibold).foregroundStyle(Palette.text).monospacedDigit()
                 }
             }
@@ -249,6 +278,6 @@ struct WorkoutMusclesCard: View {
         case 2...6: HeraFormat.weekday(next.weekday)
         default: HeraFormat.day(next)
         }
-        return tr("Fresh \(day), about \(time)", "Frisch: \(day), ca. \(time)")
+        return tr("Fresh ≈ \(day) \(time)", "Frisch ≈ \(day) \(time)")
     }
 }

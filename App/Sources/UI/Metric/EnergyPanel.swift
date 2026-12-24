@@ -18,52 +18,31 @@ struct EnergyPanel: View {
 
     // MARK: Curve
 
-    private var points: [DayCurve.Point] {
-        var points = energy.curve.map { DayCurve.Point(date: $0.date, value: $0.value) }
-        guard let forecast, let last = points.last else { return points }
-        // The dashed line starts where the solid one ends.
-        points += [DayCurve.Point(date: last.date.addingTimeInterval(1), value: last.value, isForecast: true)]
-        points += forecast.curve.filter { $0.date > last.date }.map { DayCurve.Point(date: $0.date, value: $0.value, isForecast: true) }
-        return points
-    }
-
     private var curve: some View {
-        let points = points
-        let detail = forecast == nil ? nil : tr("Dashed: if the day goes on quietly", "Gestrichelt: wenn der Tag ruhig weitergeht")
-        return MetricPanel(tr("Through the day", "Durch den Tag"), detail: detail) {
-            if let first = points.first, let last = points.last, last.date > first.date {
-                DayCurve(points: points, colors: [ScoreKind.energy.ink], domain: first.date...last.date)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(tr("Energy through the day", "Energie durch den Tag"))
-                    .accessibilityValue(spoken)
-                Hairline()
-                MetricFacts(facts: facts)
-                if energy.isEstimated {
-                    let share = HeraFormat.number(100 * energy.measuredShare)
-                    MetricNote(tr("Rough estimate: only \(share)% of the last 24 hours was measured.",
-                                  "Grobe Schätzung: Nur \(share)\u{00A0}% der letzten 24 Stunden wurden gemessen."))
+        MetricPanel(tr("Through the day", "Durch den Tag")) {
+            MindfulReader(record: record) { mindful in
+                let ribbon = DayRibbon.energy(record, mindful: mindful, forecast: forecast)
+                if ribbon.isEmpty {
+                    Text(energy.summary).font(.subheadline).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    DayRibbonView(ribbon: ribbon, facts: facts, names: app.workoutNames(record), unit: .energy)
                 }
-            } else {
-                Text(energy.summary).font(.subheadline).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+            }
+            if energy.isEstimated {
+                let share = HeraFormat.number(100 * energy.measuredShare)
+                MetricNote(tr("Rough estimate: only \(share)% of the last 24 hours was measured.",
+                              "Grobe Schätzung: Nur \(share)\u{00A0}% der letzten 24 Stunden wurden gemessen."))
             }
         }
     }
 
-    private var spoken: String {
-        let numbers = facts.map { $0.title + " " + $0.value }.joined(separator: ", ")
-        return [numbers, forecast?.text].compactMap { $0 }.joined(separator: ". ")
-    }
-
-    private var facts: [MetricFact] {
-        var facts: [MetricFact] = []
+    private var facts: [Stat] {
+        var facts: [Stat] = []
         if let value = energy.wakeValue, record.isNightRunning != true {
-            let time = wokeUp.map { ClockTime($0, timeZone: record.timeZone).text }
-            facts.append(MetricFact(title: tr("When you woke up", "Beim Aufwachen"), value: MetricID.energy.text(value), detail: time.map { tr("at \($0)", "um \($0)") }))
+            facts.append(Stat(.wokeUp, MetricID.energy.text(value), detail: wokeUp.map { ClockTime($0, timeZone: record.timeZone).text }))
         }
-        if let value = energy.score.value {
-            facts.append(MetricFact(title: app.isToday ? tr("Now", "Jetzt") : tr("End of the day", "Am Ende des Tages"), value: MetricID.energy.text(value)))
-        }
-        if let forecast { facts.append(MetricFact(title: tr("At bedtime", "Zur Schlafenszeit"), value: "≈ " + MetricID.energy.text(forecast.atBedtime))) }
+        if let value = energy.score.value { facts.append(Stat(app.isToday ? .now : .evening, MetricID.energy.text(value))) }
+        if let forecast { facts.append(Stat(.bedtime, "≈\u{00A0}" + MetricID.energy.text(forecast.atBedtime))) }
         return facts
     }
 

@@ -9,49 +9,48 @@ struct BiomarkerChart: View {
     let unit: LabUnit
     /// The newest test of all. Its level gets a line, so that it can be compared with the earlier ones and the range.
     let newest: UUID?
-    @State private var touched: Date?
+    @State private var touch: ChartTouch?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.small) {
-            header
+            ChartHeader(x: selected == nil ? nil : touch?.x, bubble: selected.map(bubble)) { legend }
             if chart.dots.isEmpty {
                 Text(tr("No test in this time", "Keine Abnahme in dieser Zeit"))
                     .font(.subheadline)
                     .foregroundStyle(Palette.label)
                     .frame(maxWidth: .infinity, minHeight: 210)
             } else {
-                plot
+                plot.chartReveal()
             }
         }
     }
 
     private var selected: LabChart.Dot? {
-        guard let touched else { return nil }
-        let day = DayKey(touched)
+        guard let touch else { return nil }
+        let day = DayKey(touch.date)
         return chart.dots.min { abs($0.day - day) < abs($1.day - day) }
     }
 
-    /// The touched test, or what the coloured field means. The fixed place keeps the chart from jumping.
-    private var header: some View {
+    private func bubble(_ dot: LabChart.Dot) -> ChartBubble {
+        ChartBubble(value: dot.text, moment: HeraFormat.day(dot.day, withYear: true), note: dot.lab)
+    }
+
+    /// What the coloured field means.
+    private var legend: some View {
         HStack(spacing: 6) {
-            if let dot = selected {
-                Text(dot.text).font(.headline).foregroundStyle(Palette.text)
-                Text([HeraFormat.day(dot.day, withYear: true), dot.lab].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(Palette.label)
-            } else if !chart.bands.isEmpty {
+            if !chart.bands.isEmpty {
                 RoundedRectangle(cornerRadius: 3).fill(bandColor.opacity(chart.isFromReport ? 0.35 : 1)).frame(width: 14, height: 10)
                 Text(chart.isFromReport ? tr("Range on your report", "Bereich in deinem Befund") : tr("Typical, not verified", "Typisch, nicht geprüft"))
-                    .font(.footnote).foregroundStyle(Palette.label)
                 if hasZone {
                     RoundedRectangle(cornerRadius: 3).strokeBorder(Palette.info, style: StrokeStyle(lineWidth: 1, dash: [2, 2])).frame(width: 14, height: 10)
-                    Text(tr("Best zone", "Beste Zone")).font(.footnote).foregroundStyle(Palette.label)
+                    Text(tr("Best zone", "Beste Zone"))
                 }
             }
-            Spacer(minLength: 0)
         }
+        .font(.footnote)
+        .foregroundStyle(Palette.label)
         .lineLimit(1)
         .minimumScaleFactor(0.7)
-        .monospacedDigit()
-        .frame(minHeight: 24)
     }
 
     private var hasZone: Bool { chart.bestLow != nil || chart.bestHigh != nil }
@@ -75,8 +74,8 @@ struct BiomarkerChart: View {
         .chartYScale(domain: chart.bottom...chart.top)
         .chartYAxis { yAxis }
         .chartXAxis { xAxis }
-        .chartXSelection(value: $touched)
-        .sensoryFeedback(.selection, trigger: selected?.id)
+        .chartReading($touch)
+        .sensoryFeedback(.selection, trigger: selected?.id) { _, new in new != nil }
         .frame(height: 230)
         .animation(.snappy, value: chart)
         .accessibilityLabel(tr("\(marker.name), all tests", "\(marker.name), alle Abnahmen"))
@@ -142,7 +141,7 @@ struct BiomarkerChart: View {
         PointMark(x: .value("Day", dot.day.start()), y: .value(marker.name, dot.value))
             .symbol { symbol(dot) }
             .annotation(position: .top, spacing: 7) {
-                if showsNumbers { Text(number(dot)).font(.caption2.weight(.semibold)).foregroundStyle(Palette.body).monospacedDigit() }
+                if showsNumbers, selected == nil { Text(number(dot)).font(.caption2.weight(.semibold)).foregroundStyle(Palette.body).monospacedDigit() }
             }
             .accessibilityLabel(HeraFormat.day(dot.day, withYear: true))
             .accessibilityValue(dot.text)
@@ -163,10 +162,15 @@ struct BiomarkerChart: View {
             .frame(width: isLast ? 15 : 12, height: isLast ? 15 : 12)
     }
 
-    private func cursor(_ dot: LabChart.Dot) -> some ChartContent {
+    @ChartContentBuilder private func cursor(_ dot: LabChart.Dot) -> some ChartContent {
         RuleMark(x: .value("Day", dot.day.start()))
-            .foregroundStyle(Palette.axis.opacity(0.6))
-            .lineStyle(StrokeStyle(lineWidth: 1))
+            .foregroundStyle(Palette.text.opacity(0.55))
+            .lineStyle(StrokeStyle(lineWidth: 1.5))
+            .accessibilityHidden(true)
+        PointMark(x: .value("Day", dot.day.start()), y: .value(marker.name, dot.value))
+            .symbol {
+                Circle().fill(dot.tone.tint).frame(width: 2 * ChartSize.touched).padding(ChartSize.touchedRing - ChartSize.touched).background(Palette.card, in: .circle)
+            }
             .accessibilityHidden(true)
     }
 
@@ -206,6 +210,7 @@ struct BiomarkerChart: View {
 
     private var yAxis: some AxisContent {
         AxisMarks(position: .trailing, values: chart.labels) { value in
+            AxisGridLine(stroke: StrokeStyle(lineWidth: ChartSize.grid)).foregroundStyle(Palette.hairline)
             AxisValueLabel {
                 if let number = value.as(Double.self) {
                     Text(marker.limit(unit.toCanonical(number), in: unit)).font(.caption2.weight(.medium)).foregroundStyle(Palette.axis).monospacedDigit()

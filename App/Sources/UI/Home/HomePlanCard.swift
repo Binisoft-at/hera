@@ -11,7 +11,8 @@ struct HomePlanCard: View {
     var body: some View {
         let agenda = app.agenda(on: app.day)
         if !agenda.items.isEmpty {
-            HomeSection(title: title, detail: progress(agenda), actionTitle: tr("Programs", "Programme"), action: { app.open(.programs) }) {
+            VStack(alignment: .leading, spacing: Space.medium) {
+                SectionTitle(title, detail: progress(agenda)?.short, spokenDetail: progress(agenda)?.spoken, actionTitle: tr("Programs", "Programme")) { app.open(.programs) }
                 list(agenda)
                 paused(agenda)
                 OwnSessionsDone(day: app.day)
@@ -30,10 +31,12 @@ struct HomePlanCard: View {
 
     private var title: String { app.isToday ? HomeCard.plan.title : tr("Plan for the day", "Plan für den Tag") }
 
-    private func progress(_ agenda: Agenda) -> String? {
+    private func progress(_ agenda: Agenda) -> (short: String, spoken: String)? {
         let all = agenda.counted.count
         guard all > 0 else { return nil }
-        return agenda.doneCount == all ? tr("All \(all) done", "Alle \(all) erledigt") : tr("\(agenda.doneCount) of \(all) done", "\(agenda.doneCount) von \(all) erledigt")
+        let isDone = agenda.doneCount == all
+        return ("\(agenda.doneCount)/\(all)" + (isDone ? " ✓" : ""),
+                isDone ? tr("All \(all) done", "Alle \(all) erledigt") : tr("\(agenda.doneCount) of \(all) done", "\(agenda.doneCount) von \(all) erledigt"))
     }
 
     private func list(_ agenda: Agenda) -> some View {
@@ -140,19 +143,22 @@ struct TonightCard: View {
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.large) {
                     HStack(alignment: .center, spacing: Space.medium) {
-                        SymbolBadge(symbol: "moon.zzz.fill", tint: ScoreKind.sleep.ink, size: 44)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(tr("Lights out", "Licht aus")).font(.subheadline).foregroundStyle(Palette.label)
-                            Text(time(plan.lightsOut, plan)).font(.system(.largeTitle, design: .rounded).weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
-                        }
+                        SymbolBadge(symbol: "lightbulb.slash", tint: ScoreKind.sleep.ink, size: 44)
+                        Text(time(plan.lightsOut, plan)).font(.system(.largeTitle, design: .rounded).weight(.semibold)).foregroundStyle(Palette.text)
+                            .accessibilityLabel(tr("Lights out", "Licht aus") + " " + time(plan.lightsOut, plan))
                         Spacer(minLength: Space.small)
-                        VStack(alignment: .trailing, spacing: 0) {
-                            Text(plan.hasAlarm ? tr("Alarm", "Wecker") : tr("Wake up", "Aufwachen")).font(.subheadline).foregroundStyle(Palette.label)
-                            Text(time(plan.wake, plan)).font(.title3.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
+                        let wake = plan.hasAlarm ? StatSign.alarm : .wakeUp
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            StatMark(sign: wake).font(.subheadline).foregroundStyle(Palette.label)
+                            Text(time(plan.wake, plan)).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
                         }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(wake.spoken + " " + time(plan.wake, plan))
                     }
+                    .monospacedDigit()
                     VStack(spacing: 0) {
-                        ValueRow(title: tr("Wind down from", "Runterkommen ab"), value: time(plan.windDown, plan), symbol: "moon.haze.fill", tint: ScoreKind.sleep.ink)
+                        ValueRow(title: tr("Wind down", "Runterkommen"), value: time(plan.windDown, plan), symbol: "moon.haze.fill", tint: ScoreKind.sleep.ink,
+                                 spokenTitle: tr("Wind down from", "Runterkommen ab"))
                         ValueRow(title: MetricID.sleepNeed.title, value: HeraFormat.duration(minutes: Double(plan.need.totalMinutes)), symbol: "bed.double.fill", tint: ScoreKind.sleep.ink)
                         if let caffeine = app.health.tonight.caffeine {
                             ValueRow(title: tr("Last coffee", "Letzter Kaffee"), value: caffeine.lastCoffeeText(now: Date()), symbol: "cup.and.saucer.fill", tint: ScoreKind.energy.ink)
@@ -181,8 +187,8 @@ struct TonightCard: View {
         HeraCard {
             HStack(spacing: Space.medium) {
                 SymbolBadge(symbol: "moon.stars.fill", tint: ScoreKind.sleep.ink, size: 36)
-                Text(tr("After your first nights with the watch on, Hera tells you when to turn off the light.",
-                        "Nach den ersten Nächten mit Uhr sagt dir Hera, wann das Licht ausgehen soll."))
+                Text(tr("After your first nights with the watch on, I tell you when to turn off the light.",
+                        "Nach den ersten Nächten mit Uhr sage ich dir, wann das Licht ausgehen soll."))
                     .font(.subheadline)
                     .foregroundStyle(Palette.body)
                     .fixedSize(horizontal: false, vertical: true)

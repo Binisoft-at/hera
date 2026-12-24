@@ -119,7 +119,7 @@ struct MetricDetailView: View {
         if let group {
             group
         } else if family.count > 1 {
-            ChipRow(items: family, selection: Binding { metric } set: { chosen = $0 }, title: { $0.title }, symbol: { $0.symbol })
+            ChipRow(items: family, selection: Binding { metric } set: { chosen = $0 }, title: { $0.shortTitle }, symbol: { $0.symbol }, spoken: { $0.title })
                 // It scrolls under the edges of the screen, and its first chip stands exactly above the cards.
                 .contentMargins(.horizontal, Space.page - Space.large, for: .scrollContent)
                 .padding(.horizontal, -Space.page)
@@ -221,17 +221,8 @@ struct MetricDayReader<Content: View>: View {
 
 /// Grey shapes in the size of the cards that follow.
 struct MetricPlaceholder: View {
-    @Environment(AppModel.self) private var app
-
     var body: some View {
         VStack(alignment: .leading, spacing: Space.large) {
-            if let progress = app.health.progress {
-                VStack(alignment: .leading, spacing: Space.small) {
-                    Text(tr("Hera is going through your history.", "Hera geht gerade deinen Verlauf durch."))
-                        .font(.footnote).foregroundStyle(Palette.label)
-                    ProgressView(value: progress).tint(Palette.label)
-                }
-            }
             ForEach(0..<2, id: \.self) { _ in card }
         }
         .accessibilityElement(children: .ignore)
@@ -258,8 +249,8 @@ private struct MetricNoDayCard: View {
         HeraCard {
             if let latest = latestDay, latest != app.day {
                 EmptyHint(symbol: "calendar", title: tr("Nothing recorded on this day", "An diesem Tag wurde nichts aufgezeichnet"),
-                          message: tr("Without your watch or your entries Hera shows no number. She never guesses one.",
-                                      "Ohne deine Uhr oder deine Einträge zeigt Hera keine Zahl. Sie erfindet nie eine."),
+                          message: tr("Without your watch or your entries I show no number. I never guess one.",
+                                      "Ohne deine Uhr oder deine Einträge zeige ich keine Zahl. Ich erfinde nie eine."),
                           actionTitle: tr("Show \(HeraFormat.day(latest))", "\(HeraFormat.day(latest)) zeigen"), action: {
                     withAnimation(reduceMotion ? nil : .snappy) { app.day = latest }
                 }, hera: .uncertain)

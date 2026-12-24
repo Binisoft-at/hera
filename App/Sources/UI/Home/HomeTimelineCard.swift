@@ -25,7 +25,8 @@ struct HomeTimelineCard: View {
 
     var body: some View {
         let line = timeline
-        HomeSection(title: HomeCard.timeline.title, detail: count(line)) {
+        VStack(alignment: .leading, spacing: Space.medium) {
+            SectionTitle(HomeCard.timeline.title, detail: line.doneCount > 0 ? "\(line.doneCount)" : nil, spokenDetail: count(line))
             HeraCard(padding: 0) {
                 if line.events.isEmpty { empty } else { rows(line) }
             }
@@ -132,7 +133,8 @@ private struct TimelineRow: View {
         case .sleep, .nap, .windDown: ScoreKind.sleep.ink
         case .workout: ScoreKind.strain.ink
         case .caffeine, .meal: ScoreKind.nutrition.ink
-        case .mindful, .mood: ScoreKind.stress.ink
+        case .mindful: ScoreKind.recovery.ink
+        case .mood: ScoreKind.stress.ink
         case .plan: Palette.better
         }
     }
