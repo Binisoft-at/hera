@@ -113,7 +113,13 @@ struct HealthLanes {
         // With the watch on, no minutes means none. Without it nobody knows.
         hard = zip(worn, peak).map { $0.isNaN ? .nan : $1.isNaN ? 0 : $1 }
         cardio = zip(hard, easy).map { $0.isNaN ? .nan : 2 * $0 + ($1.isNaN ? 0 : $1) }
-        strength = zip(steps, series(.strengthMinutes, 0...1_440)).map { $0.isNaN ? .nan : $1.isNaN ? 0 : $1 }
+        // An iPhone alone counts steps but no training. No minutes means none with the watch on, or once a session was recorded.
+        let lifted = series(.strengthMinutes, 0...1_440), firstLift = inputs.series[.strengthMinutes]?.dictionary(to: end).filter { $0.value > 0 }.keys.min()
+        strength = zip(zip(steps, worn), zip(days, lifted)).map { known, given in
+            if known.0.isNaN { return .nan }
+            if given.1 > 0 { return given.1 }
+            return !known.1.isNaN || firstLift.map { $0 <= given.0 } ?? false ? 0 : .nan
+        }
         let food = series(.nutrition, 0...100)
         nutrition = zip(days, food).map { inputs.openFoodDays.contains($0) ? .nan : $1 }
         alcohol = series(.alcohol, 0...1_000)

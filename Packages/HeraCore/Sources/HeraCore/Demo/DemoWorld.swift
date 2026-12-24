@@ -26,11 +26,14 @@ public struct DemoWorld: Sendable {
     public let goals: [GoalPlan]
     public let experiment: (plan: ExperimentPlan, start: DayKey)
     public let customFactor: JournalFactor
+    let sisters: DemoSisters
 
     public init(now: Date, timeZone: TimeZone, count: Int = Self.days) {
         let today = DayKey(now, timeZone: timeZone), first = today - (count - 1)
-        health = DemoHealth(count: count, now: now, timeZone: timeZone)
+        health = DemoHealth(count: count, now: now, timeZone: timeZone, hasEarlyStart: true)
+        sisters = DemoSisters(health.days, today: today, now: now)
         var person = Person(profile: DemoHealth.profile, answers: Self.questionnaire(on: today - 40), startedOn: today - 75)
+        person.name = "Alex"
         person.nutrition.water = 2_500
         self.person = person
         let green = JournalFactor.custom("green-tea", answer: .yesNo, slot: .daytime)
@@ -53,12 +56,18 @@ public struct DemoWorld: Sendable {
             let energy = isSick ? 2 : Int(Stats.clamp(dice.around(3.7, 0.9).rounded(), 1, 5))
             checkIns[day] = CheckIn(energy: energy, body: isSick ? 2 : Int(Stats.clamp(dice.around(3.6, 0.9).rounded(), 1, 5)),
                                     mood: Int(Stats.clamp(dice.around(isWeekend ? 4.2 : 3.6, 0.7).rounded(), 1, 5)))
-            // Today's questions are still open, apart from the check-in.
-            guard day < today else { continue }
+            var evening = Evening(day, isWeekend: isWeekend)
+            // Today's questions are still open, apart from the check-in and a dinner that is over.
+            guard day < today else {
+                let meal = evening.lastMeal(isLate: false)
+                if meal.date(on: day, timeZone: timeZone) <= now { answer("lastMeal", .time(meal)) }
+                continue
+            }
             let next = rest[day + 1] ?? 0
             let drinks = dice.next() < (isWeekend ? 0.55 : 0.2) - 0.5 * next && !isSick ? (dice.next() * 3).rounded(.up) : 0
             answer("alcohol", .amount(drinks))
-            answer("lateMeal", dice.next() < 0.35 - 0.5 * next ? .yes : .no)
+            let isLate = dice.next() < 0.35 - 0.5 * next
+            answer("lateMeal", isLate ? .yes : .no)
             // The last days belong to the running experiment, with one miss.
             answer("magnesium", day >= today - 5 ? (day == today - 3 ? .no : .yes) : dice.next() < 0.3 ? .yes : .no)
             answer("readInBed", dice.next() < 0.45 + 0.6 * next ? .yes : .no)
@@ -66,6 +75,7 @@ public struct DemoWorld: Sendable {
             answer("sauna", day.weekday == 7 && dice.next() < 0.7 ? .yes : .no)
             answer(green.id, dice.next() < 0.4 ? .yes : .no)
             answer("stressFelt", .scale(Int(Stats.clamp(dice.around(isWeekend ? 1.8 : 2.9, 0.9).rounded(), 1, 5))))
+            for (id, value) in evening.answers(isLate: isLate, isSick: isSick) { answer(id, value) }
         }
         for day in DayKey.range(max(first, today - 60), today) { files += Self.files(day, now: now, timeZone: timeZone) }
         self.answers = answers
@@ -81,18 +91,48 @@ public struct DemoWorld: Sendable {
             measured.append(MeasurementEntry(metric: .waist, day: today - age, value: waist))
         }
         for age in [45, 24, 10, 3] {
-            let upper: Double = 122 - Double(45 - age) / 9
+            let upper: Double = 130 - Double(45 - age) / 9
             measured.append(MeasurementEntry(metric: .systolic, day: today - age, value: upper.rounded()))
-            measured.append(MeasurementEntry(metric: .diastolic, day: today - age, value: 77))
+            measured.append(MeasurementEntry(metric: .diastolic, day: today - age, value: 81))
         }
         measurements = measured
         running = Self.programs(today: today, now: now)
         goals = [
             GoalPlan(key: "demo-vo2", title: tr("VO₂max above 48", "VO₂max über 48"), metric: .vo2Max, from: 45.6, goal: ValueGoal(.atLeast, 48), by: today + 70),
             GoalPlan(key: "demo-sleep", title: tr("Asleep for 7 ½ hours", "7 ½ Stunden Schlaf"), metric: .timeAsleep, from: 412, goal: ValueGoal(.atLeast, 450), by: today + 30),
+            GoalPlan(key: "demo-quiet", title: tr("15 quiet minutes a day", "15 ruhige Minuten am Tag"), metric: .mindfulMinutes, from: 8, goal: ValueGoal(.atLeast, 15), by: today + 45),
+            GoalPlan(key: "demo-fibre", title: tr("35 g of fibre a day", "35 g Ballaststoffe am Tag"), metric: .fiber, from: 26, goal: ValueGoal(.atLeast, 35), by: today + 60),
         ]
         experiment = (ExperimentPlan(key: "demo-magnesium", question: tr("Do I sleep deeper with magnesium?", "Schlafe ich mit Magnesium tiefer?"),
                                      factor: "magnesium", outcome: .deepMinutes, baselineDays: 14, testDays: 14), today - 19)
+    }
+
+    /// What Alex writes down in the evening about people, nature and meaning. From its own dice, so the other days and answers stay as they are.
+    private struct Evening {
+        private var dice: DemoHealth.Dice
+        private let isWeekend: Bool
+
+        init(_ day: DayKey, isWeekend: Bool) {
+            dice = DemoHealth.Dice(day.number &* 173 &+ 11)
+            for _ in 0..<4 { _ = dice.next() }
+            self.isWeekend = isWeekend
+        }
+
+        mutating func lastMeal(isLate: Bool) -> ClockTime {
+            // To five minutes, as people say it. Late means less than three hours before going to bed.
+            ClockTime(minutes: Int((dice.around(isLate ? 21 * 60 + 35 : 19 * 60 + 10, 14) / 5).rounded()) * 5)
+        }
+
+        mutating func answers(isLate: Bool, isSick: Bool) -> [(String, JournalValue)] {
+            var result: [(String, JournalValue)] = [("lastMeal", .time(lastMeal(isLate: isLate)))]
+            result.append(("worthwhile", .scale(Int(Stats.clamp(dice.around(isSick ? 2.6 : isWeekend ? 4.1 : 3.6, 0.8).rounded(), 1, 5)))))
+            // Somebody in bed with a cold meets nobody and stays inside.
+            for (id, usual, free) in [("gratitude", 0.25, 0.35), ("socialTime", 0.08, 0.3), ("familyTime", 0.05, 0.28), ("natureTime", 0.12, 0.4)] {
+                let isDone = dice.next() < (isWeekend ? free : usual)
+                result.append((id, isDone && (!isSick || id == "gratitude") ? .yes : .no))
+            }
+            return result
+        }
     }
 
     /// How restful each night was compared with the two weeks around it, from its heart rate variability: above 0 = better. Slow ups
