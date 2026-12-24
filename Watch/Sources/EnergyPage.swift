@@ -30,7 +30,10 @@ struct EnergyPage: View {
                 if isCurrent {
                     if snapshot.energy.count > 1 {
                         VStack(spacing: 2) {
-                            curve(at: date).frame(height: 54)
+                            EnergyRibbon(ribbon: DayRibbon(snapshot: snapshot, now: date))
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(tr("Energy through the day", "Energie über den Tag"))
+                                .accessibilityValue(spokenEnd)
                             times
                         }
                     }
@@ -58,7 +61,8 @@ struct EnergyPage: View {
     }
 
     private func lightsOut(_ bedtime: Date) -> some View {
-        Text(tr("Lights out at \(ClockTime(bedtime).text)", "Licht aus um \(ClockTime(bedtime).text)")).foregroundStyle(ScoreKind.sleep.ink)
+        Text("\(StatSign.lightsOut.inline) \(ClockTime(bedtime).text)").foregroundStyle(ScoreKind.sleep.ink)
+            .accessibilityLabel(tr("Lights out at \(ClockTime(bedtime).text)", "Licht aus um \(ClockTime(bedtime).text)"))
     }
 
     /// The forecast runs until the light goes out. Then that time stands right below its end and needs no line of its own.
@@ -83,36 +87,53 @@ struct EnergyPage: View {
         .minimumScaleFactor(0.75)
     }
 
-    private func curve(at now: Date) -> some View {
-        Canvas { context, size in
-            let points = snapshot.energy
-            guard let first = points.first?.date, let last = points.last?.date, last > first else { return }
-            func place(_ date: Date, _ value: Double) -> CGPoint {
-                CGPoint(x: size.width * date.timeIntervalSince(first) / last.timeIntervalSince(first), y: 3 + (size.height - 6) * (1 - value / 100))
-            }
-            var ground = Path()
-            ground.move(to: CGPoint(x: 0, y: size.height - 0.5))
-            ground.addLine(to: CGPoint(x: size.width, y: size.height - 0.5))
-            context.stroke(ground, with: .color(Palette.track), lineWidth: 1)
-            var measured = points.filter { !$0.isForecast }.map { place($0.date, $0.value) }
-            let forecast = points.filter(\.isForecast), dot = snapshot.energyNow(at: now).map { place(min(max(now, first), last), $0) }
-            // Up to the dot, unless the iPhone has been silent for so long that the dot is on the forecast already.
-            if let dot, forecast.first.map({ $0.date > now }) ?? true { measured.append(dot) }
-            let ahead = Array(measured.suffix(1)) + forecast.map { place($0.date, $0.value) }
-            let color = ScoreKind.energy.gradient[1]
-            context.stroke(Path { $0.addLines(measured) }, with: .color(color), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-            context.stroke(Path { $0.addLines(ahead) }, with: .color(color.opacity(0.6)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [2, 5]))
-            if let middle = dot {
-                context.fill(Path(ellipseIn: CGRect(x: middle.x - 4, y: middle.y - 4, width: 8, height: 8)), with: .color(Palette.text))
-            }
-        }
-        .accessibilityLabel(tr("Energy through the day", "Energie über den Tag"))
-        .accessibilityValue(spokenEnd)
-    }
-
     private var spokenEnd: String {
         guard let last = snapshot.energy.last, last.isForecast else { return "" }
         let value = ScoreKind.energy.metric.text(last.value), time = ClockTime(last.date).text
         return tr("Probably \(value) at \(time)", "Um \(time) voraussichtlich \(value)")
+    }
+}
+
+/// The line of the day, cut into what happened, and above each stretch what it was.
+private struct EnergyRibbon: View {
+    let ribbon: DayRibbon
+
+    private static let circle: CGFloat = 14, mostSymbols = 6
+
+    var body: some View {
+        VStack(spacing: 3) {
+            // Without phases, from an older iPhone, there is only the line.
+            if !ribbon.phases.isEmpty { GeometryReader { space in lane(Double(space.size.width)) }.frame(height: Self.circle) }
+            RibbonCanvas(ribbon: ribbon, style: .watch).frame(height: 54)
+        }
+    }
+
+    private func lane(_ width: Double) -> some View {
+        let phases = ribbon.phases, start = ribbon.domain.lowerBound, scale = width / ribbon.domain.upperBound.timeIntervalSince(start)
+        let items = phases.map { RibbonLane.Item(start: $0.from.timeIntervalSince(start) * scale, width: $0.to.timeIntervalSince($0.from) * scale, weight: $0.weight) }
+        let places = RibbonLane.place(items, in: width, minimum: Double(Self.circle), gap: 2)
+        return ZStack(alignment: .topLeading) {
+            ForEach(Array(zip(phases, places).prefix(Self.mostSymbols)), id: \.0.id) { phase, place in
+                if let place {
+                    Image(systemName: phase.symbol)
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(Palette.background)
+                        .frame(width: Self.circle, height: Self.circle)
+                        .background(color(phase.kind).opacity(phase.isPlanned ? 0.6 : 1), in: .circle)
+                        .offset(x: CGFloat(place.lowerBound + place.upperBound) / 2 - Self.circle / 2)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    /// The same colours as on the iPhone: what somebody did has one everywhere.
+    private func color(_ kind: DayRibbon.Phase.Kind) -> Color {
+        switch kind {
+        case .sleep, .nap: ScoreKind.sleep.ink
+        case .workout, .active: ScoreKind.strain.ink
+        case .mindful: ScoreKind.recovery.ink
+        case .tense: ScoreKind.stress.ink
+        }
     }
 }

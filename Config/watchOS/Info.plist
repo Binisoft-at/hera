@@ -27,6 +27,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Hera liest Schlaf, Puls, HRV, Atmung, Handgelenktemperatur, Bewegung und Trainings, damit deine Nacht schon beim Aufwachen auf der Uhr steht. Alles wird auf deinen eigenen Geräten berechnet.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Hera schreibt auf der Uhr nichts in Apple Health.</string>
 	<key>SharedAppGroup</key>
 	<string>$(SHARED_APP_GROUP)</string>
 	<key>WKApplication</key>

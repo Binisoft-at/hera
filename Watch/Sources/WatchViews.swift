@@ -7,17 +7,22 @@ struct WatchRoot: View {
 
     var body: some View {
         @Bindable var model = model
-        if let snapshot = model.snapshot {
+        if model.showsDemoNight {
+            NavigationStack { NightPage() }
+        } else if let snapshot = model.snapshot {
             TabView(selection: $model.page) {
                 NavigationStack { ScoresPage(snapshot: snapshot) }.tag(WatchPage.scores)
                 NavigationStack { EnergyPage(snapshot: snapshot) }.tag(WatchPage.energy)
+                if let health = snapshot.health, health.value != nil { NavigationStack { HealthPage(health: health) }.tag(WatchPage.health) }
                 NavigationStack { JournalPage(snapshot: snapshot) }.tag(WatchPage.journal)
                 if !snapshot.plan.isEmpty { NavigationStack { PlanPage(snapshot: snapshot) }.tag(WatchPage.plan) }
                 NavigationStack { BreathePage() }.tag(WatchPage.breathe)
             }
             .tabViewStyle(.verticalPage)
             .onOpenURL { url in
-                if let page = url.host().flatMap({ WatchPage(rawValue: $0) }) { model.page = page }
+                guard let page = url.host().flatMap({ WatchPage(rawValue: $0) }) else { return }
+                // A face can be ahead of the pages, and a page that isn't there would leave an empty screen.
+                model.page = page == .health && snapshot.health?.value == nil ? .scores : page
             }
         } else {
             WatchHint(mood: .idle, title: tr("Open Hera on your iPhone once", "Öffne Hera einmal am iPhone"),
@@ -48,9 +53,28 @@ struct WatchHint: View {
 
 /// Under numbers of an earlier day.
 struct WaitingNote: View {
+    /// With Apple Health on the watch nobody has to wait for the iPhone.
+    private var text: String {
+        NightWatch.shared.access == .asked ? tr("Today's numbers come by themselves after you wake up.", "Die Werte von heute kommen nach dem Aufwachen von selbst.")
+            : tr("Today's numbers come as soon as your iPhone sends them.", "Die Werte von heute kommen, sobald dein iPhone sie schickt.")
+    }
+
     var body: some View {
-        Text(tr("Today's numbers come as soon as your iPhone sends them.", "Die Werte von heute kommen, sobald dein iPhone sie schickt."))
+        Text(text)
             .font(.footnote).foregroundStyle(Palette.label)
+    }
+}
+
+/// Under the word of a score: "≈ for now", "so far", "3/7 nights". Nothing when the number is final.
+private struct StateNote: View {
+    let state: ScoreState
+    let isAbout: Bool
+
+    var body: some View {
+        if let note = isAbout ? AboutText.note : state.note {
+            Text(note).font(.caption2).foregroundStyle(Palette.label)
+                .accessibilityLabel(isAbout ? tr("For now", "Vorläufig") : state.spokenNote ?? note)
+        }
     }
 }
 
@@ -86,13 +110,20 @@ private struct ScoresPage: View {
     let snapshot: HeraSnapshot
 
     var body: some View {
+        // The "≈" goes by itself when the night counts as over.
+        TimelineView(.everyMinute) { timeline in page(at: timeline.date) }
+            .watchTitle(tr("Today", "Heute"))
+            .navigationDestination(for: ScoreKind.self) { ScorePage(snapshot: snapshot, kind: $0) }
+    }
+
+    private func page(at date: Date) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.small) {
                 if !model.isCurrent { AgeNote(snapshot: snapshot) }
-                NavigationLink(value: ScoreKind.recovery) { recovery }.buttonStyle(.plain)
+                NavigationLink(value: ScoreKind.recovery) { recovery(at: date) }.buttonStyle(.plain)
                 HStack(spacing: 0) {
-                    small(.strain)
-                    small(.sleep)
+                    small(.strain, at: date)
+                    small(.sleep, at: date)
                 }
                 if model.isCurrent {
                     VStack(alignment: .leading, spacing: 2) {
@@ -102,23 +133,23 @@ private struct ScoresPage: View {
                 } else {
                     WaitingNote()
                 }
+                NightRow()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .besidePageDots()
         }
-        .watchTitle(tr("Today", "Heute"))
-        .navigationDestination(for: ScoreKind.self) { ScorePage(snapshot: snapshot, kind: $0) }
     }
 
-    private var recovery: some View {
-        HStack(spacing: Space.medium) {
-            ScoreRing(score: snapshot.lastResult(.recovery, at: Date()), size: 88 * WatchSize.scale, lineWidth: 10 * WatchSize.scale).paler(!model.isCurrent)
+    private func recovery(at date: Date) -> some View {
+        let isAbout = snapshot.isAbout(.recovery, at: date)
+        return HStack(spacing: Space.medium) {
+            ScoreRing(score: snapshot.lastResult(.recovery, at: date), size: 88 * WatchSize.scale, lineWidth: 10 * WatchSize.scale, isAbout: isAbout).paler(!model.isCurrent)
             VStack(alignment: .leading, spacing: 0) {
                 // The ring says the name to VoiceOver already.
                 Text(ScoreKind.recovery.title).font(.footnote.weight(.medium)).foregroundStyle(ScoreKind.recovery.ink).accessibilityHidden(true)
                 if model.isCurrent, let score = snapshot.score(.recovery) {
                     if !score.word.isEmpty { Text(score.word).font(.title3.weight(.semibold)).foregroundStyle(Palette.text) }
-                    if let note = score.result.state.note { Text(note).font(.caption2).foregroundStyle(Palette.label) }
+                    StateNote(state: score.result.state, isAbout: isAbout)
                 }
             }
             .minimumScaleFactor(0.7)
@@ -127,11 +158,11 @@ private struct ScoresPage: View {
         .contentShape(.rect)
     }
 
-    private func small(_ kind: ScoreKind) -> some View {
+    private func small(_ kind: ScoreKind, at date: Date) -> some View {
         NavigationLink(value: kind) {
             VStack(spacing: 3) {
-                ScoreRing(score: snapshot.lastResult(kind, at: Date()), size: 56 * WatchSize.scale, lineWidth: 7 * WatchSize.scale,
-                          target: kind == .strain && model.isCurrent ? snapshot.strainTarget : nil)
+                ScoreRing(score: snapshot.lastResult(kind, at: date), size: 56 * WatchSize.scale, lineWidth: 7 * WatchSize.scale,
+                          target: kind == .strain && model.isCurrent ? snapshot.strainTarget : nil, isAbout: snapshot.isAbout(kind, at: date))
                     .paler(!model.isCurrent)
                 Text(kind.title).font(.caption2).foregroundStyle(kind.ink).accessibilityHidden(true)
             }
@@ -149,14 +180,19 @@ struct ScorePage: View {
     let kind: ScoreKind
 
     var body: some View {
+        TimelineView(.everyMinute) { timeline in page(isAbout: snapshot.isAbout(kind, at: timeline.date)) }
+            .watchTitle(kind.title)
+    }
+
+    private func page(isAbout: Bool) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.medium) {
                 HStack(spacing: Space.medium) {
-                    ScoreRing(score: result, size: 72 * WatchSize.scale, lineWidth: 8 * WatchSize.scale, target: target).paler(!model.isCurrent)
+                    ScoreRing(score: result, size: 72 * WatchSize.scale, lineWidth: 8 * WatchSize.scale, target: target, isAbout: isAbout).paler(!model.isCurrent)
                     VStack(alignment: .leading, spacing: 2) {
                         if let word = score?.word, !word.isEmpty { Text(word).font(.headline).foregroundStyle(Palette.text) }
                         if model.isCurrent {
-                            if let note = result.state.note { Text(note).font(.caption2).foregroundStyle(Palette.label) }
+                            StateNote(state: result.state, isAbout: isAbout)
                         } else if result.state.hasNumber {
                             AgeNote(snapshot: snapshot)
                         }
@@ -165,7 +201,8 @@ struct ScorePage: View {
                 if !model.isCurrent { WaitingNote() }
                 if let target {
                     let range = "\(HeraFormat.number(target.lowerBound))–\(kind.metric.text(target.upperBound))"
-                    Text(tr("Today's target: \(range)", "Ziel heute: \(range)")).font(.footnote).foregroundStyle(kind.ink)
+                    Text("\(StatSign.target.inline) \(range.keepingRanges)").font(.footnote.monospacedDigit()).foregroundStyle(kind.ink)
+                        .accessibilityLabel(tr("Today's target: \(range)", "Ziel heute: \(range)"))
                 }
                 ForEach(score?.reasons ?? []) { reason in
                     HStack(spacing: Space.small) {
@@ -184,7 +221,6 @@ struct ScorePage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .besidePageDots()
         }
-        .watchTitle(kind.title)
     }
 
     /// More points are good news for every score but stress. For strain they only add up.
