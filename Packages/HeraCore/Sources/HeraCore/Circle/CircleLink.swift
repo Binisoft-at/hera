@@ -50,20 +50,27 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     public var began: Date
     /// The installation that sends. Two devices with different data must not overwrite each other's cards.
     public var sender: UUID
+    /// Where the answer to the invitation belongs. Kept after both are gone, so a file that is opened a second time still finds its person.
+    public var replyBox: Data?
+    /// How the answer that counted begins. Tells it from the answer of somebody else to the same invitation.
+    public var answered: Data?
+    /// When the choice, the own name or the pause last changed. By hand the other side learns it only with the next file.
+    public var changedAt: Date?
 
     // MARK: Beginning
 
     public static func invite(ownName: String, choice: CircleChoice, sender: UUID, now: Date, crypto: any CircleCrypto) throws -> CircleLink {
         let (invite, key) = try CircleInvite.make(app: .hera, name: ownName, until: now + CircleLink.openFor, crypto: crypto)
         return CircleLink(id: UUID(), name: "", ownName: CircleName.clean(ownName), choice: choice, invitation: Invitation(bytes: invite.bytes, privateKey: key),
-                          bond: nil, isHost: true, began: now, sender: sender)
+                          bond: nil, isHost: true, began: now, sender: sender, replyBox: invite.replyBox(crypto).id)
     }
 
     public static func accept(_ invite: CircleInvite, ownName: String, choice: CircleChoice, sender: UUID, now: Date, crypto: any CircleCrypto) throws -> CircleLink {
         guard invite.isOpen(at: now) else { throw CircleError.expired }
         let (reply, bond) = try invite.accept(name: ownName, crypto: crypto)
-        return CircleLink(id: UUID(), name: invite.name, ownName: CircleName.clean(ownName), choice: choice, answer: Answer(box: invite.replyBox(crypto), sealed: reply),
-                          bond: bond, isHost: false, began: now, sender: sender)
+        let box = invite.replyBox(crypto)
+        return CircleLink(id: UUID(), name: invite.name, ownName: CircleName.clean(ownName), choice: choice, answer: Answer(box: box, sealed: reply),
+                          bond: bond, isHost: false, began: now, sender: sender, replyBox: box.id)
     }
 
     /// Three days: long enough for a weekend, short enough that an old chat opens nothing.
@@ -82,7 +89,11 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
         self.name = name.isEmpty ? self.name : name
         self.bond = bond
         self.invitation = nil
+        answered = Self.beginning(reply)
     }
+
+    /// The first twelve bytes are random, so no two answers begin alike.
+    private static func beginning(_ reply: Data) -> Data { Data(reply.prefix(12)) }
 
     /// Something of theirs could be opened, so they have my answer and said yes.
     public mutating func heardFrom(_ card: CircleCard) {
@@ -105,6 +116,43 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
 
     /// A guest has agreed to share by accepting; a host only after looking at who answered. An end always goes out.
     public var maySend: Bool { bond != nil && (isConfirmed || !isHost || isEnding) }
+
+    // MARK: Letters
+
+    /// What a letter is about, before anything in it is opened.
+    public enum Match: Equatable, Sendable {
+        /// An invitation from somebody new.
+        case invitation(CircleInvite)
+        /// Made on this side: it is for the other person.
+        case own
+        /// The answer to my invitation.
+        case answer(UUID)
+        case parcel(UUID)
+        /// Opened before: the person it belongs to.
+        case known(UUID)
+        /// Somebody else already answered this invitation.
+        case taken
+        case expired
+        case unknown
+    }
+
+    public static func match(_ letter: CircleLetter, in links: [CircleLink], now: Date, crypto: any CircleCrypto) -> Match {
+        let links = links.filter { !$0.isEnding }
+        switch letter {
+        case .invite(let invite):
+            let box = invite.replyBox(crypto).id
+            guard let link = links.first(where: { $0.replyBox == box }) else { return invite.isOpen(at: now) ? .invitation(invite) : .expired }
+            return link.isHost ? .own : .known(link.id)
+        case .reply(let box, let sealed, _):
+            guard let link = links.first(where: { $0.replyBox == box }) else { return .unknown }
+            guard link.isHost else { return .own }
+            guard link.bond != nil else { return .answer(link.id) }
+            return link.answered == beginning(sealed) ? .known(link.id) : .taken
+        case .parcel(let box, _):
+            if let link = links.first(where: { $0.bond?.theirs.id == box }) { return .parcel(link.id) }
+            return links.contains { $0.bond?.mine.id == box } ? .own : .unknown
+        }
+    }
 
     // MARK: When to send
 

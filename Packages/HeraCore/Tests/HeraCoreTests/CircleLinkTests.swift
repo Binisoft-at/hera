@@ -5,7 +5,7 @@ import Testing
 
 /// A stand-in that is quick and just real enough: both sides get the same secret, and a wrong key is noticed. The true ciphers are
 /// tested in CircleCoreTests.
-private struct ToyCrypto: CircleCrypto {
+struct ToyCrypto: CircleCrypto {
     private func mix(_ parts: Data...) -> UInt64 { parts.reduce(14_695_981_039_346_656_037) { sum, part in (part + [0xff]).reduce(sum) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 } } }
     private func stretch(_ seed: UInt64, _ length: Int) -> Data {
         var state = seed, out = Data()
@@ -106,6 +106,36 @@ struct CircleLinkTests {
         waved.waved = CircleCardTests.today
         #expect(due(waved, after: 60))
         #expect(due(moved, after: -500), "a clock that was turned back doesn't stop anything")
+    }
+
+    @Test("A letter finds its person, also when it is opened a second time")
+    func letters() throws {
+        var host = try CircleLink.invite(ownName: "Lena", choice: some, sender: device, now: now, crypto: crypto)
+        let invite = try #require(host.invite)
+        func match(_ letter: CircleLetter, _ link: CircleLink?, now: Date? = nil) -> CircleLink.Match { CircleLink.match(letter, in: link.map { [$0] } ?? [], now: now ?? self.now, crypto: crypto) }
+        #expect(match(.invite(invite), nil) == .invitation(invite) && match(.invite(invite), nil, now: now + CircleLink.openFor) == .expired)
+        #expect(match(.invite(invite), host) == .own)
+        let guest = try CircleLink.accept(invite, ownName: "Jonas", choice: some, sender: device, now: now, crypto: crypto)
+        let second = try CircleLink.accept(invite, ownName: "Mia", choice: some, sender: device, now: now, crypto: crypto)
+        #expect(match(.invite(invite), guest) == .known(guest.id))
+        let answer = try #require(guest.answer), other = try #require(second.answer)
+        let first = CircleLetter.reply(invite: answer.box.id, sealed: answer.sealed), late = CircleLetter.reply(invite: other.box.id, sealed: other.sealed)
+        #expect(match(first, host) == .answer(host.id) && match(first, nil) == .unknown && match(first, guest) == .own)
+        try host.take(reply: answer.sealed, crypto: crypto)
+        #expect(match(first, host) == .known(host.id) && match(late, host) == .taken && match(.invite(invite), host) == .own)
+        let mine = CircleLetter.parcel(box: try #require(guest.bond).mine.id, sealed: Data([1]))
+        #expect(match(mine, host) == .parcel(host.id) && match(mine, guest) == .own && match(mine, nil) == .unknown)
+        host.isEnding = true
+        #expect(match(mine, host) == .unknown)
+    }
+
+    @Test("A person kept by an earlier version is still read")
+    func earlier() throws {
+        var link = try CircleLink.invite(ownName: "Lena", choice: some, sender: device, now: now, crypto: crypto)
+        link.replyBox = nil
+        var kept = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(link)) as? [String: Any])
+        ["replyBox", "answered", "changedAt"].forEach { kept[$0] = nil }
+        #expect(try JSONDecoder().decode(CircleLink.self, from: JSONSerialization.data(withJSONObject: kept)) == link)
     }
 
     @Test("What is kept can be read again")
