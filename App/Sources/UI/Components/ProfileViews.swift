@@ -242,6 +242,7 @@ private struct ProfileNameRow: View {
     @State private var text = ""
     @FocusState private var isFocused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.isEnabled) private var isEnabled
 
     private var isStacked: Bool { typeSize.isAccessibilitySize }
 
@@ -251,7 +252,8 @@ private struct ProfileNameRow: View {
             TextField(tr("Name", "Name"), text: $text, prompt: Text(tr("What should I call you?", "Wie darf ich dich nennen?")).foregroundStyle(Palette.axis))
                 .labelsHidden()
                 .textFieldStyle(.plain)
-                .foregroundStyle(Palette.text)
+                // Grey on the Mac while the iPhone keeps the profile.
+                .foregroundStyle(isEnabled ? Palette.text : Palette.label)
                 .multilineTextAlignment(isStacked ? .leading : .trailing)
                 #if os(iOS)
                 .textContentType(.givenName)

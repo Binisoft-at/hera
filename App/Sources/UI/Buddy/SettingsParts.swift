@@ -312,6 +312,7 @@ struct SettingsNumberRow: View {
     @State private var isWrong = false
     @FocusState private var isFocused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.isEnabled) private var isEnabled
 
     /// With very large text the number stands below its name, like the value in every other row.
     private var isStacked: Bool { typeSize.isAccessibilitySize }
@@ -344,8 +345,9 @@ struct SettingsNumberRow: View {
         .animation(.snappy, value: isWrong)
     }
 
-    /// "automatic bpm" is no value. The unit comes with the number.
-    private var showsUnit: Bool { !unit.isEmpty && (isFocused || !text.isEmpty || !placeholder.contains(where: \.isLetter)) }
+    /// "automatic bpm" is no value. The unit comes with the number, or with the cursor while there is room for both: with very large text
+    /// it would break into single letters behind the long word.
+    private var showsUnit: Bool { !unit.isEmpty && ((isFocused && !isStacked) || !text.isEmpty || !placeholder.contains(where: \.isLetter)) }
 
     private var name: some View { Text(title).foregroundStyle(Palette.text).accessibilityHidden(true) }
 
@@ -353,7 +355,8 @@ struct SettingsNumberRow: View {
         TextField(title, text: $text, prompt: Text(placeholder).foregroundStyle(Palette.axis))
             .labelsHidden()
             .textFieldStyle(.plain)
-            .foregroundStyle(Palette.text)
+            // Grey on the Mac while the iPhone keeps the value, like everything else there that can't be changed.
+            .foregroundStyle(isEnabled ? Palette.text : Palette.label)
             .multilineTextAlignment(isStacked ? .leading : .trailing)
             .monospacedDigit()
             .focused($isFocused)

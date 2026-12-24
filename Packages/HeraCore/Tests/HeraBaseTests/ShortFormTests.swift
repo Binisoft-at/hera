@@ -81,7 +81,11 @@ struct ShortFormTests {
             #expect(metric.barTitle.count <= 15, "\(metric)")
             german { #expect(metric.barTitle.count <= 15 && metric.title.count > 15, "\(metric)") }
         }
-        german { #expect(MetricID.biologicalAge.barTitle == "Bio-Alter" && MetricID.biologicalAge.shortTitle == "Biologisches Alter") }
+        german {
+            #expect(MetricID.biologicalAge.barTitle == "Bio-Alter" && MetricID.biologicalAge.shortTitle == "Biologisches Alter")
+            #expect(MetricID.wristTemperature.barTitle == "Handgelenktemp.", "the wrist alone says nothing")
+            #expect(MetricID.daytimeHeartRate.barTitle == "Puls am Tag", "this name fits, so it stays")
+        }
         #expect(MetricID.steps.barTitle == "Steps")
     }
 
