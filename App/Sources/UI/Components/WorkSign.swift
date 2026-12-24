@@ -63,10 +63,12 @@ private struct WorkSignButton: View {
         }
         .buttonStyle(.plain)
         .popover(isPresented: $isOpen) { WorkPopover(isOpen: $isOpen) }
-        .onChange(of: isOpen) { _, isOpen in
-            // Whoever has seen why the scores are different doesn't have to be told again.
-            if !isOpen, case .news? = app.workSignal.shown { app.health.hasSeenChangedScores() }
-            app.workSignal.isOpen = isOpen
+        .onChange(of: isOpen) { _, isOpen in tell(isOpen) }
+        // A page that is taken away with its popover open changes nothing here, and the sign would wait for it forever.
+        .onDisappear {
+            guard isOpen else { return }
+            isOpen = false
+            tell(false)
         }
         .task {
             guard app.workSignal.opensDemo else { return }
@@ -81,6 +83,12 @@ private struct WorkSignButton: View {
         #if os(macOS)
         .help(title)
         #endif
+    }
+
+    private func tell(_ isOpen: Bool) {
+        // Whoever has seen why the scores are different doesn't have to be told again.
+        if !isOpen, case .news? = app.workSignal.shown { app.health.hasSeenChangedScores() }
+        app.workSignal.isOpen = isOpen
     }
 }
 

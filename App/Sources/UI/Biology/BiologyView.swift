@@ -93,7 +93,7 @@ struct BiologyView: View {
     // MARK: No result at all
 
     @ViewBuilder private var noResult: some View {
-        if app.health.isCalculating {
+        if app.health.isCalculating || app.health.isFirstLook {
             BioPlaceholder()
         } else if !app.isToday, !app.health.bioAge.isEmpty {
             HeraCard {
@@ -122,8 +122,8 @@ struct BiologyView: View {
         HeraCard {
             EmptyHint(symbol: "hourglass",
                       title: tr("No data yet", "Noch keine Daten"),
-                      message: tr("Wear your watch for two weeks, day and night. Your first number comes by itself.",
-                                  "Trag deine Uhr zwei Wochen lang, Tag und Nacht. Deine erste Zahl kommt dann von selbst."),
+                      message: tr("Wear a watch or a ring for two weeks, or enter your nights yourself. Your first number then comes by itself.",
+                                  "Trag zwei Wochen lang Uhr oder Ring, oder trag deine Nächte selbst ein. Deine erste Zahl kommt dann von selbst."),
                       hera: .uncertain)
         }
     }

@@ -10,7 +10,8 @@ struct HomeView: View {
     /// The day that stayed empty although Hera had time to read it.
     @State private var emptyDay: DayKey?
 
-    private var record: DayRecord? { app.health.record(app.day) }
+    /// nil also for an empty day while its values may still be on their way.
+    private var record: DayRecord? { app.health.record(app.day).flatMap { $0.isEmpty && isWaiting ? nil : $0 } }
 
     var body: some View {
         HeraPage(spacing: Space.section) {
@@ -67,7 +68,9 @@ struct HomeView: View {
         }
     }
 
-    private var isBusy: Bool { app.health.phase == .starting || app.health.progress != nil }
+    private var isBusy: Bool { app.health.phase == .starting || app.health.progress != nil || isWaiting }
+    /// The first values are being read, or older ones while the last weeks have none.
+    private var isWaiting: Bool { app.health.isFirstLook || (isWithoutAnything && (app.health.isReadingPast || app.health.progress != nil)) }
     private var isWithoutAnything: Bool { app.health.series.values.allSatisfy(\.isEmpty) }
 
     private func watchForEmptyDay() async {

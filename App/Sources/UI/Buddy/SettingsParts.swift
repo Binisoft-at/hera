@@ -3,6 +3,8 @@ import BinisoftKit
 import HeraCore
 #if os(iOS)
 import UIKit
+#else
+import AppKit
 #endif
 
 /// The look of every settings page: grouped rows on Hera's background, dates in the app's language.
@@ -180,7 +182,7 @@ struct SettingsPlaceRow: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        SettingsPlaceButton(action: action) {
             HStack(spacing: Space.small) {
                 label
                 // The same as the chevrons the system draws in the rows around it.
@@ -188,8 +190,42 @@ struct SettingsPlaceRow: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
     }
+}
+
+/// Opens another place of the app. The settings of a Mac are a window of their own and the places belong to the main one, so that one
+/// comes to the front. Otherwise nothing seems to happen.
+struct SettingsPlaceButton<Label: View>: View {
+    let action: () -> Void
+    @ViewBuilder let label: Label
+
+    @Environment(AppModel.self) private var app
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
+
+    var body: some View {
+        Button {
+            action()
+            #if os(macOS)
+            // The settings of the tour are a sheet of the main window.
+            if !app.isSandbox { showMainWindow() }
+            #endif
+        } label: { label }
+            .buttonStyle(.plain)
+    }
+
+    #if os(macOS)
+    /// `openWindow` alone would add a second main window next to the open one.
+    private func showMainWindow() {
+        let settings = NSApp.keyWindow
+        guard let main = NSApp.windows.first(where: { $0 !== settings && $0.canBecomeMain && !$0.isSheet && ($0.isVisible || $0.isMiniaturized) }) else {
+            return openWindow(id: "main")
+        }
+        if main.isMiniaturized { main.deminiaturize(nil) }
+        main.makeKeyAndOrderFront(nil)
+    }
+    #endif
 }
 
 /// Takes a row away. The symbol stands at the edge, under the chevrons of the other rows.

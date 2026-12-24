@@ -177,10 +177,10 @@ struct HealthMissing: View {
                 }
             }
             .confirmationDialog(tr("Ask about this in the journal?", "Im Journal danach fragen?"), isPresented: $isAsking, titleVisibility: .visible) {
-                Button(tr("Ask me", "Frag mich danach"), action: ask)
+                Button(tr("Ask me", "Frag mich danach")) { app.askForSoul() }
                 Button(tr("Cancel", "Abbrechen"), role: .cancel) {}
             } message: {
-                Text(soulQuestions.map(\.title.text).joined(separator: "\n"))
+                Text(app.soulQuestions.map(\.title.text).joined(separator: "\n"))
             }
         }
     }
@@ -190,15 +190,10 @@ struct HealthMissing: View {
         var gaps: [Gap] = []
         if person.profile.birthDay == nil || person.profile.sex == nil { gaps.append(.person) }
         if person.answers.isEmpty { gaps.append(.questionnaire) }
-        if (standing[.soul]?.coverage ?? 0) < 0.6, !person.health.leftOut.contains(HealthPillar.soul.rawValue), !soulQuestions.isEmpty { gaps.append(.soul) }
+        if (standing[.soul]?.coverage ?? 0) < 0.6, !person.health.leftOut.contains(HealthPillar.soul.rawValue), !app.soulQuestions.isEmpty { gaps.append(.soul) }
         if standing[.sleep]?.value == nil, !person.health.leftOut.contains(StandingPartID.sleep.rawValue) { gaps.append(.night) }
         if app.health[.systolic].isEmpty { gaps.append(.pressure) }
         return gaps
-    }
-
-    /// Of the four questions Soul stands on, the ones nobody asks yet.
-    private var soulQuestions: [JournalFactor] {
-        ["worthwhile", "gratitude", "socialTime", "natureTime"].compactMap { app.store.factors[$0] }.filter { !app.store.isOn($0) }
     }
 
     @ViewBuilder private func row(_ gap: Gap) -> some View {
@@ -213,8 +208,8 @@ struct HealthMissing: View {
             button(HealthPillar.soul.symbol, tr("Questions for Soul", "Fragen für Seele"),
                    tr("One tap each in the evening", "Abends je ein Tipp")) { isAsking = true }
         case .night:
-            StartRow(symbol: "applewatch", tint: Palette.info, title: tr("Your nights", "Deine Nächte"),
-                     detail: tr("They count as soon as you wear your watch in bed", "Sie zählen, sobald du deine Uhr im Bett trägst"), trailing: nil)
+            button("moon.zzz", tr("Your nights", "Deine Nächte"),
+                   tr("With a watch or a ring, or enter your night yourself", "Mit Uhr oder Ring, oder trag deine Nacht selbst ein")) { app.open(.sleepNote(DayKey(Date()))) }
         case .pressure:
             button("heart.text.clipboard", tr("Blood pressure", "Blutdruck"),
                    tr("One measurement at home is enough to start", "Für den Anfang reicht eine Messung zu Hause")) { app.open(.newMeasurement(.systolic)) }
@@ -224,9 +219,16 @@ struct HealthMissing: View {
     private func button(_ symbol: String, _ title: String, _ detail: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { StartRow(symbol: symbol, tint: Palette.info, title: title, detail: detail) }.buttonStyle(.plain)
     }
+}
 
-    private func ask() {
-        let store = app.store, questions = soulQuestions
+extension AppModel {
+    /// Of the four questions Soul stands on, the ones nobody asks yet.
+    var soulQuestions: [JournalFactor] {
+        ["worthwhile", "gratitude", "socialTime", "natureTime"].compactMap { store.factors[$0] }.filter { !store.isOn($0) }
+    }
+
+    func askForSoul() {
+        let store = self.store, questions = soulQuestions
         withAnimation(.snappy) { questions.forEach { store.setOn(true, factor: $0) } }
         store.tell(tr("I'll ask you in the journal", "Ich frage dich im Journal danach"), symbol: "book.fill") { questions.forEach { store.setOn(false, factor: $0) } }
     }

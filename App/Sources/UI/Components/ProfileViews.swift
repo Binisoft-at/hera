@@ -101,7 +101,7 @@ struct ProfileSettingsRow: View {
 
     var body: some View {
         let person = app.store.person
-        Button { app.open(.profile) } label: {
+        SettingsPlaceButton { app.open(.profile) } label: {
             HStack(spacing: Space.medium) {
                 ProfilePhoto(name: person.name, photo: app.store.photo, size: 52)
                 VStack(alignment: .leading, spacing: 2) {
@@ -117,7 +117,6 @@ struct ProfileSettingsRow: View {
             .contentShape(.rect)
             .accessibilityElement(children: .combine)
         }
-        .buttonStyle(.plain)
     }
 
     private func details(_ profile: Profile) -> String {

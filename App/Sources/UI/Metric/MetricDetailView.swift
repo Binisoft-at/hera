@@ -281,6 +281,13 @@ struct MetricEmptyCard: View {
                 } else if metric == .alcohol {
                     EmptyHint(symbol: metric.symbol, title: tr("Nothing logged yet", "Noch nichts eingetragen"), message: source,
                               actionTitle: tr("Open today's journal", "Heutiges Journal öffnen"), action: { app.openTodaysJournal() }, hera: .uncertain)
+                } else if metric == .soulScore, !app.health.isMirror, !app.soulQuestions.isEmpty {
+                    // The journal can only fill it once it asks for these things.
+                    EmptyHint(symbol: metric.symbol, title: tr("No value yet", "Noch kein Wert"), message: source,
+                              actionTitle: tr("Ask me about it", "Frag mich danach"), action: { app.askForSoul() }, hera: .uncertain)
+                } else if metric == .soulScore || metric == .mindScore, !app.health.isMirror {
+                    EmptyHint(symbol: metric.symbol, title: tr("No value yet", "Noch kein Wert"), message: source,
+                              actionTitle: tr("Open today's journal", "Heutiges Journal öffnen"), action: { app.openTodaysJournal() }, hera: .uncertain)
                 } else if metric.info.group == .food {
                     EmptyHint(symbol: metric.symbol, title: tr("Nothing logged yet", "Noch nichts eingetragen"), message: source,
                               actionTitle: tr("See connected apps", "Verbundene Apps ansehen"), action: { app.open(.apps) }, hera: .uncertain)
@@ -297,7 +304,7 @@ struct MetricEmptyCard: View {
     private var source: String { MetricGuide.guide(for: metric).howHeraGetsIt.text }
 }
 
-/// What to do when Apple Health gives nothing: allow it, look at the switches, or import.
+/// What to do when Apple Health gives nothing: allow it, wait for the past, look at the switches, or import.
 struct MetricSourceHint: View {
     let title: String
     let symbol: String
@@ -317,6 +324,11 @@ struct MetricSourceHint: View {
             EmptyHint(symbol: symbol, title: title, message: source ?? HealthReading.intro,
                       actionTitle: isAsking ? nil : tr("Allow Apple Health", "Apple Health erlauben"), action: { ask() },
                       hera: hera.map { _ in BuddyMood.encouraging })
+        } else if app.health.isReadingPast {
+            EmptyHint(symbol: symbol, title: title,
+                      message: [source, tr("I'm still reading your earlier days. Maybe this fills up in a moment.",
+                                           "Ich lese gerade noch deine früheren Tage. Vielleicht füllt sich das hier gleich.")].compactMap { $0 }.joined(separator: "\n\n"),
+                      hera: hera.map { _ in BuddyMood.thinking })
         } else {
             EmptyHint(symbol: symbol, title: title, message: [source, HealthReading.deniedLooksEmpty].compactMap { $0 }.joined(separator: "\n\n"),
                       actionTitle: tr("Import my data", "Meine Daten importieren"), action: { app.open(.importData(.choose)) }, hera: hera)

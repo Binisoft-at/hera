@@ -29,6 +29,8 @@ final class HealthSync {
     struct PastReading: Equatable { var done, total: Int }
     /// Days of the past read so far, also while newer ones come in between. nil while none are read.
     private(set) var past: PastReading?
+    /// The last weeks are being read for the first time and aren't calculated yet.
+    private(set) var isFirstLook = false
     /// The person shared only the last 30 days (iOS 27).
     private(set) var sharedSince: DayKey?
     private(set) var problems: [String] = []
@@ -186,6 +188,8 @@ final class HealthSync {
     private func readNew() async -> Bool {
         guard UIApplication.shared.isProtectedDataAvailable else { phase = .waitingForUnlock; return false }
         phase = .readingNew
+        isFirstLook = oldestRead == nil
+        defer { isFirstLook = false }
         let started = Date(), today = DayKey(started)
         let knowsNight = await readNight(today, started)
         guard phase != .waitingForUnlock, !Task.isCancelled else { return false }

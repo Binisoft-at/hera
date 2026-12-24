@@ -204,7 +204,7 @@ struct QuestionnaireResult: View {
                 BioMissingCard(result: result).transition(.opacity)
             }
         } else {
-            saved(tr("Your first number comes as soon as your watch has some days of data.", "Deine erste Zahl kommt, sobald deine Uhr ein paar Tage Daten hat."))
+            saved(tr("Your first number comes as soon as I know a few of your days and nights.", "Deine erste Zahl kommt, sobald ich ein paar deiner Tage und Nächte kenne."))
         }
     }
 
