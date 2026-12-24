@@ -11,6 +11,8 @@ public struct ClaudeConversation: Equatable, Sendable {
     /// Names that are taken out of everything that is sent, such as the owner's.
     public let hiddenNames: [String]
     public private(set) var messages: [JSONValue] = []
+    /// The day of the last question. On another day its facts would be told as today's, so the conversation starts afresh.
+    public internal(set) var day: DayKey?
     /// Tool rounds since the last question.
     public private(set) var toolRounds = 0
     /// Calls that still need a result.
@@ -25,6 +27,7 @@ public struct ClaudeConversation: Equatable, Sendable {
     private struct Checkpoint: Equatable, Sendable {
         var messageCount: Int
         var sentFacts: [String: String]
+        var day: DayKey?
     }
 
     /// Looking things up five times is enough for one question; then it has to answer (design choice).
@@ -41,7 +44,7 @@ public struct ClaudeConversation: Equatable, Sendable {
 
     /// Adds a question with the facts that are new or changed since the last one.
     public mutating func ask(_ question: String, facts: [BuddyFact]) {
-        checkpoint = Checkpoint(messageCount: messages.count, sentFacts: sentFacts)
+        checkpoint = Checkpoint(messageCount: messages.count, sentFacts: sentFacts, day: day)
         var content = openCalls.map { Self.block(ToolResult(callID: $0.id, text: "Not done: the owner went on with another question.", isError: true)) }
         openCalls = []
         toolRounds = 0
@@ -98,6 +101,7 @@ public struct ClaudeConversation: Equatable, Sendable {
         messages.removeSubrange(checkpoint.messageCount...)
         corrections = corrections.filter { $0 < checkpoint.messageCount }
         sentFacts = checkpoint.sentFacts
+        day = checkpoint.day
         openCalls = []
         toolRounds = 0
         self.checkpoint = nil
@@ -143,14 +147,22 @@ public struct ClaudeConversation: Equatable, Sendable {
     public var shouldRestart: Bool { openCalls.isEmpty && estimatedTokens > Self.restartTokens }
 
     /// A new conversation that knows the last exchanges as plain text. Without the old thinking blocks, which
-    /// only fit the old conversation; and without facts, so the next question brings a full set.
-    public func restarted(with exchanges: [BuddyChat.Exchange]) -> ClaudeConversation {
+    /// only fit the old conversation; and without facts, so the next question brings a full set. Each question says when it was asked.
+    public func restarted(with exchanges: [BuddyChat.Exchange], today: DayKey, timeZone: TimeZone = .current) -> ClaudeConversation {
         var result = ClaudeConversation(model: model, system: system, tools: tools, hiddenNames: hiddenNames)
         for exchange in exchanges where !exchange.answer.allSatisfy(\.isWhitespace) {
-            result.messages.append(["role": "user", "content": [Self.text(clean(exchange.question.isEmpty ? "?" : exchange.question))]])
+            let note = Self.note(exchange.askedAt.map { DayKey($0, timeZone: timeZone) }, today: today)
+            result.messages.append(["role": "user", "content": [Self.text(note), Self.text(clean(exchange.question.isEmpty ? "?" : exchange.question))]])
             result.messages.append(["role": "assistant", "content": [Self.text(clean(exchange.answer))]])
         }
         return result
+    }
+
+    /// Without a time of day: the number check would take it for a value that may be named.
+    private static func note(_ day: DayKey?, today: DayKey) -> String {
+        guard let day, day != today else { return "[Asked earlier today. Values may have changed since; the newest FACTS count.]" }
+        let weekday = HeraLanguage.$forced.withValue(false) { HeraFormat.weekday(day.weekday) }
+        return "[Asked on \(weekday), \(day.text). Every value in this question and in its answer is from that day, not from today.]"
     }
 
     private func clean(_ text: String) -> String { PrivacyFilter.scrub(text, names: hiddenNames) }

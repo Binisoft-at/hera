@@ -74,6 +74,21 @@ public enum HeraFactID {
     public static let labsOutside = "labs.outside"
     public static let labsTotal = "labs.total"
     public static let labsDay = "labs.day"
+
+    // The Health Score. `HealthHistory.buddyFacts` writes them, answers and the tool `get_health_score` read them.
+    public static let healthPrefix = "health."
+    public static let healthTotal = "health.total"
+    /// "stable", as on its page.
+    public static let healthWord = "health.word"
+    /// Points in the last 28 days, with a sign.
+    public static let healthChange = "health.change"
+    /// "health.pillar.body"
+    public static let healthPillar = "health.pillar."
+    /// "health.part.sleep", 0 to 100
+    public static let healthPart = "health.part."
+    public static let healthMissing = "health.missing"
+    /// "health.step.1": a small step from the page.
+    public static let healthStep = "health.step."
 }
 
 /// Turns what the engines know into facts. Only plain values and HeraBase types go in.

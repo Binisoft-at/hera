@@ -4,16 +4,19 @@ import HeraCore
 
 /// Pages the chat can open on top of itself.
 enum ChatPage: Hashable {
-    case buddySettings, claude, sentData
+    case chats, buddySettings, claude, sentData
     /// Who wrote an answer and what it rests on, by the id of its message.
     case source(UUID)
 }
 
 /// Pages of Anthropic's console. Hera never opens one by itself.
 enum ClaudeConsole: String {
-    case keys, billing, limits
+    case keys = "keys/api-keys", billing = "spending/billing", limits = "spending/spend-limits", costs = "spending/cost"
 
-    var url: URL? { URL(string: "https://console.anthropic.com/settings/\(rawValue)") }
+    var url: URL? { URL(string: "https://platform.claude.com/\(rawValue)") }
+
+    /// How long Anthropic keeps what it gets.
+    static let retention = URL(string: "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention")
 }
 
 /// One message of the chat.
@@ -31,7 +34,10 @@ struct ChatMessageRow: View {
         switch message.role {
         case .person: PersonBubble(message: message, onRephrase: onRephrase)
         case .buddy: BuddyAnswer(message: message) { onOpen(.source(message.id)) }
-        case .notice: ChatNotice(message: message, question: isRecent ? question : nil, onOpen: onOpen)
+        case .notice:
+            if let outcome = message.outcome { ChatRecord(text: message.text, outcome: outcome) } else {
+                ChatNotice(message: message, question: isRecent ? question : nil, onOpen: onOpen)
+            }
         }
     }
 }
@@ -219,6 +225,46 @@ private struct CopyButton: View {
     }
 }
 
+/// What became of something Claude wanted to write down. Only a line to read: nothing in an old chat can be carried out again.
+private struct ChatRecord: View {
+    let text: String
+    let outcome: ChatMessage.Outcome
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.small) {
+            Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                    Text(verbatim: index == 0 ? "\(outcome.title): \(line)" : line).foregroundStyle(index == 0 ? Palette.body : Palette.label)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.footnote)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Space.large)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var lines: [String] { text.split(whereSeparator: \.isNewline).map(String.init) }
+
+    private var symbol: String {
+        switch outcome {
+        case .done: "checkmark.circle"
+        case .declined: "minus.circle"
+        case .failed: "exclamationmark.circle"
+        }
+    }
+
+    private var tint: Color {
+        switch outcome {
+        case .done: Palette.better
+        case .declined: Palette.label
+        case .failed: Palette.worse
+        }
+    }
+}
+
 /// Something didn't work, in plain words, with the button that helps.
 private struct ChatNotice: View {
     let message: ChatMessage
@@ -265,7 +311,10 @@ private struct ChatNotice: View {
         case .changeKey: button(tr("Change key", "Schlüssel ändern"), "key.fill") { onOpen(.claude) }
         case .chooseModel: button(tr("Choose a model", "Modell wählen"), "slider.horizontal.3") { onOpen(.claude) }
         case .openConsole: consoleLink(tr("Open Claude Console", "Claude Console öffnen"), .billing)
-        case .newChat: button(tr("New chat", "Neuer Chat"), "square.and.pencil") { app.buddy.clearChat() }
+        case .newChat: button(tr("New chat", "Neuer Chat"), "square.and.pencil") {
+            app.buddy.newChat()
+            if let question { app.buddy.ask(question) }
+        }
         case .tryLater:
             askAgain
             if isLimit { consoleLink(tr("See my limit", "Mein Limit ansehen"), .limits) }

@@ -14,24 +14,38 @@ struct ClaudeClient: Sendable {
         return URLSession(configuration: configuration)
     }()
 
-    /// The "Test" button: asks for the list of models. Free, and sends nothing personal.
-    func test() async throws {
-        var request = URLRequest(url: URL(string: ClaudeRequest.modelsURL)!)
-        ClaudeRequest.testHeaders(key: key).forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
-        request.timeoutInterval = 20
+    /// The models this key can use. Asking is free and sends nothing personal, so it is also how a key is tested.
+    func models() async throws -> [ClaudeModel] {
+        var models: [ClaudeModel] = [], last: String?
         do {
-            let (data, response) = try await Self.session.data(for: request)
-            try Self.check(response, data)
+            // One page holds a hundred. The limit is only there so a wrong answer can't keep this going.
+            for _ in 0..<10 {
+                var request = URLRequest(url: ClaudeModelList.address(after: last))
+                ClaudeRequest.testHeaders(key: key).forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
+                request.timeoutInterval = 20
+                let (data, response) = try await Self.session.data(for: request)
+                try Self.check(response, data)
+                let page = try ClaudeModelList.page(from: data)
+                models += page.models
+                guard let next = page.next else { break }
+                last = next
+            }
+            return models
         } catch { throw Self.failure(error) }
     }
+
+    /// The model doesn't take something in the request. The same one without it may work.
+    private struct NotTaken: Error { let rest: ClaudeRequest }
 
     /// One request, read as it is written. Tries again when Claude is busy.
     /// - Parameter onRetry: what `onEvent` got so far doesn't count any more; everything comes again.
     func turn(_ request: ClaudeRequest, onRetry: @MainActor () -> Void, onEvent: @MainActor (ClaudeStreamEvent) -> Void) async throws -> ClaudeTurn {
-        var attempt = 0
+        var request = request, attempt = 0, isShortened = false
         while true {
             var hasStarted = false
-            do { return try await once(request, hasStarted: &hasStarted, onEvent: onEvent) } catch {
+            do { return try await once(request, mayShorten: !isShortened, hasStarted: &hasStarted, onEvent: onEvent) } catch let refusal as NotTaken {
+                (request, isShortened) = (refusal.rest, true)
+            } catch {
                 let failure = Self.failure(error)
                 guard !Task.isCancelled, let delay = failure.retryDelay(attempt: attempt, hasStarted: hasStarted) else { throw failure }
                 attempt += 1
@@ -41,15 +55,17 @@ struct ClaudeClient: Sendable {
         }
     }
 
-    private func once(_ body: ClaudeRequest, hasStarted: inout Bool, onEvent: @MainActor (ClaudeStreamEvent) -> Void) async throws -> ClaudeTurn {
+    private func once(_ body: ClaudeRequest, mayShorten: Bool, hasStarted: inout Bool, onEvent: @MainActor (ClaudeStreamEvent) -> Void) async throws -> ClaudeTurn {
         var request = URLRequest(url: URL(string: ClaudeRequest.messagesURL)!)
         request.httpMethod = "POST"
         body.headers(key: key).forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
         request.httpBody = try body.bodyData()
         let (bytes, response) = try await Self.session.bytes(for: request)
-        if (response as? HTTPURLResponse)?.statusCode != 200 {
+        let status = (response as? HTTPURLResponse)?.statusCode
+        if status != 200 {
             var data = Data()
             for try await byte in bytes where data.count < 64_000 { data.append(byte) }
+            if status == 400, mayShorten, let rest = body.without(namedIn: data) { throw NotTaken(rest: rest) }
             try Self.check(response, data)
         }
         var parser = ClaudeStreamParser(), line = Data()

@@ -1,82 +1,74 @@
 import Foundation
 import HeraBase
 
-/// The Claude models the owner can choose from, with what matters for the choice.
-/// Ids, prices and retention: Anthropic's model and pricing pages, checked December 2026.
-public struct ClaudeModel: Equatable, Identifiable, Sendable {
-    /// Dollars per million tokens.
-    public struct Prices: Equatable, Sendable {
-        public var input: Double
-        public var output: Double
-        /// Kept for 5 minutes; 1.25 times the input price.
-        public var cacheWrite: Double
-        public var cacheRead: Double
-    }
-
+/// One of the models the person's key can use, as Anthropic's list describes it. The app names none by itself: the list is read from
+/// the account, and what differs between models comes from it too.
+public struct ClaudeModel: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var name: String
-    public var prices: Prices
-    /// Prices for a prompt with more tokens than `longPromptLimit`.
-    public var longPromptPrices: Prices?
-    public var longPromptLimit: Int?
-    /// Days Anthropic keeps the conversation. nil: not kept by default.
-    public var retentionDays: Int?
-    /// Another Claude model may answer when the safety check of this one stops a harmless question.
-    public var hasFallback: Bool
-    public var summary: LocalText
+    public var createdAt: Date?
+    /// Levels of thought the list names for it. Empty: none, or the list didn't say. Then a request leaves them out.
+    public var efforts: [ClaudeRequest.Effort]
+    /// It keeps to a JSON schema, for answers that are data and for the inputs of tools.
+    public var takesSchemas: Bool
+    /// The day Anthropic switches it off, when that is planned.
+    public var retiresOn: DayKey?
 
-    public static let opus56 = ClaudeModel(
-        id: "claude-opus-5-6", name: "Claude Opus 5.6",
-        prices: Prices(input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2), retentionDays: 30, hasFallback: true,
-        summary: LocalText("The newest and most capable of these. Anthropic keeps the conversation for 30 days.",
-                           "Das neueste und fähigste davon. Anthropic behält das Gespräch 30 Tage."))
-    public static let opus55 = ClaudeModel(
-        id: "claude-opus-5-5", name: "Claude Opus 5.5",
-        prices: Prices(input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2), retentionDays: nil, hasFallback: true,
-        summary: LocalText("Same price. The conversation isn't kept by default.",
-                           "Gleicher Preis. Das Gespräch wird normalerweise nicht behalten."))
-    public static let sonnet56 = ClaudeModel(
-        id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6",
-        prices: Prices(input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1), retentionDays: nil, hasFallback: true,
-        summary: LocalText("Half the price, a bit faster. Not kept by default.",
-                           "Halber Preis, etwas schneller. Wird normalerweise nicht behalten."))
-    public static let haiku55 = ClaudeModel(
-        id: "claude-haiku-5-5", name: "Claude Haiku 5.5",
-        prices: Prices(input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01),
-        longPromptPrices: Prices(input: 0.5, output: 2.5, cacheWrite: 0.625, cacheRead: 0.05), longPromptLimit: 100_000,
-        retentionDays: nil, hasFallback: false,
-        summary: LocalText("Costs almost nothing. Good for simple questions. Not kept by default.",
-                           "Kostet fast nichts. Gut für einfache Fragen. Wird normalerweise nicht behalten."))
-
-    public static let all = [opus56, opus55, sonnet56, haiku55]
-    /// The model Anthropic recommends to start with.
-    public static let standard = opus56
-
-    /// Models that can answer in place of a chosen one (`hasFallback`), for what the answer costs. Nobody can choose them.
-    /// Prices from Anthropic's list, December 2026.
-    static let fallbacks = [
-        fallback("claude-opus-5", "Claude Opus 5", Prices(input: 5, output: 25, cacheWrite: 6.25, cacheRead: 0.5)),
-        fallback("claude-opus-4-8", "Claude Opus 4.8", Prices(input: 5, output: 25, cacheWrite: 6.25, cacheRead: 0.5)),
-        fallback("claude-sonnet-5-5", "Claude Sonnet 5.5", Prices(input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1)),
-        fallback("claude-sonnet-5", "Claude Sonnet 5", Prices(input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.2)),
-    ]
-
-    private static func fallback(_ id: String, _ name: String, _ prices: Prices) -> ClaudeModel {
-        ClaudeModel(id: id, name: name, prices: prices, retentionDays: nil, hasFallback: false, summary: LocalText("", ""))
+    public init(id: String, name: String? = nil, createdAt: Date? = nil, efforts: [ClaudeRequest.Effort] = [], takesSchemas: Bool = false, retiresOn: DayKey? = nil) {
+        self.id = id
+        self.name = name ?? id
+        self.createdAt = createdAt
+        self.efforts = efforts
+        self.takesSchemas = takesSchemas
+        self.retiresOn = retiresOn
     }
 
-    /// nil for an id this version doesn't know; the app then falls back to `standard` and asks again.
-    public static func known(_ id: String) -> ClaudeModel? { all.first { $0.id == id } }
-
-    /// The model that answered (`turn.modelID`), also one that stepped in.
-    public static func answering(_ id: String) -> ClaudeModel? { known(id) ?? fallbacks.first { $0.id == id } }
-
-    public var retentionText: String {
-        guard let retentionDays else {
-            return tr("Anthropic doesn't keep the conversation by default.", "Anthropic behält das Gespräch normalerweise nicht.")
-        }
-        return tr("Anthropic keeps the conversation for \(retentionDays) days.", "Anthropic behält das Gespräch \(retentionDays) Tage.")
+    /// One entry of the list. nil without an id, and for a model that is already switched off.
+    init?(_ json: JSONValue) {
+        guard let id = json["id"]?.string, !id.isEmpty, json["lifecycle"]?.string != "retired" else { return nil }
+        let can = json["capabilities"], effort = can?["effort"]
+        self.init(id: id, name: json["display_name"]?.string, createdAt: json["created_at"]?.string.flatMap(Self.date),
+                  efforts: effort?["supported"] == false ? [] : ClaudeRequest.Effort.allCases.filter { effort?[$0.rawValue]?["supported"] == true },
+                  takesSchemas: can?["structured_outputs"]?["supported"] == true, retiresOn: json["retires_at"]?.string.flatMap { DayKey(String($0.prefix(10))) })
     }
+
+    private static func date(_ text: String) -> Date? {
+        (try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))) ?? (try? Date(text, strategy: .iso8601))
+    }
+}
+
+/// The models of the person's account, newest first. Kept on the device and read again once a day.
+public struct ClaudeModelList: Codable, Equatable, Sendable {
+    public var models: [ClaudeModel]
+    public var readAt: Date
+
+    public init(_ models: [ClaudeModel], readAt: Date) {
+        self.models = models.enumerated().sorted { ($1.element.createdAt ?? .distantPast, $0.offset) < ($0.element.createdAt ?? .distantPast, $1.offset) }.map(\.element)
+        self.readAt = readAt
+    }
+
+    /// One page of the answer. `next`: the id to ask for more after.
+    public struct Page: Equatable, Sendable {
+        public var models: [ClaudeModel]
+        public var next: String?
+    }
+
+    /// Asking for the list costs nothing and sends nothing personal, so it is also how a key is tested.
+    public static func address(after id: String? = nil) -> URL {
+        var parts = URLComponents(string: ClaudeRequest.modelsURL)!
+        parts.queryItems = [URLQueryItem(name: "limit", value: "100")] + (id.map { [URLQueryItem(name: "after_id", value: $0)] } ?? [])
+        return parts.url!
+    }
+
+    public static func page(from data: Data) throws -> Page {
+        guard let json = try? JSONDecoder().decode(JSONValue.self, from: data), let entries = json["data"]?.array else { throw ClaudeFailure.unreadable }
+        return Page(models: entries.compactMap(ClaudeModel.init), next: json["has_more"] == true ? json["last_id"]?.string : nil)
+    }
+
+    public func isOld(at now: Date) -> Bool { abs(now.timeIntervalSince(readAt)) > 86_400 }
+
+    /// What is known about the chosen model. One that isn't in the list still gets its question: only Anthropic can say that it is gone.
+    public subscript(id: String) -> ClaudeModel { models.first { $0.id == id } ?? ClaudeModel(id: id) }
 }
 
 /// Tokens of one or more requests. Can be added up for the month.
@@ -98,53 +90,44 @@ public struct ClaudeUsage: Codable, Equatable, Sendable {
         ClaudeUsage(input: a.input + b.input, output: a.output + b.output, cacheWrite: a.cacheWrite + b.cacheWrite, cacheRead: a.cacheRead + b.cacheRead)
     }
 
-    /// Dollars for one request. An estimate: the bill comes from Anthropic, and an attempt that was declined
-    /// before another model answered is not in here.
-    public func cost(_ model: ClaudeModel) -> Double {
-        let prompt = input + cacheWrite + cacheRead
-        let isLong = model.longPromptLimit.map { prompt > $0 } ?? false
-        let prices = isLong ? model.longPromptPrices ?? model.prices : model.prices
-        return (Double(input) * prices.input + Double(output) * prices.output
-            + Double(cacheWrite) * prices.cacheWrite + Double(cacheRead) * prices.cacheRead) / 1_000_000
-    }
+    /// Everything Claude read, from the cache or not.
+    public var read: Int { input + cacheWrite + cacheRead }
 }
 
-/// What the cloud model has cost so far in a month. The app stores one and adds each answer.
-public struct ClaudeSpending: Codable, Equatable, Sendable {
+/// The tokens of this month on this device. No money: prices change, and Anthropic's Console has the exact amount.
+public struct ClaudeTally: Codable, Equatable, Sendable {
     /// First day of the month.
     public var month: DayKey
-    public var dollars: Double
+    public var usage: ClaudeUsage
     public var answers: Int
 
-    public init(month: DayKey, dollars: Double = 0, answers: Int = 0) {
+    public init(month: DayKey, usage: ClaudeUsage = ClaudeUsage(), answers: Int = 0) {
         self.month = month.monthStart
-        self.dollars = dollars
+        self.usage = usage
         self.answers = answers
     }
 
-    /// Starts again at 0 in a new month. Pass the model that answered (`ClaudeModel.answering(turn.modelID)`), or the chosen one
-    /// when this version doesn't know it. nil counts an answer without a price.
-    public mutating func add(_ usage: ClaudeUsage, model: ClaudeModel?, on day: DayKey) {
-        if day.monthStart != month { self = ClaudeSpending(month: day) }
-        dollars += model.map(usage.cost) ?? 0
+    /// Starts again at 0 in a new month.
+    public mutating func add(_ usage: ClaudeUsage, on day: DayKey) {
+        if day.monthStart != month { self = ClaudeTally(month: day) }
+        self.usage = self.usage + usage
         answers += 1
     }
 
+    /// "12 answers in December"
+    public var title: String {
+        let month = HeraFormat.month(month.month), count = HeraFormat.number(Double(answers))
+        return answers == 1 ? tr("1 answer in \(month)", "1 Antwort im \(month)") : tr("\(count) answers in \(month)", "\(count) Antworten im \(month)")
+    }
+
+    /// "About 41,000 tokens read, 5,200 written"
     public var text: String {
-        let amount = Self.text(dollars: dollars)
-        return answers == 1 ? tr("About \(amount) for 1 answer in \(HeraFormat.month(month.month))", "Etwa \(amount) für 1 Antwort im \(HeraFormat.month(month.month))")
-            : tr("About \(amount) for \(answers) answers in \(HeraFormat.month(month.month))", "Etwa \(amount) für \(answers) Antworten im \(HeraFormat.month(month.month))")
-    }
-
-    /// "$0.08", in German "0,08 $"; less than a cent is said in words.
-    public static func text(dollars: Double) -> String {
-        guard dollars.isFinite, dollars > 0 else { return price(0) }
-        return dollars < 0.01 ? tr("less than 1 cent", "weniger als 1 Cent") : price(dollars)
-    }
-
-    private static func price(_ dollars: Double) -> String {
-        let number = HeraFormat.number(dollars, decimals: 2)
-        return tr("$" + number, number + "\u{00A0}$")
+        // Three digits are all anybody reads of a number like this.
+        func short(_ count: Int) -> String {
+            let step = pow(10, Double(max(0, String(count).count - 2)))
+            return HeraFormat.number((Double(count) / step).rounded() * step)
+        }
+        return tr("About \(short(usage.read)) tokens read, \(short(usage.output)) written", "Etwa \(short(usage.read)) Token gelesen, \(short(usage.output)) geschrieben")
     }
 }
 

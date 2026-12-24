@@ -43,7 +43,8 @@ public enum OnDeviceState: String, Codable, CaseIterable, Sendable {
 public struct CloudConsent: Codable, Equatable, Sendable {
     /// Raise when the consent text changes in meaning.
     /// 2: the names of unknown lab tests are sent too. 3: the text also names the heading above such a test.
-    public static let currentVersion = 3
+    /// 4: earlier exchanges of a chat are sent again after a relaunch.
+    public static let currentVersion = 4
 
     public var version: Int
     public var day: DayKey
@@ -71,6 +72,7 @@ public struct BrainSettings: Codable, Equatable, Sendable {
     public var usesOnDeviceModel: Bool
     public var usesCloud: Bool
     public var cloudProvider: String
+    /// Empty until the person's key has shown which models there are.
     public var cloudModelID: String
     public var hidesHealthDataFromCloud: Bool
     public var consent: CloudConsent?

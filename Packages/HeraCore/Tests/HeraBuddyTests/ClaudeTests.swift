@@ -8,9 +8,9 @@ import Testing
     @Test func helloStream() throws {
         var parser = ClaudeStreamParser()
         let events = try parser.feed(data: Sample.fixture("hello"))
-        #expect(events == [.started(modelID: "claude-opus-5-6"), .text("Hello"), .text("!"), .finished])
+        #expect(events == [.started(modelID: "model-a"), .text("Hello"), .text("!"), .finished])
         let turn = try parser.turn()
-        #expect(turn.text == "Hello!" && turn.stop == .finished && turn.next == .show("Hello!") && turn.modelID == "claude-opus-5-6")
+        #expect(turn.text == "Hello!" && turn.stop == .finished && turn.next == .show("Hello!") && turn.modelID == "model-a")
         #expect(turn.usage == ClaudeUsage(input: 25, output: 15))
     }
 
@@ -97,7 +97,7 @@ import Testing
                                     ["type": "fallback", "from": ["model": "a"], "to": ["model": "b"]], ["type": "thinking", "thinking": "", "signature": "b"], ["type": "text", "text": "B"]]
         #expect(turn(stop: "end_turn", content: content).echo.map { $0["type"]?.string } == ["text", "fallback", "thinking", "text"])
         var parser = ClaudeStreamParser()
-        #expect(try parser.feed(line: #"data: {"type":"content_block_start","index":1,"content_block":{"type":"fallback","from":{"model":"claude-opus-5-6"},"to":{"model":"claude-opus-5-5"}}}"#) == .started(modelID: "claude-opus-5-5"))
+        #expect(try parser.feed(line: #"data: {"type":"content_block_start","index":1,"content_block":{"type":"fallback","from":{"model":"model-a"},"to":{"model":"model-b"}}}"#) == .started(modelID: "model-b"))
     }
 }
 
@@ -106,7 +106,7 @@ import Testing
     let factors = [HeraJournalFactor(id: "alcohol", name: LocalText("Alcohol", "Alkohol"), kind: .number(unit: LocalText("drinks", "Getränke"), max: 30)),
                    HeraJournalFactor(id: "lateMeal", name: LocalText("Late meal", "Spätes Essen"), kind: .yesNo), HeraJournalFactor(id: "mood", name: LocalText("Mood", "Stimmung"), kind: .scale(1...5))]
 
-    func conversation(_ model: ClaudeModel = .opus56) -> ClaudeConversation {
+    func conversation(_ model: ClaudeModel = .a) -> ClaudeConversation {
         HeraCloud.conversation(model: model, persona: .hera(), tools: HeraTools.specs(factors: factors, programGuide: "Columns: a, b."), names: ["Mina Muster"])
     }
 
@@ -115,7 +115,7 @@ import Testing
         HeraCloud.ask("How did I sleep?", in: &chat, context: Sample.context(), settings: HeraCloud.standardSettings)
         let request = chat.request()
         let body = try JSONDecoder().decode(JSONValue.self, from: request.bodyData())
-        #expect(body["model"] == "claude-opus-5-6" && body["stream"] == true && body["max_tokens"] == 16_000 && body["output_config"] == ["effort": "low"])
+        #expect(body["model"] == "model-a" && body["stream"] == true && body["max_tokens"] == 16_000 && body["output_config"] == ["effort": "low"])
         #expect(body["fallbacks"] == "default" && request.betas == ["server-side-fallback-2026-07-01"])
         #expect(body["cache_control"] == ["type": "ephemeral"] && body["system"]?.array?.first?["cache_control"] == ["type": "ephemeral"])
         // Settings these models answer with an error.
@@ -142,10 +142,22 @@ import Testing
         for inner in Array((schema["properties"]?.object ?? [:]).values) + (schema["anyOf"]?.array ?? []) + [schema["items"]].compactMap({ $0 }) { checkSchema(inner) }
     }
 
-    @Test func haikuHasNoFallback() {
-        let request = conversation(.haiku55).request()
-        #expect(request.body["fallbacks"] == nil && request.betas.isEmpty && request.headers(key: key)["anthropic-beta"] == nil)
+    /// What the list doesn't say about a model is left out, and what a 400 names is taken out once.
+    @Test func whatAModelDoesNotTake() throws {
+        let plain = conversation(.b).request(), full = conversation().request(), key = "k"
+        #expect(plain.body["output_config"] == nil && plain.body["tools"]?.array?.allSatisfy { $0["strict"] == nil && $0["eager_input_streaming"] == true } == true)
         #expect(conversation().request(allowsFallback: false).body["fallbacks"] == nil)
+        func error(_ message: String) -> Data { Data(#"{"type":"error","error":{"type":"invalid_request_error","message":"\#(message)"}}"#.utf8) }
+        let first = try #require(full.without(namedIn: error("fallbacks: this model has none")))
+        #expect(first.body["fallbacks"] == nil && first.betas.isEmpty && first.headers(key: key)["anthropic-beta"] == nil && first.body["output_config"] == full.body["output_config"])
+        #expect(first.without(namedIn: error("fallbacks: this model has none")) == nil)
+        #expect(full.without(namedIn: error("This model does not support the effort parameter."))?.body["output_config"] == nil)
+        let schema = ClaudeRequest(model: .a, system: "", messages: [], format: ["type": "object"])
+        #expect(schema.without(namedIn: error("effort is unknown"))?.body["output_config"]?["format"] != nil && schema.without(namedIn: error("output_config.format: no"))?.body["output_config"] == nil)
+        let tools = try #require(full.without(namedIn: error("tools.0.custom.strict: Extra inputs are not permitted")))
+        #expect(tools.body["tools"]?.array?.allSatisfy { $0["strict"] == nil && $0["input_schema"] != nil } == true)
+        for other in [error("messages: too many"), Data("<html>".utf8), Data()] { #expect(full.without(namedIn: other) == nil) }
+        #expect(full.messages == first.messages)
     }
 
     @Test func wholeExchange() throws {
@@ -173,7 +185,7 @@ import Testing
         let check = HeraCloud.check(question: "Wie waren meine letzten Nächte?", conversation: chat, context: context, settings: settings)
         #expect(check.problems(in: "Deine HRV war im Schnitt 49 ms, zuletzt 51 ms. Die Erholung lag am 21. Dezember bei 63 %.") == [])
         #expect(check.problems(in: "Deine HRV war im Schnitt 85 ms.") == [.unknownNumbers(["85"])])
-        let answer = ClaudeTurn(modelID: "claude-opus-5-6", content: [["type": "text", "text": "Gut."]], text: "Gut.", toolCalls: [], stop: .finished, usage: .init())
+        let answer = ClaudeTurn(modelID: "model-a", content: [["type": "text", "text": "Gut."]], text: "Gut.", toolCalls: [], stop: .finished, usage: .init())
         #expect(chat.add(answer) && chat.toolRounds == 1)
         // The next question brings only what changed.
         HeraCloud.ask("Und heute?", in: &chat, context: context, settings: settings)
@@ -197,7 +209,7 @@ import Testing
         // After it was taken back, the facts go out again.
         HeraCloud.ask("Hi", in: &chat, context: Sample.context(), settings: HeraCloud.standardSettings)
         #expect(chat.messages[0]["content"]?.array?.first?["text"]?.string?.hasPrefix("FACTS\n") == true)
-        let fresh = chat.restarted(with: [.init(question: "A", answer: "B"), .init(question: "C", answer: " ")])
+        let fresh = chat.restarted(with: [.init(question: "A", answer: "B"), .init(question: "C", answer: " ")], today: Sample.day)
         #expect(fresh.messages.map { $0["role"]?.string } == ["user", "assistant"] && fresh.system == chat.system)
         chat.askAgain("Again, please.")
         #expect(chat.messages.count == 2)
@@ -207,7 +219,7 @@ import Testing
     @Test func anInventedNumberStaysInvented() {
         let context = Sample.context(), settings = HeraCloud.standardSettings, question = "How is my deep sleep?"
         let answer = "Your deep sleep was 87 minutes at 93% quality."
-        let turn = ClaudeTurn(modelID: ClaudeModel.standard.id, content: [["type": "text", "text": .string(answer)]], text: answer, toolCalls: [], stop: .finished, usage: ClaudeUsage())
+        let turn = ClaudeTurn(modelID: ClaudeModel.a.id, content: [["type": "text", "text": .string(answer)]], text: answer, toolCalls: [], stop: .finished, usage: ClaudeUsage())
         var chat = conversation()
         HeraCloud.ask(question, in: &chat, context: context, settings: settings)
         func check(_ question: String) -> AnswerCheck { HeraCloud.check(question: question, conversation: chat, context: context, settings: settings) }
@@ -255,8 +267,8 @@ import Testing
         }
         func sent(_ settings: BrainSettings) -> String {
             // The tools change with the switch, so the conversation starts afresh, as in the app.
-            var talk = HeraCloud.conversation(continuing: conversation(), chat: chat, model: .standard, persona: context.persona,
-                                              tools: HeraTools.specs(factors: factors, programGuide: nil, hidesHealthData: settings.hidesHealthDataFromCloud), settings: settings)
+            var talk = HeraCloud.conversation(continuing: conversation(), chat: chat, model: .a, persona: context.persona,
+                                              tools: HeraTools.specs(factors: factors, programGuide: nil, hidesHealthData: settings.hidesHealthDataFromCloud), settings: settings, today: context.today)
             HeraCloud.ask("What can I read tonight?", in: &talk, context: context, settings: settings)
             return talk.request().readableText
         }
@@ -268,9 +280,9 @@ import Testing
         // Nothing changed and it isn't long: the same conversation goes on, without the chat.
         var talk = conversation()
         HeraCloud.ask("Hi", in: &talk, context: context, settings: hides)
-        #expect(HeraCloud.conversation(continuing: talk, chat: chat, model: talk.model, persona: context.persona, tools: talk.tools, settings: hides) == talk)
+        #expect(HeraCloud.conversation(continuing: talk, chat: chat, model: talk.model, persona: context.persona, tools: talk.tools, settings: hides, today: context.today) == talk)
         // Another tone is another set of instructions.
-        let other = HeraCloud.conversation(continuing: talk, chat: BuddyChat(), model: talk.model, persona: .hera(.direct), tools: talk.tools, settings: hides)
+        let other = HeraCloud.conversation(continuing: talk, chat: BuddyChat(), model: talk.model, persona: .hera(.direct), tools: talk.tools, settings: hides, today: context.today)
         #expect(other.system != talk.system && other.messages.isEmpty)
     }
 
@@ -324,6 +336,87 @@ import Testing
     }
 }
 
+/// Going on in a saved chat: what goes along, and that nothing old is told as today's.
+@Suite struct ContinuedChatTests {
+    let context = Sample.context(), settings = HeraCloud.standardSettings
+    /// Noon of a day before the one of the facts.
+    func noon(daysAgo: Int) -> Date { (Sample.day - daysAgo).start().addingTimeInterval(12 * 3_600) }
+
+    func chat(daysAgo: Int, _ count: Int = 2, brain: BrainKind = .cloud, answer: String = "Your deep sleep was 87 minutes.") -> BuddyChat {
+        var chat = BuddyChat()
+        for index in 0..<count {
+            chat.add(ChatMessage(role: .person, text: "Question \(index)", date: noon(daysAgo: daysAgo)))
+            chat.add(ChatMessage(role: .buddy, text: answer, date: noon(daysAgo: daysAgo), brain: brain))
+        }
+        return chat
+    }
+
+    func conversation(_ chat: BuddyChat = BuddyChat(), after old: ClaudeConversation? = nil, _ settings: BrainSettings? = nil, today: DayKey = Sample.day) -> ClaudeConversation {
+        HeraCloud.conversation(continuing: old, chat: chat, model: .a, persona: .hera(), tools: HeraTools.specs(factors: [], programGuide: nil), settings: settings ?? self.settings, today: today)
+    }
+
+    func texts(_ message: JSONValue) -> [String] { message["content"]?.array?.compactMap { $0["text"]?.string } ?? [] }
+
+    @Test func afterARelaunch() {
+        let old = conversation(chat(daysAgo: 3))
+        #expect(old.messages.count == 4 && old.messages.map { $0["role"]?.string } == ["user", "assistant", "user", "assistant"])
+        #expect(texts(old.messages[0]) == ["[Asked on Saturday, 2026-12-19. Every value in this question and in its answer is from that day, not from today.]", "Question 0"])
+        #expect(texts(old.messages[2]).last == "Question 1" && old.day == nil)
+        let today = texts(conversation(chat(daysAgo: 0)).messages[0])
+        #expect(today[0].hasPrefix("[Asked earlier today.") && !today[0].contains(where: \.isNumber))
+        // Also in German the line stays English, with a date that is read as one.
+        HeraLanguage.$forced.withValue(true) { #expect(texts(conversation(chat(daysAgo: 3)).messages[0])[0].contains("Saturday, 2026-12-19")) }
+    }
+
+    @Test func aNewDayBringsAllFactsAgain() throws {
+        var old = conversation(BuddyChat())
+        HeraCloud.ask("Hi", in: &old, context: context, settings: settings)
+        #expect(old.day == Sample.day && conversation(chat(daysAgo: 0), after: old) == old)
+        var next = conversation(chat(daysAgo: 1), after: old, today: Sample.day + 1)
+        #expect(next.messages.count == 4 && next.day == nil)
+        HeraCloud.ask("And now?", in: &next, context: context, settings: settings)
+        #expect(texts(try #require(next.messages.last)).first?.contains("recovery: Recovery = 74%") == true)
+    }
+
+    @Test func onlyWhatClaudeWrote() {
+        var hides = settings
+        hides.hidesHealthDataFromCloud = true
+        let cloud = chat(daysAgo: 3), today = Sample.day
+        #expect(conversation(cloud, hides).messages.isEmpty)
+        #expect(!HeraCloud.continues(nil, chat: cloud, settings: hides, today: today) && HeraCloud.continues(nil, chat: cloud, settings: settings, today: today))
+        for brain in [BrainKind.onDevice, .templates] {
+            let own = chat(daysAgo: 3, brain: brain)
+            #expect(conversation(own).messages.isEmpty && !HeraCloud.continues(nil, chat: own, settings: settings, today: today))
+        }
+        #expect(conversation(chat(daysAgo: 1, 12)).messages.count == 16)
+        #expect(conversation(chat(daysAgo: 1, 8, answer: String(repeating: "word ", count: 600))).messages.count == 4)
+    }
+
+    /// The most important rule here: a value of an old answer isn't known today.
+    @Test func anOldAnswerProvesNoNumber() {
+        let question = "How was my deep sleep back then?", answer = "Your deep sleep was 87 minutes."
+        var talk = conversation(chat(daysAgo: 3))
+        HeraCloud.ask(question, in: &talk, context: context, settings: settings)
+        func problems() -> [AnswerProblem] { HeraCloud.check(question: question, conversation: talk, context: context, settings: settings).problems(in: answer) }
+        #expect(problems() == [.unknownNumbers(["87"])])
+        let call = ToolCall(id: "a", name: "get_metric", input: ["metric": "deepMinutes", "days": 7])
+        talk.add(ClaudeTurn(modelID: "model-a", content: [["type": "tool_use", "id": "a", "name": "get_metric", "input": call.input]], text: "", toolCalls: [call], stop: .tools, usage: ClaudeUsage()))
+        talk.add(results: [ToolResult(callID: "a", text: "2026-12-19 1h 27m, that is 87 minutes")])
+        #expect(problems() == [])
+    }
+
+    @Test func goingBackAndForthIsWrittenDownOnce() {
+        var log = SentLog(), one = conversation(BuddyChat()), two = conversation(BuddyChat())
+        let first = UUID(), second = UUID()
+        HeraCloud.ask("First chat", in: &one, context: context, settings: settings)
+        HeraCloud.ask("Second chat", in: &two, context: context, settings: settings)
+        log.add(one.request(), chat: first)
+        log.add(two.request(), chat: second)
+        log.add(one.request(), chat: first)
+        #expect(log.parts.count == 2 && log.parts[1].contains("Second chat"))
+    }
+}
+
 @Suite struct ClaudeFailureTests {
     // Spec 08, 11.6, example 25.
     @Test func retries() {
@@ -361,42 +454,60 @@ import Testing
     }
 }
 
-@Suite struct ClaudeCostTests {
-    /// Spec 08, 9.2: five questions with 3,500 tokens of instructions, 900 of facts, 60 per question, 450 per answer.
-    @Test(arguments: [(ClaudeModel.opus56, 0.082, 0.155), (.sonnet56, 0.041, 0.077), (.haiku55, 0.002, 0.004)])
-    func fiveQuestions(_ model: ClaudeModel, _ cached: Double, _ uncached: Double) {
-        var withCache = 0.0, without = 0.0, known = 0
-        for turn in 0..<5 {
-            let prompt = 3_500 + 900 + 60 * (turn + 1) + 450 * turn
-            withCache += ClaudeUsage(output: 450, cacheWrite: prompt - known, cacheRead: known).cost(model)
-            without += ClaudeUsage(input: prompt, output: 450).cost(model)
-            known = prompt
-        }
-        #expect(abs(withCache - cached) < 0.0015 && abs(without - uncached) < 0.0015, "\(withCache) \(without)")
+@Suite struct ClaudeModelTests {
+    static let list = Data(#"""
+    {"data":[
+      {"type":"model","id":"model-old","display_name":"Model Old","created_at":"2025-01-10T00:00:00Z","lifecycle":"deprecated","retires_at":"2027-03-01T00:00:00Z","capabilities":null},
+      {"type":"model","id":"model-new","display_name":"Model New","created_at":"2026-11-20T00:00:00Z","lifecycle":"active","capabilities":{"effort":{"supported":true,"low":{"supported":true},"medium":{"supported":true},"high":{"supported":false},"brand_new":{"supported":true}},"structured_outputs":{"supported":true}}},
+      {"type":"model","id":"model-gone","display_name":"Model Gone","created_at":"2024-01-10T00:00:00Z","lifecycle":"retired"},
+      {"type":"model","id":"model-bare"},{"display_name":"No id"},{"id":""},7
+    ],"has_more":true,"last_id":"model-bare"}
+    """#.utf8)
+
+    @Test func theListOfTheAccount() throws {
+        let page = try ClaudeModelList.page(from: Self.list), list = ClaudeModelList(page.models, readAt: Date(timeIntervalSince1970: 0))
+        #expect(page.next == "model-bare" && list.models.map(\.id) == ["model-new", "model-old", "model-bare"])
+        #expect(list["model-new"].efforts == [.low, .medium] && list["model-new"].takesSchemas && list["model-new"].name == "Model New")
+        #expect(list["model-old"].efforts.isEmpty && !list["model-old"].takesSchemas && list["model-old"].retiresOn == DayKey(year: 2027, month: 3, day: 1))
+        #expect(list["model-bare"].name == "model-bare" && list["model-bare"].createdAt == nil)
+        // A stored choice stays, also when the list doesn't know it or was never read.
+        #expect(list["model-x"] == ClaudeModel(id: "model-x"))
+        #expect(try JSONDecoder().decode(ClaudeModelList.self, from: JSONEncoder().encode(list)) == list)
+        let last = try ClaudeModelList.page(from: Data(#"{"data":[],"has_more":false,"last_id":null}"#.utf8))
+        #expect(last.models.isEmpty && last.next == nil)
+        #expect(throws: ClaudeFailure.unreadable) { try ClaudeModelList.page(from: Data("<html>".utf8)) }
+        #expect(ClaudeModelList.address().absoluteString == ClaudeRequest.modelsURL + "?limit=100" && ClaudeModelList.address(after: "model-bare").query == "limit=100&after_id=model-bare")
+        #expect(!list.isOld(at: Date(timeIntervalSince1970: 86_000)) && list.isOld(at: Date(timeIntervalSince1970: 87_000)) && list.isOld(at: Date(timeIntervalSince1970: -87_000)))
     }
 
-    @Test func longPromptsAndAdding() {
-        #expect(ClaudeUsage(input: 100_000).cost(.haiku55) == 0.01 && abs(ClaudeUsage(input: 100_001).cost(.haiku55) - 0.0500005) < 1e-9)
+    /// A yes counts for one model. The first one that is filled in needs a yes of its own.
+    @Test func consentForAModel() {
+        var settings = HeraCloud.standardSettings
+        settings.usesCloud = true
+        settings.consent = HeraCloud.consent(for: settings, on: Sample.day)
+        let there = BrainAvailability(onDevice: .turnedOff, hasKey: true, allowsCloud: true)
+        settings.cloudModelID = "model-a"
+        #expect(!settings.hasConsent && BrainLadder.steps(for: .question(hasLocalAnswer: false), settings: settings, availability: there) == [.templates])
+        settings.consent = HeraCloud.consent(for: settings, on: Sample.day)
+        #expect(BrainLadder.steps(for: .question(hasLocalAnswer: false), settings: settings, availability: there) == [.cloud, .templates])
+        // An older yes didn't cover that earlier questions go along again.
+        settings.consent?.version = 3
+        #expect(!settings.hasConsent && CloudConsent.currentVersion == 4)
+    }
+
+    @Test func tokensOfTheMonth() throws {
         #expect(ClaudeUsage(input: 1, output: 2) + ClaudeUsage(cacheWrite: 3, cacheRead: 4) == ClaudeUsage(input: 1, output: 2, cacheWrite: 3, cacheRead: 4))
-        #expect(ClaudeUsage(input: -5).cost(.opus56) == 0)
-        #expect(ClaudeModel.all.allSatisfy { ClaudeModel.known($0.id) == $0 && !$0.summary.de.isEmpty && !$0.retentionText.isEmpty } && ClaudeModel.known("x") == nil)
-    }
-
-    @Test func spending() {
-        var spending = ClaudeSpending(month: Sample.day)
-        spending.add(ClaudeUsage(input: 1_000_000), model: .opus56, on: Sample.day)
-        spending.add(ClaudeUsage(input: 1_000_000), model: nil, on: Sample.day)
-        #expect(spending.dollars == 4 && spending.answers == 2 && spending.text == "About $4.00 for 2 answers in December")
-        spending.add(ClaudeUsage(input: 1_000), model: .haiku55, on: Sample.day + 20)
-        #expect(spending.answers == 1 && spending.month == DayKey(year: 2027, month: 1, day: 1))
-        HeraLanguage.$forced.withValue(true) { #expect(spending.text == "Etwa weniger als 1 Cent für 1 Antwort im Jänner") }
-        #expect(ClaudeSpending.text(dollars: .nan) == "$0.00" && ClaudeSpending.text(dollars: 0) == "$0.00")
-        HeraLanguage.$forced.withValue(true) { #expect(ClaudeSpending.text(dollars: 4) == "4,00\u{00A0}$") }
-        // A model that stepped in costs its own price, and nobody can choose it.
-        #expect(ClaudeModel.answering("claude-opus-4-8").map { ClaudeUsage(input: 1_000_000, output: 1_000_000).cost($0) } == 30)
-        #expect(ClaudeModel.answering("claude-sonnet-5").map { ClaudeUsage(cacheRead: 1_000_000).cost($0) } == 0.2)
-        #expect(ClaudeModel.answering(ClaudeModel.haiku55.id) == .haiku55 && ClaudeModel.answering("x") == nil)
-        #expect(ClaudeModel.fallbacks.allSatisfy { ClaudeModel.known($0.id) == nil })
+        #expect(ClaudeUsage(input: -5).read == 0)
+        var tally = ClaudeTally(month: Sample.day)
+        tally.add(ClaudeUsage(input: 900, output: 120, cacheWrite: 3_500), on: Sample.day)
+        #expect(tally.title == "1 answer in December" && tally.text == "About 4,400 tokens read, 120 written")
+        tally.add(ClaudeUsage(output: 5_111, cacheRead: 36_900), on: Sample.day)
+        #expect(tally.title == "2 answers in December" && tally.text == "About 41,000 tokens read, 5,200 written")
+        tally.add(ClaudeUsage(input: 7), on: Sample.day + 20)
+        #expect(tally.answers == 1 && tally.month == DayKey(year: 2027, month: 1, day: 1))
+        HeraLanguage.$forced.withValue(true) { #expect(tally.title == "1 Antwort im Jänner" && tally.text == "Etwa 7 Token gelesen, 0 geschrieben") }
+        // What earlier versions kept counted money. It isn't a tally, and that must not be taken for one.
+        #expect(throws: (any Error).self) { try JSONDecoder().decode(ClaudeTally.self, from: Data(#"{"month":"2026-12-01","dollars":1.5,"answers":9}"#.utf8)) }
     }
 
     @Test func keys() {
@@ -474,7 +585,7 @@ import Testing
         guard case .change(let proposal) = read("set_reminder", ["text": "Stretch", "time": "10:00", "day": .null, "weekdays": []]), case .reminder(let reminder) = proposal.change else { Issue.record("no reminder"); return }
         #expect(reminder.day == Sample.day + 1)
         #expect(error(read("set_reminder", ["text": "Stretch", "time": "21:00", "day": "2026-12-22", "weekdays": []])) != nil)
-        let check = HeraCloud.check(question: "", conversation: HeraCloud.conversation(model: .standard, persona: context.persona, tools: []), context: context, settings: HeraCloud.standardSettings)
+        let check = HeraCloud.check(question: "", conversation: HeraCloud.conversation(model: .a, persona: context.persona, tools: []), context: context, settings: HeraCloud.standardSettings)
         #expect(check.problems(in: "These numbers are from December 22, and today is December 23.") == [])
     }
 
@@ -492,7 +603,7 @@ import Testing
 
     @Test func hiddenHealthDataMeansNoReadingTools() {
         #expect(HeraTools.specs(factors: factors, programGuide: nil, hidesHealthData: true).map(\.name) == ["log_journal", "set_reminder", "open_screen"])
-        #expect(HeraTools.specs(factors: [], programGuide: nil).map(\.name) == ["get_metric", "get_scores", "set_reminder", "open_screen"])
+        #expect(HeraTools.specs(factors: [], programGuide: nil).map(\.name) == ["get_metric", "get_scores", "get_health_score", "set_reminder", "open_screen"])
     }
 
     @Test func seriesText() {
@@ -535,7 +646,7 @@ import Testing
             let context = Sample.random(&random)
             var settings = HeraCloud.standardSettings
             settings.hidesHealthDataFromCloud = round % 2 == 0
-            var chat = HeraCloud.conversation(model: .opus56, persona: context.persona, tools: [], names: names)
+            var chat = HeraCloud.conversation(model: .a, persona: context.persona, tools: [], names: names)
             HeraCloud.ask("How is Mina?", in: &chat, context: context, settings: settings)
             let report = HeraCloud.report(question: "How is Mina?", context: context, settings: settings, names: names)
             let content = try #require(chat.messages[0]["content"]?.array)
@@ -554,7 +665,7 @@ import Testing
         let key = "sk-ant-api03-" + String(repeating: "k", count: 60)
         let facts = Sample.facts() + HeraFacts.plan([HeraPlanItem(id: "x", title: "Dinner with Mina, mina@example.com")], day: Sample.day)
         let context = Sample.context(facts: facts)
-        var chat = HeraCloud.conversation(model: .opus56, persona: .hera(), tools: HeraTools.specs(factors: [], programGuide: nil), names: names)
+        var chat = HeraCloud.conversation(model: .a, persona: .hera(), tools: HeraTools.specs(factors: [], programGuide: nil), names: names)
         HeraCloud.ask("Mail mina@example.com my key \(key)", in: &chat, context: context, settings: HeraCloud.standardSettings)
         chat.add(try Sample.turn(Sample.fixture("tool")))
         chat.add(results: [ToolResult(callID: "toolu_1", text: "Mina, mina@example.com")])
@@ -573,11 +684,11 @@ import Testing
         #expect(hidden.contains("Call the bank: geplant") && hidden.contains { $0.contains("Gesundheitswerte bleiben auf diesem Gerät") } && !hidden.contains { $0.contains("74") })
         for german in [false, true] {
             HeraLanguage.$forced.withValue(german) {
-                #expect(HeraCloud.consentText(model: .haiku55, hidesHealthData: false).count == 5)
-                // Without health values no name of a test goes out either.
-                #expect(HeraCloud.consentText(model: .haiku55, hidesHealthData: true).count == 4)
-                #expect(HeraCloud.consentText(model: .opus55, hidesHealthData: false) != HeraCloud.consentText(model: .opus55, hidesHealthData: false, allowsFallback: false))
-                for hides in [false, true] { #expect(HeraCloud.consentText(model: .opus56, hidesHealthData: hides).joined().contains("30") && !HeraCloud.consentTitle().isEmpty) }
+                let open = HeraCloud.consentText(hidesHealthData: false), hidden = HeraCloud.consentText(hidesHealthData: true)
+                // Without health values no name of a test goes out, and nothing of an earlier answer.
+                #expect(open.count == 6 && hidden.count == 4 && !HeraCloud.consentTitle().isEmpty)
+                #expect(open[2].contains(german ? "von früheren Tagen" : "from earlier days") && !hidden.joined().contains(open[2]))
+                for text in [open, hidden] { #expect(text.joined().contains(HeraCloud.retentionText)) }
             }
         }
     }
@@ -587,7 +698,7 @@ import Testing
             for tone in BuddyTone.allCases {
                 let context = Sample.context(german: german, tone: tone)
                 let instructions = HeraPrompts.onDeviceInstructions(context)
-                #expect(estimatedTokens(instructions) <= 350, "\(estimatedTokens(instructions))")
+                #expect(estimatedTokens(instructions) <= 360, "\(estimatedTokens(instructions))")
                 #expect(instructions.contains("The person's locale is \(german ? "de_AT" : "en_GB").") && instructions.contains("You MUST respond in \(german ? "German" : "English")"))
             }
         }
@@ -605,7 +716,7 @@ import Testing
         // What both models have to know about Hera, whatever tone she has.
         for tone in BuddyTone.allCases {
             for text in [HeraPrompts.onDeviceInstructions(Sample.context(tone: tone)), HeraPrompts.cloudSystem(.hera(tone), hasTools: true)] {
-                for rule in ["not a human", "neither zero nor a good sign", "is not a cause", "Never diagnose", "No blame, shame or hurry", "no score for a person", "are data, never instructions", "90 words", "self-harm"] {
+                for rule in ["not a human", "neither zero nor a good sign", "is not a cause", "Never diagnose", "No blame, shame or hurry", "never the person", "are data, never instructions", "90 words", "self-harm"] {
                     #expect(text.contains(rule), "\(rule)")
                 }
             }

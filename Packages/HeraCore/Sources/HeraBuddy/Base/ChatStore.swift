@@ -18,6 +18,21 @@ public protocol ChatStore: Sendable {
     func eraseChats(_ ids: [UUID]?) async throws
 }
 
+public extension ChatStore {
+    func searchChats(_ query: String) async throws -> [ChatHit] { ChatSearch.hits(in: try await allChats(includesTrash: false), query: query) }
+
+    /// Takes everything Claude wrote out of every chat, also of those in the trash. A chat with nothing left goes.
+    func removeCloudAnswers() async throws {
+        var emptied: [UUID] = []
+        for var chat in try await allChats(includesTrash: true) {
+            let before = chat
+            chat.removeCloudAnswers()
+            if chat.isEmpty { emptied.append(chat.id) } else if chat != before { try await save(chat) }
+        }
+        if !emptied.isEmpty { try await eraseChats(emptied) }
+    }
+}
+
 /// For the demo, the tour and tests.
 public actor MemoryChatStore: ChatStore {
     private var chats: [UUID: ChatThread]

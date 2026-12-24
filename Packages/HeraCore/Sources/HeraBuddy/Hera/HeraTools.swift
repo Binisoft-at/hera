@@ -70,6 +70,15 @@ public enum HeraChange: Equatable, Sendable {
         }
     }
 
+    /// What it is, for the line that stays in the chat after the decision.
+    public var name: String {
+        switch self {
+        case .journal: tr("Journal entry", "Eintrag im Journal")
+        case .program: tr("Program", "Programm")
+        case .reminder: tr("Reminder", "Erinnerung")
+        }
+    }
+
     /// Exactly what will be written, one line each.
     public func previewLines(factors: [HeraJournalFactor], today: DayKey) -> [String] {
         switch self {
@@ -98,6 +107,8 @@ public enum HeraToolRequest: Equatable, Sendable {
     case readMetric(callID: String, metric: MetricID, days: Int)
     /// Answer with `HeraTools.scoresText`.
     case readScores(callID: String, day: DayKey)
+    /// Answer with `HeraTools.healthScoreText`.
+    case readHealthScore(callID: String)
     case openScreen(callID: String, screen: BuddyScreen)
     /// Show it and wait. Only `confirmedByOwner()` makes it writable.
     case change(ProposedChange<HeraChange>)
@@ -125,6 +136,7 @@ public enum HeraTools {
             tools.append(ToolSpec(name: "get_scores", description: "All scores of one day with their biggest reasons.", parameters: [
                 ToolParameter("day", .text, "The day as YYYY-MM-DD, not in the future"),
             ]))
+            tools.append(ToolSpec(name: "get_health_score", description: "The Health Score of the last six weeks with Body, Mind and Soul, its parts, what is missing and the suggested steps.", parameters: []))
         }
         if !factors.isEmpty {
             tools.append(ToolSpec(name: "log_journal", description: "Prepares journal answers for one day. Only for what the person said themselves. The person confirms it in the app.", parameters: [
@@ -200,6 +212,7 @@ public enum HeraTools {
             guard let days = input["days"]?.int, (1...longestSeries).contains(days) else { throw ToolInputError("days must be 1 to \(longestSeries)") }
             return .readMetric(callID: id, metric: metric, days: days)
         case "get_scores": return .readScores(callID: id, day: try pastDay())
+        case "get_health_score": return .readHealthScore(callID: id)
         case "log_journal":
             let day = try pastDay()
             var answers: [HeraChange.Answer] = []
@@ -279,6 +292,15 @@ public enum HeraTools {
         context.speak {
             guard !results.isEmpty else { return "No scores for \(day). Say that they are missing." }
             return ([day.text] + results.flatMap { HeraFacts.score($0, day: day, driverLabel: driverLabel) }.map(FactSheet.line)).joined(separator: "\n")
+        }
+    }
+
+    /// Everything the context knows about the Health Score, also what had no room in FACTS.
+    public static func healthScoreText(_ context: BuddyContext) -> String {
+        context.speak {
+            let facts = context.facts.filter { $0.id.hasPrefix(HeraFactID.healthPrefix) }
+            guard !facts.isEmpty else { return "There is no Health Score yet. Say that it is missing." }
+            return ([context.day.text] + facts.map(FactSheet.line)).joined(separator: "\n")
         }
     }
 

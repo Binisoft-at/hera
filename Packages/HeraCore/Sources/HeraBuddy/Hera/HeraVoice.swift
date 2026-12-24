@@ -28,7 +28,7 @@ struct HeraVoice {
     /// Everything there is to say, best first.
     var insights: [HeraInsight] {
         let single: [HeraInsight] = [dayMode, lastNight, sleepBank, bedtime, caffeine, recovery, strain, stress, energy, food, journal, plan, signals,
-                      trend, fitness, biologicalAge, labs].compactMap { $0 }
+                      trend, fitness, biologicalAge, labs, health].compactMap { $0 }
         // Sorted by hand because `sorted` doesn't promise to keep the order of equals.
         return (alerts + single).enumerated().sorted { ($1.element.rank, $0.offset) < ($0.element.rank, $1.offset) }.map(\.element)
     }
@@ -555,5 +555,18 @@ struct HeraVoice {
                  "\(outside.valueText) von \(total.valueText) Laborwerten liegen außerhalb des Bereichs im Befund. Besprich sie mit deiner Ärztin oder deinem Arzt.")
         return HeraInsight(topic: .labs, rank: 59, title: tr("Lab values", "Laborwerte"),
                            line: BuddyLine(symbol: "testtube.2", text: text, why: [outside.id, total.id], action: .openScreen(.labs)), screens: [.labs, .biology])
+    }
+
+    // MARK: Health Score
+
+    /// How the slow number moved in four weeks. Away from its own page only on Mondays, because it hardly changes from day to day.
+    /// Only the total: nobody is told by the way that Mind or Soul went down.
+    var health: HeraInsight? {
+        guard let total = known(HeraFactID.healthTotal), let change = known(HeraFactID.healthChange), let points = change.number, abs(points) >= 3 else { return nil }
+        let amount = HeraFormat.number(abs(points)), name = MetricID.healthScore.title
+        let text = points > 0 ? tr("Your \(name) is \(total.valueText), \(amount) points more than four weeks ago.", "Dein \(name) ist \(total.valueText), \(amount) Punkte mehr als vor vier Wochen.")
+            : tr("Your \(name) is \(total.valueText), \(amount) points less than four weeks ago. It moves slowly in both directions.", "Dein \(name) ist \(total.valueText), \(amount) Punkte weniger als vor vier Wochen. Er bewegt sich langsam, in beide Richtungen.")
+        return HeraInsight(topic: .health, rank: 33, title: name, line: BuddyLine(symbol: MetricID.healthScore.symbol, text: text, why: [total.id, change.id], action: .openScreen(.health)),
+                           screens: context.day.weekday == 1 ? [.health, .home] : [.health])
     }
 }

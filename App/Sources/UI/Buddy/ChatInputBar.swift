@@ -14,7 +14,7 @@ struct ChatInputBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if showsSuggestions { suggestions }
+            if let other = answeringElsewhere { elsewhere(other) } else if showsSuggestions { suggestions }
             sourceLine
             field
         }
@@ -24,7 +24,7 @@ struct ChatInputBar: View {
         .frame(maxWidth: .infinity)
         .background { fade }
         .animation(.snappy, value: showsSuggestions)
-        .animation(.snappy, value: app.buddy.isWorking)
+        .animation(.snappy, value: app.buddy.shelf.answering)
         .onChange(of: isFocused) { _, new in withAnimation(.snappy) { isTyping = new } }
         // Somebody else wants the field: a question that is asked again in other words.
         .onChange(of: isTyping) { _, new in if new != isFocused { isFocused = new } }
@@ -77,6 +77,34 @@ struct ChatInputBar: View {
     private var freshQuestions: [String] {
         let last = app.buddy.chat.messages.last { $0.role == .person }?.text
         return app.buddy.suggestions(app.buddy.screen).filter { $0 != last }
+    }
+
+    // MARK: An answer in another chat
+
+    private var answeringElsewhere: UUID? { app.buddy.isAnsweringHere ? nil : app.buddy.shelf.answering }
+
+    /// One answer at a time. The next question can be typed, but not sent yet.
+    private func elsewhere(_ id: UUID) -> some View {
+        let title = app.buddy.shelf.title(id)
+        return HStack(spacing: Space.small) {
+            Button { Task { await app.buddy.showChat(id) } } label: {
+                HStack(spacing: Space.small) {
+                    ProgressView().controlSize(.small)
+                    Text(tr("Still answering in “\(title)”", "Antwortet noch in „\(title)“")).lineLimit(1)
+                }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .accessibilityHint(tr("Opens that chat", "Öffnet diesen Chat"))
+            Spacer(minLength: Space.small)
+            Button { app.buddy.stop() } label: { Label(tr("Stop", "Stopp"), systemImage: "stop.fill").frame(minHeight: 44).contentShape(.rect) }
+                .fixedSize()
+        }
+        .buttonStyle(.plain)
+        .font(.caption.weight(.medium))
+        .foregroundStyle(Palette.label)
+        .padding(.horizontal, Space.page)
+        .transition(.opacity)
     }
 
     // MARK: Who answers
@@ -132,10 +160,10 @@ struct ChatInputBar: View {
         .padding(.horizontal, Space.page)
     }
 
-    private var canSend: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var canSend: Bool { !app.buddy.isWorking && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     @ViewBuilder private var sendButton: some View {
-        if app.buddy.isWorking {
+        if app.buddy.isAnsweringHere {
             round("stop.fill", tr("Stop", "Stopp"), isOn: true) { app.buddy.stop() }
         } else {
             round("arrow.up", tr("Send", "Senden"), isOn: canSend) { send() }.disabled(!canSend)
@@ -158,7 +186,7 @@ struct ChatInputBar: View {
     }
 
     private func send() {
-        guard canSend, !app.buddy.isWorking else { return }
+        guard canSend else { return }
         onAsk(text)
     }
 }
