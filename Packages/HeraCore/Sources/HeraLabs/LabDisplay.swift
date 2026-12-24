@@ -50,13 +50,13 @@ extension Biomarker {
         return abs(round - exact) <= 0.012 * exact ? round : exact
     }
 
-    /// "3.5 to 5.1 mmol/L", "up to 5 mg/L", "from 60 mL/min/1.73 m²". nil without limits.
+    /// "3.5–5.1 mmol/L", "≤ 5 mg/L", "≥ 60 mL/min/1.73 m²". nil without limits.
     public func rangeText(low: Double?, high: Double?, in unit: LabUnit? = nil) -> String? {
         let unit = unit ?? shownUnit
         let text: String? = switch (low, high) {
-        case (let low?, let high?): tr("\(limit(low, in: unit)) to \(limit(high, in: unit))", "\(limit(low, in: unit)) bis \(limit(high, in: unit))")
-        case (nil, let high?): tr("up to \(limit(high, in: unit))", "bis \(limit(high, in: unit))")
-        case (let low?, nil): tr("from \(limit(low, in: unit))", "ab \(limit(low, in: unit))")
+        case (let low?, let high?): HeraFormat.span(limit(low, in: unit), limit(high, in: unit))
+        case (nil, let high?): "≤\u{00A0}" + limit(high, in: unit)
+        case (let low?, nil): "≥\u{00A0}" + limit(low, in: unit)
         case (nil, nil): nil
         }
         return text.map { LabDisplay.withUnit($0, unit.unit) }

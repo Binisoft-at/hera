@@ -22,7 +22,7 @@ struct LabReviewPage: View {
             if let draft = scan.draft {
                 LabDraftHead(draft: draft, hasMorePages: scan.hasMorePages, change: { edit in scan.change(reports, edit) }, readDay: { scan.readDay($0, context: app.labContext) })
                 ForEach(banners(draft), id: \.markerId) { banner in
-                    LabBannerCard(banner: banner, marker: app.store.labLibrary[banner.markerId], region: app.labRegion)
+                    LabBannerCard(banner: banner, marker: app.store.labLibrary[banner.markerId])
                 }
                 ForEach(LabReviewGroup.allCases) { group in section(group, draft) }
                 left(draft)

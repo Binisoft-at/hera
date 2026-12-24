@@ -68,8 +68,14 @@ extension HeraStore {
         switch marker.id {
         case Self.glucose: marker.unit(GlucoseUnit.usual.labUnit) ?? marker.shownUnit
         case "glucose_2h", "eag": marker.unit(GlucoseUnit.current.labUnit) ?? marker.shownUnit
-        default: marker.shownUnit
+        default: printedUnit(marker) ?? marker.shownUnit
         }
+    }
+
+    /// Hera's own units are the ones of Austria and Germany. Everywhere else the person's latest report decides.
+    private func printedUnit(_ marker: Biomarker) -> LabUnit? {
+        guard let country = HeraRegion.current, !["AT", "DE"].contains(country) else { return nil }
+        return labReports.lazy.flatMap(\.results).first { $0.markerId == marker.id && $0.canonical != nil }.flatMap { marker.unit($0.unit) }
     }
 
     private static let glucose = "glucose"
@@ -116,11 +122,11 @@ struct LabHealthValue {
         // The days that were measured, not the 60 that were looked at.
         guard !isKnown else { return tr("Your baseline from \(glance.range.days) days", "Dein Basiswert aus \(glance.range.days) Tagen") }
         let needed = ReadinessConstants.UsualRange.minimumDays
-        return tr("\(glance.range.days) of \(needed) days measured", "\(glance.range.days) von \(needed) Tagen gemessen")
+        return tr("\(glance.range.days)/\(needed) days measured", "\(glance.range.days)/\(needed) Tage gemessen")
     }
 
     var spoken: String {
-        let known: [String?] = isKnown ? [text, glance.trend?.word, note] : [note]
+        let known: [String?] = isKnown ? [text, glance.trend?.word, note] : [note.map(HeraFormat.spoken)]
         return known.compactMap { $0 }.joined(separator: ", ")
     }
 }
@@ -160,8 +166,6 @@ extension AppModel {
         default: false
         }
     }
-
-    var labRegion: LabRegion { LabRegion(regionCode: Locale.current.region?.identifier) }
 
     /// The reader with the names this person's laboratories use.
     var labParser: LabReportParser { LabReportParser(library: store.labLibrary, person: store.labPerson, today: DayKey(Date())) }

@@ -45,7 +45,7 @@ struct LabDraftHead: View {
             DatePicker(selection: Binding { chosen.start() } set: { setDay(DayKey($0)) }, in: ...Date(), displayedComponents: .date) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(tr("Day of the sample", "Tag der Abnahme")).font(.subheadline).foregroundStyle(Palette.text)
-                    if let time = draft.time { Text(tr("at \(time.text)", "um \(time.text)")).font(.caption).foregroundStyle(Palette.label) }
+                    if let time = draft.time { ShortText(time.text, spoken: tr("at \(time.text)", "um \(time.text)")).font(.caption).foregroundStyle(Palette.label) }
                 }
             }
             .frame(minHeight: 36)

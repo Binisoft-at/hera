@@ -95,7 +95,7 @@ private struct BiomarkersPage: View {
 
     @ViewBuilder private func page(_ proxy: ScrollViewProxy) -> some View {
         ForEach(banners, id: \.markerId) { banner in
-            LabBannerCard(banner: banner, marker: overview.history.engine.library[banner.markerId], region: app.labRegion) {
+            LabBannerCard(banner: banner, marker: overview.history.engine.library[banner.markerId]) {
                 app.open(.biomarker(banner.markerId))
             }
         }

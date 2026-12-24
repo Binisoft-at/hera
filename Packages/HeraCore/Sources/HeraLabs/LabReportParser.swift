@@ -301,9 +301,9 @@ public struct LabReportParser: Sendable {
         draft.time = label == .collected ? newest.time : nil
         guard let other = newest.other, other <= today else { return setDay(newest.day, &draft) }
         if newest.day > today { return setDay(other, &draft) }
-        // "03/04/2031": Austrian and German reports write the day first, others can't be told apart.
+        // "03/04/2031": Austrian and German reports write the day first, American ones the month, others can't be told apart.
         draft.issues.append(.dateAmbiguous)
-        if draft.decimalSign == .comma { draft.day = newest.day }
+        if draft.decimalSign == .comma { draft.day = newest.day } else if HeraRegion.current == "US" { draft.day = other }
     }
 
     private func setDay(_ day: DayKey, _ draft: inout LabDraft) {

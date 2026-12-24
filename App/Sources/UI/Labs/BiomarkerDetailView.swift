@@ -70,7 +70,7 @@ private struct BiomarkerPage: View {
             if let chips { chips } else { siblings }
             if let banner = history.banner(for: marker.id, today: today, trainedHard: { day in app.trainedHard(before: day) }) {
                 // Named only when it is about another value of this page, such as corrected calcium.
-                LabBannerCard(banner: banner, marker: banner.markerId == marker.id ? nil : history.engine.library[banner.markerId], region: app.labRegion)
+                LabBannerCard(banner: banner, marker: banner.markerId == marker.id ? nil : history.engine.library[banner.markerId])
             }
             if let latest = points.last {
                 valueCard(latest)

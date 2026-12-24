@@ -20,7 +20,7 @@ struct LabBandBar: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(latest.status?.source == .report ? tr("Range", "Bereich") : tr("Orientation", "Orientierung")).foregroundStyle(Palette.label)
                         Spacer(minLength: Space.small)
-                        Text(text).fontWeight(.semibold).foregroundStyle(Palette.body).monospacedDigit()
+                        ShortText(text).fontWeight(.semibold).foregroundStyle(Palette.body).monospacedDigit()
                     }
                     .font(.footnote)
                     .accessibilityElement(children: .combine)
