@@ -1,5 +1,4 @@
 import SwiftUI
-import BinisoftKit
 import HeraCore
 
 // MARK: Stress and Energy
@@ -15,9 +14,6 @@ struct StressEnergyCard: View {
             StressCard(stress: record.stress, isLive: app.isToday && record.stress.window.isRunning, timeZone: record.timeZone)
             EnergyCard(record: record, forecast: app.isToday ? app.health.tonight.forecast : nil)
         }
-        #if DEBUG
-        .task { if LaunchOptions.current.screen?.hasPrefix("charts") == true { app.sheet = .demoCharts } }
-        #endif
     }
 }
 
