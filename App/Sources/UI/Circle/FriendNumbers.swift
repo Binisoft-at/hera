@@ -164,11 +164,10 @@ private struct FriendNight: View {
         return night.parts.map { .init(start: start + Double($0.from) * 60, end: start + Double($0.to) * 60, stage: $0.stage) }
     }
 
-    private var amounts: String {
-        [SleepStageKind.deep, .rem, .core, .unspecified].compactMap { stage in
-            let minutes = night.parts.filter { $0.stage == stage }.reduce(0) { $0 + $1.to - $1.from }
-            return minutes > 0 ? "\(stage.title) \(HeraFormat.duration(minutes: Double(minutes)))" : nil
-        }.joined(separator: ", ")
+    private var amounts: [SleepStageKind: Double] {
+        night.parts.reduce(into: [:]) { amounts, part in
+            if part.to > part.from { amounts[part.stage, default: 0] += Double(part.to - part.from) }
+        }
     }
 }
 
