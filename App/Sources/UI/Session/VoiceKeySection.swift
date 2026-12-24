@@ -91,6 +91,7 @@ struct VoiceKeySection: View {
             SecureField(tr("ElevenLabs key", "ElevenLabs-Schlüssel"), text: $typed, prompt: Text(tr("ElevenLabs key", "ElevenLabs-Schlüssel")).foregroundStyle(Palette.axis))
                 .labelsHidden()
                 .textFieldStyle(.plain)
+                .foregroundStyle(Palette.text)
                 .autocorrectionDisabled()
                 #if os(iOS)
                 .textInputAutocapitalization(.never)

@@ -268,6 +268,21 @@ struct HeraTourTests {
         }
     }
 
+    @Test("On the Mac nobody taps or swipes, and every button that is named can be seen on the practice page", arguments: [true, false])
+    func mac(_ german: Bool) throws {
+        try HeraLanguage.$forced.withValue(german) {
+            let steps = HeraTour.catalog().allSteps
+            let touch = german ? ["Tippe", "tippe", "Wisch", "wisch", "Finger", "Stern"] : ["Tap", "tap ", "Swipe", "swipe", "finger", "the star "]
+            // The step about the night is done on the watch, and that one is tapped.
+            for step in steps where step.id != "watch-night" { #expect(!touch.contains { step.macBody.contains($0) }, "\(step.id): \(step.macBody)") }
+            // Both stand on Home and nowhere else, and the step before can end on another page.
+            for id in ["create", "presence"] {
+                let step = try #require(steps.first { $0.id == id })
+                #expect(step.macBody.contains(german ? "Startseite" : "on Home"), "\(id): \(step.macBody)")
+            }
+        }
+    }
+
     @Test("Every text is short enough for the bubble", arguments: [true, false])
     func short(_ german: Bool) {
         HeraLanguage.$forced.withValue(german) {

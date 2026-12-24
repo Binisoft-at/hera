@@ -18,11 +18,13 @@ struct ChatInputBar: View {
             sourceLine
             field
         }
-        .padding(.top, Space.large)
         .padding(.bottom, Space.small)
         .frame(maxWidth: 760)
         .frame(maxWidth: .infinity)
-        .background { fade }
+        // Messages fade out behind the bar instead of running into its texts, no matter how high large text or a long question makes it.
+        .background { BarGround().allowsHitTesting(false) }
+        // Room for the fade.
+        .padding(.top, Space.large)
         .animation(.snappy, value: showsSuggestions)
         .animation(.snappy, value: app.buddy.shelf.answering)
         .onChange(of: isFocused) { _, new in withAnimation(.snappy) { isTyping = new } }
@@ -31,18 +33,6 @@ struct ChatInputBar: View {
         #if os(macOS)
         .onAppear { isFocused = true }
         #endif
-    }
-
-    /// Messages fade out behind the bar instead of running into its texts. The fade ends where the first of them starts, no matter how
-    /// high large text or a long question makes the bar.
-    private var fade: some View {
-        VStack(spacing: 0) {
-            LinearGradient(colors: [Palette.background.opacity(0), Palette.background], startPoint: .top, endPoint: .bottom)
-                .frame(height: Space.large)
-            Palette.background
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
     }
 
     // MARK: Questions that fit the page
@@ -142,6 +132,7 @@ struct ChatInputBar: View {
             TextField(tr("Your question", "Deine Frage"), text: $text, prompt: Text(tr("Ask Hera something …", "Frag Hera etwas …")).foregroundStyle(Palette.axis), axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.body)
+                .foregroundStyle(Palette.text)
                 .lineLimit(1...5)
                 .focused($isFocused)
                 .padding(.leading, Space.large)

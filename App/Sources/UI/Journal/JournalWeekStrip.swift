@@ -87,7 +87,9 @@ struct JournalWeekStrip: View {
                     .font(.caption2.weight(day == today ? .semibold : .regular))
                     .foregroundStyle(day == today ? Palette.text : Palette.label)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.6)
+                    // With large text the word would touch both edges of the field.
+                    .padding(.horizontal, 4)
                 Text(verbatim: "\(day.dayOfMonth)")
                     .font(.subheadline.weight(isSelected ? .bold : .medium))
                     .foregroundStyle(Palette.text)

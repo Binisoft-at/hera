@@ -26,6 +26,7 @@ struct SentDataView: View {
         Section {
             TextField(tr("Your question", "Deine Frage"), text: $question, prompt: Text(tr("Try a question", "Probier eine Frage aus")).foregroundStyle(Palette.axis), axis: .vertical)
                 .labelsHidden()
+                .foregroundStyle(Palette.text)
                 .lineLimit(1...4)
         } footer: {
             SettingsFooter(tr("Typing here sends nothing. Below you see what this question would take along right now.",

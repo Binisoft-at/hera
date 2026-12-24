@@ -148,16 +148,7 @@ struct WelcomeView: View {
         .padding(.bottom, Space.small)
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity)
-        .background(alignment: .top) {
-            // Nothing shines through behind the buttons, and what scrolls there fades out just above them instead of being cut off.
-            Palette.background.ignoresSafeArea(edges: .bottom)
-                .overlay(alignment: .top) {
-                    LinearGradient(colors: [Palette.background.opacity(0), Palette.background], startPoint: .top, endPoint: .bottom)
-                        .frame(height: Space.large)
-                        .offset(y: -Space.large)
-                        .allowsHitTesting(false)
-                }
-        }
+        .barGround()
     }
 
     /// Not one of the later visits, which only show the connection and the reading.

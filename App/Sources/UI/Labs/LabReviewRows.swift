@@ -71,9 +71,10 @@ struct LabDraftHead: View {
         HStack(spacing: Space.medium) {
             Text(tr("Laboratory", "Labor")).font(.subheadline).foregroundStyle(Palette.text)
             TextField(tr("Laboratory", "Labor"), text: Binding { draft.lab ?? "" } set: { name in change { $0.lab = name.isEmpty ? nil : name } },
-                      prompt: Text(tr("Optional", "Freiwillig")))
+                      prompt: Text(tr("Optional", "Freiwillig")).foregroundStyle(Palette.axis))
                 .multilineTextAlignment(.trailing)
                 .textFieldStyle(.plain)
+                .foregroundStyle(Palette.text)
         }
         .frame(minHeight: 36)
     }

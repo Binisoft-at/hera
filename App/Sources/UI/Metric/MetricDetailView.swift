@@ -17,6 +17,7 @@ struct MetricDetailView: View {
 
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let ageCard = "age"
 
@@ -53,7 +54,8 @@ struct MetricDetailView: View {
             }
         }
         .environment(\.openMetric, metric)
-        .navigationTitle(metric.title)
+        // Two buttons stand next to it, so with very large text a long name would be cut off.
+        .navigationTitle(typeSize.isAccessibilitySize ? metric.barTitle : metric.title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

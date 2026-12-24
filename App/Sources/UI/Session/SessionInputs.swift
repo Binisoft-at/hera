@@ -69,8 +69,9 @@ struct SessionMeasure: View {
         VStack(spacing: Space.medium) {
             SymbolBadge(symbol: metric.symbol, tint: metric.tint, size: 48)
             HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-                TextField(placeholder, text: $text)
+                TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(Palette.axis))
                     .font(.system(size: 56, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Palette.text)
                     .monospacedDigit()
                     .multilineTextAlignment(.center)
                     .textFieldStyle(.plain)
@@ -152,6 +153,7 @@ struct SessionQuestion: View {
         TextField(tr("Your answer", "Deine Antwort"), text: $text, prompt: Text(tr("Your answer", "Deine Antwort")).foregroundStyle(Palette.axis), axis: .vertical)
             .lineLimit(3...8)
             .textFieldStyle(.plain)
+            .foregroundStyle(Palette.text)
             .focused($isFocused)
             .padding(Space.large)
             .background(Palette.card, in: .rect(cornerRadius: Space.corner, style: .continuous))

@@ -13,6 +13,7 @@ struct HomeHeader: View {
                 title
                 DayArrows()
                 Spacer(minLength: 0)
+                if app.isSandbox { TourButtons() }
             }
             .padding(.top, Space.large)
             ModePill().fixedSize()
@@ -59,6 +60,35 @@ struct HomeHeader: View {
         .accessibilityHint(tr("Opens the calendar", "Öffnet den Kalender"))
     }
 }
+
+#if os(macOS)
+/// "+" and the gear on the practice page of the tour. The tour is a sheet, and there the Mac shows no buttons next to the title.
+private struct TourButtons: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        HStack(spacing: 0) {
+            button(HeraTab.add.symbol, HeraTab.add.title, .create)
+            button("gearshape", tr("Settings", "Einstellungen"), .settings)
+        }
+        // The symbol is smaller than the area around it that can be hit. It ends where the cards below end.
+        .padding(.trailing, -Space.medium)
+    }
+
+    private func button(_ symbol: String, _ title: String, _ place: AppPlace) -> some View {
+        Button { app.open(place) } label: {
+            Image(systemName: symbol)
+                .font(.title3)
+                .foregroundStyle(Palette.body)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .help(title)
+    }
+}
+#endif
 
 /// ‹ and › change the day, "Today" brings you back.
 private struct DayArrows: View {

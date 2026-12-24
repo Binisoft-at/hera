@@ -106,6 +106,10 @@ struct ChatListView: View {
                     SettingsFooter(tr("Only on this device, not in iCloud and in no backup.", "Nur auf diesem Gerät, nicht in iCloud und in keinem Backup."))
                 }
             }
+            #if os(macOS)
+            // Most groups hold a single chat. The headings and the room between them separate enough.
+            .listSectionSeparator(.hidden)
+            #endif
         }
     }
 
@@ -139,6 +143,7 @@ struct ChatListView: View {
         Group {
             #if os(macOS)
             ChatListRow(chat: chat, snippet: snippet)
+                .listRowSeparator(.hidden)
             #else
             Button { show(chat.id) } label: { ChatListRow(chat: chat, snippet: snippet) }
                 .buttonStyle(.plain)

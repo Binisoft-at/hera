@@ -256,6 +256,7 @@ private struct ClaudeKeySection: View {
             SecureField(tr("Key", "Schlüssel"), text: $typed, prompt: Text(verbatim: "sk-ant-…").foregroundStyle(Palette.axis))
                 .labelsHidden()
                 .textFieldStyle(.plain)
+                .foregroundStyle(Palette.text)
                 .autocorrectionDisabled()
                 #if os(iOS)
                 .textInputAutocapitalization(.never)

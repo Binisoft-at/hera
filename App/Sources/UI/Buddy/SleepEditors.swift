@@ -6,7 +6,23 @@ struct ClockRow: View {
     let title: String
     @Binding var time: ClockTime
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
+        if typeSize.isAccessibilitySize {
+            // Next to the time a long word such as "Aufgestanden" would break in the middle.
+            VStack(alignment: .leading, spacing: 4) {
+                SettingsTitle(title).accessibilityHidden(true)
+                picker.labelsHidden()
+            }
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            picker
+        }
+    }
+
+    private var picker: some View {
         DatePicker(selection: date, displayedComponents: .hourAndMinute) { SettingsTitle(title) }
     }
 
@@ -40,7 +56,7 @@ struct WeekdayChips: View {
                 .minimumScaleFactor(0.6)
                 .foregroundStyle(isOn ? Palette.card : Palette.body)
                 .frame(maxWidth: 38, minHeight: 38)
-                .background(isOn ? AnyShapeStyle(Palette.text) : AnyShapeStyle(Palette.raised), in: .circle)
+                .background(isOn ? AnyShapeStyle(Palette.text) : AnyShapeStyle(Palette.raisedInRow), in: .circle)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(.rect)
         }
