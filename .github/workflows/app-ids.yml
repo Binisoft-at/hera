@@ -1,0 +1,33 @@
+name: App IDs
+
+# Hera only (not synced from the handbook). Manual, read-only: which capabilities the App IDs have. It changes nothing in
+# the developer account. Result: git fetch origin ci-output && git show origin/ci-output:app-ids/status.txt
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          mkdir -p ci-logs/app-ids
+          python3 scripts/hera/app-ids.py 2>&1 | tee ci-logs/app-ids/status.txt
+      - name: Publish to ci-output/app-ids
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/publish-output.sh ci-logs/app-ids "app ids run ${{ github.run_number }}" ci-output app-ids
