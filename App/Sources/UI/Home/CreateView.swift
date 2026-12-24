@@ -103,6 +103,7 @@ struct CreateView: View {
 
     private var own: [Entry] {
         [
+            Entry(.invite, tr("Invite somebody", "Jemanden einladen"), tr("Show each other a few numbers", "Zeigt euch ein paar Werte"), "person.badge.plus", ScoreKind.sleep.ink),
             Entry(.journalFactor(id: nil), tr("Own question", "Eigene Frage"), tr("For your journal", "Für dein Journal"), "questionmark.bubble.fill", ScoreKind.energy.ink),
             Entry(.metricGroup(nil), tr("Metric group", "Messwert-Gruppe"), tr("Your own collection of numbers", "Deine eigene Sammlung von Werten"), "square.grid.2x2.fill", ScoreKind.nutrition.ink),
             Entry(.importData(.choose), tr("Bring it from another AI", "Aus einer anderen KI holen"), tr("Programs, goals and habits from ChatGPT, Claude and others", "Programme, Ziele und Gewohnheiten aus ChatGPT, Claude und anderen"),

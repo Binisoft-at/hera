@@ -20,7 +20,7 @@ public struct OwnGroup: Codable, Equatable, Identifiable, Sendable {
 
 /// Cards of the Home page.
 public enum HomeCard: String, Codable, CaseIterable, Identifiable, Sendable {
-    case insight, stressEnergy, plan, nutrition, monitor, favourites, timeline, tonight
+    case insight, stressEnergy, plan, nutrition, monitor, favourites, timeline, tonight, people
 
     public var id: String { rawValue }
 
@@ -34,6 +34,7 @@ public enum HomeCard: String, Codable, CaseIterable, Identifiable, Sendable {
         case .favourites: tr("Favourites", "Favoriten")
         case .timeline: tr("Timeline", "Zeitachse")
         case .tonight: tr("Tonight", "Heute Abend")
+        case .people: CircleTexts.title
         }
     }
 
@@ -47,6 +48,7 @@ public enum HomeCard: String, Codable, CaseIterable, Identifiable, Sendable {
         case .favourites: "star.fill"
         case .timeline: "clock"
         case .tonight: "moon.stars.fill"
+        case .people: "person.2.fill"
         }
     }
 }

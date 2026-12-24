@@ -61,7 +61,41 @@
 				<string>com.adobe.pdf</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Hera-Karte</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>$(APP_BUNDLE_ID).card</string>
+			</array>
+		</dict>
 	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>$(APP_BUNDLE_ID).card</string>
+			<key>UTTypeDescription</key>
+			<string>Hera-Karte</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>heracard</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<key>CircleHost</key>
+	<string>$(CIRCLE_HOST)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

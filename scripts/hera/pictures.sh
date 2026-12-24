@@ -17,8 +17,8 @@ PHONE=${PHONE:-"home:6 journal:4 fitness:6 biology:4 strain:5 recovery:5 sleep:6
   daypicker:1 arrange:1 measurement:1 measurement/weight:1 labscan:1 labscan/review:2 settings:1 settings/buddy:1 settings/claude:1 settings/voice:1 settings/health:1 settings/person:1
   settings/sleep:1 settings/link:1 settings/export:1 settings/erase:1 settings/reminders:1 settings/devices:1 settings/places:1 settings/trash:1 widgets:4 widgets/older:2 widgets/empty:2 tour:1 tour/journal:1 tour/presence:1"}
 # The same pages with very large text, and without Hera ("Quiet").
-LARGE=${LARGE:-"home recovery biology journal program settings welcome buddy"}
-QUIET=${QUIET:-"home recovery biology journal buddy settings welcome import"}
+LARGE=${LARGE:-"people person invite"}
+QUIET=${QUIET:-"people"}
 WATCH=${WATCH:-"scores energy journal plan breathe breathed older older:energy empty"}
 MAC=${MAC:-"home journal fitness biology sleep bioage programs settings buddy tour"}
 MAC_DARK=${MAC_DARK:-"home recovery settings buddy tour"}

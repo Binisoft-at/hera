@@ -5,6 +5,7 @@ import HeraCore
 /// The names behind `-DemoScreen`, for the pictures CI takes. "settings:claude" and "metric:weight" open a page further down.
 extension AppModel {
     func openDemoScreen(_ name: String) {
+        if let place = circle.demoPlace(name) { return open(place) }
         let parts = name.split(separator: ":", maxSplits: 1).map(String.init)
         let detail = parts.count > 1 ? parts[1] : nil
         switch parts.first ?? name {

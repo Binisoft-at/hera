@@ -175,6 +175,7 @@ private struct HomeCardView: View {
             HomeGroups()
         case .timeline: HomeTimelineCard(record: record)
         case .tonight: TonightCard()
+        case .people: HomePeopleCard()
         }
     }
 }

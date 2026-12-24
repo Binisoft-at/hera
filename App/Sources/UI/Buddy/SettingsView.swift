@@ -103,6 +103,7 @@ struct SettingsView: View {
         Section {
             NavigationLink { HealthSettingsView() } label: { HealthStateLabel() }
             NavigationLink { LinkSettingsView() } label: { LinkStateLabel() }
+            SettingsPlaceRow(label: .circle(app)) { app.open(.circle) }
             SettingsPlaceRow(label: SettingsLabel(title: tr("Binisoft apps", "Binisoft-Apps"), symbol: "square.stack.3d.up.fill", tint: ScoreKind.stress.ink, note: apps)) { app.open(.apps) }
             cloud
             NavigationLink { DataPlacesView() } label: {

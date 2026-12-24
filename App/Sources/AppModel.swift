@@ -90,7 +90,11 @@ final class AppModel {
         }
         #if os(iOS)
         morning.app = self
-        health.onSettled = { [weak self] in await self?.morning.look() }
+        health.onSettled = { [weak self] in
+            await self?.morning.look()
+            await self?.circle.look()
+            await self?.circle.send()
+        }
         #endif
         guard !isSandbox else { return }
         #if os(iOS)
@@ -107,6 +111,8 @@ final class AppModel {
 
     /// Reads what is stored and brings it up to date. Called once per launch.
     func start() async {
+        // First: Hera may have been started by a file somebody sent.
+        circle.start(archive: health.realArchive) { [weak self] in self?.circleCard(for: $0) }
         #if os(iOS)
         if !isSandbox, !launch.isDemo {
             WidgetBridge.makeFolder()
@@ -132,6 +138,8 @@ final class AppModel {
         refreshMoment()
         #endif
         macLink?.start()
+        await circle.look()
+        await circle.send()
     }
 
     /// Midnight or another time zone while Hera is open: "today" is another day then.
@@ -360,6 +368,7 @@ final class AppModel {
 
     /// `hera://…` from widgets and other apps, or a file from "Open in".
     func open(_ url: URL) {
+        if openCircle(url) { return }
         if url.isFileURL {
             AppLog.info("A file was opened with Hera", category: "import")
             open(AppPlace.importData(.file(url)))
@@ -375,6 +384,7 @@ final class AppModel {
         case "biology": show(.biology)
         case "ask": open(.buddy(question: nil))
         case "programs": open(.programs)
+        case "people": open(.circle)
         case "import": open(.importData(.choose))
         default: break
         }
