@@ -1,5 +1,4 @@
 import SwiftUI
-import BinisoftKit
 import HeraCore
 
 // MARK: Stress and Energy
