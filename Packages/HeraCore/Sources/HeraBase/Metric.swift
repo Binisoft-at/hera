@@ -113,6 +113,9 @@ public extension MetricID {
     var symbol: String { info.symbol }
     /// For tiles and chips with little room. VoiceOver, lists and search use `title`.
     var shortTitle: String { MetricCatalog.short[self]?.text ?? title }
+    /// For the bar of a page while the text is very large. The buttons beside it leave room for about fifteen letters. Everywhere else the
+    /// Biological Age keeps its whole name.
+    var barTitle: String { self == .biologicalAge ? tr("Bio age", "Bio-Alter") : shortTitle }
     /// The Health Score is a mean of all the others and slow. Goals and programs are about one of those.
     var canBeGoal: Bool {
         switch self {

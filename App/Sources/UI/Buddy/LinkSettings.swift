@@ -173,6 +173,7 @@ private struct LinkCodeSection: View {
             .labelsHidden()
             .textFieldStyle(.plain)
             .font(.system(.body, design: .monospaced))
+            .foregroundStyle(Palette.text)
             .autocorrectionDisabled()
             #if os(iOS)
             .textInputAutocapitalization(.characters)

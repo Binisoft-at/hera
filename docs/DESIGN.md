@@ -38,7 +38,8 @@ Buttons: `.buttonStyle(.heraMain)` for the one main button of a page and `.butto
 words on it is `softTint`: 12 % on the colour of a card, whatever lies behind, because that is where every tint can still be read.
 
 Text uses the system font and grows with the person's setting. Numbers have equal digits (`monospacedDigit`). Nothing that can be tapped is
-smaller than 44 points.
+smaller than 44 points. With very large text a value stands below its name (`rowLayout`), because side by side long words break in the
+middle. What somebody types has the colour of all other text; without one the system writes it in black.
 
 ## Charts
 
@@ -136,6 +137,7 @@ Warm, grown-up, concrete, short. German with "du". One sentence says what the nu
   complication never does.
 - On the watch she is only on a page with nothing else on it, and at the end of a breathing exercise. How much of her the person wants
   travels with the snapshot.
+- The rows of a form are nearly as grey as `raised` on the Mac. A filled shape in them takes `raisedInRow`.
 - On the Mac the title and the edges of a sheet have the colour of the page (`sheetTitleColour`, `sheetEdgeColour`). The main window needs
   nothing for that: a page's own background reaches up behind the title. A colour for the window itself would put white there.
 - The chosen row of the Mac's sidebar and menus takes the colour `AccentColor`, not `.tint`, and the system writes on it in white. That is

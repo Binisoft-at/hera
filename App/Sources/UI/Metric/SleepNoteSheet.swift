@@ -8,6 +8,7 @@ struct SleepNoteSheet: View {
 
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// nil until something is changed. The day may still be loading when the sheet opens.
     @State private var changed: SleepNoteDraft?
     @State private var isExact = false
@@ -120,6 +121,7 @@ struct SleepNoteSheet: View {
     }
 
     private static let row: CGFloat = 48
+    private var isStacked: Bool { typeSize.isAccessibilitySize }
 
     private func rows(@ViewBuilder _ content: () -> some View) -> some View {
         VStack(spacing: 0, content: content).padding(.horizontal, Space.large).padding(.vertical, 4)
@@ -133,12 +135,13 @@ struct SleepNoteSheet: View {
         if !isAround {
             Hairline()
             Stepper(value: draft.awakeMinutes, in: 0...240, step: 5) {
-                HStack {
+                typeSize.rowLayout {
                     SettingsTitle(tr("Awake in the night", "Wach in der Nacht"))
-                    Spacer(minLength: Space.small)
+                    if !isStacked { Spacer(minLength: Space.small) }
                     Text(HeraFormat.duration(minutes: Double(now.awakeMinutes))).monospacedDigit().foregroundStyle(Palette.label).contentTransition(.numericText())
                 }
             }
+            .padding(.vertical, isStacked ? Space.small : 0)
             .frame(minHeight: Self.row)
         }
     }
@@ -157,12 +160,13 @@ struct SleepNoteSheet: View {
             .frame(minHeight: Self.row)
         } else {
             Button { withAnimation(.snappy) { time.wrappedValue = start } } label: {
-                HStack {
+                typeSize.rowLayout {
                     Text(title).foregroundStyle(Palette.text)
-                    Spacer(minLength: Space.small)
+                    if !isStacked { Spacer(minLength: Space.small) }
                     Text(tr("Add", "Ergänzen")).foregroundStyle(Palette.accent)
                 }
-                .frame(maxWidth: .infinity, minHeight: Self.row)
+                .padding(.vertical, isStacked ? Space.small : 0)
+                .frame(maxWidth: .infinity, minHeight: Self.row, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)

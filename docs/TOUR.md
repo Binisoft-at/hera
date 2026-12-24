@@ -6,6 +6,8 @@ once it is done (`TourGuide.swift`; the steps are in `Packages/HeraCore/Sources/
 - After install the Welcome comes first: who Hera is, Apple Health, the profile. Its last page offers the tour. Whoever sets things up later
   gets it at the next start. After an update it shows only the new steps, between `whats-new` and `finish`.
 - Replay: Settings, or Help → Hera Tour on the Mac.
+- On the Mac the practice page is a sheet, and there the buttons next to the title don't show. "+" and the gear stand on Home instead
+  (`TourButtons`), and no step may ask for another button of the bar.
 
 | Step | Teaches | Done when |
 |---|---|---|

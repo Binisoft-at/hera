@@ -55,9 +55,10 @@ struct MetricGroupEditor: View {
         Section {
             HStack(spacing: Space.medium) {
                 SymbolBadge(symbol: draft.symbol, tint: Palette.label, size: 40)
-                TextField(tr("Name", "Name"), text: $draft.title, prompt: Text(tr("For example: Morning", "Zum Beispiel: Morgen")))
+                TextField(tr("Name", "Name"), text: $draft.title, prompt: Text(tr("For example: Morning", "Zum Beispiel: Morgen")).foregroundStyle(Palette.axis))
                     .labelsHidden()
                     .font(.title3.weight(.semibold))
+                    .foregroundStyle(Palette.text)
                     .focused($isNaming)
                     .submitLabel(.done)
             }
@@ -85,7 +86,7 @@ struct MetricGroupEditor: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(isChosen ? Palette.onAccent : Palette.body)
                 .frame(width: 44, height: 44)
-                .background(isChosen ? Palette.accent : Palette.raised, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
+                .background(isChosen ? Palette.accent : Palette.raisedInRow, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
                 .contentShape(.rect)
         }
         .buttonStyle(.borderless)

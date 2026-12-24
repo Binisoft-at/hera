@@ -49,6 +49,7 @@ private struct LabTextBox: View {
         VStack(alignment: .trailing, spacing: Space.small) {
             TextEditor(text: $text)
                 .font(.callout.monospaced())
+                .foregroundStyle(Palette.text)
                 .autocorrectionDisabled()
                 .scrollContentBackground(.hidden)
                 .padding(Space.small)

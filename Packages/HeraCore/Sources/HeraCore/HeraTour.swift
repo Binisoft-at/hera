@@ -74,7 +74,7 @@ public enum HeraTour {
                      goal: .increased(\.journalAnswers)),
             TourStep(id: "create", symbol: "plus", title: tr("One button for everything new", "Ein Knopf für alles Neue"),
                      body: tr("Tap + to log, measure, start a session, make a goal or import a plan.", "Tippe auf +, um etwas einzutragen, zu messen, eine Einheit zu starten, ein Ziel anzulegen oder einen Plan zu importieren."),
-                     macBody: tr("Click + or press ⌘N to log, measure, make a goal or import a plan.", "Klicke auf + oder drücke ⌘N, um etwas einzutragen, zu messen, ein Ziel anzulegen oder einen Plan zu importieren."),
+                     macBody: tr("Click + on Home or press ⌘N to log, measure, make a goal or import a plan.", "Klicke auf der Startseite auf + oder drücke ⌘N, um etwas einzutragen, zu messen, ein Ziel anzulegen oder einen Plan zu importieren."),
                      goal: .isTrue(\.isCreateOpen)),
             TourStep(id: "import", symbol: "square.and.arrow.down", title: tr("Let another AI write your plan", "Lass eine andere KI deinen Plan schreiben"),
                      body: tr("Choose Import, copy the ready-made prompt into any AI and bring its file back. I build the whole program from it, with spoken instructions.",
@@ -117,6 +117,9 @@ public enum HeraTour {
             TourStep(id: "yours", symbol: "star.fill", title: tr("Make it yours", "Mach es zu deinem"),
                      body: tr("On any metric, tap the star to keep it on Home. “Arrange” at the end of Home moves or hides cards.",
                               "Tippe bei einem Messwert auf den Stern, dann bleibt er auf der Startseite. Mit „Anordnen“ ganz unten verschiebst oder versteckst du Karten."),
+                     // The practice page of the Mac is a sheet, and there the star in the bar of a metric can't be seen.
+                     macBody: tr("Under All metrics, right-click a value and choose “Add to favourites” to keep it on Home. “Arrange” at the end of Home moves or hides cards.",
+                                 "Klicke unter „Alle Messwerte“ mit der rechten Maustaste auf einen Wert und wähle „Zu Favoriten“, dann bleibt er auf der Startseite. Mit „Anordnen“ ganz unten auf der Startseite verschiebst oder versteckst du Karten."),
                      goal: .changed(\.favourites)),
             TourStep(id: "circle", since: 4, symbol: "person.2.fill", title: tr("Together, if you like", "Miteinander, wenn du magst"),
                      body: tr("Show people you trust a few numbers, and see theirs. You choose for each person what they see, and you can stop at any time. It starts in Settings under Share with others.",

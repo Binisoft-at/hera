@@ -254,6 +254,7 @@ struct ExperimentForm: View {
     private var questionSection: some View {
         Section(heading: tr("Your question", "Deine Frage")) {
             TextField(tr("Your question", "Deine Frage"), text: $draft.question, prompt: Text(draft.suggestion ?? "").foregroundStyle(Palette.axis), axis: .vertical)
+                .foregroundStyle(Palette.text)
                 .lineLimit(1...4)
         }
         .listRowBackground(Palette.card)

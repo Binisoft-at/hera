@@ -235,6 +235,7 @@ private struct NewReminderView: View {
             Section {
                 TextField(tr("What about?", "Woran?"), text: $text, prompt: Text(tr("For example: stretch for ten minutes", "Zum Beispiel: zehn Minuten dehnen")).foregroundStyle(Palette.axis), axis: .vertical)
                     .labelsHidden()
+                    .foregroundStyle(Palette.text)
                     .lineLimit(1...3)
                 ClockRow(title: tr("Time", "Uhrzeit"), time: $time)
             }

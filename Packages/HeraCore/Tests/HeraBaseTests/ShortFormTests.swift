@@ -74,6 +74,17 @@ struct ShortFormTests {
         #expect(MetricID.allCases.filter { !$0.canBeGoal } == [.healthScore, .bodyScore, .mindScore, .soulScore])
     }
 
+    @Test("With very large text a long name still fits into the bar of its page")
+    func bar() {
+        let long: [MetricID] = [.biologicalAge, .systolic, .diastolic, .wristTemperature, .sixMinuteWalk]
+        for metric in long {
+            #expect(metric.barTitle.count <= 15, "\(metric)")
+            german { #expect(metric.barTitle.count <= 15 && metric.title.count > 15, "\(metric)") }
+        }
+        german { #expect(MetricID.biologicalAge.barTitle == "Bio-Alter" && MetricID.biologicalAge.shortTitle == "Biologisches Alter") }
+        #expect(MetricID.steps.barTitle == "Steps")
+    }
+
     @Test("Who doesn't have the other app reads the other sentence")
     func alone() throws {
         let text = LocalText("Open Maria.", "Öffne Maria.", alone: .init(.maria, "Sit down for a minute.", "Setz dich kurz hin.")), plain = LocalText("Hello", "Hallo")

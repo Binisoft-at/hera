@@ -64,6 +64,18 @@ extension View {
     }
 }
 
+extension DynamicTypeSize {
+    /// A name and its value: next to each other, and below each other with very large text. Side by side, long words would break in the middle.
+    var rowLayout: AnyLayout {
+        isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: Space.small))
+    }
+}
+
+extension Palette {
+    /// A filled shape in a row of a form. On the Mac these rows are nearly as grey as `raised`, so it could not be seen there.
+    static var raisedInRow: Color { PlatformInfo.isMac ? track : raised }
+}
+
 /// Symbol, title and what is set right now.
 struct SettingsLabel: View {
     let title: String
@@ -299,18 +311,26 @@ struct SettingsNumberRow: View {
     @State private var text = ""
     @State private var isWrong = false
     @FocusState private var isFocused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// With very large text the number stands below its name, like the value in every other row.
+    private var isStacked: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 4) {
+        VStack(alignment: isStacked ? .leading : .trailing, spacing: 4) {
+            if isStacked { name }
             HStack(spacing: Space.small) {
-                Text(title).foregroundStyle(Palette.text).accessibilityHidden(true)
-                Spacer(minLength: Space.small)
+                if !isStacked {
+                    name
+                    Spacer(minLength: Space.small)
+                }
                 field
                 if showsUnit { Text(unit).foregroundStyle(Palette.label).accessibilityHidden(true) }
             }
             if isWrong { Text(limits).font(.footnote).foregroundStyle(Palette.worse) }
         }
-        .frame(minHeight: minHeight)
+        .padding(.vertical, isStacked && minHeight > 0 ? Space.small : 0)
+        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
         .contentShape(.rect)
         .onTapGesture { isFocused = true }
         .onAppear { text = NumberInput.text(value, decimals: decimals) }
@@ -327,14 +347,19 @@ struct SettingsNumberRow: View {
     /// "automatic bpm" is no value. The unit comes with the number.
     private var showsUnit: Bool { !unit.isEmpty && (isFocused || !text.isEmpty || !placeholder.contains(where: \.isLetter)) }
 
+    private var name: some View { Text(title).foregroundStyle(Palette.text).accessibilityHidden(true) }
+
     private var field: some View {
         TextField(title, text: $text, prompt: Text(placeholder).foregroundStyle(Palette.axis))
             .labelsHidden()
             .textFieldStyle(.plain)
-            .multilineTextAlignment(.trailing)
+            .foregroundStyle(Palette.text)
+            .multilineTextAlignment(isStacked ? .leading : .trailing)
             .monospacedDigit()
             .focused($isFocused)
-            .frame(maxWidth: 120)
+            .frame(maxWidth: isStacked ? nil : 120)
+            // Only as wide as the number, so the unit stays right behind it.
+            .fixedSize(horizontal: isStacked, vertical: false)
             .accessibilityLabel(unit.isEmpty ? title : "\(title), \(unit)")
             #if os(iOS)
             .keyboardType(range.lowerBound < 0 ? .numbersAndPunctuation : .decimalPad)

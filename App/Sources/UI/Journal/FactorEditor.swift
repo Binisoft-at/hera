@@ -87,8 +87,10 @@ private struct FactorForm: View {
     private var naming: some View {
         Section {
             TextField(tr("Name", "Name"), text: $draft.name, prompt: Text(tr("For example: Green tea", "Zum Beispiel: Grüner Tee")).foregroundStyle(Palette.axis))
+                .foregroundStyle(Palette.text)
                 .focused($isNaming)
             TextField(tr("Note", "Hinweis"), text: $draft.note, prompt: Text(tr("A short hint, if you like", "Ein kurzer Hinweis, wenn du magst")).foregroundStyle(Palette.axis))
+                .foregroundStyle(Palette.text)
         } header: {
             SettingsHeader(tr("What do you want to note?", "Was möchtest du festhalten?"))
         } footer: {
@@ -134,6 +136,7 @@ private struct FactorForm: View {
 
     @ViewBuilder private var amount: some View {
         TextField(tr("Unit", "Einheit"), text: $draft.unit, prompt: Text(tr("Cups", "Tassen")).foregroundStyle(Palette.axis))
+            .foregroundStyle(Palette.text)
         ScrollView(.horizontal) {
             HStack(spacing: Space.small) {
                 ForEach(FactorDraft.units, id: \.self) { unit in unitChip(unit.plural.text) }
@@ -155,7 +158,7 @@ private struct FactorForm: View {
                 .foregroundStyle(isSelected ? Palette.card : Palette.body)
                 .padding(.horizontal, Space.medium)
                 .frame(minWidth: 44, minHeight: 32)
-                .background(isSelected ? Palette.text : Palette.raised, in: .capsule)
+                .background(isSelected ? Palette.text : Palette.raisedInRow, in: .capsule)
                 .frame(minHeight: 44)
                 .contentShape(.rect)
         }
@@ -208,7 +211,7 @@ private struct FactorForm: View {
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(isSelected ? Palette.onAccent : Palette.body)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(isSelected ? Palette.accent : Palette.raised, in: .rect(cornerRadius: Space.medium, style: .continuous))
+                .background(isSelected ? Palette.accent : Palette.raisedInRow, in: .rect(cornerRadius: Space.medium, style: .continuous))
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

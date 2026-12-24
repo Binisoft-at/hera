@@ -10,10 +10,11 @@ struct ProfilePhoto: View {
     let name: String?
     let photo: Data?
     let size: CGFloat
+    var ground: Color = Palette.raised
 
     var body: some View {
         ZStack {
-            Circle().fill(Palette.raised)
+            Circle().fill(ground)
             if let image = photo.flatMap(ProfilePicture.image) {
                 Image(decorative: image, scale: 1).resizable().scaledToFill()
             } else if let initials = Person.initials(name) {
@@ -103,7 +104,7 @@ struct ProfileSettingsRow: View {
         let person = app.store.person
         SettingsPlaceButton { app.open(.profile) } label: {
             HStack(spacing: Space.medium) {
-                ProfilePhoto(name: person.name, photo: app.store.photo, size: 52)
+                ProfilePhoto(name: person.name, photo: app.store.photo, size: 52, ground: Palette.raisedInRow)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(person.name ?? tr("Set up your profile", "Profil einrichten")).font(.headline).foregroundStyle(Palette.text)
                     Text(details(person.profile)).font(.footnote).foregroundStyle(Palette.label)
@@ -131,10 +132,13 @@ struct ProfileSettingsRow: View {
 /// Photo, name and body, in the profile and in the first minutes. Everything can stay empty.
 struct ProfileForm: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var picked: PhotosPickerItem?
     @State private var isPickingBirthday = false
 
     static let row: CGFloat = 48
+
+    private var isStacked: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
         PersonDraft { person in
@@ -195,16 +199,18 @@ struct ProfileForm: View {
     private func birthday(_ person: Binding<Person>) -> some View {
         let profile = person.wrappedValue.profile, age = profile.age(on: DayKey(Date()))
         return Button { isPickingBirthday = true } label: {
-            HStack(spacing: Space.small) {
+            typeSize.rowLayout {
                 Text(tr("Birthday", "Geburtstag")).foregroundStyle(Palette.text)
-                Spacer(minLength: Space.small)
+                if !isStacked { Spacer(minLength: Space.small) }
                 if let day = profile.birthDay {
-                    Text(HeraFormat.day(day, withYear: true) + (age.map { " (\($0))" } ?? "")).foregroundStyle(Palette.label).multilineTextAlignment(.trailing)
+                    Text(HeraFormat.day(day, withYear: true) + (age.map { " (\($0))" } ?? "")).foregroundStyle(Palette.label)
+                        .multilineTextAlignment(isStacked ? .leading : .trailing)
                 } else {
                     Text(tr("Add", "Ergänzen")).foregroundStyle(Palette.accent)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: Self.row)
+            .padding(.vertical, isStacked ? Space.small : 0)
+            .frame(maxWidth: .infinity, minHeight: Self.row, alignment: .leading)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -212,9 +218,9 @@ struct ProfileForm: View {
     }
 
     private func sex(_ person: Binding<Person>) -> some View {
-        HStack(spacing: Space.small) {
+        typeSize.rowLayout {
             Text(tr("Sex", "Geschlecht")).foregroundStyle(Palette.text).accessibilityHidden(true)
-            Spacer(minLength: Space.small)
+            if !isStacked { Spacer(minLength: Space.small) }
             Picker(tr("Sex", "Geschlecht"), selection: person.profile.sex) {
                 Text(tr("Not specified", "Keine Angabe")).tag(BiologicalSex?.none)
                 ForEach(BiologicalSex.allCases, id: \.self) { sex in Text(sex.title).tag(Optional(sex)) }
@@ -223,9 +229,10 @@ struct ProfileForm: View {
             .pickerStyle(.menu)
             .tint(Palette.label)
             // The menu brings room of its own; without it the word stands under the others.
-            .padding(.trailing, -Space.medium)
+            .padding(isStacked ? .leading : .trailing, -Space.medium)
         }
-        .frame(maxWidth: .infinity, minHeight: Self.row)
+        .padding(.vertical, isStacked ? Space.small : 0)
+        .frame(maxWidth: .infinity, minHeight: Self.row, alignment: .leading)
     }
 }
 
@@ -234,14 +241,18 @@ private struct ProfileNameRow: View {
     @Binding var name: String?
     @State private var text = ""
     @FocusState private var isFocused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var isStacked: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
-        HStack(spacing: Space.small) {
+        typeSize.rowLayout {
             Text(tr("Name", "Name")).foregroundStyle(Palette.text).accessibilityHidden(true)
             TextField(tr("Name", "Name"), text: $text, prompt: Text(tr("What should I call you?", "Wie darf ich dich nennen?")).foregroundStyle(Palette.axis))
                 .labelsHidden()
                 .textFieldStyle(.plain)
-                .multilineTextAlignment(.trailing)
+                .foregroundStyle(Palette.text)
+                .multilineTextAlignment(isStacked ? .leading : .trailing)
                 #if os(iOS)
                 .textContentType(.givenName)
                 #endif
@@ -250,6 +261,7 @@ private struct ProfileNameRow: View {
                 .focused($isFocused)
                 .frame(maxWidth: .infinity)
         }
+        .padding(.vertical, isStacked ? Space.small : 0)
         .frame(maxWidth: .infinity, minHeight: ProfileForm.row)
         .contentShape(.rect)
         .onTapGesture { isFocused = true }
@@ -287,6 +299,7 @@ private struct BirthdaySheet: View {
                 .background(Palette.background.ignoresSafeArea())
                 .navigationTitle(tr("Birthday", "Geburtstag"))
                 .inlineNavigationTitle()
+                .sheetTitleColour()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel", "Abbrechen")) { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {
@@ -301,6 +314,7 @@ private struct BirthdaySheet: View {
         .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium])
         #else
         .frame(minWidth: 360, minHeight: 360)
+        .sheetEdgeColour()
         #endif
     }
 }
