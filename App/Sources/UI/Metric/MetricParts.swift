@@ -3,9 +3,25 @@ import HeraCore
 
 extension AppModel {
     /// The day's explained score, with the person's own names for the workouts.
-    func scoreCard(_ kind: ScoreKind, in record: DayRecord) -> ScoreCard {
-        let names = Dictionary(record.workouts.map { ($0.id, workoutName($0)) }) { first, _ in first }
-        return record.card(kind, workoutNames: names)
+    func scoreCard(_ kind: ScoreKind, in record: DayRecord) -> ScoreCard { record.card(kind, workoutNames: workoutNames(record)) }
+
+    func workoutNames(_ record: DayRecord) -> [UUID: String] { Dictionary(record.workouts.map { ($0.id, workoutName($0)) }) { first, _ in first } }
+}
+
+/// Hands over the times of a day's meditations. Older results don't have them yet; there the minutes of the day still do, on the iPhone.
+struct MindfulReader<Content: View>: View {
+    let record: DayRecord
+    @ViewBuilder var content: ([DateInterval]?) -> Content
+
+    @Environment(AppModel.self) private var app
+    @State private var found: (day: DayKey, parts: [DateInterval])?
+
+    var body: some View {
+        content(record.mindful ?? (found?.day == record.day ? found?.parts : nil))
+            .task(id: record.day) {
+                guard record.mindful == nil, let parts = await app.health.healthDay(record.day)?.mindful, !Task.isCancelled else { return }
+                found = (record.day, parts)
+            }
     }
 }
 

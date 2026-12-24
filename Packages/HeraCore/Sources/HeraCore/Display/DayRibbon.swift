@@ -92,6 +92,12 @@ public struct DayRibbon: Equatable, Sendable {
 // MARK: - What a finger reads
 
 public extension DayRibbon {
+    /// The clock at a point of the line. Stress and heart rate have theirs in the middle of the minutes it stands for, people read the beginning.
+    func time(of point: Point) -> ClockTime {
+        let back = topic == .stress ? Self.quarter / 2 : topic == .heart ? 150 : 0
+        return ClockTime(point.date.addingTimeInterval(-back), timeZone: timeZone)
+    }
+
     /// The nearest point of the line, never across a gap of more than half an hour. At the seam of two pieces the phase counts.
     func reading(at date: Date) -> Reading? {
         var best: (distance: TimeInterval, reading: Reading)?
@@ -434,7 +440,9 @@ public enum RibbonSeam {
         }
         return pieces.indices.map { index in
             let (low, high) = ends[index], piece = pieces[index]
-            if high - low >= least || (piece.isPhase && piece.to == piece.from) { return low...max(low, high) }
+            if high - low >= least { return low...high }
+            // A single value is a dot. An ordinary one that touches a neighbour gives way.
+            if piece.to == piece.from { return piece.isPhase || (low, high) == (piece.from, piece.to) ? piece.from...piece.to : nil }
             guard piece.isPhase else { return nil }
             // A meditation of ten minutes is a short stroke, never nothing.
             let middle = (piece.from + piece.to) / 2
