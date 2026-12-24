@@ -79,7 +79,7 @@ public struct MorningMessage: Equatable, Sendable {
         var target: String?
         if parts.contains(.target), !record.target.isPaused {
             let ends = [record.target.low, record.target.high].sorted().map { MetricID.strain.text($0) }
-            target = tr("Strain target today: ", "Belastungsziel heute: ") + HeraFormat.span(ends[0], ends[1])
+            target = tr("Strain target today: ", "Belastungsziel heute: ") + HeraFormat.spoken(HeraFormat.span(ends[0], ends[1]))
         }
         // A clear hint of the body is worth more than any number, so it comes first.
         let alert = record.body.level.flatMap { $0 == .notice ? nil : record.alert?.title.text }

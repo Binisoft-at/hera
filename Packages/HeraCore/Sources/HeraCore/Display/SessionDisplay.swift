@@ -40,10 +40,10 @@ public extension RunStep {
 }
 
 public extension ProgramItem {
-    /// "Set 2 of 4" in strength training, "Round 2 of 4" everywhere else.
+    /// "Set 2/4" in strength training, "Round 2/4" everywhere else.
     func roundText(_ step: RunStep) -> String? {
         guard let round = step.round, let rounds = step.rounds, rounds > 1 else { return nil }
-        return isStrength ? tr("Set \(round) of \(rounds)", "Satz \(round) von \(rounds)") : tr("Round \(round) of \(rounds)", "Runde \(round) von \(rounds)")
+        return isStrength ? tr("Set \(round)/\(rounds)", "Satz \(round)/\(rounds)") : tr("Round \(round)/\(rounds)", "Runde \(round)/\(rounds)")
     }
 
     private var isStrength: Bool {
@@ -72,11 +72,11 @@ public extension ProgramItem {
 
 /// Text and numbers that go with a running session.
 public enum SessionDisplay {
-    /// "About 12 min left".
+    /// "≈ 12 min left".
     public static func timeLeft(_ seconds: Double) -> String {
         guard seconds.isFinite, seconds >= 45 else { return tr("Almost done", "Gleich geschafft") }
         let time = PlanDuration.text(max(1, (seconds / 60).rounded()) * 60)
-        return tr("About \(time) left", "Noch etwa \(time)")
+        return tr("≈\u{00A0}\(time) left", "noch ≈\u{00A0}\(time)")
     }
 
     /// How full each little bar at the top is, 0…1. Many steps share one bar, so it stays readable.
@@ -156,7 +156,7 @@ public struct SessionSummary: Equatable, Sendable {
     public init(_ run: SessionRun) {
         facts.append(Row(id: "time", title: tr("Time", "Zeit"), value: PlanDuration.text(run.activeSeconds >= 60 ? (run.activeSeconds / 60).rounded() * 60 : run.activeSeconds), symbol: "clock"))
         if run.steps.count > 1 {
-            facts.append(Row(id: "steps", title: tr("Steps", "Schritte"), value: tr("\(run.completed.count) of \(run.steps.count)", "\(run.completed.count) von \(run.steps.count)"), symbol: "list.bullet"))
+            facts.append(Row(id: "steps", title: tr("Steps", "Schritte"), value: "\(run.completed.count)/\(run.steps.count)", symbol: "list.bullet"))
         }
         let repetitions = run.counts.values.reduce(0, +)
         if repetitions > 0 {

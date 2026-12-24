@@ -140,7 +140,7 @@ public extension LoadSummary {
     /// The explanation, with the count while Hera is still learning.
     var text: String {
         if status == .calibrating {
-            return tr("\(historyDays) of \(LoadEngine.daysNeeded) days", "\(historyDays) von \(LoadEngine.daysNeeded) Tagen")
+            return tr("\(historyDays)/\(LoadEngine.daysNeeded) days", "\(historyDays)/\(LoadEngine.daysNeeded) Tage")
         }
         if status == .productive, let ratio, ratio > LoadEngine.highRatio {
             return tr("More than your usual week, but still a normal amount.", "Mehr als deine übliche Woche, aber noch eine normale Menge.")
@@ -160,11 +160,11 @@ public extension FreshnessState {
 }
 
 public extension MuscleFreshness {
-    /// "Recovered", or "80% in about 20 h".
+    /// "Recovered", or "80% in ≈ 20 h".
     var text: String {
         guard hoursUntilRecovered >= 0.5 else { return state.title }
         let hours = HeraFormat.number(hoursUntilRecovered)
-        return tr("80% in about \(hours) h", "80\u{00A0}% in etwa \(hours) h")
+        return tr("80% in ≈ \(hours) h", "80\u{00A0}% in ≈\u{00A0}\(hours) h")
     }
 }
 

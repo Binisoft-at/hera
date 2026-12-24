@@ -9,7 +9,10 @@ public enum BuiltInProgram: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
 
     /// The Hera file of the program, for reading and for "Change it with another AI".
-    public func csv(german: Bool) -> String { TwoLanguages.resolve(table, german: german) }
+    public func csv(german: Bool) -> String {
+        let text = self == .strength && !SiblingApps.knows(.george) ? table.replacing(Self.logInGeorge, with: Self.recordStrength) : table
+        return TwoLanguages.resolve(text, german: german)
+    }
 
     /// The program in one language. nil never happens; a test reads all of them.
     public func program(german: Bool) -> Program? { HeraFileImporter.read(csv(german: german)).file.programs.first }
@@ -261,10 +264,13 @@ public enum BuiltInProgram: String, CaseIterable, Identifiable, Sendable {
 
     // Two days a week for all large muscles: WHO guideline 2020. Eight to twelve repetitions with two or three left is the usual start
     // for beginners (ACSM position stand 2009).
+    private static let logInGeorge = "Twice a week the whole body, with your own weight or with dumbbells. Log your sets in George, Hera counts them automatically.|Zweimal pro Woche der ganze Körper, mit dem eigenen Gewicht oder mit Hanteln. Trag deine Sätze in George ein, Hera zählt sie automatisch mit."
+    /// For people without George, who holds the sets.
+    private static let recordStrength = "Twice a week the whole body, with your own weight or with dumbbells. Record each session as strength training, Hera counts it.|Zweimal pro Woche der ganze Körper, mit dem eigenen Gewicht oder mit Hanteln. Zeichne jede Einheit als Krafttraining auf, Hera zählt sie mit."
     private static let strengthTable = """
     # Hera file v1
     type,key,title,text,goal,author,length,start,language,style,link,note
-    program,strength-basics,"{{Strength basics|Kraft-Grundlagen}}","{{Twice a week the whole body, with your own weight or with dumbbells. Log your sets in George, Hera counts them automatically.|Zweimal pro Woche der ganze Körper, mit dem eigenen Gewicht oder mit Hanteln. Trag deine Sätze in George ein, Hera zählt sie automatisch mit.}}","{{Stronger legs, back and shoulders in eight weeks.|In acht Wochen kräftigere Beine, Rücken und Schultern.}}",Hera,8 weeks,monday,{{en|de}},motivational,george,"WHO guidelines on physical activity 2020; ACSM position stand 2009, Med Sci Sports Exerc 41(3)"
+    program,strength-basics,"{{Strength basics|Kraft-Grundlagen}}","{{\(logInGeorge)}}","{{Stronger legs, back and shoulders in eight weeks.|In acht Wochen kräftigere Beine, Rücken und Schultern.}}",Hera,8 weeks,monday,{{en|de}},motivational,george,"WHO guidelines on physical activity 2020; ACSM position stand 2009, Med Sci Sports Exerc 41(3)"
 
     type,key,title,text,week,kind
     phase,learn,"{{Learn the moves|Bewegungen lernen}}","{{Light, slow, clean. Stop when three more would be possible.|Leicht, langsam, sauber. Hör auf, wenn noch drei gehen würden.}}",1-3,

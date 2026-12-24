@@ -125,10 +125,10 @@ struct SessionDisplayTests {
         let sets = session([step("Squats", .count, count: 12, group: "a", rounds: 3), step("Break", .rest, seconds: 90, group: "a")], activity: .activity(.strength))
         let steps = RunStep.steps(of: sets)
         #expect(steps.count == 5)
-        #expect(sets.roundText(steps[2]) == "Set 2 of 3")
+        #expect(sets.roundText(steps[2]) == "Set 2/3")
         #expect(steps[0].amountText == "12 ×")
         #expect(steps[1].amountText == PlanDuration.text(90))
-        #expect(HeraLanguage.$forced.withValue(true) { sets.roundText(steps[2]) } == "Satz 2 von 3")
+        #expect(HeraLanguage.$forced.withValue(true) { sets.roundText(steps[2]) } == "Satz 2/3")
         #expect(sets.ticksBeforeEnd(of: steps[1]) && !sets.ticksBeforeEnd(of: steps[0]))
         let calm = session([step("", .breathe, seconds: 60, breath: "4-7-8")], activity: .breathing)
         let first = RunStep.steps(of: calm)[0]
@@ -152,7 +152,7 @@ struct SessionDisplayTests {
         let many = SessionRun(item: session((0..<50).map { step("S\($0)", .timer, seconds: 10) }), language: .english)
         #expect(SessionDisplay.bars(many, at: zero).count == 16)
         #expect(SessionDisplay.timeLeft(20) == "Almost done" && SessionDisplay.timeLeft(.infinity) == "Almost done")
-        #expect(SessionDisplay.timeLeft(70) == "About 1 min left" && SessionDisplay.timeLeft(720).contains("12"))
+        #expect(SessionDisplay.timeLeft(70) == "≈\u{00A0}1 min left" && SessionDisplay.timeLeft(720).contains("12"))
     }
 
     @Test("Typed values", arguments: [("81,5", MetricID.weight, 81.5), ("81.5", .weight, 81.5), (" 1 200 ", .steps, 1_200), ("-3", .weight, nil), ("abc", .weight, nil), ("", .weight, nil),
@@ -184,7 +184,7 @@ struct SessionDisplayTests {
         _ = run.next(at(130))
         let summary = SessionSummary(run)
         #expect(summary.facts.map(\.id) == ["time", "steps", "reps", "breaths"])
-        #expect(summary.facts[1].value == "4 of 4" && summary.facts[2].value == "12" && summary.facts[3].value == "5")
+        #expect(summary.facts[1].value == "4/4" && summary.facts[2].value == "12" && summary.facts[3].value == "5")
         #expect(summary.answers.map(\.value) == [MetricID.weight.text(80), "Good"])
     }
 }

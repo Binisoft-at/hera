@@ -31,14 +31,14 @@ public extension ProgramRun {
 }
 
 public extension ActiveProgram {
-    /// "Week 3 of 8", "Paused until 28 December", "Starts tomorrow". Short enough for a card.
+    /// "Week 3/8", "Paused until 28 December", "Starts tomorrow". Short enough for a card.
     func stateText(today: DayKey) -> String {
         switch run.status(of: program, today: today) {
         case .upcoming(let days): return days == 1 ? tr("Starts tomorrow", "Beginnt morgen") : tr("Starts on \(HeraFormat.day(run.start))", "Beginnt am \(HeraFormat.day(run.start))")
         case .running(let day, let week):
             if let next = run.nextPause(from: today), next.from == today + 1 { return tr("Paused from tomorrow", "Ab morgen pausiert") }
             guard let length = program.days, let weeks = program.weekCount else { return tr("Week \(week)", "Woche \(week)") }
-            return length < 21 ? tr("Day \(day) of \(length)", "Tag \(day) von \(length)") : tr("Week \(week) of \(weeks)", "Woche \(week) von \(weeks)")
+            return length < 21 ? tr("Day \(day)/\(length)", "Tag \(day)/\(length)") : tr("Week \(week)/\(weeks)", "Woche \(week)/\(weeks)")
         case .paused:
             guard let end = run.pause(on: today)?.to else { return tr("Paused", "Pausiert") }
             return tr("Paused until \(HeraFormat.day(end))", "Pausiert bis \(HeraFormat.day(end))")

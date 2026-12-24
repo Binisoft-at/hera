@@ -33,6 +33,14 @@ struct BuiltInTests {
         #expect(wordingProblems(builtIn.csv(german: german)).isEmpty, "\(wordingProblems(builtIn.csv(german: german)))")
     }
 
+    @Test("The strength program only names George to those who have him", arguments: [false, true])
+    func strength(_ german: Bool) throws {
+        let alone = try #require(SiblingApps.$forced.withValue([]) { BuiltInProgram.strength.program(german: german) })
+        let together = try #require(SiblingApps.$forced.withValue([.george]) { BuiltInProgram.strength.program(german: german) })
+        #expect(!alone.summary.contains("George") && together.summary.contains("George") && alone.key == together.key)
+        #expect(alone.summary.contains(german ? "Krafttraining" : "strength training"))
+    }
+
     @Test("Same structure in both languages, different words", arguments: BuiltInProgram.allCases)
     func languages(_ builtIn: BuiltInProgram) throws {
         let english = try #require(builtIn.program(german: false)), deutsch = try #require(builtIn.program(german: true))

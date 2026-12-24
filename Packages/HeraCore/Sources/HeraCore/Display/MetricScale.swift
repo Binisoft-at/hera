@@ -147,7 +147,7 @@ public struct MetricScale: Equatable, Sendable {
 public struct BioScale: Equatable, Sendable {
     public struct Line: Equatable, Identifiable, Sendable {
         public var title: String
-        /// "7h 25m to 8h 40m"; several parts are joined.
+        /// "7h 25m – 8h 40m"; several parts are joined.
         public var text: String
         public var tone: MetricScale.Tone
         public var id: String { tone.rawValue }
@@ -231,8 +231,8 @@ public struct BioScale: Equatable, Sendable {
         let low = amount.border(zone.low), high = amount.border(zone.high)
         switch (zone.low <= range.lowerBound, zone.high >= range.upperBound) {
         case (true, true): return tr("every value", "jeder Wert")
-        case (true, false): return tr("below \(high)", "unter \(high)")
-        case (false, true): return tr("above \(low)", "über \(low)")
+        case (true, false): return "<\u{00A0}\(high)"
+        case (false, true): return ">\u{00A0}\(low)"
         case (false, false): return HeraFormat.span(low, high)
         }
     }

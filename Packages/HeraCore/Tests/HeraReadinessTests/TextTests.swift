@@ -200,7 +200,7 @@ struct TextTests {
             }
         }
         let range = UsualRange(value: 63, history: Sample.sixty(Sample.heartRate), priorSD: 2.5)
-        #expect(range.sentence(.sleepingHeartRate) == "Heart rate asleep: 63\u{00A0}bpm, higher than your usual range (50 to 59\u{00A0}bpm).")
+        #expect(range.sentence(.sleepingHeartRate) == "Heart rate asleep: 63\u{00A0}bpm, higher than your usual range (50–59\u{00A0}bpm).")
     }
 
     @Test func monitorSummaries() {

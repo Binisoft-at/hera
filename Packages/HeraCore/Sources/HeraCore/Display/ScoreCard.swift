@@ -15,6 +15,8 @@ public struct ScoreCard: Equatable, Identifiable, Sendable {
         public var value: String?
         /// "usually 43 ms"
         public var typical: String?
+        /// The same with a sign instead of the word.
+        public var usual: Stat?
         public var detail: String
         /// Whole points this added to or took from the score. nil when points say nothing here.
         public var points: Int?
@@ -25,12 +27,13 @@ public struct ScoreCard: Equatable, Identifiable, Sendable {
         public var workoutID: UUID?
         public var isAvailable: Bool
 
-        public init(id: String, title: String, value: String? = nil, typical: String? = nil, detail: String = "", points: Int? = nil,
+        public init(id: String, title: String, value: String? = nil, typical: String? = nil, usual: Stat? = nil, detail: String = "", points: Int? = nil,
                     quality: Double? = nil, metric: MetricID? = nil, workoutID: UUID? = nil, isAvailable: Bool = true) {
             self.id = id
             self.title = title
             self.value = value
             self.typical = typical
+            self.usual = usual
             self.detail = detail
             self.points = points
             self.quality = quality
@@ -51,7 +54,7 @@ public struct ScoreCard: Equatable, Identifiable, Sendable {
     public var kind: ScoreKind { result.kind }
     /// "74%" or "–".
     public var valueText: String { result.kind.metric.text(result.value) }
-    /// "3 of 7 nights" while Hera is still learning, "So far today" while the day runs; nil when there is nothing to add.
+    /// "learning 3/7", "so far" while the day runs; nil when there is nothing to add.
     public var stateText: String? { result.state.longNote }
 
     public init(result: ScoreResult, word: String, summary: String, rows: [Row]) {
@@ -82,8 +85,18 @@ public extension ScoreCard {
 }
 
 public extension ScoreState {
-    /// A note next to the number. Rings and the watch use a shorter one.
+    /// A note next to the number, for VoiceOver `spokenNote`.
     var longNote: String? {
+        switch self {
+        case .provisional: tr("so far", "bisher")
+        case .tooEarly(let have, let need): "\(have)/\(need)"
+        case .calibrating(let have, let need): tr("learning \(have)/\(need)", "lernt noch \(have)/\(need)")
+        default: spokenNote
+        }
+    }
+
+    /// The same note in words.
+    var spokenNote: String? {
         switch self {
         case .ready: nil
         case .provisional: tr("So far today", "Bis jetzt heute")
@@ -158,7 +171,7 @@ public extension DayRecord {
                                  metric: id == nil ? driver.metric : nil, workoutID: id.flatMap { kinds[$0] == nil ? nil : $0 },
                                  isAvailable: driver.isAvailable)
         }
-        let summary = strain.loadPoints.map { target.text(points: $0) } ?? score.state.longNote.map { $0 + "." } ?? ""
+        let summary = strain.loadPoints.map { target.text(points: $0) } ?? score.state.spokenNote.map { $0 + "." } ?? ""
         return ScoreCard(result: score, word: score.value.map { StrainLevel(strain: $0).title } ?? "", summary: summary, rows: rows)
     }
 
@@ -199,8 +212,8 @@ public extension DayRecord {
         let whole = Dictionary(points.map { ($0.id, $0.points) }) { a, _ in a }
         let rows = texts.map { text in
             let driver = drivers[text.id], isThere = (driver?.isAvailable ?? false) && score.value != nil
-            return ScoreCard.Row(id: text.id, title: text.title, value: text.value, typical: text.typical, detail: text.detail,
-                                 points: isThere ? whole[text.id] ?? 0 : nil, metric: driver?.metric, isAvailable: driver?.isAvailable ?? false)
+            return ScoreCard.Row(id: text.id, title: text.title, value: text.value, typical: text.typical, usual: text.usual,
+                                 detail: text.detail, points: isThere ? whole[text.id] ?? 0 : nil, metric: driver?.metric, isAvailable: driver?.isAvailable ?? false)
         }
         return rows.filter(\.isAvailable) + rows.filter { !$0.isAvailable }
     }
