@@ -33,6 +33,7 @@ struct ConfidenceView: View {
                 Button(tr("How this works", "So funktioniert das"), systemImage: "info.circle") { isRulesShown = true }
             }
         }
+        .workSign()
         .sheet(isPresented: $isRulesShown) { ConfidenceRules() }
     }
 

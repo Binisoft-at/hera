@@ -34,6 +34,7 @@ struct WorkoutsView: View {
         .modifier(DemoScroll())
         .background(Palette.background.ignoresSafeArea())
         .navigationTitle(tr("All workouts", "Alle Trainings"))
+        .workSign()
         .searchable(text: $text, prompt: tr("Name, kind or month", "Name, Sportart oder Monat"))
         .task(id: Request(version: app.health.version, attempt: attempt)) { await load() }
         .animation(.snappy, value: grouping)

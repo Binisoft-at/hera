@@ -49,6 +49,12 @@ final class WorkSignal {
 }
 
 extension AppModel {
+    /// For pulling down. The wheel goes after a moment, and the sign in the bar goes on from there.
+    func pulledToRefresh() async {
+        Task { await health.refresh() }
+        try? await Task.sleep(for: .milliseconds(400))
+    }
+
     /// What is going on right now. nil = nothing worth a sign.
     var work: HeraWork? {
         guard !isSandbox else { return nil }

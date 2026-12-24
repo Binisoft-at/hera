@@ -23,7 +23,7 @@ struct FitnessView: View {
         }
         .navigationTitle("Fitness")
         .toolbar { pageButtons }
-        .refreshable { await app.health.refresh() }
+        .refreshable { await app.pulledToRefresh() }
         .animation(.snappy, value: app.health.version)
         .task(id: Lookup(day: app.day, version: app.health.version)) { await lookUp() }
     }

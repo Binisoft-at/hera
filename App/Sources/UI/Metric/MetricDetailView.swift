@@ -56,7 +56,8 @@ struct MetricDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { buttons }
-        .refreshable { await app.health.refresh() }
+        .workSign()
+        .refreshable { await app.pulledToRefresh() }
         .task(id: bioKey) { await loadBio() }
     }
 
