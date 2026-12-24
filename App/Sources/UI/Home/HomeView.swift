@@ -16,8 +16,6 @@ struct HomeView: View {
         HeraPage(spacing: Space.section) {
             VStack(alignment: .leading, spacing: Space.medium) {
                 HomeHeader()
-                HomeStatus()
-                HomeChangedScores()
                 #if os(iOS)
                 MorningAskCard()
                 #endif
@@ -28,7 +26,11 @@ struct HomeView: View {
             }
             HomeFooter()
         }
-        .refreshable { await app.health.refresh() }
+        .refreshable {
+            // The sign in the bar goes on from here.
+            Task { await app.health.refresh() }
+            try? await Task.sleep(for: .milliseconds(400))
+        }
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > 48
         } action: { _, isBelow in
