@@ -183,8 +183,26 @@ struct NightContextTests {
         #expect(next(at("03:00")) == at("06:15"))
         #expect(next(at("03:00"), alarm: at("05:30")) == at("04:45"))
         #expect(next(at("06:15")) == at("06:30") && next(at("10:50")) == at("11:05"))
-        #expect(next(at("07:20"), true) == at("07:45", Self.today + 1) && next(at("11:00")) == at("07:45", Self.today + 1))
+        #expect(next(at("08:00"), true) == at("07:45", Self.today + 1) && next(at("11:00")) == at("07:45", Self.today + 1))
+        // Up at 05:45 and settled five minutes later: whoever goes back to bed still gets the whole night.
+        #expect(next(at("05:50"), true) == at("06:15") && next(at("06:20"), true) == at("06:35") && next(at("07:59"), true) == at("08:14"))
         #expect(NightLook.next(isSettled: false, usualWake: { _ in nil }, now: at("01:00"), timeZone: Self.zone) == at("05:15"))
+    }
+
+    @Test("A night that is over is calculated again when it went on after all, but not for a nap")
+    func goesOn() {
+        func at(_ time: String) -> Date { ClockTime(time)!.date(on: Self.today, timeZone: Self.zone) }
+        func part(_ start: String, _ end: String, _ stage: SleepStageKind = .core) -> SleepSegmentRecord {
+            .init(start: at(start), end: at(end), stage: stage, sourceID: "com.apple.health.1", sourceName: "Watch")
+        }
+        let night = [part("00:30", "05:45")]
+        #expect(NightLook.isWorthIt(night, after: nil, now: at("06:05")) && !NightLook.isWorthIt(night, after: at("05:45"), now: at("06:20")))
+        #expect(NightLook.isWorthIt(night + [part("06:05", "07:00")], after: at("05:45"), now: at("07:10")))
+        // The last part came late.
+        #expect(NightLook.isWorthIt([part("00:30", "06:59")], after: at("06:20"), now: at("07:10")))
+        #expect(!NightLook.isWorthIt([part("00:30", "05:48"), part("05:48", "06:30", .awake), part("06:30", "07:00", .inBed)], after: at("05:45"), now: at("07:10")))
+        #expect(!NightLook.isWorthIt(night + [part("13:00", "13:40")], after: at("05:45"), now: at("14:00")))
+        #expect(!NightLook.isWorthIt([], after: nil, now: at("06:05")) && !NightLook.isWorthIt(night, after: nil, now: at("23:00")))
     }
 
     @Test("Until the night is over, Sleep and Recovery are about right")

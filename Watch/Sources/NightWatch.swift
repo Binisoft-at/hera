@@ -20,7 +20,7 @@ final class NightWatch {
         case asked
     }
 
-    enum Reason: String { case delivery, refresh, opened, allowed }
+    enum Reason: String { case delivery, refresh, context, opened, allowed }
 
     private(set) var access = Access.unknown
 
@@ -29,6 +29,10 @@ final class NightWatch {
     @ObservationIgnored private var observer: HKObserverQuery?
     /// One look after the other.
     @ObservationIgnored private var work: Task<Void, Never>?
+    /// The last calculation that came to a result.
+    @ObservationIgnored private var last: (started: Date, readAt: Date)?
+    /// How often something had to stop. Whoever waited meanwhile only starts while Hera is open.
+    @ObservationIgnored private var stops = 0
     @ObservationIgnored private var openedAt: Date?
     /// When the person usually gets up today and tomorrow, and Serena's next alarm. Kept in memory, so the next look can be planned without
     /// unpacking everything again.
@@ -123,31 +127,43 @@ final class NightWatch {
 
     func look(_ reason: Reason) async {
         guard access == .asked else { return }
-        if reason == .opened { openedAt = Date() }
+        let asked = Date(), before = stops
+        if reason == .opened { openedAt = asked }
         // First, in case watchOS ends the app in the middle.
         planNext()
         while let work { await work.value }
+        guard before == stops || WKApplication.shared().applicationState == .active, !isAnswered(reason, asked) else { return }
         let look = Task {
             await calculate(reason)
             work = nil
         }
         work = look
         await look.value
+        guard before == stops else { return }
         if habit?.day != DayKey(Date()) { _ = await context() }
         planNext()
+    }
+
+    /// A start gives several reasons to look within a moment, and one calculation answers all of them. Later there may be new sleep.
+    private func isAnswered(_ reason: Reason, _ asked: Date) -> Bool {
+        guard reason != .context, reason != .allowed, let last else { return false }
+        return last.readAt >= asked && asked.timeIntervalSince(last.started) < 5
     }
 
     /// The iPhone has sent what the coming night is calculated with.
     func contextArrived() async {
         habit = nil
-        await look(.refresh)
+        await look(.context)
     }
 
     /// Waits for what is being calculated, so that watchOS doesn't stop it.
     func finish() async { await work?.value }
 
     /// A background task ran out of time.
-    func stop() { work?.cancel() }
+    func stop() {
+        stops += 1
+        work?.cancel()
+    }
 
     /// The health data were deleted on the iPhone.
     func forget() {
@@ -174,22 +190,17 @@ final class NightWatch {
     }
 
     private func calculate(_ reason: Reason) async {
-        let model = WatchModel.shared, started = Date(), today = DayKey(started)
+        let model = WatchModel.shared, started = Date(), today = DayKey(started), wasSettled = settledDay == today, reader = HealthReader(store: store)
         if reason == .opened {
-            guard !model.isFresh(at: started, isSettled: settledDay == today) else { return }
-        } else if settledDay == today {
-            return
+            guard !model.isFresh(at: started, isSettled: wasSettled) else { return }
+        } else if reason != .allowed, StoredNight.madeAt != nil {
+            // The cheap look: has anybody slept at all, and did a night that was over go on after all?
+            let look = await reader.read(today - 1, today, known: [:], scope: [.sleep])
+            guard NightLook.isWorthIt(look.days.flatMap(\.sleep), after: wasSettled ? model.nightEnd : nil, now: started) else { return }
         }
         guard let context = await context(), context.isUsable(now: started) else {
             if WKApplication.shared().applicationState == .active { model.askForNight() }
             return
-        }
-        let reader = HealthReader(store: store)
-        if reason == .delivery || reason == .refresh {
-            // The cheap look during the night: has anybody slept at all?
-            let look = await reader.read(today - 1, today, known: context.timeZones, scope: [.sleep])
-            let since = started.addingTimeInterval(-16 * 3_600)
-            guard look.days.contains(where: { $0.sleep.contains { $0.stage != .inBed && $0.stage != .awake && $0.end > since } }) else { return }
         }
         let days = context.daysToRead(now: started)
         let read = await reader.read(days.lowerBound, days.upperBound, known: context.timeZones, scope: HealthPart.night)
@@ -201,11 +212,11 @@ final class NightWatch {
         // Without the permission, or without a night, the iPhone's numbers say more.
         guard result.snapshot.nightEnd != nil || (model.hasToday && read.days.contains { !$0.heartRate.isEmpty }) else { return }
         model.take(own: result.snapshot)
+        last = (started, readAt)
         let isSettled = result.wake.isSettled(at: readAt)
-        if isSettled { settledDay = today }
+        settledDay = isSettled ? today : nil
         let seconds = [readAt.timeIntervalSince(started), Date().timeIntervalSince(readAt)].map { String(format: "%.1f s", $0) }
-        let after = result.snapshot.nightEnd.map { ", \(Int(readAt.timeIntervalSince($0) / 60)) min after the end of the sleep" } ?? ""
-        AppLog.info("Night: \(reason.rawValue), read \(seconds[0]), calculated \(seconds[1])\(after)\(isSettled ? ", settled" : "")", category: "night")
+        AppLog.info("Night: \(reason.rawValue), read \(seconds[0]), calculated \(seconds[1])\(result.snapshot.isNightOnTime ? ", on time" : "")\(isSettled ? ", settled" : "")", category: "night")
     }
 }
 
