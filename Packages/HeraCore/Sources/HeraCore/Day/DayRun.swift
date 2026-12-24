@@ -48,7 +48,7 @@ public struct DayRun {
         let home = WallClock.home(slim, otherwise: context.timeZone)
         let local = WallClock(days: slim, notes: context.sleepNotes, serena: context.serena, timeZone: home)
         nights = SleepEngine.analyse(days: local.days, range: range.lowerBound - 1...range.upperBound + 1, notes: local.notes, serena: local.serena,
-                                     profile: context.profile, settings: context.sleepSettings, timeZone: home).mapValues(local.real)
+                                     outlook: context.outlook, profile: context.profile, settings: context.sleepSettings, timeZone: home).mapValues(local.real)
         let aside = SleepEngine.aside(days: local.days, settings: context.sleepSettings, timeZone: home)
         naps = Dictionary(uniqueKeysWithValues: aside.naps.map { day, naps in (day, naps.map { local.real($0, on: day) }) })
         inBedOnly = Dictionary(uniqueKeysWithValues: aside.inBedOnly.map { day, inBed in (day, local.real(inBed, on: day)) })
@@ -163,6 +163,9 @@ public struct DayRun {
                                                              facts: facts, values: values, travelled: travelled))
         // Set to sick once is said for all the days it lasts; the journal doesn't ask again.
         if mode == .sick { journal.append(JournalReading(factorID: JournalCatalog.sickID, value: .yes)) }
+        // The window begins the evening before and can end after midnight.
+        let window = DateInterval(start: stress.window.start, end: max(stress.window.start, stress.window.end))
+        let mindful = near.flatMap(\.mindful).compactMap { $0.intersection(with: window) }.filter { $0.duration > 0 }.sorted { $0.start < $1.start }
         let record = DayRecord(day: day, timeZoneID: health.timeZoneID, mode: mode, strain: strain, target: target, night: night,
                                naps: naps, inBedOnly: night == nil ? inBedOnly[day] : nil, signals: signals, recovery: recovery,
                                stress: stress, energy: energy, nutrition: nutrition,
@@ -170,7 +173,7 @@ public struct DayRun {
                                tiles: HealthMonitor.tiles(on: day, nights: past.nights, timeAsleep: past.timeAsleep), body: body,
                                fatigue: fatigue, workouts: workouts,
                                journal: journal,
-                               caffeineDoses: health.caffeine, values: values, isNightRunning: isRunning ? true : nil)
+                               caffeineDoses: health.caffeine, values: values, isNightRunning: isRunning ? true : nil, mindful: mindful)
         let memory = DayMemory(day: day, signals: signals, sleepScore: night?.score.value, timeAsleep: night?.asleepMinutes,
                                fellAsleep: past.fellAsleep[day], recovery: recovery.score.value, load: strain.loadPoints, cardio: strain.cardioLoadPoints,
                                muscular: strain.muscularLoadPoints, strain: strain.score.value, restingHeartRate: health.restingHeartRate,

@@ -186,7 +186,16 @@ public struct ChartPoint: Equatable, Identifiable, Sendable {
     public var days: Int
     /// Points with the same number are connected; a gap starts a new line.
     public var segment: Int
+    /// Lowest and highest day behind the point. The same as `value` when it stands for one day.
+    public var low: Double
+    public var high: Double
     public var id: Int { day.number }
+}
+
+/// A single day at the edge of what a chart shows.
+public struct ChartExtreme: Equatable, Sendable {
+    public var day: DayKey
+    public var value: Double
 }
 
 public struct ChartData: Equatable, Sendable {
@@ -202,6 +211,11 @@ public struct ChartData: Equatable, Sendable {
     public var previousAverage: Double?
     /// The day that still goes on is in the range, and the average is without it.
     public var leavesOutOpenDay = false
+    /// The lowest and the highest day, for the marks in the chart. nil with fewer than three days or when all are the same.
+    public var lowest: ChartExtreme?
+    public var highest: ChartExtreme?
+    /// Amounts of single days, like steps, stand on the ground as bars. Everything else is a line.
+    public var isBars = false
 
     /// - Parameter openDay: today. A number that grows until the evening would pull every average down, so for such metrics this day
     ///   only stands for itself.
@@ -222,17 +236,29 @@ public struct ChartData: Equatable, Sendable {
             let known = counted(start..<min(start + bucket, values.count)), day = from + start
             guard let mean = Stats.mean(known) else { continue }
             let segment = points.last.map { day - $0.day > reach ? $0.segment + 1 : $0.segment } ?? 0
-            points.append(ChartPoint(day: day, value: mean, days: known.count, segment: segment))
+            points.append(ChartPoint(day: day, value: mean, days: known.count, segment: segment, low: known.min() ?? mean, high: known.max() ?? mean))
         }
         let all = counted(values.indices)
         // A value that can be plus or minus always shows where zero is.
-        let shown = points.map(\.value) + (points.isEmpty ? [] : [metric.info.zero].compactMap { $0 })
-        let low = shown.min() ?? metric.info.gauge.lowerBound
+        let shown = points.flatMap { [$0.low, $0.high] } + (points.isEmpty ? [] : [metric.info.zero].compactMap { $0 })
+        let isBars = metric.info.daily == .sum && bucket == 1 && total <= 31 && metric.info.zero == nil
+        // A bar is only honest when it starts at zero.
+        let low = isBars ? 0 : shown.min() ?? metric.info.gauge.lowerBound
         let high = shown.max() ?? metric.info.gauge.upperBound
+        /// The latest of several equal days: that is the one people remember.
+        func edge(_ isFurther: (Double, Double) -> Bool) -> ChartExtreme? {
+            guard all.count > 2, all.min() != all.max() else { return nil }
+            var best: ChartExtreme?
+            for index in values.indices where index != open {
+                guard let value = values[index], best.map({ !isFurther($0.value, value) }) ?? true else { continue }
+                best = ChartExtreme(day: from + index, value: value)
+            }
+            return best
+        }
         return ChartData(from: from, to: end, bucketDays: bucket, points: points, average: Stats.mean(all),
                          axis: axis(low: low, high: high, metric: metric),
                          previousAverage: range.days == nil ? nil : series.average(from: from - total, to: from - 1),
-                         leavesOutOpenDay: all.count < values.compactMap { $0 }.count)
+                         leavesOutOpenDay: all.count < values.compactMap { $0 }.count, lowest: edge(<), highest: edge(>), isBars: isBars)
     }
 
     /// Longer than this without a value and the line breaks, also for weight and VO₂max.

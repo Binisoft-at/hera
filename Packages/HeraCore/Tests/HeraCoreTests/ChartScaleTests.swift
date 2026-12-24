@@ -106,3 +106,42 @@ struct ChartScaleTests {
         #expect(strain.value == record.strain.score.value.map { MetricID.strain.text($0) })
     }
 }
+
+@Suite("Edges of a chart")
+struct ChartEdgeTests {
+    private let today = DayKey(year: 2026, month: 6, day: 30)
+
+    private func data(_ range: ChartRange, _ value: (Int) -> Double?) -> ChartData {
+        var values: [DayKey: Double] = [:]
+        for back in 0..<400 { values[today - back] = value(back) }
+        return ChartData.make(MetricSeries(values), metric: .hrv, range: range, end: today, openDay: today)
+    }
+
+    @Test func theLatestOfEqualDaysCounts() {
+        let month = data(.month) { [40, 55, 70, 55][$0 % 4] }
+        #expect(month.lowest == ChartExtreme(day: today, value: 40))
+        #expect(month.highest == ChartExtreme(day: today - 2, value: 70))
+        #expect(month.points.allSatisfy { $0.low == $0.value && $0.high == $0.value })
+    }
+
+    /// A point that stands for two weeks keeps the best and the worst day of them, and both fit on the axis.
+    @Test func longRangesKeepTheirSingleDays() throws {
+        let year = data(.year) { $0 == 100 ? 95 : 50 + Double($0 % 5) }
+        #expect(year.highest == ChartExtreme(day: today - 100, value: 95))
+        #expect(year.points.contains { $0.high == 95 && $0.value < 60 })
+        #expect(try #require(year.axis.last) >= 95)
+    }
+
+    @Test func amountsOfSingleDaysAreBars() throws {
+        let steps = MetricSeries([today: 9_000, today - 1: 7_000, today - 2: 8_000])
+        let week = ChartData.make(steps, metric: .steps, range: .week, end: today, openDay: today + 1)
+        #expect(week.isBars && week.axis.first == 0)
+        #expect(!ChartData.make(steps, metric: .steps, range: .quarter, end: today, openDay: today).isBars)
+        #expect(!data(.week) { _ in 50 }.isBars)
+    }
+
+    @Test func oneFlatLineHasNoEdges() {
+        #expect(data(.month) { _ in 50 }.highest == nil)
+        #expect(data(.month) { $0 < 2 ? 50 + Double($0) : nil }.lowest == nil)
+    }
+}

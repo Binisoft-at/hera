@@ -122,6 +122,15 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
     /// `presence` as text. nil in snapshots of older versions, and a word only a newer iPhone knows must not make everything else unreadable.
     public var presenceRaw: String?
 
+    /// When the person woke up, as far as these numbers know. This and the next three are nil in snapshots of older versions.
+    public var nightEnd: Date?
+    /// Until then Sleep and Recovery can still change, because the night may not be over.
+    public var settlesAt: Date?
+    /// When Apple Health was read for these numbers. `updatedAt` also moves with an answer in the journal.
+    public var readAt: Date?
+    /// The watch has calculated the night itself.
+    public var isFromWatch: Bool?
+
     public init(day: DayKey, updatedAt: Date, isGerman: Bool = false, scores: [Score] = [], strainTarget: ClosedRange<Double>? = nil,
                 headline: String = "", insight: String = "", energy: [CurvePoint] = [], questions: [Question] = [],
                 questionsDay: DayKey? = nil, plan: [PlanItem] = [], bedtime: Date? = nil) {
@@ -186,7 +195,7 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
                 parts.append("\(question.id) \(question.title) \(numbers)")
             }
             parts += [snapshot.day.text, snapshot.questionsDay?.text ?? "", snapshot.headline, snapshot.insight]
-            parts += ["\(snapshot.isGerman)", "\(minute(snapshot.bedtime))", snapshot.presence.rawValue]
+            parts += ["\(snapshot.isGerman)", "\(minute(snapshot.bedtime))", snapshot.presence.rawValue, "\(minute(snapshot.settlesAt))"]
             parts.append(snapshot.strainTarget.map { "\($0.lowerBound.rounded(.down))–\($0.upperBound.rounded(.down))" } ?? "")
             return parts
         }

@@ -37,6 +37,8 @@ public struct DayRecord: Codable, Equatable, Identifiable, Sendable {
     public var values: [MetricID: Double]
     /// Tonight's sleep has begun and goes on, so there is no `night` yet and nothing is judged. nil in older records.
     public var isNightRunning: Bool?
+    /// Meditation and breathing with their times, as they were recorded, cut to the window of Stress. nil in older records.
+    public var mindful: [DateInterval]?
 
     public var id: DayKey { day }
     public var timeZone: TimeZone { TimeZone(identifier: timeZoneID) ?? .current }
