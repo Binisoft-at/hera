@@ -26,7 +26,10 @@ final class HealthCenter {
     var standing: HealthHistory?
     private(set) var tonight = TonightPlan()
     private(set) var insights: InsightRun?
+    /// A search for patterns is planned or runs.
     private(set) var isSearchingPatterns = false
+    /// It really runs. Before that it only waits for a quiet moment, which is no work and has no sign.
+    private(set) var isComparingDays = false
     /// The other Binisoft apps: when each last wrote, and what couldn't be read.
     var apps = AppsState()
     private(set) var span: ClosedRange<DayKey>?
@@ -480,11 +483,18 @@ final class HealthCenter {
         patternSearch += 1
         let number = patternSearch
         isSearchingPatterns = true
+        isComparingDays = false
         patternTask = Task(priority: .utility) { [weak self] in
             try? await Task.sleep(for: delay)
             guard let self, !Task.isCancelled else { return }
-            // A newer search that is already waiting keeps the sign.
-            defer { if number == patternSearch { isSearchingPatterns = false } }
+            // A newer search that is already waiting says itself when it is done.
+            defer {
+                if number == patternSearch {
+                    isSearchingPatterns = false
+                    isComparingDays = false
+                }
+            }
+            isComparingDays = true
             let settings = isDemo ? InsightSettings(shuffles: 299) : InsightSettings()
             if let run = try? await calculator.insights(store.inputs(sources: apps.sources), factors: store.patternFactors, series: series, settings: settings),
                !Task.isCancelled {

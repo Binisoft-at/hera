@@ -53,6 +53,13 @@ public struct BioWeekLine: Equatable, Sendable {
         axis = ChartData.axis(low: seen.min() ?? 0, high: seen.max() ?? 1, minimumSpan: amount.minimumSpan).map { $0 / factor }
     }
 
+    /// The weeks that carry a sign for younger or older: the last one, and the last one before the side changes. On every week the signs
+    /// would make a saw of the line.
+    public var signs: Set<DayKey> {
+        let turns = zip(points, points.dropFirst()).filter { $0.tone != $1.tone }.map { $0.0.week }
+        return Set(turns + points.suffix(1).map(\.week))
+    }
+
     /// The number next to a line of the grid, with as many decimals as the steps need.
     public func axisText(_ value: Double) -> String {
         if amount.unit == .hours { return HeraFormat.duration(minutes: value * 60) }

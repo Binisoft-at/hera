@@ -215,7 +215,8 @@ struct DriverRow: View {
             if isAvailable {
                 HStack(spacing: 4) {
                     if plus != .onlyAdds { Image(systemName: arrow).imageScale(.small) }
-                    Text(HeraFormat.signed(effect, decimals: abs(effect) < 1 && effect != 0 ? 1 : 0)).monospacedDigit()
+                    // An arrow says the same as the sign.
+                    Text(plus == .onlyAdds || isSmall ? amount : HeraFormat.withoutSign(amount)).monospacedDigit().accessibilityLabel(amount)
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(color)
@@ -227,6 +228,7 @@ struct DriverRow: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var amount: String { HeraFormat.signed(effect, decimals: abs(effect) < 1 && effect != 0 ? 1 : 0) }
     private var isSmall: Bool { abs(effect) < 0.5 }
     private var arrow: String { isSmall ? "equal" : effect > 0 ? "arrow.up" : "arrow.down" }
     private var color: Color {

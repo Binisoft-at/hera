@@ -72,6 +72,7 @@ extension AppModel {
         isReceiving = macLink?.state == .working
         #endif
         return HeraWork.current(isLocked: isLocked, past: past, isCalculating: health.isCalculating, share: health.progress, isReading: isReading,
-                                isReceiving: isReceiving, readingFailed: readingFailed, calculatingFailed: health.hasFailed, news: health.changedScores)
+                                isReceiving: isReceiving, isComparing: health.isComparingDays, readingFailed: readingFailed,
+                                calculatingFailed: health.hasFailed, news: health.changedScores)
     }
 }

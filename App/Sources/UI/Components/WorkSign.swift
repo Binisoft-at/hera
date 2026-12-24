@@ -110,7 +110,7 @@ private struct WorkMark: View {
         case .readingFailed?, .calculatingFailed?: "exclamationmark.triangle"
         case .news?: "sparkles"
         case nil: "checkmark"
-        case .reading?, .history?, .calculating?, .receiving?: "arrow.triangle.2.circlepath"
+        case .reading?, .history?, .calculating?, .receiving?, .comparing?: "arrow.triangle.2.circlepath"
         }
     }
 
@@ -126,7 +126,7 @@ private struct WorkMark: View {
     var body: some View {
         ZStack {
             switch work {
-            case .reading?, .history?, .calculating?, .receiving?:
+            case .reading?, .history?, .calculating?, .receiving?, .comparing?:
                 if let share = work?.share { ring(share).transition(.opacity) } else {
                     ProgressView()
                         #if os(macOS)

@@ -77,7 +77,7 @@ struct DeltaLabel: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 2) {
             Image(systemName: delta.symbol).imageScale(.small).fontWeight(.semibold)
-            if !delta.text.isEmpty { Text(delta.text).monospacedDigit().lineLimit(1) }
+            if !delta.text.isEmpty { Text(HeraFormat.withoutSign(delta.text)).monospacedDigit().lineLimit(1) }
         }
         .foregroundStyle(Palette.label)
         .accessibilityElement(children: .ignore)

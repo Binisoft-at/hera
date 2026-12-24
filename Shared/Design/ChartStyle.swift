@@ -46,7 +46,9 @@ enum ChartInk {
         switch metric {
         case .energy: energy
         case .stress, .sleepStress, .daytimeStress: stress
-        default: metric.scoreKind == nil && metric.info.group == .scores ? Palette.text : metric.gradient[1]
+        // The only two without a colour of their own. Body, Mind and Soul have one.
+        case .healthScore, .biologicalAge: Palette.text
+        default: metric.gradient[1]
         }
     }
 }

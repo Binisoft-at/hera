@@ -74,9 +74,9 @@ struct HeraWorkTests {
     @Test("The most important thing first")
     func order() {
         func now(isLocked: Bool = false, past: (Int, Int)? = nil, isCalculating: Bool = false, isReading: Bool = false, isReceiving: Bool = false,
-                 readingFailed: Bool = false, calculatingFailed: Bool = false, news: FullRunReason? = nil) -> HeraWork? {
+                 isComparing: Bool = false, readingFailed: Bool = false, calculatingFailed: Bool = false, news: FullRunReason? = nil) -> HeraWork? {
             HeraWork.current(isLocked: isLocked, past: past.map { (done: $0.0, total: $0.1) }, isCalculating: isCalculating, share: 0.3, isReading: isReading,
-                             isReceiving: isReceiving, readingFailed: readingFailed, calculatingFailed: calculatingFailed, news: news)
+                             isReceiving: isReceiving, isComparing: isComparing, readingFailed: readingFailed, calculatingFailed: calculatingFailed, news: news)
         }
         #expect(now() == nil && now(news: .first) == nil && now(news: .serena) == .news(.serena))
         #expect(now(isLocked: true, past: (1, 2), isCalculating: true, isReading: true, news: .update) == .waitingForUnlock)
@@ -86,12 +86,16 @@ struct HeraWorkTests {
         #expect(now(isReceiving: true, readingFailed: true) == .receiving)
         #expect(now(readingFailed: true, calculatingFailed: true, news: .update) == .readingFailed)
         #expect(now(calculatingFailed: true, news: .update) == .calculatingFailed)
+        // The search for patterns repairs nothing, so a problem stays. News stays too: the search begins while it is being read.
+        #expect(now(isComparing: true) == .comparing && now(isComparing: true, news: .first) == .comparing)
+        #expect(now(isComparing: true, news: .update) == .news(.update) && now(isComparing: true, calculatingFailed: true) == .calculatingFailed)
+        #expect(now(isCalculating: true, isComparing: true) == .calculating(0.3) && HeraWork.comparing.share == nil && !HeraWork.comparing.isProblem)
     }
 
     @Test("Every state says what it is, in both languages")
     func words() {
         let all: [HeraWork] = [.reading, .history(done: 1_204, total: 3_410), .calculating(nil), .calculating(0.42), .receiving, .waitingForUnlock,
-                               .readingFailed, .calculatingFailed, .news(.update), .news(.settled), .news(.serena), .news(.withoutSerena), .news(.withoutNina)]
+                               .readingFailed, .calculatingFailed, .news(.update), .news(.settled), .news(.serena), .news(.withoutSerena), .news(.withoutNina), .comparing]
         for isGerman in [false, true] {
             HeraLanguage.$forced.withValue(isGerman) {
                 #expect(all.allSatisfy { !$0.title.isEmpty && !$0.text.isEmpty })

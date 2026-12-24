@@ -261,6 +261,18 @@ public struct ChartData: Equatable, Sendable {
                          leavesOutOpenDay: all.count < values.compactMap { $0 }.count, lowest: edge(<), highest: edge(>), isBars: isBars)
     }
 
+    /// Where the scale begins. A little below the lowest line of the grid when the label under the lowest day ("min 4") would otherwise stand
+    /// among the dates.
+    /// - Parameters:
+    ///   - plot: height of the chart without the dates, in points.
+    ///   - label: what the label needs below its point, in points.
+    public func bottom(plot: Double, label: Double) -> Double {
+        let ground = axis.first ?? 0, span = (axis.last ?? 1) - ground
+        guard !isBars, let lowest, plot > label, span > 0 else { return ground }
+        let missing = (label * span - plot * (lowest.value - ground)) / (plot - label)
+        return ground - max(0, missing)
+    }
+
     /// Longer than this without a value and the line breaks, also for weight and VO₂max.
     private static let bridgedDays = 90
 

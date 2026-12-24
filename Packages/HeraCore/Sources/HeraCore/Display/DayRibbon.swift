@@ -473,16 +473,31 @@ public enum RibbonLane {
     /// - Parameter drift: how far a symbol may stand beside the middle of its phase. Further away nobody would connect the two.
     public static func place(_ items: [Item], in width: Double, minimum: Double, gap: Double = 3, drift: Double = 10) -> [ClosedRange<Double>?] {
         func size(_ index: Int) -> Double { min(width, max(minimum, items[index].width)) }
-        /// The left edges when just these stand there, nil when one of them would have to move too far.
+        /// The left edges when just these stand there, each as near to the middle of its phase as the others allow. nil when one of them
+        /// would have to move too far, however they are arranged.
         func edges(_ kept: [Int]) -> [Double]? {
             let wanted = kept.map { min(max(0, items[$0].start + items[$0].width / 2 - size($0) / 2), width - size($0)) }
-            var left = wanted
-            for place in kept.indices.dropFirst() { left[place] = max(left[place], left[place - 1] + size(kept[place - 1]) + gap) }
-            for place in kept.indices.reversed() {
-                let end = place == kept.count - 1 ? width : left[place + 1] - gap
-                left[place] = min(left[place], end - size(kept[place]))
+            // Where each would stand with everything pushed to the left. From there none may move less than the one before it.
+            var packed: [Double] = [], taken = 0.0
+            for index in kept {
+                packed.append(taken)
+                taken += size(index) + gap
             }
-            return zip(left, wanted).allSatisfy { abs($0 - $1) <= drift && $0 >= -0.01 } ? left : nil
+            let room = width - (taken - gap)
+            guard room >= -0.01 else { return nil }
+            // Symbols that touch move together, and the two that are furthest off share the way, so it is as short as it can be.
+            var groups: [(low: Double, high: Double, count: Int)] = []
+            func middle(_ index: Int) -> Double { (groups[index].low + groups[index].high) / 2 }
+            for (want, start) in zip(wanted, packed) {
+                groups.append((want - start, want - start, 1))
+                while groups.count > 1, middle(groups.count - 2) > middle(groups.count - 1) {
+                    let last = groups.removeLast(), other = groups.removeLast()
+                    groups.append((min(other.low, last.low), max(other.high, last.high), other.count + last.count))
+                }
+            }
+            let moved = groups.indices.flatMap { Array(repeating: min(max(0, middle($0)), max(0, room)), count: groups[$0].count) }
+            let left = zip(packed, moved).map { $0 + $1 }
+            return zip(left, wanted).allSatisfy { abs($0 - $1) <= drift + 0.01 } ? left : nil
         }
         // The most important ones choose first. The others get what is left, so a free place never stays empty.
         var kept: [Int] = [], left: [Double] = []

@@ -256,9 +256,7 @@ private struct BioCurveChart: View {
             .foregroundStyle(YearsText.fill(row.years))
             // Inside the chart also at its edge, and readable where the curve runs behind it.
             .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
-                Text(tr("You", "Du")).font(.caption2.weight(.semibold)).foregroundStyle(Palette.text)
-                    .padding(.horizontal, 3)
-                    .background(Palette.card.opacity(0.85), in: .capsule)
+                Text(tr("You", "Du")).font(.caption2.weight(.semibold)).foregroundStyle(Palette.text).chartWord()
             }
     }
 

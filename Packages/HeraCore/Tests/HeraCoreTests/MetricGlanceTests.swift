@@ -155,6 +155,14 @@ struct MetricGlanceTests {
         #expect(MetricID.steps.info.movesAllDay && MetricID.activeEnergy.info.movesAllDay && !MetricID.hrv.info.movesAllDay)
     }
 
+    /// The small line stops before today for these numbers. That only works when its last point is today, and never an older reading.
+    @Test("The small line of a number that moves all day ends with today", arguments: MetricID.allCases.filter { $0.info.movesAllDay })
+    func lineEndsToday(_ metric: MetricID) {
+        let day = DayKey("2026-12-22")!, before = MetricSeries([day - 1: 5, day - 3: 7])
+        #expect(MetricGlance.line(metric, series: before, on: day).last == .some(nil))
+        #expect(MetricGlance.line(metric, series: MetricSeries([day: 3, day - 1: 5]), on: day).suffix(2) == [5, 3])
+    }
+
     @Test("Tile and page show the same range")
     func sameRange() throws {
         let record = MomentTests.today
