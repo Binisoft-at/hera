@@ -58,7 +58,7 @@ On sick and rest days the target starts at 0 and `mode` says why.
 | Maria | the kind of a session, `mindful_min` | `mood_before`, `mood_after` | `mind_score`, `soul_score` (one source: `score.json`) |
 | Theo | finished tasks with their time, focused time | `ph_planned`, `tasks_overdue` | |
 | Finn | spending by category, only for patterns | | every other figure, `spend_total` too |
-| Serena | nothing: her nights come from `sleep.json` | hours, quality, bedtime, getting up and habits from her diary, `morning_energy`, `awakenings`, `sleep_latency_min`, `nap_min` | |
+| Serena | nothing: her nights come from `sleep.json` | hours, quality, bedtime, getting up and habits from her diary, `sleep_latency_min`, `awake_min`, `morning_energy`, `sleep_debt_h`, `bedtime_spread_min` | |
 
 ## The orders
 
@@ -71,8 +71,8 @@ How to use one: open a session for the app, paste the block, done.
 | Maria | agreed, comes with her next version | spoken guides (shared voice key); minutes and moods wait for a use |
 | Theo | open | mental load, needs a use in Hera too |
 | Finn | open, optional | patterns only, never a score. Hera leaves `spend_total` out until then |
-| Serena | the five extras from her diary are delivered | nothing yet, the sleep numbers come in their own file |
-| Thalia | open | goals can follow Hera's numbers |
+| Serena | delivered with five extras of her own choice; `awakenings` and `nap_min` are not among them | nothing yet, the sleep numbers come in their own file |
+| Thalia | open. She already knows Serena's extras (1.18) | goals can follow Hera's numbers |
 
 ## George
 
