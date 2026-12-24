@@ -108,7 +108,7 @@ final class BuddyCenter {
         // "-Demo -DemoPresence quiet" shows a page without her.
         presence = isDemo ? UserDefaults.standard.string(forKey: "DemoPresence").flatMap(BuddyPresence.init(rawValue:)) ?? .compact : Self.kept("buddy.presence") ?? .compact
         history = isDemo ? [] : Self.kept("buddy.history") ?? []
-        tally = Self.kept("buddy.tokens") ?? ClaudeTally(month: DayKey(Date()))
+        tally = (isDemo ? nil : Self.kept("buddy.tokens")) ?? ClaudeTally(month: DayKey(Date()))
         shelf.onProblem = { [weak self] text in self?.app?.toasts.show(text, symbol: "exclamationmark.triangle.fill") }
         guard !isDemo else { return }
         // Until now sums in dollars, with prices that had to be known.

@@ -128,7 +128,7 @@ public enum BuddyTask: Equatable, Sendable {
 public enum BrainLadder {
     public static func steps(for task: BuddyTask, settings: BrainSettings, availability: BrainAvailability) -> [BrainKind] {
         let onDevice = settings.usesOnDeviceModel && availability.onDevice == .available
-        let cloud = settings.usesCloud && settings.hasConsent && !settings.cloudModelID.isEmpty && availability.allowsCloud && availability.hasKey && availability.isOnline
+        let cloud = settings.usesCloud && settings.hasConsent && availability.allowsCloud && availability.hasKey && availability.isOnline
         switch task {
         case .reword:
             // Never the cloud: only a question the person asks may cost money or send data.

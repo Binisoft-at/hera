@@ -480,15 +480,14 @@ import Testing
         #expect(!list.isOld(at: Date(timeIntervalSince1970: 86_000)) && list.isOld(at: Date(timeIntervalSince1970: 87_000)) && list.isOld(at: Date(timeIntervalSince1970: -87_000)))
     }
 
-    /// Without a chosen model nothing can be sent, whatever else is switched on.
-    @Test func noModelNoCloud() {
+    /// A yes counts for one model. The first one that is filled in needs a yes of its own.
+    @Test func consentForAModel() {
         var settings = HeraCloud.standardSettings
         settings.usesCloud = true
         settings.consent = HeraCloud.consent(for: settings, on: Sample.day)
         let there = BrainAvailability(onDevice: .turnedOff, hasKey: true, allowsCloud: true)
-        #expect(BrainLadder.steps(for: .question(hasLocalAnswer: false), settings: settings, availability: there) == [.templates])
         settings.cloudModelID = "model-a"
-        #expect(!settings.hasConsent)
+        #expect(!settings.hasConsent && BrainLadder.steps(for: .question(hasLocalAnswer: false), settings: settings, availability: there) == [.templates])
         settings.consent = HeraCloud.consent(for: settings, on: Sample.day)
         #expect(BrainLadder.steps(for: .question(hasLocalAnswer: false), settings: settings, availability: there) == [.cloud, .templates])
         // An older yes didn't cover that earlier questions go along again.
