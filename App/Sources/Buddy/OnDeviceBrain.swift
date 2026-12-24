@@ -10,6 +10,10 @@ final class OnDeviceBrain {
     /// Another day, tone or language starts a new session.
     private var instructions = ""
     private var usedTokens = 0
+    /// The session has already been asked something.
+    private var hasTalked = false
+    /// The chat and the day the session belongs to. In another one, what was said before doesn't count.
+    private var talk: (chat: UUID, day: DayKey)?
     private let budget = ContextBudget()
 
     static var state: OnDeviceState {
@@ -33,16 +37,25 @@ final class OnDeviceBrain {
     func forget() {
         session = nil
         usedTokens = 0
+        hasTalked = false
     }
 
     /// The checked answer, or nil when Hera's own text is the better one. `onText` gets only sentences that passed the check.
-    func answer(_ question: String, context: BuddyContext, onText: (String) -> Void) async -> String? {
+    /// - Parameter earlier: the last questions of the chat, for the first prompt of a session.
+    func answer(_ question: String, context: BuddyContext, chat: UUID, earlier: [EarlierQuestion], onText: (String) -> Void) async -> String? {
+        if let talk, talk.chat != chat || talk.day != context.today { forget() }
+        talk = (chat, context.today)
         for attempt in 0...1 {
-            let isFirst = usedTokens == 0 || session == nil
-            var prompt = HeraPrompts.onDevicePrompt(question: question, context: context, includesFacts: true)
-            if let retry { prompt += "\n\n" + retry }
-            if !isFirst, budget.mustRestart(usedTokens: usedTokens + estimatedTokens(prompt)) { forget() }
-            let session = session(for: context)
+            func asking() -> String {
+                HeraPrompts.onDevicePrompt(question: question, context: context, earlier: hasTalked ? [] : earlier) + (retry.map { "\n\n" + $0 } ?? "")
+            }
+            var session = self.session(for: context)
+            if hasTalked, budget.mustRestart(usedTokens: usedTokens + estimatedTokens(asking())) {
+                forget()
+                session = self.session(for: context)
+            }
+            let prompt = asking()
+            hasTalked = true
             let check = AnswerCheck(facts: context.facts, question: question, today: context.today, isGerman: context.isGerman)
             var gate = SentenceGate(check: check), seen = "", shown = ""
             do {
@@ -95,9 +108,23 @@ final class OnDeviceBrain {
         if let session, wanted == instructions { return session }
         instructions = wanted
         usedTokens = estimatedTokens(wanted)
+        hasTalked = false
         let new = LanguageModelSession(instructions: wanted)
         session = new
         return new
+    }
+
+    /// A name for a chat, made in a session of its own. nil when there is none that can be used.
+    static func title(question: String, answer: String, isGerman: Bool) async -> String? {
+        guard state == .available else { return nil }
+        do {
+            let session = LanguageModelSession(instructions: ChatTitles.instructions(isGerman: isGerman))
+            let response = try await session.respond(to: ChatTitles.prompt(question: question, answer: answer), options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 24))
+            return ChatTitles.accepted(response.content, question: question, isGerman: isGerman)
+        } catch {
+            AppLog.notice("On-device model made no title: \(type(of: error))", category: "buddy")
+            return nil
+        }
     }
 
     private static func name(_ error: LanguageModelSession.GenerationError) -> String {

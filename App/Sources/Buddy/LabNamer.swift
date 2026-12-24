@@ -42,9 +42,9 @@ extension BuddyCenter {
     }
 
     private func namesFromClaude(_ questions: [LabNameQuestion], _ library: LabLibrary) async -> [Int: String] {
-        guard let key = SecretStore.text(.claude), let model = ClaudeModel.known(settings.cloudModelID) else { return [:] }
+        guard let key = SecretStore.text(.claude), !settings.cloudModelID.isEmpty else { return [:] }
         do {
-            let turn = try await send(.labNames(questions, library: library, model: model), key: key, model: model)
+            let turn = try await send(.labNames(questions, library: library, model: model(settings.cloudModelID)), key: key)
             guard case .finished = turn.stop else { return [:] }
             return LabNaming.read(turn.text)
         } catch {

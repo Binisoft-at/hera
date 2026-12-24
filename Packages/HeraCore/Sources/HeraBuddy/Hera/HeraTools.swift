@@ -70,6 +70,15 @@ public enum HeraChange: Equatable, Sendable {
         }
     }
 
+    /// What it is, for the line that stays in the chat after the decision.
+    public var name: String {
+        switch self {
+        case .journal: tr("Journal entry", "Eintrag im Journal")
+        case .program: tr("Program", "Programm")
+        case .reminder: tr("Reminder", "Erinnerung")
+        }
+    }
+
     /// Exactly what will be written, one line each.
     public func previewLines(factors: [HeraJournalFactor], today: DayKey) -> [String] {
         switch self {

@@ -13,9 +13,12 @@ final class BuddyCenter {
     /// Something Claude wants to write into Hera. It waits for the person's tap.
     struct Proposal: Identifiable {
         let id: String
+        /// The chat that asks. The question only stands there.
+        let chat: UUID
+        /// What it says about "today" is only true on this day.
+        let day: DayKey
         let title: String
         let lines: [String]
-        fileprivate let change: ProposedChange<HeraChange>
     }
 
     enum KeyState: Equatable {
@@ -32,18 +35,26 @@ final class BuddyCenter {
     let store: any ChatStore
     let shelf: ChatShelf
 
-    private(set) var chat = BuddyChat()
-    private(set) var isWorking = false
+    /// The one that is open.
+    var chat: BuddyChat { shelf.open.chat }
+    /// One answer at a time, in whichever chat.
+    var isWorking: Bool { shelf.answering != nil }
+    var isAnsweringHere: Bool { shelf.answering == shelf.openID }
+    /// Counts the answers that were finished in front of the person, for the haptics and VoiceOver.
+    private(set) var finishedHere = 0
     /// The answer while it is being written.
     private(set) var draft = ""
     /// "Looks at your sleep …" while Claude reads a metric.
     private(set) var activity: String?
-    private(set) var proposal: Proposal?
+    private var waiting: Proposal?
+    var proposal: Proposal? { waiting.flatMap { $0.chat == shelf.openID ? $0 : nil } }
     /// The little message on top of a page.
     private(set) var bubble: BuddyMessage?
     private(set) var keyState = KeyState.none
     private(set) var maskedKey: String?
-    private(set) var spending: ClaudeSpending
+    /// What the account offers. Read when the key works, and once a day while Claude is on.
+    private(set) var models: ClaudeModelList? { didSet { keep(models, "buddy.models") } }
+    private(set) var tally: ClaudeTally
     private(set) var isOnline = true
     var isInputOpen = false
 
@@ -54,10 +65,10 @@ final class BuddyCenter {
             // An answer that is on its way was asked for under the old rules: Claude may have been switched off, or health values held back.
             stop()
             // What was said before is full of health values.
-            if settings.hidesHealthDataFromCloud, !oldValue.hidesHealthDataFromCloud { conversation = nil }
+            if settings.hidesHealthDataFromCloud, !oldValue.hidesHealthDataFromCloud { conversations = [:] }
         }
     }
-    var tone: BuddyTone { didSet { keep(tone, "buddy.tone"); conversation = nil; onDevice.forget() } }
+    var tone: BuddyTone { didSet { keep(tone, "buddy.tone"); conversations = [:]; onDevice.forget() } }
     var policy: OverlayPolicy { didSet { keep(policy, "buddy.policy") } }
     /// How much of her is on the screen, here and on the watch. "Quiet" also takes away a message that is up right now.
     var presence: BuddyPresence {
@@ -75,24 +86,20 @@ final class BuddyCenter {
     private var places: Set<UUID> = []
 
     @ObservationIgnored private let onDevice = OnDeviceBrain()
-    @ObservationIgnored private var conversation: ClaudeConversation?
+    /// By chat.
+    @ObservationIgnored private var conversations: [UUID: ClaudeConversation] = [:]
     private var sent = SentLog()
     @ObservationIgnored private var history: [OverlayRecord]
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var answerToProposal: CheckedContinuation<Bool, Never>?
+    @ObservationIgnored private var titleTask: Task<Void, Never>?
     @ObservationIgnored private var bubbleTask: Task<Void, Never>?
-    /// The saved chat, read once. Nothing is written before it is here, otherwise an empty chat would replace it.
-    @ObservationIgnored private var chatLoad: Task<Void, Never>?
-    @ObservationIgnored private var hasLoadedChat = false
     @ObservationIgnored private let monitor = NWPathMonitor()
-
-    /// Never travels to the Mac (see `Archive.copies`).
-    private static let chatKey = Archive.chatKey
 
     /// Without `chats` they are only kept until Hera closes.
     init(isDemo: Bool, chats: (any ChatStore)? = nil) {
         self.isDemo = isDemo
-        let store = chats ?? MemoryChatStore()
+        let store = chats ?? MemoryChatStore(isDemo ? DemoChats.all(now: Date()) : [])
         self.store = store
         shelf = ChatShelf(store: store)
         settings = isDemo ? HeraCloud.standardSettings : Self.kept("buddy.settings") ?? HeraCloud.standardSettings
@@ -101,8 +108,12 @@ final class BuddyCenter {
         // "-Demo -DemoPresence quiet" shows a page without her.
         presence = isDemo ? UserDefaults.standard.string(forKey: "DemoPresence").flatMap(BuddyPresence.init(rawValue:)) ?? .compact : Self.kept("buddy.presence") ?? .compact
         history = isDemo ? [] : Self.kept("buddy.history") ?? []
-        spending = Self.kept("buddy.spending") ?? ClaudeSpending(month: DayKey(Date()))
+        tally = Self.kept("buddy.tokens") ?? ClaudeTally(month: DayKey(Date()))
+        shelf.onProblem = { [weak self] text in self?.app?.toasts.show(text, symbol: "exclamationmark.triangle.fill") }
         guard !isDemo else { return }
+        // Until now sums in dollars, with prices that had to be known.
+        UserDefaults.standard.removeObject(forKey: "buddy.spending")
+        models = Self.kept("buddy.models")
         putAway = Self.kept("buddy.putAway")
         readKey()
         monitor.pathUpdateHandler = { [weak self] path in Task { @MainActor in self?.isOnline = path.status == .satisfied } }
@@ -138,6 +149,7 @@ final class BuddyCenter {
         for place in (app.paths[app.tab] ?? []).reversed() {
             switch place {
             case .metric(let metric): return Self.screen(of: metric)
+            case .healthPart: return .health
             case .contributor(let page, _):
                 switch page.kind {
                 case .metric(let metric): return Self.screen(of: metric)
@@ -161,6 +173,7 @@ final class BuddyCenter {
 
     private static func screen(of metric: MetricID) -> BuddyScreen {
         switch metric {
+        case .healthScore, .bodyScore, .mindScore, .soulScore: .health
         case .strain: .strain
         case .recovery: .recovery
         case .sleepScore: .sleep
@@ -182,7 +195,7 @@ final class BuddyCenter {
     }
 
     var mood: BuddyMood {
-        buddyMood(isWorking: isWorking && draft.isEmpty, isSpeaking: isWorking && !draft.isEmpty, message: bubble ?? greeting, isResting: isResting)
+        buddyMood(isWorking: isAnsweringHere && draft.isEmpty, isSpeaking: isAnsweringHere && !draft.isEmpty, message: bubble ?? greeting, isResting: isResting)
     }
 
     /// The hours in which she never comes up by herself.
@@ -228,10 +241,11 @@ final class BuddyCenter {
         }
     }
 
+    private var isChatOpen: Bool { if case .buddy? = app?.sheet { true } else { false } }
+
     private func offerBubble() {
         guard presence.speaksUnasked, !cameUpInThisSession, bubble == nil, let app, app.launch.screen == nil || !app.launch.isDemo, let context = context(screen) else { return }
         let now = Date(), day = DayKey(now), time = ClockTime(now)
-        let isChatOpen = if case .buddy? = app.sheet { true } else { false }
         let situation = OverlaySituation(isInputOpen: isInputOpen || (app.sheet != nil && !isChatOpen), isChatOpen: isChatOpen, isOnboarding: app.tour != nil)
         var shownToday = Set(history.filter { $0.day == day }.map(\.messageID))
         // What stands on her card on Home doesn't come up a second time above it, and what was put away today doesn't come back this way.
@@ -281,6 +295,7 @@ final class BuddyCenter {
         case .journal: app.show(.journal)
         case .fitness: app.show(.fitness)
         case .biology: app.show(.biology)
+        case .health: app.open(.metric(.healthScore))
         case .strain: app.open(.metric(.strain))
         case .recovery: app.open(.metric(.recovery))
         case .sleep: app.open(.metric(.sleepScore))
@@ -295,71 +310,125 @@ final class BuddyCenter {
 
     // MARK: Chat
 
-    func loadChats() async { await loadChat() }
+    /// The list, so that it is there when the chat opens. The chats themselves are only read when somebody looks at them.
+    func loadChats() async { await shelf.load() }
 
-    /// False when something is still there.
-    func eraseChats() async -> Bool {
-        clearChat()
-        return true
-    }
-
-    func loadChat() async {
-        guard let app else { return }
-        if chatLoad == nil { chatLoad = Task { await readChat(app.health.archive) } }
-        await chatLoad?.value
-    }
-
-    private func readChat(_ archive: any DayStore) async {
-        let data = try? await archive.cached(Self.chatKey)
-        // Cleared, or already asked something, while it was read.
-        if !hasLoadedChat, let data, let stored = try? JSONDecoder().decode(BuddyChat.self, from: data) {
-            chat = BuddyChat(messages: stored.messages + chat.messages)
+    /// What the chat page shows first: a new chat for a question, else the last one while it is still fresh.
+    func openChat(asking question: String?, isNew: Bool) async {
+        await shelf.load()
+        let hasDraft = shelf.open.isEmpty && !(shelf.typed[shelf.openID] ?? "").isEmpty
+        if question != nil || isNew {
+            newChat()
+        } else if let id = ChatResume.chat(in: shelf.list, answering: shelf.answering, now: Date()), !hasDraft {
+            await showChat(id)
+        } else {
+            newChat()
         }
-        hasLoadedChat = true
-        if let context = context(screen), settings.usesOnDeviceModel { onDevice.prepare(context) }
+        if settings.usesOnDeviceModel, let context = context(screen) { onDevice.prepare(context) }
+        Task { await refreshModels() }
     }
 
-    func clearChat() {
+    /// An answer that is on its way goes on in its own chat.
+    func newChat() {
+        shelf.startNew()
+        leaveProposal()
+    }
+
+    func showChat(_ id: UUID) async {
+        await shelf.show(id)
+        leaveProposal()
+    }
+
+    /// What should be written down is only decided in the chat that asks for it.
+    private func leaveProposal() {
+        if let waiting, waiting.chat != shelf.openID { answerProposal(false) }
+    }
+
+    func deleteChat(_ id: UUID) {
+        if shelf.answering == id { stop() }
+        conversations[id] = nil
+        Task { await shelf.delete(id) }
+        app?.toasts.show(tr("Chat deleted", "Chat gelöscht"), symbol: "trash") { [weak self] in
+            Task { await self?.shelf.restore(id) }
+        }
+    }
+
+    /// Also those in the trash. False when something is still there.
+    func eraseChats() async -> Bool {
         stop()
-        hasLoadedChat = true
-        chat = BuddyChat()
-        conversation = nil
+        titleTask?.cancel()
+        conversations = [:]
         onDevice.forget()
-        saveChat()
+        sent = SentLog()
+        return await shelf.eraseAll()
     }
 
-    private func saveChat() {
-        guard hasLoadedChat, let app else { return }
-        let data = chat.messages.isEmpty ? nil : try? JSONEncoder().encode(BuddyChat(messages: chat.messages.suffix(200)))
-        Task { try? await app.health.archive.cache(data, for: Self.chatKey) }
-    }
+    /// For "Delete everything".
+    func clearChat() { Task { _ = await eraseChats() } }
 
     func stop() {
         work?.cancel()
-        answerToProposal?.resume(returning: false)
-        answerToProposal = nil
-        proposal = nil
-        isWorking = false
+        answerProposal(false)
+        waiting = nil
+        shelf.answering = nil
         draft = ""
         activity = nil
     }
 
     func ask(_ question: String) {
         let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !question.isEmpty, !isWorking else { return }
-        chat.add(ChatMessage(role: .person, text: question, date: Date()))
+        guard !question.isEmpty, !isWorking, !shelf.open.isFull else { return }
+        shelf.typed[shelf.openID] = nil
+        put(question)
+    }
+
+    /// The last question of the open chat never got its answer: Hera was closed, or the person stopped it. It is asked again as one of now.
+    func askAgain() {
+        guard !isWorking, let question = shelf.takeUnanswered(in: shelf.openID) else { return }
+        put(question)
+    }
+
+    private func put(_ question: String) {
+        titleTask?.cancel()
+        let id = shelf.openID
+        // Saved at once, so it isn't lost when Hera is closed before the answer is there.
+        shelf.add(ChatMessage(role: .person, text: question, date: Date()), to: id)
         guard let context = context(screen) else {
-            chat.add(ChatMessage(role: .notice, text: tr("Hera is still reading your data. Ask again in a moment.", "Hera liest deine Daten noch. Frag gleich noch einmal."), date: Date()))
+            shelf.add(ChatMessage(role: .notice, text: tr("Hera is still reading your data. Ask again in a moment.", "Hera liest deine Daten noch. Frag gleich noch einmal."), date: Date()), to: id)
             return
         }
-        isWorking = true
+        shelf.answering = id
         work = Task {
-            await answer(question, context)
+            await answer(question, context, in: id)
             guard !Task.isCancelled else { return }
-            isWorking = false
+            shelf.answering = nil
             draft = ""
             activity = nil
-            saveChat()
+            if id == shelf.openID, isChatOpen { finishedHere += 1 } else { shelf.markUnread(id) }
+            nameChat(id, facts: context.facts)
+        }
+    }
+
+    /// The first question is the name of a chat until there is a better one: from Hera herself, or from the model on this device. Never from Claude.
+    private func nameChat(_ id: UUID, facts: [BuddyFact]) {
+        guard let chat = shelf.thread(id), let title = chat.title, title.origin == .provisional else { return }
+        let exchanges = chat.chat.exchanges
+        guard let last = exchanges.last else { return }
+        let isGerman = LanguageGuard.isGerman(last.question) ?? HeraLanguage.isGerman, usesModel = settings.usesOnDeviceModel && !isDemo
+        titleTask = Task {
+            if let text = ChatTitles.fixed(for: last.question, facts: facts, on: DayKey(Date()), isGerman: isGerman) {
+                return await shelf.setTitle(ChatTitle(text, origin: .made), for: id)
+            }
+            // The next question goes first.
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, !isWorking else { return }
+            let text = usesModel ? await OnDeviceBrain.title(question: last.question, answer: last.answer, isGerman: isGerman) : nil
+            guard !Task.isCancelled else { return }
+            if let text {
+                await shelf.setTitle(ChatTitle(text, origin: .made), for: id)
+            } else if exchanges.count >= 3 {
+                await shelf.setTitle(ChatTitle(title.text, origin: .made), for: id)
+            }
         }
     }
 
@@ -367,29 +436,30 @@ final class BuddyCenter {
         BrainAvailability(onDevice: isDemo ? .unavailable : OnDeviceBrain.state, hasKey: maskedKey != nil, isOnline: isOnline, allowsCloud: Self.allowsCloud && !isDemo)
     }
 
-    private func answer(_ question: String, _ context: BuddyContext) async {
-        let reply = HeraAnswers.reply(to: question, context: context, region: Locale.current.region?.identifier)
-        guard let task = reply.task else { return add(reply.message, context) }
+    private func answer(_ question: String, _ context: BuddyContext, in id: UUID) async {
+        let reply = HeraAnswers.reply(to: question, context: context)
+        guard let task = reply.task else { return add(reply.message, context, to: id) }
         for brain in BrainLadder.steps(for: task, settings: settings, availability: availability) {
             guard !Task.isCancelled else { return }
             switch brain {
-            case .templates: return add(reply.message, context)
+            case .templates: return add(reply.message, context, to: id)
             case .onDevice:
-                if let text = await onDevice.answer(question, context: context, onText: { self.draft = $0 }), !Task.isCancelled {
-                    return add(text, .onDevice, tr("Apple's model on this device", "Apples Modell auf diesem Gerät"), context)
+                let earlier = shelf.thread(id)?.chat.earlierQuestions() ?? []
+                if let text = await onDevice.answer(question, context: context, chat: id, earlier: earlier, onText: { self.draft = $0 }), !Task.isCancelled {
+                    return add(text, .onDevice, tr("Apple's model on this device", "Apples Modell auf diesem Gerät"), context, to: id)
                 }
             case .cloud:
                 do {
-                    guard let answer = try await askClaude(question, context) else { break }
-                    add(answer.text, .cloud, answer.model, context)
-                    if answer.isCutOff { addNotice(.cutOff) }
+                    guard let answer = try await askClaude(question, context, in: id) else { break }
+                    add(answer.text, .cloud, answer.model, context, to: id)
+                    if answer.isCutOff { addNotice(.cutOff, to: id) }
                     return
                 } catch {
                     guard !Task.isCancelled else { return }
                     let failure = ClaudeClient.failure(error)
                     AppLog.notice("Claude didn't answer: \(failure.remedy)", category: "buddy")
                     if failure.remedy == .changeKey { keyState = .failed(failure) }
-                    addNotice(failure)
+                    addNotice(failure, to: id)
                 }
             }
             draft = ""
@@ -398,16 +468,16 @@ final class BuddyCenter {
     }
 
     /// Hera's own words, with the numbers behind them.
-    private func add(_ message: BuddyMessage, _ context: BuddyContext) {
-        chat.add(ChatMessage(role: .buddy, text: message.paragraphs, date: Date(), brain: .templates, facts: FactSheet.behind(message, facts: context.facts)))
+    private func add(_ message: BuddyMessage, _ context: BuddyContext, to id: UUID) {
+        shelf.add(ChatMessage(role: .buddy, text: message.paragraphs, date: Date(), brain: .templates, facts: FactSheet.behind(message, facts: context.facts)), to: id)
     }
 
     /// The words of a model. Its name is kept, because another one may be chosen tomorrow.
-    private func add(_ text: String, _ brain: BrainKind, _ model: String, _ context: BuddyContext) {
-        chat.add(ChatMessage(role: .buddy, text: text, date: Date(), brain: brain, facts: FactSheet.mentioned(in: text, facts: context.facts), model: model))
+    private func add(_ text: String, _ brain: BrainKind, _ model: String, _ context: BuddyContext, to id: UUID) {
+        shelf.add(ChatMessage(role: .buddy, text: text, date: Date(), brain: brain, facts: FactSheet.mentioned(in: text, facts: context.facts), model: model), to: id)
     }
 
-    private func addNotice(_ failure: ClaudeFailure) { chat.add(ChatMessage(role: .notice, text: failure.text, date: Date())) }
+    private func addNotice(_ failure: ClaudeFailure, to id: UUID) { shelf.add(ChatMessage(role: .notice, text: failure.text, date: Date()), to: id) }
 
     // MARK: Claude
 
@@ -430,28 +500,32 @@ final class BuddyCenter {
 
     /// Names that are cut out of everything that is sent.
     private var hiddenNames: [String] {
+        var names = [app?.store.person.name ?? ""]
         #if os(macOS)
-        [NSFullUserName(), NSUserName()].flatMap { [$0] + $0.split(separator: " ").map(String.init) }.filter { $0.count > 2 }
-        #else
-        []
+        names += [NSFullUserName(), NSUserName()]
         #endif
+        return names.flatMap { [$0] + $0.split(separator: " ").map(String.init) }.filter { $0.count > 2 }
     }
 
     /// What a question would send, for the page "What Claude gets".
     func report(_ question: String) -> SentReport? {
-        let continuesChat = conversation?.messages.isEmpty == false
-        return context(screen).map { HeraCloud.report(question: question, context: $0, settings: settings, names: hiddenNames, continuesChat: continuesChat) }
+        context(screen).map { context in
+            let continuesChat = HeraCloud.continues(conversations[shelf.openID], chat: chat, settings: settings, today: context.today)
+            return HeraCloud.report(question: question, context: context, settings: settings, names: hiddenNames, continuesChat: continuesChat)
+        }
     }
 
     /// Everything that went to Claude since Hera was opened, word for word.
     var sentText: String? { sent.text }
 
-    private func askClaude(_ question: String, _ context: BuddyContext) async throws -> (text: String, isCutOff: Bool, model: String)? {
-        guard let key = SecretStore.text(.claude), let model = ClaudeModel.known(settings.cloudModelID) else { return nil }
+    private func askClaude(_ question: String, _ context: BuddyContext, in id: UUID) async throws -> (text: String, isCutOff: Bool, model: String)? {
+        guard let key = SecretStore.text(.claude), !settings.cloudModelID.isEmpty else { return nil }
+        let model = model(settings.cloudModelID)
         let client = ClaudeClient(key: key), factors = journalFactors
         let guide = HeraPrompt.full.text(german: context.isGerman)
         let specs = HeraTools.specs(factors: factors, programGuide: guide, hidesHealthData: settings.hidesHealthDataFromCloud)
-        var talk = HeraCloud.conversation(continuing: conversation, chat: chat, model: model, persona: persona, tools: specs, settings: settings, names: hiddenNames)
+        var talk = HeraCloud.conversation(continuing: conversations[id], chat: shelf.thread(id)?.chat ?? BuddyChat(), model: model, persona: persona, tools: specs, settings: settings,
+                                          names: hiddenNames, today: context.today)
         HeraCloud.ask(question, in: &talk, context: context, settings: settings)
         var attempt = 0, writesProgram = false
         do {
@@ -460,7 +534,7 @@ final class BuddyCenter {
                 let check = HeraCloud.check(question: question, conversation: talk, context: context, settings: settings)
                 var gate = SentenceGate(check: check), shown = ""
                 let request = talk.request(effort: writesProgram ? .medium : .low)
-                sent.add(request)
+                sent.add(request, chat: id)
                 let turn = try await client.turn(request, onRetry: {
                     // The answer starts again from its first word.
                     gate = SentenceGate(check: check)
@@ -480,9 +554,7 @@ final class BuddyCenter {
                     default: break
                     }
                 }
-                let author = ClaudeModel.answering(turn.modelID) ?? model
-                spending.add(turn.usage, model: author, on: DayKey(Date()))
-                keep(spending, "buddy.spending")
+                count(turn)
                 try Task.checkCancellation()
                 switch turn.next {
                 case .giveUp(let failure): throw failure
@@ -492,7 +564,7 @@ final class BuddyCenter {
                     for call in calls {
                         // After "Stop" no further card may come up.
                         try Task.checkCancellation()
-                        results.append(await run(call, specs: specs, factors: factors, context: context))
+                        results.append(await run(call, specs: specs, factors: factors, context: context, in: id))
                     }
                     try Task.checkCancellation()
                     talk.add(results: results)
@@ -501,9 +573,10 @@ final class BuddyCenter {
                     guard talk.add(turn) else { throw ClaudeFailure.connectionLost }
                     switch check.verdict(for: text, attempt: attempt) {
                     case .show:
-                        conversation = talk
+                        conversations[id] = talk
                         keyState = .works
-                        return (text, turn.stop == .cutOff, author.name)
+                        // Another one may have stepped in. Its full id can also be longer than the one that was chosen.
+                        return (text, turn.stop == .cutOff, turn.modelID.hasPrefix(model.id) ? model.name : self.model(turn.modelID).name)
                     case .retry(let instruction):
                         attempt += 1
                         draft = ""
@@ -516,12 +589,12 @@ final class BuddyCenter {
             // Whoever stopped it has already decided what happens with the conversation.
             guard !Task.isCancelled else { throw error }
             talk.takeBack()
-            conversation = talk
+            conversations[id] = talk
             throw error
         }
     }
 
-    private func run(_ call: ToolCall, specs: [ToolSpec], factors: [HeraJournalFactor], context: BuddyContext) async -> ToolResult {
+    private func run(_ call: ToolCall, specs: [ToolSpec], factors: [HeraJournalFactor], context: BuddyContext, in chat: UUID) async -> ToolResult {
         guard let app else { return ToolResult(callID: call.id, text: "Hera is closing.") }
         switch HeraTools.request(from: call, specs: specs, factors: factors, context: context) {
         case .readMetric(let id, let metric, let days):
@@ -533,19 +606,23 @@ final class BuddyCenter {
             return ToolResult(callID: id, text: HeraTools.scoresText(ScoreKind.allCases.compactMap { record?.result($0) }, day: day, context: context) { driver in
                 ScoreKind.allCases.lazy.compactMap { record?.card($0, workoutNames: [:]).rows.first { $0.id == driver }?.title }.first.map { title in LocalText(title, title) }
             })
+        case .readHealthScore(let id): return ToolResult(callID: id, text: HeraTools.healthScoreText(context))
         case .openScreen(let id, let screen):
+            // Nobody wants to be pulled away from another chat or page.
+            guard chat == shelf.openID, isChatOpen else { return ToolResult(callID: id, text: "Not opened: the person is looking at something else.", isError: true) }
             open(screen)
             return HeraTools.opened(id)
-        case .change(let change): return await propose(change, factors: factors)
+        case .change(let change): return await propose(change, factors: factors, in: chat)
         case .invalid(let result): return result
         }
     }
 
     // MARK: Changes that need a yes
 
-    private func propose(_ change: ProposedChange<HeraChange>, factors: [HeraJournalFactor]) async -> ToolResult {
+    private func propose(_ change: ProposedChange<HeraChange>, factors: [HeraJournalFactor], in chat: UUID) async -> ToolResult {
         guard let app else { return change.declined }
-        var lines = change.change.previewLines(factors: factors, today: DayKey(Date())), file: HeraFile?
+        let day = DayKey(Date())
+        var lines = change.change.previewLines(factors: factors, today: day), file: HeraFile?
         if case .program(_, let csv) = change.change {
             switch ProgramProposal.read(csv, known: app.store.programs.map(\.program), refused: HeraTools.refused) {
             // Claude gets the same repair text as any other AI and may try again.
@@ -555,10 +632,16 @@ final class BuddyCenter {
                 lines = program.lines
             }
         }
-        proposal = Proposal(id: change.callID, title: change.change.title, lines: lines, change: change)
+        // Only the words are kept, so nothing in a saved chat can be carried out later.
+        let record = ([change.change.name] + lines).joined(separator: "\n")
+        func note(_ outcome: ChatMessage.Outcome) { shelf.add(ChatMessage(role: .notice, text: record, date: Date(), outcome: outcome), to: chat) }
+        waiting = Proposal(id: change.callID, chat: chat, day: day, title: change.change.title, lines: lines)
         let isWanted = await withCheckedContinuation { answerToProposal = $0 }
-        proposal = nil
-        guard isWanted else { return change.declined }
+        waiting = nil
+        guard isWanted else {
+            note(.declined)
+            return change.declined
+        }
         let confirmed = change.confirmedByOwner()
         switch confirmed.change {
         case .journal(let day, let answers):
@@ -569,13 +652,18 @@ final class BuddyCenter {
         case .program:
             if let file { app.store.apply(file) }
         case .reminder(let reminder):
-            guard await remind(reminder) else { return confirmed.failed("The system didn't take the reminder. Notifications may be switched off for Hera, or the time is over.") }
+            guard await remind(reminder) else {
+                note(.failed)
+                return confirmed.failed("The system didn't take the reminder. Notifications may be switched off for Hera, or the time is over.")
+            }
         }
+        note(.done)
         return confirmed.done
     }
 
     func answerProposal(_ isWanted: Bool) {
-        answerToProposal?.resume(returning: isWanted)
+        // After midnight "today" on the card means another day.
+        answerToProposal?.resume(returning: isWanted && waiting?.day == DayKey(Date()))
         answerToProposal = nil
     }
 
@@ -624,13 +712,17 @@ final class BuddyCenter {
         return true
     }
 
-    /// One request beside the chat. It stands in the list of what was sent and in the month's costs like every other.
-    func send(_ request: ClaudeRequest, key: String, model: ClaudeModel) async throws -> ClaudeTurn {
+    /// One request beside the chat. It stands in the list of what was sent and in the month's tokens like every other.
+    func send(_ request: ClaudeRequest, key: String) async throws -> ClaudeTurn {
         sent.add(request)
         let turn = try await ClaudeClient(key: key).turn(request, onRetry: {}) { _ in }
-        spending.add(turn.usage, model: ClaudeModel.answering(turn.modelID) ?? model, on: DayKey(Date()))
-        keep(spending, "buddy.spending")
+        count(turn)
         return turn
+    }
+
+    private func count(_ turn: ClaudeTurn) {
+        tally.add(turn.usage, on: DayKey(Date()))
+        keep(tally, "buddy.tokens")
     }
 
     // MARK: Key and consent
@@ -662,29 +754,45 @@ final class BuddyCenter {
         guard let key = SecretStore.text(.claude) else { readKey(); return }
         keyState = .testing
         do {
-            try await ClaudeClient(key: key).test()
+            take(try await ClaudeClient(key: key).models())
             keyState = .works
         } catch { keyState = .failed(ClaudeClient.failure(error)) }
     }
 
+    /// Once a day, and only while the person wants Claude. Nothing about them goes along.
+    func refreshModels() async {
+        guard settings.usesCloud, isOnline, !isDemo, keyState != .testing, models?.isOld(at: Date()) ?? true, let key = SecretStore.text(.claude) else { return }
+        do { take(try await ClaudeClient(key: key).models()) } catch {
+            let failure = ClaudeClient.failure(error)
+            if failure.remedy == .changeKey { keyState = .failed(failure) }
+        }
+    }
+
+    /// The choice of the person stays. Without one it is the newest model.
+    private func take(_ found: [ClaudeModel]) {
+        guard !found.isEmpty else { return }
+        let list = ClaudeModelList(found, readAt: Date())
+        models = list
+        if settings.cloudModelID.isEmpty, let newest = list.models.first { settings.cloudModelID = newest.id }
+    }
+
+    /// One that isn't in the list only has its id.
+    func model(_ id: String) -> ClaudeModel { models?[id] ?? ClaudeModel(id: id) }
+
     func agreeToCloud() {
         settings.consent = HeraCloud.consent(for: settings, on: DayKey(Date()))
         settings.usesCloud = true
-        conversation = nil
+        conversations = [:]
     }
 
-    /// Off means off: no key, no consent, no answers from Claude in the chat.
+    /// Off means off: no key, no consent, no answers from Claude in any chat, also not in the trash.
     func turnCloudOff(deletesKey: Bool) {
         settings.turnCloudOff()
-        conversation = nil
+        conversations = [:]
         guard deletesKey else { return }
         SecretStore.delete(.claude)
         readKey()
-        Task {
-            await loadChat()
-            chat.removeCloudAnswers()
-            saveChat()
-        }
+        Task { _ = await shelf.removeCloudAnswers() }
     }
 
     // MARK: Small storage

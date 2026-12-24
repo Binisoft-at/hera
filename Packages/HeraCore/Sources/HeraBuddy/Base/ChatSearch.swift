@@ -6,6 +6,11 @@ public struct ChatHit: Identifiable, Equatable, Sendable {
     /// The place in the newest message. nil when only the title fits.
     public let snippet: String?
     public var id: UUID { chat.id }
+
+    public init(chat: ChatSummary, snippet: String?) {
+        self.chat = chat
+        self.snippet = snippet
+    }
 }
 
 public enum ChatSearch {
