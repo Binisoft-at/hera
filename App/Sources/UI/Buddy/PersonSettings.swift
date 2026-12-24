@@ -1,61 +1,16 @@
 import SwiftUI
 import HeraCore
 
-/// Birthday, body and heart. Every score is measured with these.
+/// Heart, fitness and what the lab values need to know. Name, birthday and body are on the profile.
 struct PersonSettingsView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        PersonForm(title: tr("Your details", "Deine Angaben")) { person in
-            basics(person)
+        PersonForm(title: tr("Heart and lab values", "Herz und Laborwerte")) { person in
             heart(person)
             health(person)
             learned(person)
-            questionnaire
         }
-    }
-
-    // MARK: Birthday and body
-
-    private func basics(_ person: Binding<Person>) -> some View {
-        Section {
-            birthday(person)
-            Picker(selection: person.profile.sex) {
-                Text(tr("Not set", "Keine Angabe")).tag(BiologicalSex?.none)
-                ForEach(BiologicalSex.allCases, id: \.self) { sex in Text(sex.title).tag(Optional(sex)) }
-            } label: { SettingsTitle(tr("Sex", "Geschlecht")) }
-            SettingsNumberRow(title: tr("Height", "Größe"), unit: "cm", range: 100...230, value: person.profile.heightCm)
-            SettingsNumberRow(title: tr("Weight", "Gewicht"), unit: "kg", range: 30...300, decimals: 1, value: person.profile.weightKg)
-            Toggle(isOn: person.profile.usesWheelchair) { SettingsTitle(tr("I use a wheelchair", "Ich nutze einen Rollstuhl")) }
-        } header: {
-            SettingsHeader(tr("Body", "Körper"))
-        } footer: {
-            SettingsFooter(tr("Birthday and sex go into your maximum heart rate, your sleep ranges and your biological age. Height, weight and VO₂max follow the newest value in Apple Health.",
-                              "Geburtstag und Geschlecht fließen in Maximalpuls, Schlafbereiche und biologisches Alter ein. Größe, Gewicht und VO₂max folgen dem neuesten Wert in Apple Health."))
-        }
-    }
-
-    @ViewBuilder private func birthday(_ person: Binding<Person>) -> some View {
-        if let day = person.wrappedValue.profile.birthDay {
-            DatePicker(selection: date(person, day), in: Self.oldest...Date(), displayedComponents: .date) {
-                VStack(alignment: .leading, spacing: 1) {
-                    SettingsTitle(tr("Birthday", "Geburtstag"))
-                    if let age = person.wrappedValue.profile.age(on: DayKey(Date())) {
-                        Text(tr("\(age) years", "\(age) Jahre")).font(.footnote).foregroundStyle(Palette.label)
-                    }
-                }
-            }
-        } else {
-            Button { person.wrappedValue.profile.birthDay = DayKey(year: 1990, month: 1, day: 1) } label: {
-                SettingsActionLabel(tr("Enter your birthday", "Geburtstag eintragen"), symbol: "calendar.badge.plus")
-            }
-        }
-    }
-
-    private static let oldest = DayKey(year: 1910, month: 1, day: 1).start()
-
-    private func date(_ person: Binding<Person>, _ day: DayKey) -> Binding<Date> {
-        Binding { day.start() } set: { person.wrappedValue.profile.birthDay = DayKey($0) }
     }
 
     // MARK: Heart
@@ -65,11 +20,12 @@ struct PersonSettingsView: View {
             SettingsNumberRow(title: tr("Maximum heart rate", "Maximalpuls"), unit: "bpm", range: 100...230, placeholder: tr("automatic", "automatisch"),
                               value: person.profile.manualMaxHeartRate)
             SettingsNumberRow(title: "VO₂max", unit: "ml/kg/min", range: 10...90, decimals: 1, value: person.profile.vo2Max)
+            Toggle(isOn: person.profile.usesWheelchair) { SettingsTitle(tr("I use a wheelchair", "Ich nutze einen Rollstuhl")) }
         } header: {
             SettingsHeader(tr("Heart and fitness", "Herz und Fitness"))
         } footer: {
-            SettingsFooter(tr("Enter a maximum heart rate only if you measured it in a test. Empty means: Hera starts from your age and learns from hard workouts.",
-                              "Trag den Maximalpuls nur ein, wenn du ihn bei einem Test gemessen hast. Leer heißt: Hera beginnt mit deinem Alter und lernt aus harten Trainings."))
+            SettingsFooter(tr("Enter a maximum heart rate only if you measured it in a test. Empty means: Hera starts from your age and learns from hard workouts. VO₂max follows the newest value in Apple Health.",
+                              "Trag den Maximalpuls nur ein, wenn du ihn bei einem Test gemessen hast. Leer heißt: Hera beginnt mit deinem Alter und lernt aus harten Trainings. VO₂max folgt dem neuesten Wert in Apple Health."))
         }
     }
 
@@ -126,16 +82,6 @@ struct PersonSettingsView: View {
             SettingsRemoveButton(name: tr("Forget \(name)", "\(name) vergessen"), action: remove)
         }
     }
-
-    private var questionnaire: some View {
-        Section {
-            SettingsPlaceRow(label: SettingsLabel(title: tr("Questions about your life", "Fragen zu deinem Leben"), symbol: "list.clipboard", tint: ScoreKind.recovery.ink)) {
-                app.open(.questionnaire)
-            }
-        } footer: {
-            SettingsFooter(tr("Habits, family and medicines, for your biological age.", "Gewohnheiten, Familie und Medikamente, für dein biologisches Alter."))
-        }
-    }
 }
 
 /// Food goals, what counts for the score, caffeine and alcohol.
@@ -165,8 +111,9 @@ struct FoodSettingsView: View {
         } header: {
             SettingsHeader(tr("Goals per day", "Ziele pro Tag"))
         } footer: {
-            SettingsFooter(tr("Empty means: Hera works it out from what you burn and weigh. Goals from Nina come first. To lose weight slowly, 250 to 500 kcal less than you burn is common.",
-                              "Leer heißt: Hera rechnet es aus Verbrauch und Gewicht aus. Ziele aus Nina gehen vor. Zum langsamen Abnehmen sind 250 bis 500 kcal weniger als dein Verbrauch üblich."))
+            let nina = SiblingApps.knows(.nina) ? tr(" Goals from Nina come first.", " Ziele aus Nina gehen vor.") : ""
+            SettingsFooter(tr("Empty means: Hera works it out from what you burn and weigh.\(nina) To lose weight slowly, 250 to 500 kcal less than you burn is common.",
+                              "Leer heißt: Hera rechnet es aus Verbrauch und Gewicht aus.\(nina) Zum langsamen Abnehmen sind 250 bis 500 kcal weniger als dein Verbrauch üblich."))
         }
     }
 
@@ -219,9 +166,20 @@ struct FoodSettingsView: View {
         } header: {
             SettingsHeader(tr("Alcohol", "Alkohol"))
         } footer: {
-            SettingsFooter(tr("For the drinks in your journal. A half-litre beer has about 20 g, a glass of wine (1/8 l) about 12 g. Drinks from Apple Health count as 14 g each.",
-                              "Für die Getränke in deinem Journal. Ein großes Bier (½ l) hat etwa 20 g, ein Achterl Wein etwa 12 g. Getränke aus Apple Health zählen mit je 14 g."))
+            SettingsFooter(tr("For the drinks in your journal. \(drinks) Drinks from Apple Health count as 14 g each.",
+                              "Für die Getränke in deinem Journal. \(drinks) Getränke aus Apple Health zählen mit je 14 g."))
         }
+    }
+
+    /// The usual glasses of the country.
+    private var drinks: String {
+        if HeraRegion.isOne(of: "US") {
+            return tr("A 12 oz beer or 5 oz of wine has about 14 g.", "Ein Bier (355 ml) oder ein Glas Wein (150 ml) hat etwa 14 g.")
+        }
+        if let region = HeraRegion.current, region != "AT" {
+            return tr("A half-litre beer has about 20 g, a small glass of wine (125 ml) about 12 g.", "Ein halber Liter Bier hat etwa 20 g, ein Glas Wein (125 ml) etwa 12 g.")
+        }
+        return tr("A half-litre beer has about 20 g, a glass of wine (1/8 l) about 12 g.", "Ein großes Bier (½ l) hat etwa 20 g, ein Achterl Wein etwa 12 g.")
     }
 
     /// Emptying the field goes back to the usual size.

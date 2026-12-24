@@ -20,8 +20,11 @@ struct MorningSettingsView: View {
                 Toggle(isOn: $morning.isOn) { SettingsTitle(tr("Tell me about my night", "Erzähl mir von meiner Nacht")) }
                 if morning.isOn { permission }
             } footer: {
-                SettingsFooter(tr("I notice when you are up: by your sleep in Apple Health, your first steps, your iPhone, or because Serena's alarm was stopped. A few minutes later you get one message, never two. If you look at your night in Hera first, none comes.",
-                                  "Ich merke, wenn du wach bist: an deinem Schlaf in Apple Health, deinen ersten Schritten, deinem iPhone oder weil Serenas Wecker gestoppt wurde. Ein paar Minuten später kommt eine einzige Mitteilung. Schaust du dir deine Nacht vorher in Hera an, kommt keine."))
+                SettingsFooter(SiblingApps.knows(.serena)
+                    ? tr("I notice when you are up: by your sleep in Apple Health, your first steps, your iPhone, or because Serena's alarm was stopped. A few minutes later you get one message, never two. If you look at your night in Hera first, none comes.",
+                         "Ich merke, wenn du wach bist: an deinem Schlaf in Apple Health, deinen ersten Schritten, deinem iPhone oder weil Serenas Wecker gestoppt wurde. Ein paar Minuten später kommt eine einzige Mitteilung. Schaust du dir deine Nacht vorher in Hera an, kommt keine.")
+                    : tr("I notice when you are up: by your sleep in Apple Health, your first steps or your iPhone. A few minutes later you get one message, never two. If you look at your night in Hera first, none comes.",
+                         "Ich merke, wenn du wach bist: an deinem Schlaf in Apple Health, deinen ersten Schritten oder deinem iPhone. Ein paar Minuten später kommt eine einzige Mitteilung. Schaust du dir deine Nacht vorher in Hera an, kommt keine."))
             }
             if morning.isOn {
                 preview
@@ -65,7 +68,7 @@ struct MorningSettingsView: View {
                 MorningPreview(message: message).alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                 Button(action: sendSample) { SettingsActionLabel(tr("Send it to me now", "Jetzt probeweise schicken"), symbol: "paperplane") }
             } else {
-                Text(tr("After your first night with your watch you see here how it looks.", "Nach deiner ersten Nacht mit Uhr siehst du hier, wie sie aussieht.")).foregroundStyle(Palette.label)
+                Text(tr("After your first recorded night you see here how it looks.", "Nach deiner ersten aufgezeichneten Nacht siehst du hier, wie sie aussieht.")).foregroundStyle(Palette.label)
             }
         } header: {
             SettingsHeader(tr("How it looks", "So sieht sie aus"))

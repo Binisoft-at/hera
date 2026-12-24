@@ -66,23 +66,55 @@ struct SleepSettingsView: View {
     // MARK: Week
 
     private func week(_ person: Binding<Person>) -> some View {
-        Section {
-            ForEach(person.wrappedValue.sleep.fullWeek) { morning in
+        let isSuggested = person.wrappedValue.sleep.weekIsSuggested == true, week = app.health.plannedWeek(person.wrappedValue.sleep)
+        return Section {
+            ForEach(week) { morning in
                 NavigationLink {
                     SleepMorningEditor(morning: morning) { changed, days in
-                        app.store.updatePerson { $0.sleep.copy(changed, to: days.union([changed.weekday])) }
+                        app.store.updatePerson { person in
+                            // The other mornings stay as they are shown here.
+                            if isSuggested { person.sleep.week = week }
+                            person.sleep.copy(changed, to: days.union([changed.weekday]))
+                        }
                     }
                 } label: { row(morning) }
             }
+            if isSuggested {
+                Button {
+                    withAnimation(.snappy) {
+                        person.wrappedValue.sleep.week = week
+                        person.wrappedValue.sleep.weekIsSuggested = false
+                    }
+                } label: { SettingsActionLabel(tr("Keep these times", "Diese Zeiten übernehmen"), symbol: "checkmark") }
+            }
         } header: {
-            SettingsHeader(tr("Your week", "Deine Woche"))
+            VStack(alignment: .leading, spacing: 2) {
+                SettingsHeader(tr("Your week", "Deine Woche"))
+                if isSuggested {
+                    Text(app.health.learnedNights.count < SleepSettings.learningNights ? tr("a first guess", "ein erster Vorschlag") : tr("learned from your nights", "gelernt aus deinen Nächten"))
+                        .font(.footnote).foregroundStyle(Palette.label)
+                }
+            }
         } footer: {
-            SettingsFooter(isSerenas
-                ? tr("The day is the one you wake up on. Serena rates your nights with the week you set there. Hera plans tonight with this one, so keep both the same.",
-                     "Gemeint ist der Tag, an dem du aufwachst. Serena bewertet deine Nächte mit der Woche, die du dort eingestellt hast. Hera plant heute Abend mit dieser hier, halte also beide gleich.")
-                : tr("The day is the one you wake up on. Hera doesn't set an alarm, she only plans with it. If you use Serena, keep both the same.",
-                              "Gemeint ist der Tag, an dem du aufwachst. Hera stellt keinen Wecker, sie plant nur damit. Wenn du Serena nutzt, halte beide gleich."))
+            SettingsFooter(weekNote(isSuggested: isSuggested))
         }
+    }
+
+    private func weekNote(isSuggested: Bool) -> String {
+        if isSuggested {
+            return tr("I plan with this until you set your own times. It doesn't count in your score.",
+                      "Damit plane ich, bis du eigene Zeiten einstellst. In deinen Schlafwert geht das nicht ein.")
+        }
+        if isSerenas {
+            return tr("The day is the one you wake up on. Serena rates your nights with the week you set there. Hera plans tonight with this one, so keep both the same.",
+                      "Gemeint ist der Tag, an dem du aufwachst. Serena bewertet deine Nächte mit der Woche, die du dort eingestellt hast. Hera plant heute Abend mit dieser hier, halte also beide gleich.")
+        }
+        if SiblingApps.knows(.serena) {
+            return tr("The day is the one you wake up on. Hera doesn't set an alarm, she only plans with it. If you use Serena, keep both the same.",
+                      "Gemeint ist der Tag, an dem du aufwachst. Hera stellt keinen Wecker, sie plant nur damit. Wenn du Serena nutzt, halte beide gleich.")
+        }
+        return tr("The day is the one you wake up on. I don't set an alarm, I only plan with it.",
+                  "Gemeint ist der Tag, an dem du aufwachst. Ich stelle keinen Wecker, ich plane nur damit.")
     }
 
     private func row(_ morning: SleepSettings.Morning) -> some View {
@@ -166,8 +198,10 @@ struct SleepSettingsView: View {
             SettingsFooter(isSerenas
                 ? tr("The wind-down begins this long before lights out. Turn on the age here when your birth year is set in Serena. Then the healthy ranges fit her score.",
                      "So lange vor dem Lichtausmachen beginnt der Ausklang. Schalte das Alter hier ein, wenn in Serena dein Geburtsjahr steht. Dann passen die gesunden Bereiche zu ihrem Wert.")
-                : tr("The wind-down begins this long before lights out. If you use Serena, turn on the age here when your birth year is set there. Then both show the same Sleep score.",
-                              "So lange vor dem Lichtausmachen beginnt der Ausklang. Wenn du Serena nutzt, schalte das Alter hier ein, sobald dort dein Geburtsjahr steht. Dann zeigen beide denselben Schlafwert."))
+                : SiblingApps.knows(.serena)
+                ? tr("The wind-down begins this long before lights out. If you use Serena, turn on the age here when your birth year is set there. Then both show the same Sleep score.",
+                     "So lange vor dem Lichtausmachen beginnt der Ausklang. Wenn du Serena nutzt, schalte das Alter hier ein, sobald dort dein Geburtsjahr steht. Dann zeigen beide denselben Schlafwert.")
+                : tr("The wind-down begins this long before lights out.", "So lange vor dem Lichtausmachen beginnt der Ausklang."))
         }
     }
 
@@ -218,5 +252,23 @@ struct SleepSettingsView: View {
             if let day = await app.health.healthDay(today - offset) { days.append(day) }
         }
         return SleepRecorder.all(in: days)
+    }
+}
+
+extension HealthCenter {
+    /// The week Hera plans with: the person's own, or the one they live until they set one.
+    func plannedWeek(_ sleep: SleepSettings) -> [SleepSettings.Morning] {
+        guard sleep.weekIsSuggested == true else { return sleep.fullWeek }
+        return SleepSettings.learnedWeek(learnedNights, workdays: sleep.workdays, before: DayKey(Date()) + 1)
+    }
+
+    /// The same nights the calculation of tonight learns from.
+    var learnedNights: [SleepSettings.KnownNight] {
+        let today = DayKey(Date()), first = today + 1 - SleepSettings.learningDays
+        let wakes = series[.wakeTime]?.dictionary(from: first, to: today) ?? [:]
+        return (series[.bedtime]?.dictionary(from: first, to: today) ?? [:]).compactMap { day, asleep in
+            guard let wake = wakes[day] else { return nil }
+            return SleepSettings.KnownNight(day: day, fellAsleep: ClockTime(minutes: Int(asleep.rounded())).minutes, wokeUp: Int(wake.rounded()))
+        }
     }
 }
