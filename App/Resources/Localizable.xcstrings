@@ -1,5 +1,5 @@
 {
-  "sourceLanguage": "de",
+  "sourceLanguage": "en",
   "strings": {
     "%lld entries": {
       "extractionState": "manual",
@@ -262,13 +262,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Protokoll bleibt auf diesem Gerät. Wenn etwas nicht klappt, kopiere es in den Chat."
+            "value": "Das Protokoll bleibt auf diesem Gerät. Wenn etwas nicht klappt, kopier es und schick es an den Support."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The log stays on this device. When something doesn't work, copy it into the chat."
+            "value": "The log stays on this device. When something doesn't work, copy it and send it to support."
           }
         }
       }

@@ -28,8 +28,16 @@ struct SettingsForm<Content: View>: View {
         .inlineNavigationTitle()
         #if os(iOS)
         .scrollDismissesKeyboard(.interactively)
-        .toolbar {
-            // A number pad has no Return key.
+        #endif
+        .numberPadDone()
+    }
+}
+
+extension View {
+    /// A number pad has no Return key, so "Done" stands above it.
+    func numberPadDone() -> some View {
+        #if os(iOS)
+        toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button(tr("Done", "Fertig")) {
@@ -38,11 +46,11 @@ struct SettingsForm<Content: View>: View {
                 .fontWeight(.semibold)
             }
         }
+        #else
+        self
         #endif
     }
-}
 
-extension View {
     /// Grouped rows start as far from the edge as Hera's cards, and their headings can be read as well as every other heading: the grey
     /// of the system is too light on this background. The Mac has its own measures for both.
     func settingsRoom() -> some View {
@@ -248,6 +256,8 @@ struct SettingsNumberRow: View {
     var decimals = 0
     /// What counts while the field is empty.
     var placeholder = "–"
+    /// For a card, where no row of a form gives it room to hit.
+    var minHeight: CGFloat = 0
     @Binding var value: Double?
 
     @State private var text = ""
@@ -264,6 +274,7 @@ struct SettingsNumberRow: View {
             }
             if isWrong { Text(limits).font(.footnote).foregroundStyle(Palette.worse) }
         }
+        .frame(minHeight: minHeight)
         .contentShape(.rect)
         .onTapGesture { isFocused = true }
         .onAppear { text = NumberInput.text(value, decimals: decimals) }
@@ -314,10 +325,28 @@ struct SettingsNumberRow: View {
     }
 }
 
-/// A page that changes something about the person. It works on a copy and saves a moment after the last change, because a new
-/// birthday or sleep plan means calculating the whole history again.
+/// A settings page that changes something about the person.
 struct PersonForm<Content: View>: View {
     let title: String
+    @ViewBuilder let content: (Binding<Person>) -> Content
+
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        PersonDraft { person in
+            SettingsForm(title: title) {
+                if app.health.isMirror {
+                    Section { SettingsLabel(title: tr("Your iPhone keeps these. Change them there.", "Das verwaltet dein iPhone. Ändere es dort."), symbol: "iphone", tint: Palette.label) }
+                }
+                Group { content(person) }.disabled(app.health.isMirror)
+            }
+        }
+    }
+}
+
+/// Changes to the person work on a copy and are saved a moment after the last one, because a new birthday or sleep plan means calculating
+/// the whole history again.
+struct PersonDraft<Content: View>: View {
     @ViewBuilder let content: (Binding<Person>) -> Content
 
     @Environment(AppModel.self) private var app
@@ -325,13 +354,7 @@ struct PersonForm<Content: View>: View {
     @State private var base: Person?
 
     var body: some View {
-        SettingsForm(title: title) {
-            if app.health.isMirror {
-                Section { SettingsLabel(title: tr("Your iPhone keeps these. Change them there.", "Das verwaltet dein iPhone. Ändere es dort."), symbol: "iphone", tint: Palette.label) }
-            }
-            Group { content(person) }.disabled(app.health.isMirror)
-        }
-        .task(id: draft) {
+        content(person).task(id: draft) {
             guard draft != nil else { return }
             try? await Task.sleep(for: .milliseconds(900))
             guard !Task.isCancelled else { return }

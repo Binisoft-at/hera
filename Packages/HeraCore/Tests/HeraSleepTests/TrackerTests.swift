@@ -80,7 +80,7 @@ struct CaffeineTests {
         // After two cups the time for a third lies before the second: enough for today.
         #expect(card([Self.dose("07:30", 85), Self.dose("10:00", 85)]).lastCoffee == nil && card(two).lastCoffee == nil)
         let text = card([])
-        #expect(text.lastCoffeeText(now: Self.at("12:00")) == "by 14:00" && text.lastCoffeeText(now: Self.at("15:00")) == "by 14:00, already over")
+        #expect(text.lastCoffeeText(now: Self.at("12:00")) == "14:00" && text.lastCoffeeText(now: Self.at("15:00")) == "14:00, over")
         #expect(card(two).lastCoffeeText(now: Self.at("15:00")) == "no more today")
     }
 

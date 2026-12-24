@@ -69,10 +69,10 @@ public enum SleepEngine {
             need.take(total: outlook.needMinutes, base: outlook.baseNeedMinutes)
             bank?.take(debt: outlook.debtMinutes, balance: nil)
         }
-        let plan = history.settings.plan(wakeDay: wakeDay, clock: history.clock)
+        let settings = history.planned(for: day), plan = settings.plan(wakeDay: wakeDay, clock: history.clock)
         let latency = BedtimeAdvisor.typicalLatency(history.rhythm.map(\.night))
         guard let advice = BedtimeAdvisor.recommend(plan: plan, needMinutes: Double(need.totalMinutes), latencyMinutes: latency,
-                                                    settings: history.settings, clock: history.clock) else { return nil }
+                                                    settings: settings, clock: history.clock) else { return nil }
         return BedtimePlan(day: day, timeZoneID: timeZone.identifier, windDown: advice.windDownAt, lightsOut: advice.lightsOut,
                            wake: advice.wake, hasAlarm: plan.alarmOn, need: need, latencyMinutes: advice.latencyMinutes, bank: bank)
     }
@@ -100,16 +100,16 @@ public enum SleepEngine {
                                         before: day.text, days: usualDays, minimumNights: calibrationNights)
         }
         let usualMiddle = usual(\.middle), usualWake = usual(\.wake)
-        let plan = history.settings.plan(wakeDay: day.text, clock: clock)
+        let target = history.weekIsSuggested ? nil : history.settings.plan(wakeDay: day.text, clock: clock).bedtime
         let score = SleepScore.compute(metrics: metrics, needMinutes: Double(need.totalMinutes), regularMidpoint: usualMiddle,
-                                       regularWake: usualWake, targetBedtime: plan.bedtime, age: history.age, clock: clock)
+                                       regularWake: usualWake, targetBedtime: target, age: history.age, clock: clock)
 
         func onClock(_ date: Date) -> Int {
             clock.minutesAfterMidnight(date) + (DayKey(date, timeZone: history.timeZone) - day) * 1_440
         }
         let timing = SleepTiming(lightsOut: onClock(metrics.inBedStart), fellAsleep: onClock(metrics.sleepOnset),
                                  wokeUp: onClock(metrics.finalWake), middle: onClock(metrics.midpoint),
-                                 usualMiddle: usualMiddle, usualWake: usualWake, targetBedtime: plan.bedtime)
+                                 usualMiddle: usualMiddle, usualWake: usualWake, targetBedtime: target)
         let recorded = history.healthNights[entry.number]
         // Who enters the time awake knows how long it was, but not how often.
         let seesBreaks = metrics.interruptionsMeasured, countsBreaks = metrics.awakeningsMeasured

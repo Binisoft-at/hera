@@ -171,7 +171,7 @@ public extension NutritionDay {
         case .energy:
             let target = MetricID.calories.text(calorieTarget), eaten = MetricID.calories.text(amount)
             let share = calorieTarget.map { percentText(amount / $0 * 100) } ?? "–"
-            return (tr("\(eaten) of \(target)", "\(eaten) von \(target)"),
+            return (HeraFormat.ratio(eaten, target),
                     tr("You ate \(share) of your target.", "Du hast \(share) deines Ziels gegessen."))
         case .protein:
             guard let proteinWeight else {
@@ -256,12 +256,11 @@ public extension NutritionDay {
             : tr("You burned about \(amount) more than you ate.", "Du hast etwa \(amount) mehr verbraucht, als du gegessen hast.")
     }
 
-    /// "1.2 of 2.5 l".
+    /// "1.2 / 2.5 l".
     var waterText: String {
         let target = HeraFormat.number(waterTarget / 1_000, decimals: 1) + "\u{00A0}l"
         guard let water = intake[.water] else { return tr("Goal: \(target)", "Ziel: \(target)") }
-        let drunk = HeraFormat.number(water / 1_000, decimals: 1)
-        return tr("\(drunk) of \(target)", "\(drunk) von \(target)")
+        return HeraFormat.ratio(HeraFormat.number(water / 1_000, decimals: 1) + "\u{00A0}l", target)
     }
 }
 

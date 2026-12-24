@@ -96,9 +96,28 @@ public struct Person: Codable, Equatable, Sendable {
         return settings
     }
 
+    /// A name as it is kept: without spaces around it, at most 40 characters. nil when nothing is left.
+    public static func cleanName(_ text: String) -> String? {
+        let name = text.split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(40).trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? nil : name
+    }
+
+    /// "AM" for the round picture without a photo. nil without a name.
+    public static func initials(_ name: String?) -> String? {
+        let words = (name ?? "").split { $0.isWhitespace || $0 == "-" }.filter { $0.first?.isLetter == true }
+        let letters = (words.count > 1 ? [words[0], words[words.count - 1]] : words).compactMap(\.first)
+        return letters.isEmpty ? nil : String(letters).uppercased()
+    }
+
     /// Changes that move the scores of all days. The rest only touches a page or the days ahead.
     public func changesHistory(from other: Person) -> Bool {
-        profile != other.profile || sleep != other.sleep || nutrition != other.nutrition || switchedOffNutrition != other.switchedOffNutrition
+        // No word about the week and "it is mine" mean the same. Keeping a suggested week starts to count it, and that is a change.
+        func counted(_ sleep: SleepSettings) -> SleepSettings {
+            var sleep = sleep
+            sleep.weekIsSuggested = sleep.weekIsSuggested == true
+            return sleep
+        }
+        return profile != other.profile || counted(sleep) != counted(other.sleep) || nutrition != other.nutrition || switchedOffNutrition != other.switchedOffNutrition
             || caffeine != other.caffeine || gramsPerDrink != other.gramsPerDrink
     }
 

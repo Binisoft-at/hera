@@ -2,18 +2,18 @@ import SwiftUI
 import BinisoftKit
 import HeraCore
 
-/// The first minutes with Hera: who she is, what she reads, one question from Apple, and how far she is with the past.
+/// The first minutes with Hera: who she is, what she reads, one question from Apple, who you are, and how far she is with the past.
 /// Every page can be skipped, and nothing asks twice.
 struct WelcomeView: View {
     /// True once the pages were seen to the end or closed. Later visits show only the connection and the reading.
     static let seenKey = "hera.welcome.seen"
 
     enum Step: String, Identifiable {
-        case hello, health, mac, notifications, person, progress
+        case hello, health, mac, profile, notifications, person, progress
         var id: String { rawValue }
 
         static func all(isMac: Bool) -> [Step] {
-            isMac ? [.hello, .mac, .notifications, .person, .progress] : [.hello, .health, .notifications, .person, .progress]
+            isMac ? [.hello, .mac, .notifications, .person, .progress] : [.hello, .health, .profile, .notifications, .person, .progress]
         }
 
         /// `-Demo -DemoScreen welcome:notifications`, for the pictures.
@@ -65,6 +65,7 @@ struct WelcomeView: View {
         case .hello: WelcomeHello()
         case .health: WelcomeHealth()
         case .mac: WelcomeMac()
+        case .profile: WelcomeProfile()
         case .notifications: WelcomeNotifications()
         case .person: WelcomePerson()
         case .progress: WelcomeProgress { show(PlatformInfo.isMac ? .mac : .health) }
@@ -126,9 +127,15 @@ struct WelcomeView: View {
                 Spacer(minLength: 0)
                 Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
             }
-            WelcomeMainButton(step: step, isAsking: $isAsking) { move(1) } finish: { dismiss() }
+            WelcomeMainButton(step: step, isAsking: $isAsking) { move(1) } finish: { finish() }
             if let skip {
-                Button(skip) { if step == .hello { dismiss() } else { move(1) } }
+                Button(skip) {
+                    switch step {
+                    case .hello: dismiss()
+                    case .progress: app.startTour()
+                    default: move(1)
+                    }
+                }
                     .font(.subheadline.weight(.medium))
                     .buttonStyle(.plain)
                     .foregroundStyle(Palette.label)
@@ -153,18 +160,28 @@ struct WelcomeView: View {
         }
     }
 
-    /// The quiet way past a page. Closing with ✕ works everywhere.
+    /// Not one of the later visits, which only show the connection and the reading.
+    private var isFirstTime: Bool { steps.first == .hello }
+
+    /// Straight to the day: whoever has just seen all this doesn't get the tour offered as well. It stays in the settings.
+    private func finish() {
+        if isFirstTime, !app.health.isDemo { TourSchedule().markSeen(HeraTour.catalog()) }
+        dismiss()
+    }
+
+    /// The quiet way past a page, on the last one the way to the tour. Closing with ✕ works everywhere.
     private var skip: String? {
         switch step {
         case .hello: tr("Set up later", "Später einrichten")
         case .health: app.health.isDemo || app.health.hasBeenAsked ? nil : tr("Later", "Später")
-        case .mac, .notifications, .person, .progress: nil
+        case .progress: isFirstTime ? tr("Show me around, 3 minutes", "Zeig mir alles, 3 Minuten") : nil
+        case .mac, .profile, .notifications, .person: nil
         }
     }
 }
 
 extension AppModel {
-    /// Once after the first tour: on the iPhone until Apple has asked, on the Mac until an iPhone has sent something.
+    /// Once, before the tour: on the iPhone until Apple has asked, on the Mac until an iPhone has sent something.
     var needsWelcome: Bool {
         guard !health.isDemo, !UserDefaults.standard.bool(forKey: WelcomeView.seenKey) else { return false }
         return health.isMirror ? macLink?.lastTransfer == nil : !health.hasBeenAsked
@@ -223,7 +240,7 @@ private struct WelcomeMainButton: View {
         switch step {
         case .hello: tr("Let's begin", "Los geht's")
         case .health: asksHealth ? tr("Allow Apple Health", "Apple Health erlauben") : tr("Continue", "Weiter")
-        case .mac, .notifications, .person: tr("Continue", "Weiter")
+        case .mac, .profile, .notifications, .person: tr("Continue", "Weiter")
         case .progress: tr("To my day", "Zu meinem Tag")
         }
     }

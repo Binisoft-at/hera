@@ -1,5 +1,5 @@
 {
-  "sourceLanguage": "de",
+  "sourceLanguage": "en",
   "strings": {
     "NSCameraUsageDescription": {
       "extractionState": "manual",
@@ -24,13 +24,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hera liest deine Herz-, Schlaf-, Aktivitäts-, Körper-, Ernährungs- und Achtsamkeitsdaten aus Apple Health und berechnet daraus Belastung, Erholung, Schlaf, Stress, Energie und biologisches Alter. Alles wird auf deinem iPhone berechnet."
+            "value": "Hera liest deine Herz-, Schlaf-, Aktivitäts-, Körper-, Ernährungs- und Achtsamkeitsdaten aus Apple Health und berechnet daraus Belastung, Erholung, Schlaf, Stress, Energie und biologisches Alter. Alles wird auf deinen eigenen Geräten berechnet. Ob andere etwas davon sehen, entscheidest du."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hera reads your heart, sleep, activity, body, nutrition and mindfulness data from Apple Health to work out your strain, recovery, sleep, stress, energy and biological age. Everything is calculated on your iPhone."
+            "value": "Hera reads your heart, sleep, activity, body, nutrition and mindfulness data from Apple Health to work out your strain, recovery, sleep, stress, energy and biological age. Everything is calculated on your own devices. You decide whether other people see some of it."
           }
         }
       }

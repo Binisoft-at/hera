@@ -173,11 +173,11 @@ public struct CaffeineDay: Codable, Equatable, Sendable {
         return date
     }
 
-    /// "by 13:45", "by 13:45, already over", "no more today".
+    /// "13:45", "13:45, over", "no more today".
     public func lastCoffeeText(now: Date) -> String {
         guard let lastCoffee else { return LocalText.noMoreToday.text }
         let time = ClockTime(lastCoffee, timeZone: timeZone).text
-        return lastCoffee > now ? tr("by \(time)", "bis \(time)") : tr("by \(time), already over", "bis \(time), schon vorbei")
+        return lastCoffee > now ? time : time + tr(", over", ", vorbei")
     }
 
     public var level: CaffeineLevel { CaffeineLevel(milligrams: atBedtime) }

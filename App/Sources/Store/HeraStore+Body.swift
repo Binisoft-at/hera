@@ -27,6 +27,26 @@ extension HeraStore {
         change(&next)
         guard next != person else { return }
         let before = person
+        write(next)
+        // Only a name: no number moves.
+        var named = before
+        named.name = next.name
+        guard named != next else { save(.display); return }
+        var kind = DataChange.scores(from: DayKey(Date()))
+        if next.changesHistory(from: before) {
+            // Weight and VO₂max move a little every day; they don't rewrite the past.
+            var steady = next.profile
+            steady.weightKg = before.profile.weightKg
+            steady.vo2Max = before.profile.vo2Max
+            var comparable = next
+            comparable.profile = steady
+            kind = comparable.changesHistory(from: before) ? .everything : .scores(from: DayKey(Date()) - 1)
+        }
+        kind.touchesStanding = next.profile != before.profile || next.answers != before.answers || next.health != before.health
+        save(kind)
+    }
+
+    private func write(_ next: Person) {
         person = next
         let payload = Packed.pack(next) ?? Data()
         if let row = fetch(nil as Predicate<ProfileRow>?).first {
@@ -35,21 +55,15 @@ extension HeraStore {
         } else {
             context.insert(ProfileRow(payload: payload))
         }
-        if next.changesHistory(from: before) {
-            // Weight and VO₂max move a little every day; they don't rewrite the past.
-            var steady = next.profile
-            steady.weightKg = before.profile.weightKg
-            steady.vo2Max = before.profile.vo2Max
-            var comparable = next
-            comparable.profile = steady
-            save(comparable.changesHistory(from: before) ? .everything : .scores(from: DayKey(Date()) - 1))
-        } else {
-            save(.scores(from: DayKey(Date())))
-        }
     }
 
-    /// nil takes it away. Its row keeps its date, because the picture doesn't travel to the Mac.
-    func setPhoto(_ data: Data?) {
+    /// Any picture, kept as a small square one. nil takes it away. Its row keeps its date, because the picture doesn't travel to the Mac.
+    func setPhoto(_ picture: Data?) {
+        let data = picture.flatMap(ProfilePicture.square)
+        guard picture == nil || data != nil else {
+            toasts.show(tr("I can't open that photo", "Das Foto lässt sich nicht öffnen"), symbol: "exclamationmark.triangle.fill")
+            return
+        }
         if let row = fetch(nil as Predicate<ProfileRow>?).first {
             row.photo = data
         } else if let data {
@@ -61,8 +75,22 @@ extension HeraStore {
         save(.display)
     }
 
-    /// The times of a night, entered by hand. nil takes them away.
-    func setSleepNote(_ note: SleepNote?, on day: DayKey) { updatePerson { $0.sleepNotes[day.text] = note } }
+    /// The times of a night, entered by hand. nil takes them away. Later nights look back at it, so everything from that day on follows.
+    func setSleepNote(_ note: SleepNote?, on day: DayKey) {
+        let before = person.sleepNotes[day.text]
+        guard note != before else { return }
+        put(note, on: day)
+        tell(note == nil ? tr("Your times are removed", "Deine Zeiten sind entfernt") : tr("Night saved", "Nacht gespeichert"), symbol: "bed.double.fill") { [weak self] in
+            self?.put(before, on: day)
+        }
+    }
+
+    private func put(_ note: SleepNote?, on day: DayKey) {
+        var next = person
+        next.sleepNotes[day.text] = note
+        write(next)
+        save(.scores(from: day))
+    }
 
     // MARK: Measurements
 
@@ -80,11 +108,11 @@ extension HeraStore {
     /// One value per metric and day; the newest entry counts.
     func addMeasurement(_ metric: MetricID, _ value: Double, on day: DayKey, message: Bool = true) {
         let undo = write([MeasurementEntry(metric: metric, day: day, value: value)])
-        save(.scores(from: day))
+        save(.body(from: day))
         guard message else { return }
         tell(tr("\(metric.title) saved", "\(metric.title) gespeichert"), symbol: metric.symbol) { [weak self] in
             undo()
-            self?.save(.scores(from: day))
+            self?.save(.body(from: day))
         }
     }
 
@@ -92,11 +120,11 @@ extension HeraStore {
         guard let row = fetch(#Predicate<MeasurementRow> { $0.uuid == id }).first, let day = DayKey(row.day) else { return }
         row.moveToTrash()
         loadBody()
-        save(.scores(from: day))
+        save(.body(from: day))
         tell(tr("Entry deleted", "Eintrag gelöscht"), symbol: "trash") { [weak self] in
             row.restoreFromTrash()
             self?.loadBody()
-            self?.save(.scores(from: day))
+            self?.save(.body(from: day))
         }
     }
 
@@ -135,7 +163,7 @@ extension HeraStore {
     func saveReport(_ report: LabReport) {
         put(report)
         loadBody()
-        save(.scores(from: DayKey(Date())))
+        save(.body(from: DayKey(Date())))
     }
 
     /// Writes several reports without a message of its own. Returns what takes them back.
@@ -170,11 +198,11 @@ extension HeraStore {
         guard let row = fetch(#Predicate<LabReportRow> { $0.uuid == id }).first else { return }
         row.moveToTrash()
         loadBody()
-        save(.scores(from: DayKey(Date())))
+        save(.body(from: DayKey(Date())))
         tell(tr("Report deleted", "Befund gelöscht"), symbol: "trash") { [weak self] in
             row.restoreFromTrash()
             self?.loadBody()
-            self?.save(.scores(from: DayKey(Date())))
+            self?.save(.body(from: DayKey(Date())))
         }
     }
 }

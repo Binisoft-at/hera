@@ -19,6 +19,8 @@ struct DataChange: Equatable {
     static func scores(from day: DayKey) -> DataChange { DataChange(from: day, touchesPatterns: true) }
     static let patterns = DataChange(touchesPatterns: true)
     static let everything = DataChange(isFull: true, touchesPatterns: true)
+    /// The body, blood values or the questionnaire.
+    static func body(from day: DayKey) -> DataChange { DataChange(from: day, touchesPatterns: true, touchesStanding: true) }
 }
 
 /// Everything the person typed in or imported, as plain values, and the only place that changes it: ordering, timestamps,
@@ -69,7 +71,7 @@ final class HeraStore {
     init(context: ModelContext, toasts: ToastCenter) {
         self.context = context
         self.toasts = toasts
-        person = Person(startedOn: DayKey(Date()))
+        person = Self.newPerson
         loadPerson()
         reload()
         // Another device's changes arrive in the store without anybody telling this object.
@@ -78,6 +80,9 @@ final class HeraStore {
         }
         observers = [remote]
     }
+
+    /// Whoever was here before this version keeps the numbers they know.
+    private static var newPerson: Person { InstallAge.isNew ? .fresh(on: DayKey(Date())) : Person(startedOn: DayKey(Date())) }
 
     // MARK: Loading
 
@@ -205,7 +210,7 @@ final class HeraStore {
             isComplete = false
             AppLog.error("Ending the link failed: \(error.localizedDescription)", category: "store")
         }
-        person = Person(startedOn: DayKey(Date()))
+        person = Self.newPerson
         photo = nil
         reload()
         save(.everything)

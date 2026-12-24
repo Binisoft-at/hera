@@ -5,21 +5,26 @@ import HeraCore
 
 // The single pages of the first minutes.
 
-/// Who Hera is and what she isn't. She has said her name in the tour just before. The only place where she is this large. All of it fits above the button, so nobody has to find out that
-/// the page scrolls: the words come first, and she is as tall as the room they leave.
+/// Who Hera is and what she isn't: the first thing anybody sees of her, and the only place where she is this large. All of it fits above the
+/// button, so nobody has to find out that the page scrolls: the words come first, and she is as tall as the room they leave.
 struct WelcomeHello: View {
     var body: some View {
-        WelcomePage(mood: .idle, figureHeight: 168, isOneScreen: true, title: tr("Good to have you here", "Schön, dass du da bist"),
-                    text: tr("I calmly explain what your watch and iPhone measure. I'm an assistant, not a doctor and not a medical device.",
-                             "Ich erkläre dir in Ruhe, was Uhr und iPhone messen. Ich bin eine Assistentin, keine Ärztin und kein Medizinprodukt.")) {
-            HeraCard {
-                VStack(alignment: .leading, spacing: Space.large) {
-                    row("person.fill", tr("I compare you only with yourself", "Ich vergleiche dich nur mit dir"),
-                        tr("What counts is what is usual for you.", "Es zählt, was bei dir üblich ist."))
-                    row("function", tr("I show how I calculate", "Ich zeige, wie ich rechne"),
-                        tr("Every number shows its parts.", "Jede Zahl zeigt dir ihre Teile."))
-                    row("lock.fill", tr("Your data stays with you", "Deine Daten bleiben bei dir"),
-                        tr("Everything is calculated on your device. There is no Hera server.", "Alles wird auf deinem Gerät berechnet. Es gibt keinen Hera-Server."))
+        WelcomePage(mood: .idle, figureHeight: 168, isOneScreen: true, title: tr("Hello, I'm Hera", "Hallo, ich bin Hera"),
+                    text: tr("I read what your devices measure and explain it calmly. I'm an assistant, not a doctor and not a medical device.",
+                             "Ich lese, was deine Geräte messen, und erkläre es dir in Ruhe. Ich bin eine Assistentin, keine Ärztin und kein Medizinprodukt.")) {
+            VStack(spacing: Space.small) {
+                HeraCard {
+                    VStack(alignment: .leading, spacing: Space.large) {
+                        row("person.fill", tr("I compare you only with yourself", "Ich vergleiche dich nur mit dir"),
+                            tr("What counts is what is usual for you.", "Es zählt, was bei dir üblich ist."))
+                        row("function", tr("I show how I calculate", "Ich zeige, wie ich rechne"),
+                            tr("Every number shows its parts.", "Jede Zahl zeigt dir ihre Teile."))
+                        row("lock.fill", tr("No account needed", "Du brauchst kein Konto"),
+                            tr("Your own devices work out every number, not a server.", "Deine eigenen Geräte rechnen jede Zahl selbst aus, kein Server."))
+                    }
+                }
+                Link(destination: HeraLinks.privacy) {
+                    Text(tr("Privacy", "Datenschutz")).font(.footnote).foregroundStyle(Palette.label).underline().frame(minWidth: 88, minHeight: 44).contentShape(.rect)
                 }
             }
         }
@@ -89,6 +94,23 @@ struct WelcomeHealth: View {
     }
 }
 
+/// Name, photo and body. The name is what Hera calls the person from here on.
+struct WelcomeProfile: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        WelcomePage(mood: app.store.person.name == nil ? .listening : .encouraging, title: tr("Who are you?", "Wer bist du?"),
+                    text: tr("Everything is optional. Birthday and sex make your biological age and heart zones right.",
+                             "Alles ist freiwillig. Mit Geburtstag und Geschlecht stimmen biologisches Alter und Pulszonen.")) {
+            ProfileForm()
+        }
+        #if os(iOS)
+        .scrollDismissesKeyboard(.interactively)
+        #endif
+        .numberPadDone()
+    }
+}
+
 /// For the night in the morning and for reminders the person sets. Hera never knocks for anything else.
 struct WelcomeNotifications: View {
     @Environment(AppModel.self) private var app
@@ -151,7 +173,7 @@ struct WelcomeNotifications: View {
     }
 }
 
-/// Getting to know each other: the questionnaire now or later, the other apps, and Claude as a choice.
+/// Getting to know each other: the questionnaire now or later, the other apps for people who have them, and Claude as a choice.
 struct WelcomePerson: View {
     @Environment(AppModel.self) private var app
 
@@ -175,12 +197,14 @@ struct WelcomePerson: View {
                     SectionTitle(tr("For later, if you like", "Für später, wenn du magst"))
                     HeraCard(padding: 0) {
                         VStack(spacing: 0) {
-                            NavigationLink(value: AppPlace.apps) {
-                                StartRow(symbol: "square.stack.3d.up.fill", tint: Palette.info, title: tr("Binisoft apps", "Binisoft-Apps"),
-                                         detail: tr("George, Nina, Serena and the others tell me more about your days.", "George, Nina, Serena und die anderen erzählen mir mehr über deine Tage."))
-                                    .padding(.horizontal, Space.large)
+                            if !SiblingApps.known.isEmpty {
+                                NavigationLink(value: AppPlace.apps) {
+                                    StartRow(symbol: "square.stack.3d.up.fill", tint: Palette.info, title: tr("Binisoft apps", "Binisoft-Apps"),
+                                             detail: tr("George, Nina, Serena and the others tell me more about your days.", "George, Nina, Serena und die anderen erzählen mir mehr über deine Tage."))
+                                        .padding(.horizontal, Space.large)
+                                }
+                                Hairline().padding(.leading, 64)
                             }
-                            Hairline().padding(.leading, 64)
                             StartRow(symbol: "bubble.left.and.text.bubble.right.fill", tint: Palette.label, title: tr("Talk freely with Claude", "Frei reden mit Claude"),
                                      detail: tr("I answer without the internet. If you want longer conversations, connect Claude in the settings. You decide what is sent.",
                                                 "Ich antworte ohne Internet. Für längere Gespräche verbindest du in den Einstellungen Claude. Du bestimmst, was gesendet wird."), trailing: nil)

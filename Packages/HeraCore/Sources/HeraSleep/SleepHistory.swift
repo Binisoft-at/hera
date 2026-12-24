@@ -23,6 +23,9 @@ struct SleepHistory {
     let timeZone: TimeZone
     let clock: DayClock
     let settings: SerenaSettings
+    /// The person hasn't set a week yet. Then no bedtime counts in the score, and the plan follows the nights.
+    let weekIsSuggested: Bool
+    private let hera: SleepSettings
     let age: Int?
     private(set) var healthNights: [Int: HealthNight] = [:]
     private(set) var logs: [Int: NightLog] = [:]
@@ -45,6 +48,8 @@ struct SleepHistory {
         self.timeZone = timeZone
         clock = DayClock(timeZone: timeZone)
         settings = hera.serena(goalMinutes: SleepSettings.goalMinutes(profile))
+        weekIsSuggested = hera.weekIsSuggested == true
+        self.hera = hera
         age = hera.ageForStageRanges.flatMap { (5...110).contains($0) ? $0 : nil }
         for day in all where first.map({ day.day.number >= $0 }) ?? true { days[day.day.number] = day }
         let ordered = days.keys.sorted().compactMap { days[$0] }
@@ -114,6 +119,24 @@ struct SleepHistory {
         for (day, log) in NightFlow.nights(records, clock: clock) {
             if let day = DayKey(day) { logs[day.number] = log }
         }
+        // After a night shift the night ends in the afternoon. Hours of sleep that somebody entered by hand are the night and no nap,
+        // and a nap recorded meanwhile is the same sleep.
+        for log in records {
+            guard let day = DayKey(log.wakeDay), healthNights[day.number] == nil, let start = log.sleepStart, let end = log.wokeAt,
+                  clock.wakeDay(forNightEndingAt: end) == nil, end.timeIntervalSince(start) >= SleepNoteDraft.shortestDaySleep else { continue }
+            logs[day.number] = log
+            naps.removeAll { $0.nap.start < end && $0.nap.end > start }
+        }
+    }
+
+    /// What tonight is planned with: the week the person set, or the one they live.
+    func planned(for day: DayKey) -> SerenaSettings {
+        guard weekIsSuggested else { return settings }
+        var learned = hera
+        learned.week = SleepSettings.learnedWeek(entries(from: day.number - SleepSettings.learningDays, to: day.number - 1).map {
+            .init(day: DayKey(number: $0.number), fellAsleep: clock.minutesAfterMidnight($0.metrics.sleepOnset), wokeUp: $0.wake)
+        }, workdays: hera.workdays, before: day)
+        return learned.serena(goalMinutes: settings.sleepGoalMinutes)
     }
 
     /// Serena's rule: Apple Health first, with lights out from the note, otherwise the note alone. What she says herself about the night
