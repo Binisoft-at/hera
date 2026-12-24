@@ -82,7 +82,7 @@ extension GuideTopic {
         case .zones: ScoreKind.strain.ink
         case .healthReading, .bloodTest: ScoreKind.recovery.ink
         case .setup, .setupPart: Palette.info
-        case .word, .statusWords, .glossary, .otherApps, .sources, .dataPlaces: Palette.info
+        case .word, .statusWords, .signs, .glossary, .otherApps, .sources, .dataPlaces: Palette.info
         }
     }
 }
