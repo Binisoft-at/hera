@@ -67,7 +67,7 @@ struct TwoDevicesTests {
     @Test("A layout from a newer version is read as far as it is known")
     func unknownCards() throws {
         let layout = try JSONDecoder().decode(HomeLayout.self, from: Data(#"{"cards":["tonight","somethingNew","plan"],"hidden":["plan","x"],"favourites":["hrv","nope"]}"#.utf8))
-        #expect(layout.cards.prefix(2) == [.tonight, .plan] && layout.cards.count == HomeCard.allCases.count)
+        #expect(layout.cards.first == .health && layout.cards.filter { [.tonight, .plan].contains($0) } == [.tonight, .plan] && layout.cards.count == HomeCard.allCases.count)
         #expect(layout.hidden == [.plan] && layout.favourites == [.hrv] && layout.groups.isEmpty)
     }
 }

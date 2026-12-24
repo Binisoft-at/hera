@@ -63,6 +63,7 @@ enum WidgetBridge {
     }
 
     static func erase() {
+        eraseDays()
         guard let file else { return }
         try? FileManager.default.removeItem(at: file.url)
         #if os(iOS) || os(watchOS)

@@ -5,6 +5,7 @@ import HeraCore
 /// The names behind `-DemoScreen`, for the pictures CI takes. "settings:claude" and "metric:weight" open a page further down.
 extension AppModel {
     func openDemoScreen(_ name: String) {
+        if let place = circle.demoPlace(name) { return open(place) }
         let parts = name.split(separator: ":", maxSplits: 1).map(String.init)
         let detail = parts.count > 1 ? parts[1] : nil
         switch parts.first ?? name {
@@ -51,11 +52,27 @@ extension AppModel {
         case "arrange": sheet = .arrangeHome
         case "measurement": sheet = .newMeasurement(detail.flatMap(MetricID.init(rawValue:)))
         case "labscan": sheet = .labScan
+        case "work": showDemoWork(detail ?? "")
         #if DEBUG && os(iOS)
         case "widgets": sheet = .demoWidgets
         #endif
         default: break
         }
+    }
+
+    /// The sign in the bar, which nothing brings up in the demo. "work:history-open" shows what is behind it too.
+    private func showDemoWork(_ name: String) {
+        let parts = name.split(separator: "-")
+        let work: HeraWork? = switch parts.first {
+        case "reading": .reading
+        case "history": .history(done: 42, total: 100)
+        case "calculating": .calculating(0.3)
+        case "lock": .waitingForUnlock
+        case "failed": .readingFailed
+        case "news": .news(.update)
+        default: nil
+        }
+        if let work { workSignal.show(demo: work, opens: parts.last == "open") }
     }
 
     private func openDemoProgram(isGoingOn: Bool) {

@@ -103,6 +103,7 @@ struct EraseSettingsView: View {
         done = nil
         Task {
             left = await app.health.eraseHealthData() ? [] : [Self.healthName]
+            await app.circle.eraseValues()
             #if os(iOS)
             app.morning.forget()
             #endif
@@ -132,6 +133,10 @@ struct EraseSettingsView: View {
             VStack(alignment: .leading, spacing: Space.small) {
                 SettingsFooter(tr("On this device: health data, scores, lab reports, measurements, your details, the chat and the reminders. Also on your other devices and in iCloud: journal, programs and goals. Nothing goes to the trash.",
                                   "Auf diesem Gerät: Gesundheitsdaten, Scores, Laborbefunde, Messwerte, deine Angaben, der Chat und die Erinnerungen. Auch auf deinen anderen Geräten und in iCloud: Journal, Programme und Ziele. Nichts davon landet im Papierkorb."))
+                if !app.circle.friends.isEmpty {
+                    SettingsFooter(tr("Sharing with others ends. They see your last numbers for 30 days at most. If they should go at once, first stop sharing with each person and send the goodbye.",
+                                      "Das Teilen mit anderen endet. Deinen letzten Stand sehen sie noch höchstens 30 Tage. Soll er gleich weg, beende es vorher bei jeder Person und schick die Abmeldung."))
+                }
                 if !PlatformInfo.isMac, app.macLink?.isOn == true {
                     SettingsFooter(tr("Your Mac deletes its copies with the next transfer.", "Dein Mac löscht seine Kopien bei der nächsten Übertragung."))
                 }
@@ -152,6 +157,7 @@ struct EraseSettingsView: View {
         Task {
             // The health data go first: deleting the entries starts a calculation, and it must not find anything any more.
             var left: [String] = []
+            if !(await app.circle.endAll()) { left.append(CircleTexts.title) }
             if !(await app.health.eraseHealthData()) { left.append(Self.healthName) }
             if !(await app.health.eraseAppFiles()) { left.append(tr("values from your other apps", "Werte deiner anderen Apps")) }
             app.buddy.clearChat()

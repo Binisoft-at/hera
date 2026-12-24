@@ -18,6 +18,8 @@ struct DataChange: Equatable {
     static let display = DataChange()
     static func scores(from day: DayKey) -> DataChange { DataChange(from: day, touchesPatterns: true) }
     static let patterns = DataChange(touchesPatterns: true)
+    /// Goals and programs decide which steps the Health Score suggests.
+    static let plans = DataChange(touchesStanding: true)
     static let everything = DataChange(isFull: true, touchesPatterns: true)
     /// The body, blood values or the questionnaire.
     static func body(from day: DayKey) -> DataChange { DataChange(from: day, touchesPatterns: true, touchesStanding: true) }
@@ -225,7 +227,10 @@ final class HeraStore {
         let blood = labHistory.bioAgeValues.map {
             BioBloodValue(marker: $0.markerId, value: $0.canonical, day: $0.day, isBelowLimit: $0.qualifier == .less, isFasting: $0.fasting)
         }
-        return CalculationInputs(person: person, answers: answers, customFactors: factors.custom, modes: modes, checkIns: checkIns, measurements: values,
+        var inputs = CalculationInputs(person: person, answers: answers, customFactors: factors.custom, modes: modes, checkIns: checkIns, measurements: values,
                                  strength: strength, sources: sources, blood: blood, now: now)
+        inputs.goals = goals.filter { !$0.isFinished }.map(\.content)
+        inputs.runningPrograms = Set(runningPrograms.map(\.program.key))
+        return inputs
     }
 }

@@ -26,6 +26,7 @@ extension HealthCenter {
             AppLog.info("The scores of \(app.name) have changed", category: "apps")
             // Nina's number is the Nutrition score of the day, and a run works out the Health Score as well.
             if look.changedKinds.contains(.nutrition), let first = look.firstChanged { recalculate(from: first) } else { movesStanding = true }
+            if app == .nina, look.isNewSource { setChangedScores(.nina) }
         }
         if movesStanding { refreshStanding() }
     }
@@ -43,6 +44,8 @@ extension HealthCenter {
                 let fresh = try await calculator.refreshStanding(inputs: store.inputs(sources: apps.sources))
                 guard await calculator.isNewest(ticket), fresh != standing else { return }
                 standing = fresh
+                series.take(fresh)
+                version += 1
                 onResult?()
             } catch {
                 AppLog.error("The Health Score couldn't be worked out: \(error.localizedDescription)", category: "scores")

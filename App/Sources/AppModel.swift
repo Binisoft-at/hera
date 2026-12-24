@@ -90,7 +90,12 @@ final class AppModel {
         }
         #if os(iOS)
         morning.app = self
-        health.onSettled = { [weak self] in await self?.morning.look() }
+        health.onSettled = { [weak self] in
+            await self?.morning.look()
+            await self?.sendNight()
+            await self?.circle.look()
+            await self?.circle.send()
+        }
         #endif
         guard !isSandbox else { return }
         #if os(iOS)
@@ -107,10 +112,14 @@ final class AppModel {
 
     /// Reads what is stored and brings it up to date. Called once per launch.
     func start() async {
+        // First: Hera may have been started by a file somebody sent.
+        circle.start(archive: health.realArchive) { [weak self] in self?.circleCard(for: $0) }
         #if os(iOS)
         if !isSandbox, !launch.isDemo {
             WidgetBridge.makeFolder()
             watch.onAction = { [weak self] action in self?.take(action) }
+            watch.onNight = { [weak self] night in self?.takeNight(night) }
+            watch.onNightNeeded = { [weak self] in Task { await self?.sendNight() } }
             watch.start()
         }
         #endif
@@ -132,6 +141,8 @@ final class AppModel {
         refreshMoment()
         #endif
         macLink?.start()
+        await circle.look()
+        await circle.send()
     }
 
     /// Midnight or another time zone while Hera is open: "today" is another day then.
@@ -198,17 +209,24 @@ final class AppModel {
             return HeraMoment.Labs(total: count.compared, outside: count.compared - count.inRange, day: report.day)
         }
         let names = Dictionary(record.workouts.map { ($0.id, workoutName($0)) }) { first, _ in first }
-        let new = HeraMoment(record: record, series: health.series, profile: store.person.profile, bedtime: health.tonight.bedtime, caffeine: health.tonight.caffeine,
+        var new = HeraMoment(record: record, series: health.series, profile: store.person.profile, bedtime: health.tonight.bedtime, caffeine: health.tonight.caffeine,
                              forecast: health.tonight.forecast, plan: agenda.plan(timeZone: zone), questions: watchQuestions(on: journalToday), questionsDay: journalToday,
                              planItems: agenda.snapshotItems(timeZone: zone), openQuestions: openQuestions(on: journalToday), bioAge: health.currentBioAge, labs: latest,
                              health: health.standing, workoutNames: names, now: Date())
+        #if os(iOS)
+        // Without it "≈" would never go, and the watch couldn't tell whose numbers are newer.
+        new.wake = WakeState(record, health: nil, signs: morning.signs(now: new.now))
+        new.readAt = health.sync?.freshAt
+        #endif
         moment = new
         buddy.momentChanged()
         guard !isSandbox, !launch.isDemo else { return }
         let snapshot = new.snapshot(persona: buddy.persona, presence: buddy.presence)
         #if os(iOS)
-        WidgetBridge.publish(snapshot)
-        watch.send(snapshot)
+        // The watch may know the night while this iPhone hasn't read it yet.
+        let before = WidgetBridge.publish(HeraSnapshot.merged(own: WidgetBridge.nightFromWatch, phone: snapshot) ?? snapshot)
+        WidgetBridge.publishDay(SisterScoresOut.days(health.records.values, today: today))
+        watch.send(snapshot, news: snapshot.news(since: before))
         macLink?.start()
         #endif
     }
@@ -360,6 +378,7 @@ final class AppModel {
 
     /// `hera://…` from widgets and other apps, or a file from "Open in".
     func open(_ url: URL) {
+        if openCircle(url) { return }
         if url.isFileURL {
             AppLog.info("A file was opened with Hera", category: "import")
             open(AppPlace.importData(.file(url)))
@@ -375,6 +394,7 @@ final class AppModel {
         case "biology": show(.biology)
         case "ask": open(.buddy(question: nil))
         case "programs": open(.programs)
+        case "people": open(.circle)
         case "import": open(.importData(.choose))
         default: break
         }

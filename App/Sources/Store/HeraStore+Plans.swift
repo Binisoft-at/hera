@@ -123,7 +123,7 @@ extension HeraStore {
         record.content = try? PlanArchive.encode(program)
         record.touch()
         loadPlans()
-        save(.display)
+        save(.plans)
     }
 
     func start(_ program: Program, on day: DayKey) {
@@ -137,13 +137,13 @@ extension HeraStore {
         record.pauses = try? JSONEncoder().encode(ProgramRun(program: program.key, start: day))
         record.touch()
         loadPlans()
-        save(.display)
+        save(.plans)
         tell(tr("“\(program.title)” started", "„\(program.title)“ gestartet"), symbol: "flag.fill") { [weak self] in
             (record.stateRaw, record.startDay, record.pauses) = before
             record.touch()
             old.forEach { $0.restoreFromTrash() }
             self?.loadPlans()
-            self?.save(.display)
+            self?.save(.plans)
         }
     }
 
@@ -158,13 +158,13 @@ extension HeraStore {
         record.stateRaw = (run.ended != nil ? StoredProgram.State.finished : isPaused ? .paused : .active).rawValue
         record.touch()
         loadPlans()
-        save(.display)
+        save(.plans)
         guard let message else { return }
         tell(message, symbol: symbol) { [weak self] in
             (record.pauses, record.stateRaw) = before
             record.touch()
             self?.loadPlans()
-            self?.save(.display)
+            self?.save(.plans)
         }
     }
 
@@ -173,7 +173,7 @@ extension HeraStore {
         record.isFavourite = isFavourite
         record.touch()
         loadPlans()
-        save(.display)
+        save(.plans)
     }
 
     func deleteProgram(_ key: String) {
@@ -182,12 +182,12 @@ extension HeraStore {
         record.moveToTrash()
         marks.forEach { $0.moveToTrash() }
         loadPlans()
-        save(.display)
+        save(.plans)
         tell(tr("“\(record.title)” deleted", "„\(record.title)“ gelöscht"), symbol: "trash") { [weak self] in
             record.restoreFromTrash()
             marks.forEach { $0.restoreFromTrash() }
             self?.loadPlans()
-            self?.save(.display)
+            self?.save(.plans)
         }
     }
 
@@ -210,7 +210,7 @@ extension HeraStore {
             context.insert(row)
         }
         loadPlans()
-        save(.display)
+        save(.plans)
     }
 
     func toggle(_ item: PlannedItem) {
@@ -237,7 +237,7 @@ extension HeraStore {
             context.insert(record)
         }
         loadPlans()
-        save(.display)
+        save(.plans)
     }
 
     func saveGoal(_ goal: GoalPlan, startingOn day: DayKey = DayKey(Date())) {
@@ -260,14 +260,14 @@ extension HeraStore {
         record.isFinished = isFinished
         record.touch()
         loadPlans()
-        save(.display)
+        save(.plans)
         guard showsMessage else { return }
         tell(isFinished ? tr("Marked as finished", "Als erledigt markiert") : tr("Active again", "Wieder aktiv"),
                     symbol: isFinished ? "checkmark.circle.fill" : "arrow.uturn.backward") { [weak self] in
             record.isFinished = !isFinished
             record.touch()
             self?.loadPlans()
-            self?.save(.display)
+            self?.save(.plans)
         }
     }
 
@@ -275,11 +275,11 @@ extension HeraStore {
         guard let found = fetch(#Predicate<PlanRecord> { $0.uuid == id }).first, let record = plan(found.kindRaw, found.key) else { return }
         record.moveToTrash()
         loadPlans()
-        save(.display)
+        save(.plans)
         tell(tr("“\(record.title)” deleted", "„\(record.title)“ gelöscht"), symbol: "trash") { [weak self] in
             record.restoreFromTrash()
             self?.loadPlans()
-            self?.save(.display)
+            self?.save(.plans)
         }
     }
 }

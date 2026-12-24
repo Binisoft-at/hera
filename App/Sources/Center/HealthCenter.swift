@@ -20,7 +20,7 @@ final class HealthCenter {
     private(set) var progress: Double?
     /// Results by day: the newest six weeks and every day that was looked at.
     private(set) var records: [DayKey: DayRecord] = [:]
-    private(set) var series: [MetricID: MetricSeries] = [:]
+    var series: [MetricID: MetricSeries] = [:]
     private(set) var bioAge: [BioAgeResult] = []
     /// The Health Score of the last weeks. nil until it was worked out once.
     var standing: HealthHistory?
@@ -160,7 +160,7 @@ final class HealthCenter {
     /// Nothing can be shown yet, because the values are still being worked out for the first time.
     var isPreparing: Bool { phase == .starting || (isCalculating && series.isEmpty) }
 
-    private func setChangedScores(_ reason: FullRunReason?) {
+    func setChangedScores(_ reason: FullRunReason?) {
         changedScores = reason
         UserDefaults.standard.set(reason?.rawValue, forKey: Self.changedScoresKey)
     }
@@ -264,6 +264,7 @@ final class HealthCenter {
                 if self.worker == nil { await self.onSettled?() }
             }
         }
+        SisterSignal.start { [weak self] in await self?.readSisters() }
     }
 
     /// Asks iOS for time while nobody uses Hera.
@@ -363,7 +364,7 @@ final class HealthCenter {
             refreshStanding()
         }
         if change.touchesPatterns { searchPatterns(after: .seconds(4)) }
-        if change == .display { onResult?() }
+        if change == .display || change == .plans { onResult?() }
     }
 
     /// nil = the whole history.
@@ -383,6 +384,7 @@ final class HealthCenter {
                     self.isCalculating = true
                     // Also in the background: what Serena has written since then belongs to the same run.
                     await self.readSerena()
+                    await self.readSisters()
                     guard let job = self.wanted else { break }
                     self.wanted = nil
                     self.running = job
@@ -563,7 +565,9 @@ final class HealthCenter {
         #endif
         if !isMirror { UserDefaults.standard.set(true, forKey: Self.serenaPausedKey) }
         await serenaLook?.value
+        await SisterInbox.shared.reading?.value
         apps.forgetSerena()
+        SisterInbox.shared.forget()
         wanted = nil
         worker?.cancel()
         patternTask?.cancel()

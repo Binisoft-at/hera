@@ -10,7 +10,9 @@ struct HeraWatchWidgets: WidgetBundle {
 
     var body: some Widget {
         ScoreComplication()
+        HealthComplication()
         OverviewComplication()
+        HealthComplication()
     }
 }
 
@@ -25,6 +27,17 @@ struct ScoreComplication: Widget {
     }
 }
 
+struct HealthComplication: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "HealthScore", provider: HealthProvider()) { entry in
+            HealthFace(entry: entry).widgetURL(URL(string: "hera://health")).containerBackground(.clear, for: .widget)
+        }
+        .configurationDisplayName(MetricID.healthScore.title)
+        .description(tr("Body, Mind and Soul in one ring.", "Körper, Geist und Seele in einem Ring."))
+        .supportedFamilies([.accessoryCircular])
+    }
+}
+
 struct OverviewComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "HeraOverview", provider: OverviewProvider()) { entry in
@@ -33,6 +46,17 @@ struct OverviewComplication: Widget {
         .configurationDisplayName(tr("Hera Today", "Hera heute"))
         .description(tr("Recovery, strain and sleep.", "Erholung, Belastung und Schlaf."))
         .supportedFamilies([.accessoryRectangular, .accessoryInline])
+    }
+}
+
+struct HealthComplication: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "HeraHealth", provider: HealthProvider()) { entry in
+            HealthFace(entry: entry).widgetURL(URL(string: "hera://health")).containerBackground(.clear, for: .widget)
+        }
+        .configurationDisplayName(MetricID.healthScore.title)
+        .description(tr("Body, mind and soul in one number.", "Körper, Geist und Seele in einer Zahl."))
+        .supportedFamilies([.accessoryCircular])
     }
 }
 

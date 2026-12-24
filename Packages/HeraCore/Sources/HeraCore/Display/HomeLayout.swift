@@ -20,12 +20,13 @@ public struct OwnGroup: Codable, Equatable, Identifiable, Sendable {
 
 /// Cards of the Home page.
 public enum HomeCard: String, Codable, CaseIterable, Identifiable, Sendable {
-    case insight, stressEnergy, plan, nutrition, monitor, favourites, timeline, tonight
+    case health, insight, stressEnergy, plan, nutrition, monitor, favourites, timeline, tonight, people
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
+        case .health: MetricID.healthScore.title
         case .insight: tr("Hera's thought for today", "Heras Gedanke zum Tag")
         case .stressEnergy: tr("Stress and Energy", "Stress und Energie")
         case .plan: tr("Today's plan", "Plan für heute")
@@ -34,11 +35,13 @@ public enum HomeCard: String, Codable, CaseIterable, Identifiable, Sendable {
         case .favourites: tr("Favourites", "Favoriten")
         case .timeline: tr("Timeline", "Zeitachse")
         case .tonight: tr("Tonight", "Heute Abend")
+        case .people: CircleTexts.title
         }
     }
 
     public var symbol: String {
         switch self {
+        case .health: MetricID.healthScore.symbol
         case .insight: "sparkles"
         case .stressEnergy: "waveform.path.ecg"
         case .plan: "checklist"
@@ -47,6 +50,7 @@ public enum HomeCard: String, Codable, CaseIterable, Identifiable, Sendable {
         case .favourites: "star.fill"
         case .timeline: "clock"
         case .tonight: "moon.stars.fill"
+        case .people: "person.2.fill"
         }
     }
 }
@@ -70,7 +74,12 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         let box = try decoder.container(keyedBy: Keys.self)
         // Texts instead of cases, so a card from a newer version doesn't break an older one.
         let known = (try? box.decode([String].self, forKey: .cards))?.compactMap(HomeCard.init(rawValue:)) ?? []
-        cards = known + HomeCard.allCases.filter { !known.contains($0) }
+        cards = known
+        // A card that is new in this version takes its place next to its neighbour, not at the end.
+        for (index, card) in HomeCard.allCases.enumerated() where !known.contains(card) {
+            let before = HomeCard.allCases.prefix(index).last.flatMap { cards.firstIndex(of: $0) }
+            cards.insert(card, at: before.map { $0 + 1 } ?? 0)
+        }
         hidden = Set((try? box.decode([String].self, forKey: .hidden))?.compactMap(HomeCard.init(rawValue:)) ?? [])
         favourites = (try? box.decode([String].self, forKey: .favourites))?.compactMap(MetricID.init(rawValue:)) ?? favourites
         groups = (try? box.decode([OwnGroup].self, forKey: .groups)) ?? []

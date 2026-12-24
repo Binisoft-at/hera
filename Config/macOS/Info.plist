@@ -35,6 +35,8 @@
 	<string>$(SHARED_KEYCHAIN_GROUP)</string>
 	<key>SharedAppGroup</key>
 	<string>$(SHARED_APP_GROUP)</string>
+	<key>CircleHost</key>
+	<string>$(CIRCLE_HOST)</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

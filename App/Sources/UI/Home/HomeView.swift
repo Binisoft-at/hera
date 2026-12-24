@@ -16,8 +16,6 @@ struct HomeView: View {
         HeraPage(spacing: Space.section) {
             VStack(alignment: .leading, spacing: Space.medium) {
                 HomeHeader()
-                HomeStatus()
-                HomeChangedScores()
                 #if os(iOS)
                 MorningAskCard()
                 #endif
@@ -28,7 +26,11 @@ struct HomeView: View {
             }
             HomeFooter()
         }
-        .refreshable { await app.health.refresh() }
+        .refreshable {
+            // The sign in the bar goes on from here.
+            Task { await app.health.refresh() }
+            try? await Task.sleep(for: .milliseconds(400))
+        }
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > 48
         } action: { _, isBelow in
@@ -94,6 +96,7 @@ struct HomeView: View {
             }
         }
         #endif
+        WorkSignItem(isShown: app.workSignal.isShown)
         if let record, !record.isEmpty {
             ToolbarItem(placement: .primaryAction) { ShareDayButton(record: record) }
         }
@@ -166,6 +169,7 @@ private struct HomeCardView: View {
         switch card {
         // Right below the rings.
         case .insight: EmptyView()
+        case .health: HomeHealthCard()
         case .stressEnergy: StressEnergyCard(record: record)
         case .plan: HomePlanCard()
         case .nutrition: HomeNutritionCard(nutrition: record.nutrition)
@@ -175,6 +179,7 @@ private struct HomeCardView: View {
             HomeGroups()
         case .timeline: HomeTimelineCard(record: record)
         case .tonight: TonightCard()
+        case .people: HomePeopleCard()
         }
     }
 }
