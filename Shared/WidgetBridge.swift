@@ -55,8 +55,10 @@ enum WidgetBridge {
     }
 
     /// The snapshot to show. It brings the language chosen on the iPhone, because widgets and the watch have no setting
-    /// of their own.
+    /// of their own. The country is the one of this device.
     static func read() -> HeraSnapshot? {
+        // Only once: several widgets read at the same time.
+        if HeraRegion.current == nil { HeraRegion.follow() }
         let snapshot = file?.read()
         HeraLanguage.apply(snapshot.map { $0.isGerman ? .german : .english } ?? .standard)
         return snapshot

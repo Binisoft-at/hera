@@ -10,7 +10,10 @@ struct HeraWatchApp: App {
     @WKApplicationDelegateAdaptor(WatchDelegate.self) private var delegate
     @State private var model = WatchModel.shared
 
-    init() { AppLog.bootstrap(appName: AppInfo.name) }
+    init() {
+        AppLog.bootstrap(appName: AppInfo.name)
+        HeraRegion.follow()
+    }
 
     var body: some Scene {
         WindowGroup {

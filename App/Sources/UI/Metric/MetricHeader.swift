@@ -173,7 +173,10 @@ struct MetricHeader: View {
             switch card.result.state {
             case .provisional where isRunning: return nil
             case .tooEarly where card.kind == .nutrition && !card.summary.isEmpty: return nil
-            default: return card.stateText.map { Text($0).accessibilityLabel(HeraFormat.spoken($0)) }
+            default:
+                // Without a watch "nothing recorded" would leave out what is missing. For a night the card below asks.
+                let missing = card.kind == .sleep ? nil : app.reachWord(card.kind, card.result.state)
+                return (missing ?? card.stateText).map { Text($0).accessibilityLabel(HeraFormat.spoken($0)) }
             }
         }
         if glance.value == nil { return Text(tr("No data on this day", "Keine Daten an diesem Tag")) }

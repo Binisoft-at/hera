@@ -172,7 +172,7 @@ private struct MetricMethodDetails: View {
             }
             Hairline()
             heading(tr("The parts", "Die Teile"))
-            ForEach(guide.parts) { part in partRow(part) }
+            ForEach(guide.parts.shown) { part in partRow(part) }
             if let card { certainty(card) }
             Hairline()
             heading(GuideHeading.notIncluded.title)

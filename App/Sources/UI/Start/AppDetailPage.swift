@@ -9,7 +9,7 @@ struct AppDetailPage: View {
     @Environment(\.openURL) private var openURL
     @State private var isMissing = false
 
-    private var guide: SetupSection? { SetupGuide.apps.first { $0.id == sibling.rawValue } }
+    private var guide: SetupSection? { SetupGuide.allApps.first { $0.id == sibling.rawValue } }
 
     var body: some View {
         let row = app.appsBoard.rows.first { $0.app == sibling }
