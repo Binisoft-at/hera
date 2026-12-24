@@ -51,10 +51,17 @@ public enum StrainText {
         return (parts.count == 3 ? ActivityKind(rawValue: String(parts[1])) : nil)?.title ?? ActivityKind.other.title
     }
 
+    /// Whole points per workout and for everyday life. They add up to the number in the ring.
+    public static func points(in score: ScoreResult) -> [String: Int] {
+        let parts = score.drivers.compactMap { driver in driver.isAvailable ? driver.value.map { (id: driver.id, share: $0) } : nil }
+        guard let total = score.rounded else { return [:] }
+        return Dictionary(zip(parts.map(\.id), Stats.whole(parts.map(\.share), total: total))) { a, _ in a }
+    }
+
     /// "52 of 63".
     public static func value(for driver: ScoreDriver, in score: ScoreResult) -> String {
         guard driver.isAvailable, let share = driver.value else { return tr("Not recorded", "Nicht aufgezeichnet") }
-        let points = HeraFormat.number(share)
+        let points = HeraFormat.number(self.points(in: score)[driver.id].map(Double.init) ?? share)
         guard let total = score.value else { return points }
         return tr("\(points) of \(HeraFormat.number(total))", "\(points) von \(HeraFormat.number(total))")
     }
@@ -73,6 +80,11 @@ public enum StrainText {
         return part.isEveryday ? tr("Estimated from your movement", "Aus deiner Bewegung geschätzt")
             : tr("Estimated, heart rate is missing", "Geschätzt, der Puls fehlt")
     }
+}
+
+public extension StrainDay {
+    /// What a part added, as a whole number that fits the other parts and the ring.
+    func points(of part: StrainPart) -> Int { StrainText.points(in: score)[part.id] ?? Int(part.share.rounded()) }
 }
 
 public extension StrainTarget {

@@ -16,8 +16,9 @@ private struct ChartReveal: ViewModifier {
     func body(content: Content) -> some View {
         content
             .mask(alignment: .leading) {
-                // A little wider than the chart, so the halo at an edge isn't cut.
-                Rectangle().padding(-ChartSize.halo).scaleEffect(x: isOpen || reduceMotion || !isWipe ? 1 : 0, anchor: .leading)
+                // A little wider than the chart, so the halo at an edge isn't cut. Higher too, because the word above the highest day stands
+                // outside of the plot.
+                Rectangle().padding(.horizontal, -ChartSize.halo).padding(.vertical, -Space.section).scaleEffect(x: isOpen || reduceMotion || !isWipe ? 1 : 0, anchor: .leading)
             }
             .opacity(isOpen || (isWipe && !reduceMotion) ? 1 : 0)
             .onAppear {

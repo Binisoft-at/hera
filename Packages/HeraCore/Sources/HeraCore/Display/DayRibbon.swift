@@ -42,6 +42,8 @@ public struct DayRibbon: Equatable, Sendable {
         public var activity: ActivityKind?
         /// Its own name, for a workout.
         public var name: String?
+        /// What was slept of a night or a nap, without the time awake. The sleep page says the same number.
+        public var asleepMinutes: Double?
         /// Tonight's plan, not something that happened.
         public var isPlanned = false
     }
@@ -322,12 +324,12 @@ extension DayRibbon {
             found.append(phase)
         }
         if let night = record.night {
-            add("sleep", .sleep, night.fellAsleep, night.wokeUp)
+            add("sleep", .sleep, night.fellAsleep, night.wokeUp) { $0.asleepMinutes = night.asleepMinutes }
         } else {
             // A night that goes on, or one too short for a score: the line rises all the same, and it says why.
             for run in runs(record.stress.bins, atLeast: 2, where: { $0.kind == .asleep }) { add("sleep-\(Int(run.start.timeIntervalSince1970))", .sleep, run.start, run.end) }
         }
-        for nap in record.naps { add("nap-\(Int(nap.start.timeIntervalSince1970))", .nap, nap.start, nap.end) }
+        for nap in record.naps { add("nap-\(Int(nap.start.timeIntervalSince1970))", .nap, nap.start, nap.end) { $0.asleepMinutes = nap.asleepMinutes } }
         // On the calendar day of Strain the late ones begin after the last step and fall out by themselves.
         for workout in record.workouts + (record.lateWorkouts ?? []) where workout.end.timeIntervalSince(workout.start) >= 300 {
             add("workout-\(workout.id.uuidString)", .workout, workout.start, workout.end) {

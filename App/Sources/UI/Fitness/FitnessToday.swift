@@ -64,7 +64,7 @@ struct FitnessTodaySection: View {
                     if workout.id != record.workouts.first?.id { Hairline().padding(.leading, 44) }
                     row(workout)
                 }
-                if let everyday = record.strain.parts.first(where: \.isEveryday), everyday.share >= 1 {
+                if let everyday = record.strain.parts.first(where: \.isEveryday), record.strain.points(of: everyday) >= 1 {
                     Hairline().padding(.leading, 44)
                     everydayRow(everyday)
                 }
@@ -115,7 +115,7 @@ struct FitnessTodaySection: View {
 
     private func share(_ part: StrainPart) -> some View {
         VStack(alignment: .trailing, spacing: 0) {
-            Text(HeraFormat.signed(part.share)).font(.headline).foregroundStyle(Palette.text).monospacedDigit()
+            Text(HeraFormat.signed(Double(record.strain.points(of: part)))).font(.headline).foregroundStyle(Palette.text).monospacedDigit()
             Text(tr("strain", "Belastung")).font(.caption2).foregroundStyle(Palette.label)
         }
     }

@@ -163,6 +163,9 @@ struct DayRibbonTests {
         #expect(ribbon.marks.count == Self.record.caffeineDoses.count)
         #expect(ribbon.scale.upperBound >= (curve.map(\.value).max() ?? 0))
         #expect(Set(ribbon.phases.map(\.kind)).isSubset(of: [.sleep, .nap]))
+        // The number above the night is the one of the sleep page, not the time from falling asleep to waking up.
+        let phase = try #require(ribbon.phases.first { $0.kind == .sleep }), night = try #require(Self.record.night)
+        #expect(ribbon.number(phase) == HeraFormat.duration(minutes: night.asleepMinutes) && night.asleepMinutes < phase.end.timeIntervalSince(phase.start) / 60)
     }
 
     @Test func numbersAreShort() throws {

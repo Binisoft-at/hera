@@ -106,7 +106,7 @@ struct StrainPanel: View {
             } else {
                 ForEach(Array(record.workouts.enumerated()), id: \.element.id) { index, workout in
                     if index > 0 { Hairline() }
-                    WorkoutRow(workout: workout, part: strain.parts.first { $0.workoutID == workout.id })
+                    WorkoutRow(workout: workout, points: strain.parts.first { $0.workoutID == workout.id }.map(strain.points))
                 }
             }
         }
@@ -116,7 +116,8 @@ struct StrainPanel: View {
 /// One workout with what it added to the day. Opens its page.
 struct WorkoutRow: View {
     let workout: WorkoutRecord
-    let part: StrainPart?
+    /// What it added to the day.
+    let points: Int?
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -129,8 +130,8 @@ struct WorkoutRow: View {
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: Space.small)
-                if let part {
-                    Text("+" + HeraFormat.number(part.share)).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
+                if let points {
+                    Text("+" + HeraFormat.number(Double(points))).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
                 }
                 OpensPage()
             }

@@ -2,6 +2,7 @@ import Foundation
 import HeraBase
 @testable import HeraBuddy
 import HeraLoad
+import HeraSleep
 import Testing
 @testable import HeraCore
 
@@ -67,6 +68,29 @@ struct DemoAloneTests {
         #expect((result.series[.strengthMinutes]?.dictionary(from: Self.today - 27, to: Self.today).values.reduce(0, +) ?? 0) > 200)
         for metric in [MetricID.hardSets, .liftedVolume, .tasksDone, .focusUnits, .spending] { #expect(result.series[metric]?.isEmpty ?? true, "\(metric)") }
         #expect(result.series[.muscularLoad]?.isEmpty == false)
+    }
+
+    @Test("The food score never lists what only Nina could know, and the parts of Strain add up to the ring")
+    func parts() async throws {
+        let (world, result) = try await Self.afternoon.value
+        let groups = Set(NutritionPart.allCases.filter { !$0.isNutrient }.map(\.rawValue))
+        SiblingApps.$forced.withValue([]) {
+            #expect(NutritionPart.possible.count == NutritionPart.allCases.count - groups.count && !NutritionAbout.score.contains("etable"))
+            for record in result.records.suffix(14) {
+                let food = record.card(.nutrition).rows, strain = record.card(.strain).rows
+                #expect(food.allSatisfy { !groups.contains($0.id) }, "\(record.day.text)")
+                #expect(food.contains { $0.isAvailable } == record.nutrition.score.state.hasNumber, "\(record.day.text)")
+                #expect(strain.compactMap(\.points).reduce(0, +) == record.strain.score.rounded, "\(record.day.text)")
+                #expect(record.strain.parts.map(record.strain.points).reduce(0, +) == record.strain.score.rounded, "\(record.day.text)")
+                let facts = HeraMoment(record: record, series: result.series, profile: world.person.profile, now: Self.now, timeZone: Self.zone).facts
+                let spoken = facts.filter { $0.id.hasPrefix("strain.driver.") }
+                #expect(spoken.allSatisfy { $0.number == $0.effect } && spoken.compactMap(\.effect).reduce(0, +) == record.strain.score.rounded.map(Double.init), "\(record.day.text)")
+            }
+        }
+        SiblingApps.$forced.withValue([.nina]) {
+            #expect(NutritionPart.possible == NutritionPart.allCases && NutritionAbout.score.contains("etable"))
+            #expect(result.records.suffix(14).contains { record in record.card(.nutrition).rows.contains { groups.contains($0.id) } })
+        }
     }
 
     @Test("No page and no sentence of Hera names an app", arguments: [false, true])

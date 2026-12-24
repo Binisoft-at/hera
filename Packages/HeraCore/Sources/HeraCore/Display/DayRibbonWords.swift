@@ -46,7 +46,7 @@ public extension DayRibbon {
     func number(_ phase: Phase) -> String {
         if let change = phase.change { return Self.signed(change) }
         if let average = phase.average { return "Ø\u{00A0}" + HeraFormat.number(average) }
-        return HeraFormat.duration(minutes: phase.end.timeIntervalSince(phase.start) / 60)
+        return HeraFormat.duration(minutes: phase.asleepMinutes ?? phase.end.timeIntervalSince(phase.start) / 60)
     }
 
     /// "Strength training, 11:36 to 12:32, energy minus 23 points" for VoiceOver.

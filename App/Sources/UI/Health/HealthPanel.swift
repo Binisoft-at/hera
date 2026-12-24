@@ -212,7 +212,7 @@ private struct StandingChanges: View {
                         ValueRow(title: change.id.title, value: HeraFormat.signed(change.points, decimals: 1), symbol: change.id.symbol, tint: change.id.pillar.ink)
                             .frame(minHeight: 44)
                     }
-                    Text(tr("Points of the total", "Punkte vom Ganzen")).font(.caption).foregroundStyle(Palette.label)
+                    Text(tr("Points in the Health Score", "Punkte im Health Score")).font(.caption).foregroundStyle(Palette.label)
                 }
             }
         }

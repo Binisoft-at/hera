@@ -38,6 +38,9 @@ public enum NutritionPart: String, Codable, CaseIterable, Sendable, Identifiable
 
     /// Food logs give these from the label. Food groups need tags few logs have, so their absence is normal.
     public var isNutrient: Bool { metric != nil }
+
+    /// What can count for this person. Only Nina knows the food groups; without her they would be missing every single day.
+    public static var possible: [NutritionPart] { allCases.filter { $0.isNutrient || SiblingApps.knows(.nina) } }
 }
 
 /// Averages per day over the last seven logged days, because one steak is not a pattern.

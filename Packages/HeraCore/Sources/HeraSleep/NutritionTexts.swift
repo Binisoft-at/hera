@@ -282,8 +282,10 @@ public extension NutritionDay {
 /// What the numbers are, for the info sheets.
 public enum NutritionAbout {
     public static var score: String {
-        tr("The nutrition score rates how good your food was, from 0 to 100, not how much you ate. Fibre and protein count most, then calories, sugar, fat and salt. Vegetables, fruit, whole grains, nuts and meat count when your food log knows them. Alcohol takes off a few points. During the day calories and protein are left out, because the day isn't over.",
-           "Der Ernährungswert sagt von 0 bis 100, wie gut dein Essen war, und nicht, wie viel du gegessen hast. Am meisten zählen Ballaststoffe und Eiweiß, dann Kalorien, Zucker, Fett und Salz. Gemüse, Obst, Vollkorn, Nüsse und Fleisch zählen, wenn dein Essenstagebuch sie kennt. Alkohol kostet ein paar Punkte. Während des Tages bleiben Kalorien und Eiweiß weg, weil der Tag noch nicht vorbei ist.")
+        let groups = SiblingApps.knows(.nina) ? tr(" Vegetables, fruit, whole grains, nuts and meat count when your food log knows them.",
+                                                   " Gemüse, Obst, Vollkorn, Nüsse und Fleisch zählen, wenn dein Essenstagebuch sie kennt.") : ""
+        return tr("The nutrition score rates how good your food was, from 0 to 100, not how much you ate. Fibre and protein count most, then calories, sugar, fat and salt.\(groups) Alcohol takes off a few points. During the day calories and protein are left out, because the day isn't over.",
+           "Der Ernährungswert sagt von 0 bis 100, wie gut dein Essen war, und nicht, wie viel du gegessen hast. Am meisten zählen Ballaststoffe und Eiweiß, dann Kalorien, Zucker, Fett und Salz.\(groups) Alkohol kostet ein paar Punkte. Während des Tages bleiben Kalorien und Eiweiß weg, weil der Tag noch nicht vorbei ist.")
     }
 
     public static var macroBalance: String {

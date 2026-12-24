@@ -173,7 +173,7 @@ private struct WorkoutContent: View {
         if let part {
             MetricPanel(tr("What it added to the day", "Was es dem Tag gebracht hat"), info: LoadInfo.strain.text) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-                    Text("+" + HeraFormat.number(part.share))
+                    Text("+" + HeraFormat.number(Double(record.strain.points(of: part))))
                         .font(.title.weight(.semibold)).fontDesign(.rounded).foregroundStyle(Palette.text).monospacedDigit()
                     if let total = record.strain.score.value {
                         ShortText("/ " + MetricID.strain.text(total), spoken: tr("of \(MetricID.strain.text(total)) strain", "von \(MetricID.strain.text(total)) Belastung")).font(.subheadline).foregroundStyle(Palette.label)

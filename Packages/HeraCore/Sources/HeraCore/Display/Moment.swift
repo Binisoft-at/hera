@@ -141,12 +141,15 @@ public struct HeraMoment: Sendable {
     /// The parts of a score with the numbers of its page: whole points that add up to the score. Energy counts in quarter hours, and where
     /// another page has the exact number, that one counts.
     private func asShown(_ result: ScoreResult, _ rows: [ScoreCard.Row]) -> ScoreResult {
-        guard result.kind != .strain else { return result }
         var result = result
         let points = Dictionary(rows.compactMap { row in row.points.map { (row.id, Double($0)) } }) { a, _ in a }
         for index in result.drivers.indices {
             let id = result.drivers[index].id
-            if let whole = points[id] { result.drivers[index].effect = whole }
+            if let whole = points[id] {
+                result.drivers[index].effect = whole
+                // The value of a part of Strain is its points.
+                if result.kind == .strain { result.drivers[index].value = whole }
+            }
             guard result.kind == .energy else { continue }
             switch EnergyDriver(rawValue: id) {
             case .charge: result.drivers[index].value = record.night?.asleepMinutes ?? result.drivers[index].value

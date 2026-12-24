@@ -172,13 +172,14 @@ public extension DayRecord {
         let kinds = Dictionary(workouts.map { ($0.id, $0) }) { a, _ in a }
         var all = names
         for workout in workouts where all[workout.id] == nil { all[workout.id] = workout.title }
+        let points = StrainText.points(in: score)
         let rows = score.drivers.map { driver in
             let part = parts[driver.id], id = StrainText.workoutID(of: driver)
             var details = [part.flatMap { $0.minutes >= 1 && !$0.isEveryday ? HeraFormat.duration(minutes: $0.minutes) : nil },
                            part.flatMap(StrainText.note)].compactMap { $0 }
             if part?.isEveryday == true, let steps = values[.steps] { details.insert(tr("\(MetricID.steps.text(steps, withUnit: false)) steps", "\(MetricID.steps.text(steps, withUnit: false)) Schritte"), at: 0) }
             return ScoreCard.Row(id: driver.id, title: StrainText.title(for: driver, names: all), value: StrainText.value(for: driver, in: score),
-                                 detail: details.joined(separator: " · "), points: driver.isAvailable ? driver.value.map { Int($0.rounded()) } : nil,
+                                 detail: details.joined(separator: " · "), points: points[driver.id],
                                  metric: id == nil ? driver.metric : nil, workoutID: id.flatMap { kinds[$0] == nil ? nil : $0 },
                                  isAvailable: driver.isAvailable)
         }
@@ -207,7 +208,9 @@ public extension DayRecord {
     }
 
     private var nutritionCard: ScoreCard {
+        let possible = NutritionPart.possible
         let rows = nutrition.score.drivers.compactMap { driver -> ScoreCard.Row? in
+            if !driver.isAvailable, let part = NutritionPart(rawValue: driver.id), !possible.contains(part) { return nil }
             guard let text = nutrition.text(for: driver) else { return nil }
             return ScoreCard.Row(id: driver.id, title: text.title, value: driver.isAvailable ? text.value : nil, detail: text.explanation,
                                  points: driver.isAvailable ? Int(driver.effect.rounded()) : nil, quality: nutrition.quality(driver), metric: driver.metric,

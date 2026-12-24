@@ -127,14 +127,15 @@ struct FoodSettingsView: View {
 
     private func parts(_ person: Binding<Person>) -> some View {
         Section {
-            ForEach(NutritionPart.allCases) { part in
+            ForEach(NutritionPart.possible) { part in
                 Toggle(isOn: counts(part, person)) { SettingsTitle(part.title) }
             }
         } header: {
             SettingsHeader(tr("What counts for your nutrition score", "Was für deinen Ernährungswert zählt"))
         } footer: {
-            SettingsFooter(tr("Switch off what doesn't fit you, for example wholegrain if you avoid gluten. The rest then counts a little more.",
-                              "Schalt aus, was nicht zu dir passt, zum Beispiel Vollkorn, wenn du Gluten meidest. Der Rest zählt dann etwas mehr."))
+            let example = SiblingApps.knows(.nina) ? tr(", for example wholegrain if you avoid gluten", ", zum Beispiel Vollkorn, wenn du Gluten meidest") : ""
+            SettingsFooter(tr("Switch off what doesn't fit you\(example). The rest then counts a little more.",
+                              "Schalt aus, was nicht zu dir passt\(example). Der Rest zählt dann etwas mehr."))
         }
     }
 

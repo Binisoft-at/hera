@@ -6,6 +6,21 @@ public enum Stats {
         values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
     }
 
+    /// Whole numbers that add up exactly to `total`: round down, then give what is missing to the largest remainders.
+    /// Plain rounding would show 5 + 4 + 3 for 12.7.
+    public static func whole(_ values: [Double], total: Int) -> [Int] {
+        let values = values.map { $0.isFinite ? clamp($0, -1_000, 1_000) : 0 }
+        var result = values.map { Int($0.rounded(.down)) }
+        let missing = total - result.reduce(0, +)
+        guard missing > 0 else { return result }
+        let order = values.indices.sorted {
+            let a = values[$0] - values[$0].rounded(.down), b = values[$1] - values[$1].rounded(.down)
+            return a == b ? $0 < $1 : a > b
+        }
+        for index in order.prefix(missing) { result[index] += 1 }
+        return result
+    }
+
     public static func median(_ values: [Double]) -> Double? {
         guard !values.isEmpty else { return nil }
         let sorted = values.sorted()

@@ -294,7 +294,7 @@ extension HealthStepID {
         case .cardio: LocalText("One easy hour a week", "Eine lockere Stunde pro Woche")
         case .intensity: LocalText("A few hard minutes", "Ein paar harte Minuten")
         case .strength: LocalText("Strength twice a week", "Zweimal Kraft pro Woche")
-        case .food: LocalText("More days like your good ones", "Mehr Tage wie deine guten")
+        case .food: LocalText("More days of eating well", "Mehr Tage mit gutem Essen")
         case .lessAlcohol: LocalText("One evening less with alcohol", "Ein Abend weniger mit Alkohol")
         case .smokeFree: LocalText("Smoke-free, one day at a time", "Rauchfrei, Tag für Tag")
         case .stressDown: LocalText("Breaks that calm you", "Pausen, die beruhigen")
@@ -315,14 +315,16 @@ extension HealthStepID {
         case .cardio: LocalText("Slow enough to talk while you do it.", "So langsam, dass du dabei reden kannst.")
         case .intensity: LocalText("Once a week, short and with long breaks.", "Einmal pro Woche, kurz und mit langen Pausen.")
         case .strength: LocalText("Twenty minutes are enough to start.", "Zwanzig Minuten reichen für den Anfang.")
-        case .food: weakest.map { LocalText("\($0.en) has the most room.", "Bei „\($0.de)“ ist am meisten Luft.") }
-            ?? LocalText("The page shows which part has the most room.", "Auf der Seite siehst du, bei welchem Teil am meisten Luft ist.")
+        case .food: weakest.map { LocalText("\($0.en) has the most room.", "Bei „\($0.de)“ ist am meisten Luft nach oben.") }
+            ?? LocalText("The Nutrition page shows which part has the most room.",
+                         "Auf der Seite „Ernährung“ siehst du, bei welchem Teil am meisten Luft nach oben ist.")
         case .lessAlcohol: LocalText("Your sleep notices first.", "Dein Schlaf merkt es zuerst.")
         case .smokeFree: LocalText("Your doctor or a quit line can make it easier.", "Deine Ärztin, dein Arzt oder das Rauchfrei-Telefon machen es leichter.")
         case .stressDown: LocalText("A few minutes, twice a day.", "Ein paar Minuten, zweimal am Tag.")
         case .daylight: LocalText("Best in the morning. Clouds are fine.", "Am besten morgens. Wolken machen nichts.")
         case .people: LocalText("A walk, a coffee or a long call.", "Ein Spaziergang, ein Kaffee oder ein langer Anruf.")
-        case .quiet: LocalText("Breathing, sitting or whatever is quiet for you.", "Atmen, sitzen oder was für dich Ruhe ist.")
+        case .quiet: LocalText("Spread over the week: breathing, sitting or whatever is quiet for you.",
+                                "Auf die Woche verteilt: atmen, sitzen oder was für dich Ruhe ist.")
         case .gratitude: LocalText("I'll ask you in the journal.", "Ich frage dich im Journal danach.")
         case .nature: LocalText("Half an hour in a park counts.", "Eine halbe Stunde im Park zählt.")
         }

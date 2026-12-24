@@ -152,9 +152,11 @@ struct TextTests {
         #expect(StrainText.title(for: run) == "Run" && StrainText.title(for: everyday) == "Everyday life")
         #expect(StrainText.title(for: result.parts[0], names: [day.workouts[0].id: "Lake loop"]) == "Lake loop")
         #expect(StrainText.title(for: run, names: [day.workouts[0].id: "Lake loop"]) == "Lake loop")
-        #expect(StrainText.value(for: run, in: result.score) == "53 of 65")
+        // Rounded one by one it would be 53 and 11, one less than the ring says.
+        #expect(StrainText.value(for: run, in: result.score) == "54 of 65")
         let german = both { StrainText.title(for: run) + ", " + StrainText.value(for: run, in: result.score) }.de
-        #expect(german == "Laufen, 53 von 65")
+        #expect(german == "Laufen, 54 von 65")
+        #expect(result.parts.map(result.points).reduce(0, +) == result.score.rounded && result.points(of: result.parts[0]) == 54)
         #expect(StrainText.title(forID: "heartRate") == "Heart rate" && StrainText.title(forID: "workout:unknown:x") == "Workout" && StrainText.title(forID: "") == "Workout")
         #expect(StrainText.workoutID(of: everyday) == nil && StrainText.note(for: result.parts[0]) == nil)
         #expect(StrainText.note(for: StrainPart(kind: .strength, setsSource: .duration)) == "Sets estimated from the duration")

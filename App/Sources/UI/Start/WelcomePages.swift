@@ -15,8 +15,8 @@ struct WelcomeHello: View {
             VStack(spacing: Space.small) {
                 HeraCard {
                     VStack(alignment: .leading, spacing: Space.large) {
-                        row("person.fill", tr("I compare you only with yourself", "Ich vergleiche dich nur mit dir"),
-                            tr("What counts is what is usual for you.", "Es zählt, was bei dir üblich ist."))
+                        row("person.fill", tr("I compare you with yourself first", "Ich vergleiche dich zuerst mit dir"),
+                            tr("What is usual for you counts more than how others are doing.", "Was bei dir üblich ist, zählt mehr als der Vergleich mit anderen."))
                         row("function", tr("I show how I calculate", "Ich zeige, wie ich rechne"),
                             tr("Every number shows its parts.", "Jede Zahl zeigt dir ihre Teile."))
                         row("lock.fill", tr("No account needed", "Du brauchst kein Konto"),
