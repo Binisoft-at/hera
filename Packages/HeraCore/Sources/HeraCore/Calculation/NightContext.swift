@@ -82,6 +82,12 @@ public struct NightContext: Codable, Sendable {
             frozenNightEnds: recent(context.frozenNightEnds, from: first), startedOn: context.startedOn)
     }
 
+    private static let neededKey = "nightNeeded"
+
+    /// "I have nothing to calculate with", from the watch to the iPhone. Not a `WatchAction`: it is nothing the person did.
+    public static var neededMessage: [String: Any] { [neededKey: true] }
+    public static func isNeeded(in message: [String: Any]) -> Bool { message[neededKey] as? Bool == true }
+
     public func isUsable(now: Date, timeZone: TimeZone = .current) -> Bool {
         engines == DayRun.engines && (0...Self.goodForDays).contains(DayKey(now, timeZone: timeZone) - madeOn)
     }
