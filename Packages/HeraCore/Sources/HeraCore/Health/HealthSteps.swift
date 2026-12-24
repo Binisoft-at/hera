@@ -39,7 +39,9 @@ public enum HealthSteps {
             GoalHelp.current(goal.metric, inputs.series[goal.metric] ?? MetricSeries(), today: day).map { !goal.goal.isMet(by: $0) } ?? true
         }
         let candidates = possible.compactMap { id in
-            gain(id, standing, window, lanes, leftOut: inputs.leftOut).map { Candidate(id: id, gain: $0, goal: goals.first { id.fits($0.metric) }) }
+            gain(id, standing, window, lanes, leftOut: inputs.leftOut).map { Candidate(id: id, gain: $0, goal: goals.first { goal in
+                id.fits(goal, now: GoalHelp.current(goal.metric, inputs.series[goal.metric] ?? MetricSeries(), today: day))
+            }) }
         }
         return rank(candidates, shown: Set(context.choices.shown), interests: context.interests).map { candidate in
             let id = candidate.id, tip = tip(for: id, inputs.states, on: day)
@@ -252,15 +254,33 @@ extension HealthStepID {
 
     var isTraining: Bool { [.cardio, .intensity, .strength].contains(self) }
 
+    /// Whether this helps on the way to the goal. Who wants to weigh more needs strength and not more steps.
+    func fits(_ plan: GoalPlan, now: Double?) -> Bool {
+        let isUp = switch plan.goal.comparison {
+        case .atLeast, .above: true
+        case .atMost, .below: false
+        case .equal, .between: now.map { $0 < plan.goal.value } ?? false
+        }
+        return switch plan.metric {
+        case .weight, .bodyMassIndex: self == (isUp ? .strength : .steps)
+        case .bodyFat, .waist: !isUp && self == .steps
+        default: fits(plan.metric)
+        }
+    }
+
     /// Whether a goal with this metric is about the same thing. A goal for the weight means moving, and never eating less.
     func fits(_ metric: MetricID) -> Bool {
         switch metric {
         case .alcohol: self == .lessAlcohol
-        case .stress, .hrv, .mood: self == .stressDown
+        case .stress, .daytimeStress, .sleepStress, .hrv, .mood: self == .stressDown
+        case .recovery, .energy, .sleepingHeartRate: self == .sleep || self == .stressDown
+        case .systolic, .diastolic: [.steps, .cardio, .lessAlcohol].contains(self)
+        case .biologicalAge: part.pillar == .body
         case .daylight: self == .daylight
         case .mindfulMinutes: self == .quiet || self == .gratitude
         case .weight, .bodyFat, .waist, .bodyMassIndex, .steps, .exerciseMinutes, .activeEnergy, .standHours, .flights, .distanceWalkRun: self == .steps
-        case .vo2Max, .cardioMinutes, .zones23Minutes, .zones45Minutes, .strengthMinutes, .hardSets, .liftedVolume, .restingHeartRate: isTraining
+        case .strengthMinutes, .hardSets, .liftedVolume, .leanMass, .gripStrength: self == .strength
+        case .vo2Max, .cardioMinutes, .zones23Minutes, .zones45Minutes, .restingHeartRate, .heartRateRecovery, .walkingHeartRate: self == .cardio || self == .intensity
         default: metric.info.group == .sleep || metric == .sleepScore ? self == .sleep : metric.info.group == .food || metric == .nutrition ? self == .food : false
         }
     }

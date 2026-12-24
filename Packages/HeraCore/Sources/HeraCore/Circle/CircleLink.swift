@@ -34,6 +34,8 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     public let id: UUID
     /// How I call them. Starts as the name they gave themselves.
     public var name: String
+    /// How they last called themselves. As long as I haven't renamed them, a new name of theirs counts here too.
+    public var givenName: String?
     /// How they see me.
     public var ownName: String
     public var choice: CircleChoice
@@ -69,7 +71,7 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
         guard invite.isOpen(at: now) else { throw CircleError.expired }
         let (reply, bond) = try invite.accept(name: ownName, crypto: crypto)
         let box = invite.replyBox(crypto)
-        return CircleLink(id: UUID(), name: invite.name, ownName: CircleName.clean(ownName), choice: choice, answer: Answer(box: box, sealed: reply),
+        return CircleLink(id: UUID(), name: invite.name, givenName: invite.name, ownName: CircleName.clean(ownName), choice: choice, answer: Answer(box: box, sealed: reply),
                           bond: bond, isHost: false, began: now, sender: sender, replyBox: box.id)
     }
 
@@ -87,6 +89,7 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
         guard isHost, bond == nil, let invitation, let invite else { throw CircleError.old }
         let (name, bond) = try invite.open(reply: reply, privateKey: invitation.privateKey, crypto: crypto)
         self.name = name.isEmpty ? self.name : name
+        givenName = self.name
         self.bond = bond
         self.invitation = nil
         answered = Self.beginning(reply)
@@ -97,8 +100,11 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
 
     /// Something of theirs could be opened, so they have my answer and said yes.
     public mutating func heardFrom(_ card: CircleCard) {
+        if !card.name.isEmpty {
+            if name == givenName { name = card.name }
+            givenName = card.name
+        }
         guard !isHost else { return }
-        if !isConfirmed, !card.name.isEmpty { name = card.name }
         isConfirmed = true
         answer = nil
     }

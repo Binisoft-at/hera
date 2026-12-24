@@ -55,12 +55,14 @@ public enum NightLook {
     /// Is there a reason to read and calculate everything?
     /// - Parameters:
     ///   - sleep: what Apple Health knows about yesterday and today.
-    ///   - end: when the night ended that is known and over. nil while there is none. Sleep long after it is a nap.
-    public static func isWorthIt(_ sleep: [SleepSegmentRecord], after end: Date?, now: Date) -> Bool {
-        sleep.contains { part in
+    ///   - end: when the night ended that is known and over. nil while there is none. Sleep that ends before noon still belongs to the
+    ///     night, like in `NightBuilder`. Later sleep long after it is a nap.
+    public static func isWorthIt(_ sleep: [SleepSegmentRecord], after end: Date?, now: Date, timeZone: TimeZone = .current) -> Bool {
+        let noon = ClockTime(minutes: 12 * 60).date(on: DayKey(now, timeZone: timeZone), timeZone: timeZone)
+        return sleep.contains { part in
             guard part.stage != .inBed, part.stage != .awake else { return false }
             guard let end else { return part.end > now.addingTimeInterval(-16 * 3_600) }
-            return part.end > end.addingTimeInterval(someMinutes) && part.start < end.addingTimeInterval(WakeState.Limits.longUp)
+            return part.end > end.addingTimeInterval(someMinutes) && (part.start < end.addingTimeInterval(WakeState.Limits.longUp) || part.end < noon)
         }
     }
 }

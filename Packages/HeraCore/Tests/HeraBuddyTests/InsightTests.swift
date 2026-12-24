@@ -106,6 +106,16 @@ import Testing
         #expect(stress.hasPrefix("Raises it most: ") && stress.contains("6\u{00A0}points. Lowers it most: "), "\(stress)")
     }
 
+    /// The note right below the ring once said that there is no number yet, because nothing had changed in four weeks.
+    @Test func aSteadyHealthScoreIsThere() {
+        for facts in [Sample.health(73, change: 1), Sample.health(73).filter { $0.id != HeraFactID.healthChange }] {
+            let context = Sample.context(.health, facts: facts), hint = HeraInsights.hint(context), summary = HeraInsights.summary(context)
+            #expect(hint.body.hasPrefix("Strongest: ") && hint.feeling != .missing && summary.feeling != .missing, "\(hint.body)")
+            #expect(!HeraInsights.messages(Sample.context(facts: facts)).contains { $0.body.contains("Strongest") })
+        }
+        #expect(HeraInsights.hint(Sample.context(.health, facts: [])).body.hasPrefix("The Health Score appears here"))
+    }
+
     @Test func nothingHardWhileThereIsAnAlert() {
         let alert = HeraAlert(id: "x", title: LocalText("Signals", "Signale"), text: LocalText("Take it easy today.", "Lass es heute ruhig angehen."), day: Sample.day)
         for tone in BuddyTone.allCases {

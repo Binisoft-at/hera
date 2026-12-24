@@ -110,6 +110,22 @@ struct HealthStepTests {
         }
     }
 
+    @Test("Goals lead to what helps, in their direction")
+    func helps() throws {
+        for metric in [MetricID.recovery, .energy, .sleepingHeartRate, .daytimeStress, .sleepStress, .systolic, .diastolic, .biologicalAge, .leanMass, .gripStrength, .heartRateRecovery, .walkingHeartRate] {
+            #expect(HealthStepID.allCases.contains { $0.fits(metric) }, "\(metric)")
+        }
+        #expect(HealthStepID.allCases.filter { $0.fits(.hardSets) } == [.strength] && !HealthStepID.strength.fits(.vo2Max))
+        func fitting(_ metric: MetricID, _ comparison: Comparison, _ value: Double, now: Double) -> [HealthStepID] {
+            let plan = GoalPlan(key: "goal", metric: metric, goal: ValueGoal(comparison, value))
+            return HealthStepID.allCases.filter { $0.fits(plan, now: now) }
+        }
+        #expect(fitting(.weight, .atLeast, 80, now: 72) == [.strength] && fitting(.weight, .atMost, 68, now: 72) == [.steps])
+        #expect(fitting(.weight, .equal, 80, now: 72) == [.strength] && fitting(.waist, .atLeast, 90, now: 80).isEmpty)
+        let more = GoalPlan(key: "goal", metric: .weight, goal: ValueGoal(.atLeast, 80))
+        #expect(try all(Self.inputs(), HealthStepContext(goals: [more])).values.allSatisfy { ($0.goal == nil) == ($0.id != .strength) })
+    }
+
     @Test("Quiet days, pregnancy, low weight and hard times")
     func safety() throws {
         var inputs = Self.inputs()

@@ -564,11 +564,17 @@ struct HeraVoice {
     /// How the slow number moved in four weeks. Away from its own page only on Mondays, because it hardly changes from day to day.
     /// Only the total: nobody is told by the way that Mind or Soul went down.
     var health: HeraInsight? {
-        guard let total = known(HeraFactID.healthTotal), let change = known(HeraFactID.healthChange), let points = change.number, abs(points) >= 3 else { return nil }
-        let amount = HeraFormat.number(abs(points)), name = MetricID.healthScore.title
+        guard let total = known(HeraFactID.healthTotal) else { return nil }
+        let name = MetricID.healthScore.title, symbol = MetricID.healthScore.symbol
+        guard let change = known(HeraFactID.healthChange), let points = change.number, abs(points) >= 3 else {
+            let line = HeraAnswers.extremes(HeraFactID.healthPart, symbol, self)
+                ?? BuddyLine(symbol: symbol, text: tr("Your \(name) moves over weeks, not from day to day.", "Dein \(name) bewegt sich über Wochen, nicht von Tag zu Tag."), why: [total.id])
+            return HeraInsight(topic: .health, rank: 33, title: name, line: line, screens: [.health])
+        }
+        let amount = HeraFormat.number(abs(points))
         let text = points > 0 ? tr("Your \(name) is \(total.valueText), \(amount) points more than four weeks ago.", "Dein \(name) ist \(total.valueText), \(amount) Punkte mehr als vor vier Wochen.")
             : tr("Your \(name) is \(total.valueText), \(amount) points less than four weeks ago. It moves slowly in both directions.", "Dein \(name) ist \(total.valueText), \(amount) Punkte weniger als vor vier Wochen. Er bewegt sich langsam, in beide Richtungen.")
-        return HeraInsight(topic: .health, rank: 33, title: name, line: BuddyLine(symbol: MetricID.healthScore.symbol, text: text, why: [total.id, change.id], action: .openScreen(.health)),
+        return HeraInsight(topic: .health, rank: 33, title: name, line: BuddyLine(symbol: symbol, text: text, why: [total.id, change.id], action: .openScreen(.health)),
                            screens: context.day.weekday == 1 ? [.health, .home] : [.health])
     }
 }

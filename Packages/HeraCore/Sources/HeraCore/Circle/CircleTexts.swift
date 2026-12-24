@@ -27,11 +27,11 @@ extension CircleTopic {
     public var note: String? {
         switch self {
         case .mind, .soul: tr("Partly from what you say about yourself", "Zum Teil aus dem, was du über dich sagst")
-        case .night: tr("Falling asleep, duration, stages", "Einschlafen, Dauer, Phasen")
-        case .workouts: tr("Kind, time, length. No names, no places", "Art, Uhrzeit, Dauer. Keine Namen, keine Orte")
+        case .night: tr("Falling asleep, duration, need, stages", "Einschlafen, Dauer, Bedarf, Phasen")
+        case .workouts: tr("Kind, time, length, distance. No names, no places", "Art, Uhrzeit, Dauer, Strecke. Keine Namen, keine Orte")
         case .heart: tr("Resting heart rate and HRV", "Ruhepuls und HRV")
         case .bioAge: tr("Only the number", "Nur die Zahl")
-        case .goals: tr("Name and progress, never the value", "Name und Fortschritt, nie der Wert")
+        case .goals: tr("Name, progress and target date, never the value", "Name, Fortschritt und Zieldatum, nie der Wert")
         default: nil
         }
     }

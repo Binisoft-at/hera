@@ -59,8 +59,8 @@ reads the folder.
   health values. A session you wrote yourself is sent the way you wrote it. ElevenLabs' own privacy policy applies there.
 - **Your Mac.** If you switch it on, the iPhone sends its results to your Mac, encrypted and over your own Wi-Fi, not over the internet.
 - **Sharing with people you invite.** Off until you use it. For each person you choose what they see: Health Score, Body, Mind, Soul,
-  Recovery, Sleep, Strain, Stress, Energy, Nutrition, last night's sleep, workouts, steps, resting heart rate and HRV, Biological Age, name
-  and progress of goals you pick; and how many days back. The name you type for them goes along, chats, notes, journal answers and lab
+  Recovery, Sleep, Strain, Stress, Energy, Nutrition, last night's sleep, workouts, steps, resting heart rate and HRV, Biological Age, name,
+  progress and target date of goals you pick; and how many days back. The name you type for them goes along, chats, notes, journal answers and lab
   values never do. Your device encrypts the file so that only that person's Hera can read it (X25519, ChaCha20-Poly1305). You hand it over
   yourself, for example with AirDrop or a messenger. It doesn't pass through a server of Binisoft. An invitation has only that name and a
   key in it, no numbers, and is good for three days. You can pause or remove somebody at any time. After 30 days without a new file their
@@ -179,7 +179,7 @@ ablegen, in der jeweiligen App. Hast du keine davon, liest nur Hera den Ordner.
   Internet.
 - **Teilen mit Menschen, die du einlädst.** Aus, bis du es benutzt. Für jede Person wählst du, was sie sieht: Health Score, Körper, Geist,
   Seele, Erholung, Schlaf, Belastung, Stress, Energie, Ernährung, die letzte Nacht, Trainings, Schritte, Ruhepuls und HRV, biologisches
-  Alter, Name und Fortschritt einzelner Ziele; und wie viele Tage zurück. Der Name, den du dafür einträgst, geht mit. Chats, Notizen,
+  Alter, Name, Fortschritt und Zieldatum einzelner Ziele; und wie viele Tage zurück. Der Name, den du dafür einträgst, geht mit. Chats, Notizen,
   Antworten im Journal und Laborwerte gehen nie mit. Dein Gerät verschlüsselt die Datei so, dass nur die Hera dieser Person sie lesen kann
   (X25519, ChaCha20-Poly1305). Du gibst sie selbst weiter, zum Beispiel mit AirDrop oder einem Messenger. Über einen Server von Binisoft
   geht sie nicht. In einer Einladung stehen nur dieser Name und ein Schlüssel, keine Werte, und sie gilt drei Tage. Du kannst jederzeit

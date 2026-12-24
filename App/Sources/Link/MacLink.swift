@@ -42,7 +42,7 @@ final class MacLink {
     /// iPhone: a calculation was finished while a transfer was running, so there is more to send.
     @ObservationIgnored private var hasMore = false
 
-    private static let service = "_hera._tcp", onKey = "hera.link.on", lastKey = "hera.link.last", partnerKey = "hera.link.partner"
+    private static let service = "_hera._tcp", onKey = "hera.link.on", lastKey = "hera.link.last", partnerKey = "hera.link.partner", buildKey = "hera.link.build"
 
     init(archive: Archive) {
         self.archive = archive
@@ -194,7 +194,9 @@ final class MacLink {
                 self.wire = wire
                 state = .working
                 let place = try await archive.linkPlace()
-                try await wire.send(.hello(.init(name: Host.current().localizedName ?? "Mac", epoch: place.epoch, through: place.through)))
+                // An older Hera on this Mac threw away rows it didn't know. After an update everything comes once more.
+                let build = AppVersion.main.build, isSameBuild = UserDefaults.standard.string(forKey: Self.buildKey) == build
+                try await wire.send(.hello(.init(name: Host.current().localizedName ?? "Mac", epoch: place.epoch, through: isSameBuild ? place.through : nil)))
                 var startedOver = false
                 while self.wire === wire {
                     switch try await wire.receive() {
@@ -202,6 +204,7 @@ final class MacLink {
                     case .rows(let rows):
                         if rows.startsOver { startedOver = true }
                         try await archive.take(rows)
+                        UserDefaults.standard.set(build, forKey: Self.buildKey)
                         try await wire.send(.got(rows.rows.count))
                     case .done(let done):
                         if let gone = done.gone { try await archive.removeCopies(of: gone) }

@@ -122,6 +122,14 @@ struct CircleChoiceSections: View {
                 }
             }
         }
+        if CircleTopic.Group.allCases.allSatisfy({ offered(in: $0).isEmpty }) {
+            Section {
+                SettingsLabel(title: app.health.isPreparing || app.health.isReadingPast
+                    ? tr("I'm still reading your values. In a moment you can choose here.", "Ich lese deine Werte noch. Gleich kannst du hier auswählen.")
+                    : tr("There are no values to show yet. You can choose them later on this person's page.", "Es gibt noch keine Werte zum Zeigen. Du kannst sie später auf der Seite der Person auswählen."),
+                              symbol: "info.circle", tint: Palette.label)
+            }
+        }
         Section {
             Picker(tr("How far back?", "Wie weit zurück?"), selection: $choice.span) {
                 ForEach(CircleSpan.allCases) { span in Text(span.title).tag(span).accessibilityLabel(span.spokenTitle) }

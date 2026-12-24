@@ -205,13 +205,16 @@ struct NightContextTests {
             .init(start: at(start), end: at(end), stage: stage, sourceID: "com.apple.health.1", sourceName: "Watch")
         }
         let night = [part("00:30", "05:45")]
-        #expect(NightLook.isWorthIt(night, after: nil, now: at("06:05")) && !NightLook.isWorthIt(night, after: at("05:45"), now: at("06:20")))
-        #expect(NightLook.isWorthIt(night + [part("06:05", "07:00")], after: at("05:45"), now: at("07:10")))
+        #expect(NightLook.isWorthIt(night, after: nil, now: at("06:05"), timeZone: Self.zone) && !NightLook.isWorthIt(night, after: at("05:45"), now: at("06:20"), timeZone: Self.zone))
+        #expect(NightLook.isWorthIt(night + [part("06:05", "07:00")], after: at("05:45"), now: at("07:10"), timeZone: Self.zone))
         // The last part came late.
-        #expect(NightLook.isWorthIt([part("00:30", "06:59")], after: at("06:20"), now: at("07:10")))
-        #expect(!NightLook.isWorthIt([part("00:30", "05:48"), part("05:48", "06:30", .awake), part("06:30", "07:00", .inBed)], after: at("05:45"), now: at("07:10")))
-        #expect(!NightLook.isWorthIt(night + [part("13:00", "13:40")], after: at("05:45"), now: at("14:00")))
-        #expect(!NightLook.isWorthIt([], after: nil, now: at("06:05")) && !NightLook.isWorthIt(night, after: nil, now: at("23:00")))
+        #expect(NightLook.isWorthIt([part("00:30", "06:59")], after: at("06:20"), now: at("07:10"), timeZone: Self.zone))
+        #expect(!NightLook.isWorthIt([part("00:30", "05:48"), part("05:48", "06:30", .awake), part("06:30", "07:00", .inBed)], after: at("05:45"), now: at("07:10"), timeZone: Self.zone))
+        #expect(!NightLook.isWorthIt(night + [part("13:00", "13:40")], after: at("05:45"), now: at("14:00"), timeZone: Self.zone))
+        #expect(!NightLook.isWorthIt([], after: nil, now: at("06:05"), timeZone: Self.zone) && !NightLook.isWorthIt(night, after: nil, now: at("23:00"), timeZone: Self.zone))
+        // Up for two hours and asleep again, or back to bed after breakfast: still the same night.
+        #expect(NightLook.isWorthIt([part("00:30", "04:10"), part("06:00", "08:00")], after: at("04:10"), now: at("08:05"), timeZone: Self.zone))
+        #expect(NightLook.isWorthIt([part("00:30", "06:30"), part("08:15", "09:45")], after: at("06:30"), now: at("09:50"), timeZone: Self.zone))
     }
 
     @Test("Until the night is over, Sleep and Recovery are about right")

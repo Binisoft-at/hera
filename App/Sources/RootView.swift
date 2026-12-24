@@ -73,6 +73,7 @@ struct PlacePage: View {
         case .metric(let metric): MetricDetailView(metric: metric)
         case .allMetrics: AllMetricsView()
         case .programs: ProgramsView()
+        case .startSession: StartSessionView()
         case .program(let key): ProgramDetailView(key: key)
         case .biomarkers: BiomarkersView()
         case .biomarker(let id): BiomarkerDetailView(id: id)
@@ -162,7 +163,7 @@ private struct MacPages: View {
                     row(tr("Programs", "Programme"), "flag", .programs)
                     row(tr("Lab values", "Laborwerte"), "testtube.2", .biomarkers)
                     row(tr("Patterns", "Muster"), "point.3.connected.trianglepath.dotted", .insights)
-                    row(tr("Binisoft apps", "Binisoft-Apps"), "square.stack.3d.up", .apps)
+                    if !SiblingApps.known.isEmpty { row(tr("Binisoft apps", "Binisoft-Apps"), "square.stack.3d.up", .apps) }
                     row(tr("What the numbers mean", "Was die Zahlen bedeuten"), "questionmark.circle", .guide)
                 } header: {
                     Text(tr("More", "Mehr")).foregroundStyle(Palette.label)

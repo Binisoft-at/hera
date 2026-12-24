@@ -27,6 +27,8 @@ struct MetricDetailView: View {
     }
 
     private var metric: MetricID { chosen ?? opened }
+    /// Without the numbers only another app could fill.
+    private var shownFamily: [MetricID] { family.filter { $0 == metric || $0.isOffered(hasData: !app.health[$0].isEmpty) } }
     private var pillar: HealthPillar? { HealthPillar.allCases.first { $0.metric == metric } }
 
     var body: some View {
@@ -119,8 +121,8 @@ struct MetricDetailView: View {
     @ViewBuilder private var chips: some View {
         if let group {
             group
-        } else if family.count > 1 {
-            ChipRow(items: family, selection: Binding { metric } set: { chosen = $0 }, title: { $0.shortTitle }, symbol: { $0.symbol }, spoken: { $0.title })
+        } else if shownFamily.count > 1 {
+            ChipRow(items: shownFamily, selection: Binding { metric } set: { chosen = $0 }, title: { $0.shortTitle }, symbol: { $0.symbol }, spoken: { $0.title })
                 // It scrolls under the edges of the screen, and its first chip stands exactly above the cards.
                 .contentMargins(.horizontal, Space.page - Space.large, for: .scrollContent)
                 .padding(.horizontal, -Space.page)
@@ -289,8 +291,10 @@ struct MetricEmptyCard: View {
                     EmptyHint(symbol: metric.symbol, title: tr("No value yet", "Noch kein Wert"), message: source,
                               actionTitle: tr("Open today's journal", "Heutiges Journal öffnen"), action: { app.openTodaysJournal() }, hera: .uncertain)
                 } else if metric.info.group == .food {
+                    let hasNina = SiblingApps.knows(.nina)
                     EmptyHint(symbol: metric.symbol, title: tr("Nothing logged yet", "Noch nichts eingetragen"), message: source,
-                              actionTitle: tr("See connected apps", "Verbundene Apps ansehen"), action: { app.open(.apps) }, hera: .uncertain)
+                              actionTitle: hasNina ? tr("See connected apps", "Verbundene Apps ansehen") : tr("How that works", "So geht das"),
+                              action: { app.open(hasNina ? .apps : .guideTopic(.healthReading)) }, hera: .uncertain)
                 } else if metric.info.group == .life {
                     EmptyHint(symbol: metric.symbol, title: tr("No data yet", "Noch keine Daten"), message: source,
                               actionTitle: tr("See connected apps", "Verbundene Apps ansehen"), action: { app.open(.apps) }, hera: .uncertain)

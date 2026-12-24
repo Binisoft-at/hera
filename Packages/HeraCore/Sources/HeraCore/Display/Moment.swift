@@ -95,8 +95,9 @@ public struct HeraMoment: Sendable {
             }
         }
         // The Health Monitor's values come with the range their engine worked out.
+        // "Usual" needs a week: before that it would be one single night.
         for tile in record.tiles where tile.range.value != nil {
-            facts.append(HeraFacts.metric(tile.metric, tile.range.value, day: day, typical: tile.range.median, low: tile.range.low, high: tile.range.high))
+            facts.append(HeraFacts.metric(tile.metric, tile.range.value, day: day, typical: tile.range.low == nil ? nil : tile.range.median, low: tile.range.low, high: tile.range.high))
         }
         let known = Set(facts.compactMap(\.metric))
         for metric in Self.extraMetrics where !known.contains(metric) {

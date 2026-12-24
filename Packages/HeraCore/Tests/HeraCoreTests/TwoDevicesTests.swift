@@ -64,6 +64,20 @@ struct TwoDevicesTests {
         #expect(both.labUnits == ["ldl": "mmol/l", "crp": "mg/l"])
     }
 
+    @Test("A group with a Health Score survives a device that still runs version 8")
+    func groups() throws {
+        // Version 8 reads `metrics` strictly and drops every group when one name is unknown to it.
+        struct Old: Codable { var id: UUID, title: String, symbol: String, metrics: [String], isOnHome: Bool }
+        let group = OwnGroup(title: "Mine", metrics: [.healthScore, .hrv, .soulScore, .steps], isOnHome: true), data = try JSONEncoder().encode([group])
+        let old = try JSONDecoder().decode([Old].self, from: data)
+        #expect(old.map(\.metrics) == [["hrv", "steps"]] && old.first?.title == "Mine" && old.first?.isOnHome == true)
+        #expect(try JSONDecoder().decode([OwnGroup].self, from: data) == [group])
+        // What the old one writes back has lost only what it didn't know.
+        #expect(try JSONDecoder().decode([OwnGroup].self, from: JSONEncoder().encode(old)).first?.metrics == [.hrv, .steps])
+        let newer = #"[{"id":"\#(UUID().uuidString)","title":"A","symbol":"star","metrics":["hrv","somethingNew"],"isOnHome":false}]"#
+        #expect(try JSONDecoder().decode([OwnGroup].self, from: Data(newer.utf8)).first?.metrics == [.hrv])
+    }
+
     @Test("A layout from a newer version is read as far as it is known")
     func unknownCards() throws {
         let layout = try JSONDecoder().decode(HomeLayout.self, from: Data(#"{"cards":["tonight","somethingNew","plan"],"hidden":["plan","x"],"favourites":["hrv","nope"]}"#.utf8))

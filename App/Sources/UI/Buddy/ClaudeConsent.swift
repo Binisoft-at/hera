@@ -12,6 +12,13 @@ struct ClaudeConsentView: View {
     private var hides: Bool { app.buddy.settings.hidesHealthDataFromCloud }
     /// Claude was on, and the person changed the model or what is held back.
     private var isRenewal: Bool { app.buddy.settings.usesCloud }
+    /// Why Hera asks once more.
+    private var renewal: String {
+        guard app.buddy.settings.hasOlderConsent else { return tr("You changed something, so I ask again.", "Du hast etwas geändert, darum frage ich noch einmal.") }
+        return hides ? tr("This text has changed with the update, so I ask again.", "Dieser Text hat sich mit dem Update geändert, darum frage ich noch einmal.")
+            : tr("New: when you go on in a chat, its last questions and answers go along again. So I ask again.",
+                 "Neu: Fragst du in einem Chat weiter, gehen seine letzten Fragen und Antworten noch einmal mit. Darum frage ich noch einmal.")
+    }
 
     var body: some View {
         SettingsForm(title: tr("Agree", "Zustimmen")) {
@@ -46,7 +53,7 @@ struct ClaudeConsentView: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             if isRenewal {
-                Text(tr("You changed something, so I ask again.", "Du hast etwas geändert, darum frage ich noch einmal."))
+                Text(renewal)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Palette.worse)
             }

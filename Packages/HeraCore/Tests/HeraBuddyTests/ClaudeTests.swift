@@ -493,10 +493,10 @@ import Testing
         settings.cloudModelID = "model-a"
         #expect(!settings.hasConsent && BrainLadder.steps(for: .question(hasLocalAnswer: false), settings: settings, availability: there) == [.templates])
         settings.consent = HeraCloud.consent(for: settings, on: Sample.day)
-        #expect(BrainLadder.steps(for: .question(hasLocalAnswer: false), settings: settings, availability: there) == [.cloud, .templates])
+        #expect(!settings.hasOlderConsent && BrainLadder.steps(for: .question(hasLocalAnswer: false), settings: settings, availability: there) == [.cloud, .templates])
         // An older yes didn't cover that earlier questions go along again.
         settings.consent?.version = 3
-        #expect(!settings.hasConsent && CloudConsent.currentVersion == 4)
+        #expect(!settings.hasConsent && settings.hasOlderConsent && CloudConsent.currentVersion == 4)
     }
 
     @Test func tokensOfTheMonth() throws {

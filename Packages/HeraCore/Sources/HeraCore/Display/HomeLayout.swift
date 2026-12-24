@@ -16,6 +16,33 @@ public struct OwnGroup: Codable, Equatable, Identifiable, Sendable {
         self.metrics = metrics
         self.isOnHome = isOnHome
     }
+
+    private enum Keys: String, CodingKey { case id, title, symbol, metrics, all, isOnHome }
+
+    /// Hera 1.0.0 (8) drops all groups when it meets a metric it doesn't know, and would send the empty list to every other device.
+    /// So `metrics` holds only what it knows, and `all` the whole group.
+    private static let unknownTo8: Set<MetricID> = [.healthScore, .bodyScore, .mindScore, .soulScore]
+
+    public init(from decoder: any Decoder) throws {
+        let box = try decoder.container(keyedBy: Keys.self)
+        id = try box.decode(UUID.self, forKey: .id)
+        title = try box.decode(String.self, forKey: .title)
+        symbol = try box.decode(String.self, forKey: .symbol)
+        let names = try (try? box.decode([String].self, forKey: .all)) ?? box.decode([String].self, forKey: .metrics)
+        // A metric of a newer version is left out and doesn't cost the group.
+        metrics = names.compactMap(MetricID.init(rawValue:))
+        isOnHome = try box.decode(Bool.self, forKey: .isOnHome)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var box = encoder.container(keyedBy: Keys.self)
+        try box.encode(id, forKey: .id)
+        try box.encode(title, forKey: .title)
+        try box.encode(symbol, forKey: .symbol)
+        try box.encode(metrics.filter { !Self.unknownTo8.contains($0) }, forKey: .metrics)
+        try box.encode(metrics.map(\.rawValue), forKey: .all)
+        try box.encode(isOnHome, forKey: .isOnHome)
+    }
 }
 
 /// Cards of the Home page.

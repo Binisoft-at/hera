@@ -88,7 +88,10 @@ struct ClaudeSettingsView: View {
                     .disabled(isTesting)
                     .listRowInsets(EdgeInsets())
             } footer: {
-                SettingsFooter(needsNewConsent
+                SettingsFooter(needsNewConsent && app.buddy.settings.hasOlderConsent
+                    ? tr("Claude is waiting, because the text you agreed to has changed with the update. The next page shows what applies now.",
+                         "Claude wartet, weil sich der Text, dem du zugestimmt hast, mit dem Update geändert hat. Auf der nächsten Seite steht, was jetzt gilt.")
+                    : needsNewConsent
                     ? tr("Claude is waiting, because you changed something. The next page shows what it would get now.",
                          "Claude wartet, weil du etwas geändert hast. Die nächste Seite zeigt, was Claude jetzt bekommen würde.")
                     : tr("The next page shows which values Claude would get. Nothing is sent before you agree there.",

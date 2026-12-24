@@ -50,6 +50,24 @@ struct CircleLinkTests {
         #expect(try CircleCard.read(#require(guest.bond).open(parcel, after: nil, crypto: crypto).content, now: now).name == "Lena")
     }
 
+    @Test("A new name arrives, and a name of my own for somebody stays")
+    func names() throws {
+        func card(_ link: CircleLink) -> CircleCard { CircleCard(state: .sharing, name: link.ownName, made: now) }
+        var host = try CircleLink.invite(ownName: "Lena", choice: some, sender: device, now: now, crypto: crypto)
+        var guest = try CircleLink.accept(try #require(host.invite), ownName: "Jonas", choice: some, sender: device, now: now, crypto: crypto)
+        try host.take(reply: #require(guest.answer).sealed, crypto: crypto)
+        host.isConfirmed = true
+        guest.heardFrom(card(host))
+        (host.ownName, guest.ownName) = ("Leni", "Joni")
+        guest.heardFrom(card(host))
+        host.heardFrom(card(guest))
+        #expect(guest.name == "Leni" && host.name == "Joni")
+        host.name = "Brother"
+        guest.ownName = "Jo"
+        host.heardFrom(card(guest))
+        #expect(host.name == "Brother")
+    }
+
     @Test("The second person with the same invitation is turned away")
     func onlyOnce() throws {
         var host = try CircleLink.invite(ownName: "Lena", choice: some, sender: device, now: now, crypto: crypto)

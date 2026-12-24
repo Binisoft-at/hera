@@ -283,7 +283,7 @@ public enum HeraAnswers {
     }
 
     /// The highest and the lowest part. nil when there is nothing to compare.
-    private static func extremes(_ prefix: String, _ symbol: String, _ voice: HeraVoice) -> BuddyLine? {
+    static func extremes(_ prefix: String, _ symbol: String, _ voice: HeraVoice) -> BuddyLine? {
         let parts = voice.context.facts.filter { $0.id.hasPrefix(prefix) && $0.number != nil }.sorted { ($0.number ?? 0) > ($1.number ?? 0) }
         guard let best = parts.first, let last = parts.last, best.number != last.number else { return nil }
         // "Part of the Health Score: Maria, How you feel" is for the list of facts.

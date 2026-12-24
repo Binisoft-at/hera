@@ -105,7 +105,7 @@ private struct HealthStepRow: View {
     private func act() {
         switch step.action {
         case .program(let key): app.open(.program(key: key))
-        case .session: app.open(.programs)
+        case .session: app.open(.startSession)
         case .goal(let metric, let value): if let known = goal(for: metric) { app.open(.goal(key: known.key)) } else { setGoal(metric, value) }
         case .question(let id): if isAsked(id) { app.show(.journal) } else { ask(id) }
         case .sister(let sibling, let url):

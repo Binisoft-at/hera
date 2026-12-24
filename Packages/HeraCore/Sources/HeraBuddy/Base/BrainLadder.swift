@@ -91,6 +91,9 @@ public struct BrainSettings: Codable, Equatable, Sendable {
         consent?.covers(provider: cloudProvider, modelID: cloudModelID, includesHealthData: !hidesHealthDataFromCloud) ?? false
     }
 
+    /// The person changed nothing: the text they agreed to is an older one.
+    public var hasOlderConsent: Bool { consent.map { $0.version < CloudConsent.currentVersion } ?? false }
+
     /// Turning the cloud off takes the consent with it. The app deletes the key and the cloud chats.
     public mutating func turnCloudOff() {
         usesCloud = false

@@ -34,6 +34,8 @@ enum AppPlace: Identifiable, Hashable {
     case metric(MetricID)
     case allMetrics
     case programs
+    /// All sessions that can start right away.
+    case startSession
     case program(key: String)
     case biomarkers
     case biomarker(String)
@@ -94,7 +96,7 @@ enum AppPlace: Identifiable, Hashable {
     var isPage: Bool {
         switch self {
         case .metric, .allMetrics, .programs, .program, .biomarkers, .biomarker, .contributor, .labReport, .confidence, .workout, .workouts, .insights, .apps, .guide,
-             .guideTopic, .healthPart, .circle, .friend, .profile: true
+             .guideTopic, .healthPart, .circle, .friend, .profile, .startSession: true
         default: false
         }
     }
