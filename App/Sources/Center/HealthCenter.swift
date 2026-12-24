@@ -28,7 +28,7 @@ final class HealthCenter {
     private(set) var insights: InsightRun?
     private(set) var isSearchingPatterns = false
     /// The other Binisoft apps: when each last wrote, and what couldn't be read.
-    private(set) var apps = AppsState()
+    var apps = AppsState()
     private(set) var span: ClosedRange<DayKey>?
     /// Why earlier scores have changed, until the person has seen it.
     private(set) var changedScores: FullRunReason?
@@ -38,7 +38,9 @@ final class HealthCenter {
     /// The last calculation broke off with an error.
     private(set) var hasFailed = false
     /// Counts up with every new result, so pages can animate and caches notice.
-    private(set) var version = 0
+    var version = 0
+    /// When the person last changed something the scores stand on. The watch calculates the night with it too.
+    @ObservationIgnored private(set) var personChangedAt: Date?
 
     let isDemo: Bool
     /// The Mac shows what the iPhone calculated; it has no Apple Health and never calculates itself.
@@ -180,6 +182,7 @@ final class HealthCenter {
         span = try? await archive.healthSpan()
         guard !isDemo else { return }
         apps.load()
+        rememberApps()
         changedScores = UserDefaults.standard.string(forKey: Self.changedScoresKey).flatMap { FullRunReason(rawValue: $0) }
     }
 
@@ -223,6 +226,11 @@ final class HealthCenter {
     /// Before the app has finished launching: Apple Health starts Hera in the background and expects her to listen right away.
     func listen() {
         guard let sync else { return }
+        sync.isNightOpen = { [weak self] in
+            guard let self else { return false }
+            guard let night = records[DayKey(Date())]?.night else { return true }
+            return Date().timeIntervalSince(night.wokeUp) < 3 * 3_600
+        }
         sync.onNewDays = { [weak self] first in
             guard let self else { return }
             await open()
@@ -262,7 +270,8 @@ final class HealthCenter {
     func planBackgroundWork() {
         guard let sync, sync.hasAccessBeenAsked else { return }
         HealthSync.scheduleBackgroundTasks(needsLong: sync.hasOpenHistory || isCalculating,
-                                           next: WakeHabit.nextLook(self[.wakeTime], alarm: MorningCenter.wake?.nextAlarm, now: Date()))
+                                           next: WakeHabit.nextLook(self[.wakeTime], alarm: MorningCenter.wake?.nextAlarm,
+                                                                    isNightKnown: records[DayKey(Date())]?.night != nil, now: Date()))
     }
 
     /// iOS gives Hera time while nobody uses her: seconds, or with `isLong` minutes on the charger.
@@ -344,7 +353,15 @@ final class HealthCenter {
     /// Called for everything the person changes.
     func personChanged(_ change: DataChange) {
         guard !isMirror else { onResult?(); return }
-        if change.isFull { recalculate(from: nil) } else if let from = change.from { recalculate(from: from, corrects: true) }
+        if change.isFull || change.from != nil { personChangedAt = Date() }
+        if change.isFull {
+            recalculate(from: nil)
+        } else if let from = change.from {
+            recalculate(from: from, corrects: true)
+        } else if change.touchesStanding {
+            // With the days it is worked out anyway.
+            refreshStanding()
+        }
         if change.touchesPatterns { searchPatterns(after: .seconds(4)) }
         if change == .display { onResult?() }
     }
@@ -403,6 +420,7 @@ final class HealthCenter {
             bioAge = result.bioAge
             standing = result.health
             tonight = result.tonight
+            hasFailed = false
             version += 1
             let seconds = Date().timeIntervalSince(started)
             AppLog.info("Calculated \(result.range.upperBound - result.range.lowerBound + 1) days in \(String(format: "%.1f", seconds)) s", category: "scores")
@@ -417,6 +435,7 @@ final class HealthCenter {
         } catch is CancellationError {
             AppLog.notice("A calculation was interrupted", category: "scores")
         } catch {
+            hasFailed = true
             AppLog.error("The scores couldn't be calculated: \(error.localizedDescription)", category: "scores")
         }
     }
@@ -459,8 +478,10 @@ final class HealthCenter {
     func scanApps() async {
         guard !isDemo, let realArchive, let root = AppsState.folder else { return }
         await readSerena()
+        await readSisters()
         let known = (try? await realArchive.hasFiles()) == false ? [:] : apps.seen
         let scan = await Task.detached(priority: .utility) { ExchangeFolders.scan(root: root, known: known, ownFolder: AppInfo.name) }.value
+        defer { rememberApps() }
         guard !scan.files.isEmpty else { return apps.take(scan) }
         do {
             try await realArchive.store(files: scan.files)
@@ -471,6 +492,13 @@ final class HealthCenter {
         } catch {
             AppLog.error("Day files couldn't be saved: \(error.localizedDescription)", category: "apps")
         }
+    }
+
+    /// From now on Hera may name them. On the Mac only Serena's nights tell that she is there.
+    private func rememberApps() {
+        var known = Set(SiblingApp.allCases.filter(apps.isConnected))
+        if serenasFormula != nil { known.insert(.serena) }
+        SiblingApps.remember(known)
     }
 
     /// Takes over Serena's sleep numbers when her file has changed, and asks for the calculation they need. One look after the other.
@@ -488,6 +516,7 @@ final class HealthCenter {
     private func takeSerena(from root: URL) async {
         guard !isSerenaPaused, let look = try? await calculator.readSerena(in: root) else { return }
         apps.take(look)
+        rememberApps()
         guard let first = look.changedFrom else { return }
         AppLog.info("Serena's sleep numbers have changed", category: "apps")
         // The newest days don't wait until the whole past can be calculated.
@@ -550,6 +579,7 @@ final class HealthCenter {
             insights = nil
             tonight = TonightPlan()
             span = nil
+            hasFailed = false
             changesScores = nil
             setChangedScores(nil)
             version += 1

@@ -24,6 +24,11 @@ final class HealthSync {
     private(set) var firstDay: DayKey?
     private var progress = ReadingProgress()
     private(set) var lastRead: Date?
+    /// The last night alone was read then, before everything else.
+    private var nightReadAt: Date?
+    struct PastReading: Equatable { var done, total: Int }
+    /// Days of the past read so far, also while newer ones come in between. nil while none are read.
+    private(set) var past: PastReading?
     /// The person shared only the last 30 days (iOS 27).
     private(set) var sharedSince: DayKey?
     private(set) var problems: [String] = []
@@ -35,7 +40,7 @@ final class HealthSync {
     /// Another part of the past is in the archive, and with `isComplete` all of it. Then it's calculated in one go.
     var onPast: ((_ isComplete: Bool) async -> Void)?
     var onProfile: ((HealthReader) async -> Void)?
-    /// Tonight's sleep may still change.
+    /// Today's night isn't there yet, or it ended only a moment ago and may still change. Then it goes before everything else.
     @ObservationIgnored var isNightOpen: () -> Bool = { false }
 
     private let store = HKHealthStore()
@@ -104,16 +109,8 @@ final class HealthSync {
     /// Nobody waits for a reading of years in the background, and iOS would stop it after seconds.
     var hasTime: Bool { isResting || UIApplication.shared.applicationState != .background }
 
-    struct PastReading: Equatable { var done, total: Int }
-
-    /// Days of the past read so far. nil while none are read.
-    var past: PastReading? {
-        guard case .readingHistory(let done, let total) = phase else { return nil }
-        return PastReading(done: done, total: total)
-    }
-
-    /// From when the newest values are.
-    var freshAt: Date? { lastRead }
+    /// When Apple Health was read for the numbers of the night.
+    var freshAt: Date? { [nightReadAt, lastRead].compactMap { $0 }.max() }
 
     /// 0…1 for the progress line on Home.
     var historyProgress: Double? {
@@ -159,7 +156,10 @@ final class HealthSync {
                 await checkArchive()
                 while begun < wanted, !Task.isCancelled {
                     begun = Date()
-                    guard await readNew() else { begun = .distantPast; break }
+                    let isRead = await readNew()
+                    // Only what the person can't explain is a problem: not a locked iPhone, and not a single kind that couldn't be read.
+                    hasFailed = !isRead && phase != .waitingForUnlock && !Task.isCancelled
+                    guard isRead else { begun = .distantPast; break }
                 }
                 newest = nil
             }
@@ -187,6 +187,8 @@ final class HealthSync {
         guard UIApplication.shared.isProtectedDataAvailable else { phase = .waitingForUnlock; return false }
         phase = .readingNew
         let started = Date(), today = DayKey(started)
+        let knowsNight = await readNight(today, started)
+        guard phase != .waitingForUnlock, !Task.isCancelled else { return false }
         await checkSharedHistory()
         await onProfile?(reader)
         var due = today - (Self.firstLookDays - 1)
@@ -200,13 +202,26 @@ final class HealthSync {
         let changes = HealthChanges(store: store, archive: archive), found = await changes.look()
         // On a flight to the west the phone may have seen tomorrow already. It begins again where the person is now.
         let newest = (try? await archive.healthSpan())?.upperBound ?? today
-        guard await read(from, newest > today ? today + 1 : today) else { return false }
+        guard let changed = await read(from, newest > today ? today + 1 : today) else { return false }
         keep { if $0.oldest == nil { $0.reached(from) } else { $0.readAgain(from: due, upToDate: from) } }
         freshSince = from
         lastRead = started
         defaults.set(started, forKey: Key.lastRead)
-        await onNewDays?(from)
+        // After the night only what else is new has to be calculated.
+        if let first = knowsNight ? changed.first : from { await onNewDays?(first) }
         if let found, await readChanged(found.changes, before: from) { await changes.finish(found) }
+        return true
+    }
+
+    /// The night on its own: a few questions for two days, so it is calculated and on the watch while the rest is still being read.
+    /// True when it was read.
+    private func readNight(_ today: DayKey, _ started: Date) async -> Bool {
+        // After a break the days in between are missing, and a night without them would get another score a moment later.
+        guard oldestRead != nil, let lastRead, DayKey(lastRead) >= today - 1, isNightOpen() else { return false }
+        guard await read(today - 1, today, scope: HealthPart.night) != nil else { return false }
+        nightReadAt = started
+        AppLog.info("Health: the night read in \(String(format: "%.1f", Date().timeIntervalSince(started))) s", category: "health")
+        await onNewDays?(today - 1)
         return true
     }
 
@@ -221,7 +236,7 @@ final class HealthSync {
             return true
         }
         for stretch in days.stretches(longest: Self.stretch) {
-            guard await read(stretch.lowerBound, stretch.upperBound) else { return false }
+            guard await read(stretch.lowerBound, stretch.upperBound) != nil else { return false }
         }
         await onNewDays?(first)
         return true
@@ -234,6 +249,8 @@ final class HealthSync {
         history = Task {
             let isComplete = await readHistory()
             history = nil
+            // Before the calculation begins, which has a ring of its own.
+            past = nil
             if newest == nil, phase != .waitingForUnlock { phase = .idle }
             // Calculating all of it takes a while too, and new values can be read in the meantime.
             if isComplete { await onPast?(true) }
@@ -251,15 +268,15 @@ final class HealthSync {
         var hasRead = false
         while hasOpenHistory, let first = historyStart, let oldest = oldestRead {
             guard !Task.isCancelled, hasTime else { return false }
+            showHistory()
             // New values go first.
             if let newest {
                 await newest.value
                 continue
             }
             guard phase != .waitingForUnlock else { return false }
-            showHistory()
             let last = oldest - 1, from = max(first, last - (Self.stretch - 1))
-            guard await read(from, last) else { return false }
+            guard await read(from, last) != nil else { return false }
             await onPast?(false)
             // Something that was read before has changed in the meantime: then it goes on from there.
             guard oldestRead == oldest else { continue }
@@ -272,9 +289,10 @@ final class HealthSync {
     }
 
     private func showHistory() {
-        guard hasOpenHistory, newest == nil, phase != .waitingForUnlock, let first = historyStart, let oldest = oldestRead else { return }
-        let today = DayKey(Date())
-        phase = .readingHistory(done: today - oldest, total: today - first)
+        guard hasOpenHistory, let first = historyStart, let oldest = oldestRead else { return }
+        let today = DayKey(Date()), now = PastReading(done: today - oldest, total: today - first)
+        past = now
+        if newest == nil, phase != .waitingForUnlock { phase = .readingHistory(done: now.done, total: now.total) }
     }
 
     /// Finds out how far the values go back, and whether there is a kind that wasn't there before, because the person allowed it later
@@ -309,38 +327,44 @@ final class HealthSync {
         defaults.set(try? JSONEncoder().encode(progress), forKey: Key.progress)
     }
 
-    /// Reads a stretch into the archive. What can't be read keeps its earlier values. False when nothing was stored.
-    private func read(_ first: DayKey, _ last: DayKey) async -> Bool {
+    /// The first day that has something new. nil when Hera knew all of it.
+    private struct Changed { var first: DayKey? }
+
+    /// Reads a stretch into the archive. What can't be read, or isn't in `scope`, keeps its earlier values. nil when nothing was stored.
+    private func read(_ first: DayKey, _ last: DayKey, scope: Set<HealthPart>? = nil) async -> Changed? {
         // Days that were read before keep their time zone, so a flight doesn't move the nights at home.
         let stored = Dictionary(((try? await archive.healthDays(from: first - 1, to: last + 1)) ?? []).map { ($0.day, $0) }) { _, new in new }
-        var result = await reader.read(first, last, known: stored.mapValues(\.timeZone))
-        guard !Task.isCancelled else { return false }
+        var result = await reader.read(first, last, known: stored.mapValues(\.timeZone), scope: scope)
+        guard !Task.isCancelled else { return nil }
         guard !result.isLocked, UIApplication.shared.isProtectedDataAvailable else {
             phase = .waitingForUnlock
-            return false
+            return nil
         }
         problems = Dictionary(grouping: result.missing.keys) { result.missing[$0] ?? "" }.map { reason, parts in
             "\(Set(parts.map(\.title)).sorted().joined(separator: ", ")): \(reason)"
         }.sorted()
         if !result.missing.isEmpty { AppLog.warning("Health: \(result.missing.count) kinds of data couldn't be read", category: "health") }
-        guard result.isUsable else { return false }
+        guard result.isUsable else { return nil }
+        let kept = result.skipped.union(result.missing.keys)
+        var changed = Changed()
         for index in result.days.indices {
             // A new day has nothing to keep, but what was made without a missing part goes.
             let day = result.days[index], earlier = stored[day.day] ?? HealthDay(day: day.day, timeZoneID: day.timeZoneID)
-            result.days[index].keep(Set(result.missing.keys), from: earlier)
+            result.days[index].keep(kept, from: earlier)
+            if changed.first == nil, stored[day.day]?.saysTheSame(as: result.days[index]) != true { changed.first = day.day }
         }
         do {
             try await archive.store(result.days)
         } catch {
             AppLog.error("Health: days couldn't be saved: \(error.localizedDescription)", category: "health")
-            return false
+            return nil
         }
         // Older days aren't read again by themselves. Forgotten types are looked for again on the next day.
         if !result.missingTypes.isEmpty, first <= DayKey(Date()) - Self.freshDays {
             missed.formUnion(result.missingTypes)
             await keep(kinds: await seenKinds().subtracting(missed))
         }
-        return true
+        return changed
     }
 
     /// iOS 27 can limit access to the last 30 days. Everything before is "not shared", not "no data".
@@ -360,7 +384,7 @@ final class HealthSync {
         for key in [Key.progress, Key.first, Key.lastRead] { defaults.removeObject(forKey: key) }
         progress = ReadingProgress()
         firstDay = nil
-        lastRead = nil
+        (lastRead, nightReadAt) = (nil, nil)
         freshSince = nil
         lookedBack = nil
     }
@@ -384,6 +408,7 @@ final class HealthSync {
         begun = .distantPast
         missed = []
         problems = []
+        (past, hasFailed) = (nil, false)
         phase = .notAsked
     }
 
@@ -415,7 +440,10 @@ final class HealthSync {
         }
         unlocked = NotificationCenter.default.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.phase == .waitingForUnlock else { return }
+                guard let self else { return }
+                // Whoever just got up unlocks the iPhone for the first time. What was read while the night went on is old then.
+                let isStale = self.isNightOpen() && self.freshAt.map { $0.timeIntervalSinceNow < -120 } ?? true
+                guard self.phase == .waitingForUnlock || isStale else { return }
                 Task { await self.refresh() }
             }
         }
@@ -449,7 +477,8 @@ final class HealthSync {
         let time = BackgroundTime("hera.health")
         Task {
             defer { time.end() }
-            try? await Task.sleep(for: .seconds(2))
+            // New sleep in the morning is waited for.
+            try? await Task.sleep(for: .seconds(isNightOpen() ? 0.5 : 2))
             let batch = pending
             pending = []
             // iOS only gives Hera a short time in the background.
@@ -460,6 +489,12 @@ final class HealthSync {
             await refresh(since: batch.map { $0.moment }.max() ?? Date())
             batch.forEach { $0.done() }
             limit.cancel()
+            // Somebody who has just got up often picks up the iPhone a moment later, and then the night is read at once.
+            while phase == .waitingForUnlock, isNightOpen(), !time.isOver {
+                try? await Task.sleep(for: .seconds(1))
+                if newest == nil, UIApplication.shared.isProtectedDataAvailable { await refresh() }
+            }
+            await newest?.value
         }
     }
 
@@ -518,6 +553,8 @@ final class HealthSync {
 @MainActor
 private final class BackgroundTime {
     private var id = UIBackgroundTaskIdentifier.invalid
+    /// iOS wants it back, or never gave any.
+    var isOver: Bool { id == .invalid }
 
     init(_ name: String) {
         id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in self?.end() }
@@ -527,22 +564,6 @@ private final class BackgroundTime {
         guard id != .invalid else { return }
         UIApplication.shared.endBackgroundTask(id)
         id = .invalid
-    }
-}
-
-/// A completion handler of the system, callable from any thread and only once.
-final class OnceOnly: @unchecked Sendable {
-    private var handler: ((Bool) -> Void)?
-    private let lock = NSLock()
-
-    init(_ handler: @escaping (Bool) -> Void) { self.handler = handler }
-
-    func callAsFunction(_ success: Bool = true) {
-        lock.lock()
-        let call = handler
-        handler = nil
-        lock.unlock()
-        call?(success)
     }
 }
 
