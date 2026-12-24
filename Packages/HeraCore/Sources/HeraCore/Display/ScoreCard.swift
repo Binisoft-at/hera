@@ -56,6 +56,8 @@ public struct ScoreCard: Equatable, Identifiable, Sendable {
     public var valueText: String { result.kind.metric.text(result.value) }
     /// "learning 3/7", "so far" while the day runs; nil when there is nothing to add.
     public var stateText: String? { result.state.longNote }
+    /// The same in words, for VoiceOver.
+    public var spokenNote: String? { result.state.spokenNote }
 
     public init(result: ScoreResult, word: String, summary: String, rows: [Row]) {
         self.result = result
