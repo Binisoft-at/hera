@@ -15,18 +15,23 @@ extension BuddyCenter {
     var namerKey: String { namers.map { $0 == .cloud ? "cloud" : "device" }.joined(separator: "+") }
 
     /// `found` gets each match as soon as it is there. It has to check it, and says whether it was taken.
-    func nameTests(_ results: [LabResult], library: LabLibrary, found: (_ markerId: String, _ results: [UUID]) -> Bool) async {
-        var open = LabNaming.questions(results)
+    /// - Returns: false when a model couldn't be asked, so that the names left over are worth another try.
+    @discardableResult
+    func nameTests(_ results: [LabResult], library: LabLibrary, found: (_ markerId: String, _ results: [UUID]) -> Bool) async -> Bool {
+        var open = LabNaming.questions(results), hasAnswer = true
         for brain in namers where !open.isEmpty && !Task.isCancelled {
             var matches: [Int: String] = [:]
             switch brain {
             case .onDevice: matches = await namesOnDevice(open, results, library)
-            case .cloud: matches = await namesFromClaude(open, library)
+            case .cloud:
+                let answer = await namesFromClaude(open, library)
+                (matches, hasAnswer) = (answer ?? [:], answer != nil)
             case .templates: break
             }
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return false }
             open.removeAll { question in matches[question.id].map { found($0, question.results) } ?? false }
         }
+        return hasAnswer && !Task.isCancelled
     }
 
     /// One name after the other. The small model can't hold the whole list, so it chooses from the few tests that fit.
@@ -41,15 +46,20 @@ extension BuddyCenter {
         return matches
     }
 
-    private func namesFromClaude(_ questions: [LabNameQuestion], _ library: LabLibrary) async -> [Int: String] {
-        guard let key = SecretStore.text(.claude), !settings.cloudModelID.isEmpty else { return [:] }
+    /// nil when there was no answer. An empty one says that Claude knows none of them.
+    private func namesFromClaude(_ questions: [LabNameQuestion], _ library: LabLibrary) async -> [Int: String]? {
+        guard let key = SecretStore.text(.claude), !settings.cloudModelID.isEmpty else { return nil }
         do {
             let turn = try await send(.labNames(questions, library: library, model: model(settings.cloudModelID)), key: key)
-            guard case .finished = turn.stop else { return [:] }
-            return LabNaming.read(turn.text)
+            switch turn.stop {
+            case .finished: return LabNaming.read(turn.text)
+            case .schemaFailed: return nil
+            // The same names would end the same way, and every try costs money.
+            default: return [:]
+            }
         } catch {
             AppLog.notice("Claude didn't match the names: \(ClaudeClient.failure(error))", category: "labs")
-            return [:]
+            return nil
         }
     }
 }
@@ -110,7 +120,7 @@ extension AppModel {
         let open = before.flatMap(\.results).filter { $0.markerId == nil && !asked.contains(mark($0)) }
         guard !open.isEmpty else { return }
         var new = before, names: [String: String] = [:]
-        await buddy.nameTests(open, library: library) { marker, results in
+        let hasAnswer = await buddy.nameTests(open, library: library) { marker, results in
             var isTaken = false
             for report in new.indices {
                 for index in new[report].results.indices where results.contains(new[report].results[index].id) {
@@ -122,8 +132,10 @@ extension AppModel {
             }
             return isTaken
         }
-        asked.formUnion(open.map { mark($0) })
-        UserDefaults.standard.set(asked.sorted(), forKey: Self.askedKey)
+        if hasAnswer {
+            asked.formUnion(open.map { mark($0) })
+            UserDefaults.standard.set(asked.sorted(), forKey: Self.askedKey)
+        }
         // Only reports nobody changed in the meantime.
         let now = Dictionary(store.labReports.map { ($0.id, $0) }) { first, _ in first }
         let changed = zip(before, new).filter { $0 != $1 && now[$0.id] == $0 }.map { $0.1 }

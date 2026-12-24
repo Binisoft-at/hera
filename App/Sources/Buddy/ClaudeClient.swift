@@ -37,21 +37,29 @@ struct ClaudeClient: Sendable {
     /// The model doesn't take something in the request. The same one without it may work.
     private struct NotTaken: Error { let rest: ClaudeRequest }
 
-    /// One request, read as it is written. Tries again when Claude is busy.
-    /// - Parameter onRetry: what `onEvent` got so far doesn't count any more; everything comes again.
-    func turn(_ request: ClaudeRequest, onRetry: @MainActor () -> Void, onEvent: @MainActor (ClaudeStreamEvent) -> Void) async throws -> ClaudeTurn {
+    /// One request, read as it is written. Tries again when Claude is busy or the answer can't be used.
+    /// - Parameter onRetry: what `onEvent` got so far doesn't count any more; everything comes again. Gets the answer that couldn't be used,
+    ///   because it was paid for too.
+    func turn(_ request: ClaudeRequest, onRetry: @MainActor (ClaudeTurn?) -> Void, onEvent: @MainActor (ClaudeStreamEvent) -> Void) async throws -> ClaudeTurn {
         var request = request, attempt = 0, isShortened = false
         while true {
             var hasStarted = false
-            do { return try await once(request, mayShorten: !isShortened, hasStarted: &hasStarted, onEvent: onEvent) } catch let refusal as NotTaken {
+            let useless: ClaudeTurn?, delay: Double
+            do {
+                let turn = try await once(request, mayShorten: !isShortened, hasStarted: &hasStarted, onEvent: onEvent)
+                guard !Task.isCancelled, let wait = turn.retryDelay(attempt: attempt) else { return turn }
+                (useless, delay) = (turn, wait)
+            } catch let refusal as NotTaken {
                 (request, isShortened) = (refusal.rest, true)
+                continue
             } catch {
                 let failure = Self.failure(error)
-                guard !Task.isCancelled, let delay = failure.retryDelay(attempt: attempt, hasStarted: hasStarted) else { throw failure }
-                attempt += 1
-                await onRetry()
-                try await Task.sleep(for: .seconds(delay))
+                guard !Task.isCancelled, let wait = failure.retryDelay(attempt: attempt, hasStarted: hasStarted) else { throw failure }
+                (useless, delay) = (nil, wait)
             }
+            attempt += 1
+            await onRetry(useless)
+            try await Task.sleep(for: .seconds(delay))
         }
     }
 

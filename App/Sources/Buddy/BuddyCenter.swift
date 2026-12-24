@@ -375,7 +375,8 @@ final class BuddyCenter {
     func ask(_ question: String) {
         let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !isWorking, !shelf.open.isFull else { return }
-        shelf.typed[shelf.openID] = nil
+        // A question from a button leaves alone what the person is still writing.
+        if shelf.typed[shelf.openID]?.trimmingCharacters(in: .whitespacesAndNewlines) == question { shelf.typed[shelf.openID] = nil }
         put(question)
     }
 
@@ -532,7 +533,8 @@ final class BuddyCenter {
                 var gate = SentenceGate(check: check), shown = ""
                 let request = talk.request(effort: writesProgram ? .medium : .low)
                 sent.add(request, chat: id)
-                let turn = try await client.turn(request, onRetry: {
+                let turn = try await client.turn(request, onRetry: { useless in
+                    if let useless { self.count(useless) }
                     // The answer starts again from its first word.
                     gate = SentenceGate(check: check)
                     shown = ""
@@ -712,7 +714,7 @@ final class BuddyCenter {
     /// One request beside the chat. It stands in the list of what was sent and in the month's tokens like every other.
     func send(_ request: ClaudeRequest, key: String) async throws -> ClaudeTurn {
         sent.add(request)
-        let turn = try await ClaudeClient(key: key).turn(request, onRetry: {}) { _ in }
+        let turn = try await ClaudeClient(key: key).turn(request, onRetry: { useless in if let useless { self.count(useless) } }) { _ in }
         count(turn)
         return turn
     }
