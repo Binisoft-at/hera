@@ -23,7 +23,8 @@ public struct ExchangeScan: Sendable {
 }
 
 /// Reads what the other Binisoft apps leave in the shared App Group folder. Each app only writes its own folder, and Hera
-/// writes nothing there: its numbers come from Apple Health and must not end up in another app's iCloud.
+/// writes no day files at all: her numbers come from Apple Health and must not end up in another app's iCloud. What George and Nina may
+/// know on this device is in a file of its own, see `SisterScoresOut`.
 public enum ExchangeFolders {
     /// Real files are a few KB. Anything larger is left out.
     public static let maxFileSize = 256 * 1024

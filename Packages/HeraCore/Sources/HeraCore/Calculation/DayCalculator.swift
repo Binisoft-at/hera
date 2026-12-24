@@ -25,6 +25,8 @@ public enum FullRunReason: String, Sendable {
     case settled
     /// Serena gives Hera her sleep numbers for the first time, or no longer.
     case serena, withoutSerena
+    /// Nina's nutrition scores have arrived. Only two months change, so this one needs no calculation of everything.
+    case nina
 
     public var notice: (title: String, text: String)? {
         switch self {
@@ -45,6 +47,10 @@ public enum FullRunReason: String, Sendable {
             (tr("Serena no longer sends your sleep", "Serena liefert deinen Schlaf nicht mehr"),
              tr("Hera calculates your nights herself again. Your earlier scores were calculated again, and some have changed a little.",
                 "Hera berechnet deine Nächte wieder selbst. Deine früheren Werte wurden neu berechnet, manche haben sich etwas geändert."))
+        case .nina:
+            (tr("Your Nutrition score now comes from Nina", "Dein Ernährungswert kommt jetzt von Nina"),
+             tr("Both apps now show the same number for a day. Some of the last two months have changed a little.",
+                "Beide Apps zeigen jetzt dieselbe Zahl für einen Tag. Manche aus den letzten zwei Monaten haben sich etwas geändert."))
         }
     }
 }
@@ -76,6 +82,12 @@ public actor DayCalculator {
     }
 
     let store: any DayStore
+    /// Runs that are going on. They work the Health Score out themselves.
+    private(set) var runs = 0
+    /// Goes up with every run that ends.
+    private(set) var ended = 0
+    /// Goes up with every wish for the Health Score alone.
+    var wishes = 0
 
     public init(store: any DayStore) { self.store = store }
 
@@ -115,6 +127,11 @@ public actor DayCalculator {
     /// must not change the morning.
     public func run(from first: DayKey?, inputs: CalculationInputs, corrects: Bool = false,
                     onProgress: (@Sendable (Double) -> Void)? = nil) async throws -> CalculationResult {
+        runs += 1
+        defer {
+            runs -= 1
+            ended += 1
+        }
         let today = inputs.today, fileDays = try await store.fileDays(), serena = await serenaBook(), state = await state()
         let span = try await store.healthSpan()
         let earliest = min(today, [span?.lowerBound, fileDays.map(\.day).min().flatMap { DayKey($0) }, inputs.firstOwnDay,
@@ -172,19 +189,19 @@ public actor DayCalculator {
             .update(isFull ? [] : try await store.bioAge(), today: BioWeek.day(at: inputs.now, timeZone: inputs.timeZone))
         try await store.store(bioAge: bio)
         series[.biologicalAge] = bio.series
+        let health = try await standing(inputs, series: series, today: kept.last)
+        series.take(health)
         series = series.filter { !$0.value.isEmpty }
         try await store.store(series: series)
+        try await store.cache(try JSONEncoder().encode(health), for: HealthHistory.key)
         // A complete run after the first six weeks fixes the history for good.
         if isFull { try await note(outcome) }
         if let open, isFull || open.from.map({ $0 >= min(start, first ?? start) }) ?? false, await openWork() == open {
             try await store.cache(nil, for: Self.openKey)
         }
         return CalculationResult(range: range, records: kept, series: series, bioAge: bio,
-                                 tonight: TonightPlan(kept.last, slim: before, context: context), isFull: isFull)
+                                 tonight: TonightPlan(kept.last, slim: before, context: context), isFull: isFull, health: health)
     }
-
-    /// The Health Score alone, after an answer or a corrected value that no other score needs.
-    public func refreshStanding(inputs: CalculationInputs) async throws -> HealthHistory { .empty }
 
     /// Bedtime, caffeine and energy for the hours ahead. Cheap; asked again whenever the app opens.
     public func tonight(_ record: DayRecord?, inputs: CalculationInputs) async throws -> TonightPlan {
@@ -255,6 +272,7 @@ public actor DayCalculator {
             guard let day = DayKey(text) else { continue }
             facts[day] = AppFacts.combine(day: day, files: files, timeZone: timeZones[day] ?? inputs.timeZone)
         }
+        for (day, score) in await sisterBook(.nina).byDay(.nutrition) where day >= start && day <= today { facts[day, default: AppFacts(day: day)].nutrition = score }
         return (slim, memories, inputs.context(facts: facts, fileDays: fileDays, frozen: frozen, nightEnds: nightEnds, serena: serena.byDay, outlook: serena.tonight))
     }
 

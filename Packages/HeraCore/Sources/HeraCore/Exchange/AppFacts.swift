@@ -42,6 +42,8 @@ public struct AppFacts: Codable, Hashable, Sendable {
     public var fat: Double?
     public var water: Double?
     public var weight: Double?
+    /// Her score of the day, from a file of its own, see `SisterScoreFile`. It takes the place of Hera's.
+    public var nutrition: SisterScore?
     /// "logged", "kcal_in_band", "protein_target", "on_plan", "water_target"
     public var foodHabits: [String] = []
     // George
@@ -142,6 +144,8 @@ public struct AppFacts: Codable, Hashable, Sendable {
         case (.serena, "sleep_quality"): sleep = sleep ?? .init(); sleep?.quality = value
         case (.serena, "bedtime"): sleep = sleep ?? .init(); sleep?.bedtime = value
         case (.serena, "wake_time"): sleep = sleep ?? .init(); sleep?.wakeTime = value
+        // These come in a file of their own, see `SisterScoreFile`. One source is enough.
+        case (.maria, "mind_score"), (.maria, "soul_score"), (.george, "fitness_score"), (.george, "fitness_strength"), (.george, "fitness_consistency"): break
         // Money in the bank says nothing about health, so it isn't even kept.
         case (.finn, _): break
         default:

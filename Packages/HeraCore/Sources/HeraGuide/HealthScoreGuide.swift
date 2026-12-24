@@ -1,8 +1,8 @@
 import HeraBase
 
 public extension MetricID {
-    /// Nothing calculates the Health Score yet. Until its page is there, no list and no search offers these numbers.
-    static let unfinished: Set<MetricID> = [.healthScore, .bodyScore, .mindScore, .soulScore]
+    /// Numbers nothing calculates yet. Until their page is there, no list and no search offers them.
+    static let unfinished: Set<MetricID> = []
 }
 
 extension ScoreGuide {
