@@ -15,9 +15,6 @@ struct HealthPage: View {
                 HealthRing(body: health.body.map(Double.init), mind: health.mind.map(Double.init), soul: health.soul.map(Double.init), value: health.value.map(Double.init),
                            size: 110 * WatchSize.scale, line: 11 * WatchSize.scale)
                     .paler(isOlder)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(MetricID.healthScore.title)
-                    .accessibilityValue(MetricID.healthScore.text(health.value.map(Double.init)))
                 VStack(spacing: 0) {
                     if let word = health.word { Text(word).font(.headline).foregroundStyle(Palette.text) }
                     if isOlder {
