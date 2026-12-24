@@ -19,6 +19,16 @@ struct LinkStateLabel: View {
     }
 }
 
+/// The row in Settings that leads to the people somebody shares with.
+extension SettingsLabel {
+    @MainActor static func circle(_ app: AppModel) -> SettingsLabel {
+        let count = app.circle.friends.count
+        let note = !app.circle.canSend && app.circle.isByHand && !app.circle.isDemo ? tr("On your iPhone", "Auf deinem iPhone")
+            : count == 0 ? tr("Off", "Aus") : count == 1 ? tr("1 person", "1 Person") : tr("\(count) people", "\(count) Personen")
+        return SettingsLabel(title: tr("Share with others", "Mit anderen teilen"), symbol: "person.2.fill", tint: ScoreKind.sleep.ink, note: note)
+    }
+}
+
 /// Settings → Link to your Mac: on or off, what is happening, and the code for people without iCloud Keychain.
 struct LinkSettingsView: View {
     @Environment(AppModel.self) private var app
