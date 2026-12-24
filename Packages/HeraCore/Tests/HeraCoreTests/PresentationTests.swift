@@ -11,7 +11,6 @@ struct GeometryTests {
         #expect(Geometry.dialAngle(0, 0, 100) == 135)
         #expect(Geometry.dialAngle(100, 0, 100) == 405)
         #expect(Geometry.dialAngle(5, 3, 3) == nil)
-        #expect(Geometry.bioAgeAngle(delta: -20) == -85.5)
         #expect(Geometry.litTicks(percent: 0.3, of: 51) == 1)
         #expect(Geometry.litTicks(percent: 100, of: 51) == 51)
     }

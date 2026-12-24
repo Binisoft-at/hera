@@ -68,7 +68,7 @@ struct QuestionnaireView: View {
             HeraPage {
                 HeraCard {
                     EmptyHint(symbol: "exclamationmark.triangle", title: tr("The questions are missing", "Die Fragen fehlen"),
-                              message: BioTexts.status(.unavailable) ?? "", hera: .supportive)
+                              message: BioTexts.missing(.unavailable) ?? "", hera: .supportive)
                 }
             }
         } else {

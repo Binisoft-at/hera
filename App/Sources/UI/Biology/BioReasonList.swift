@@ -2,116 +2,130 @@ import SwiftUI
 import Charts
 import HeraCore
 
-/// Every value with the years it stands for, the strongest first. A row opens to its curve and the reasons for its weight.
-struct BioReasonList: View {
+/// Every value around the own age, from what makes younger to what makes older. A tap opens the reasons for it.
+struct BioBalanceSection: View {
     let result: BioAgeResult
-
-    @State private var open: String?
-    @State private var showsAll = false
-
-    private static let short = 6
-
-    var body: some View {
-        let rows = result.contributors
-        let widest = max(1, rows.compactMap(\.years).map { abs($0) }.max() ?? 1)
-        VStack(alignment: .leading, spacing: Space.medium) {
-            SectionTitle(tr("Why this number", "Warum diese Zahl"),
-                         detail: tr("Your age plus these years. Tap a value for the reasons.", "Dein Alter plus diese Jahre. Tippe auf einen Wert, dann siehst du die Gründe."))
-            HeraCard {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(showsAll ? rows : Array(rows.prefix(Self.short))) { row in
-                        if row.id != rows.first?.id { Hairline().padding(.vertical, 6) }
-                        BioReasonRow(row: row, result: result, widest: widest, isOpen: isOpen(row))
-                    }
-                    if rows.count > Self.short { more(rows.count) }
-                    Hairline().padding(.vertical, Space.small)
-                    total
-                }
-            }
-        }
-        .sensoryFeedback(.selection, trigger: open)
-    }
-
-    private func isOpen(_ row: BioRow) -> Binding<Bool> {
-        Binding { open == row.id } set: { open = $0 ? row.id : nil }
-    }
-
-    private func more(_ count: Int) -> some View {
-        Button { withAnimation(.snappy) { showsAll.toggle() } } label: {
-            Text(showsAll ? tr("Show less", "Weniger zeigen") : tr("Show all \(count)", "Alle \(count) zeigen"))
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(Palette.accent)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var total: some View {
-        HStack {
-            Text(tr("Together", "Zusammen")).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
-            Spacer()
-            YearsText(years: result.delta)
-        }
-        .frame(minHeight: 32)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct BioReasonRow: View {
-    let row: BioRow
-    let result: BioAgeResult
-    let widest: Double
-    @Binding var isOpen: Bool
 
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var opened: BioRow?
+    /// The page to go to once the sheet has closed.
+    @State private var next: AppPlace?
+    @State private var showsAll = false
+    @State private var showsTypical = false
+
+    /// More than this only repeats small bars.
+    private static let short = 10
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.small) {
-            Button { withAnimation(reduceMotion ? nil : .snappy) { isOpen.toggle() } } label: { header }
+        let all = result.movers(), rows = showsAll ? all : result.movers(limit: Self.short), typical = result.typicalRows
+        let widest = max(1, all.compactMap(\.years).map { abs($0) }.max() ?? 1)
+        VStack(alignment: .leading, spacing: Space.medium) {
+            SectionTitle(tr("What makes you younger and older", "Was dich jünger und älter macht"),
+                         detail: tr("Tap a value for the reasons.", "Tippe auf einen Wert für die Gründe."))
+            HeraCard {
+                VStack(alignment: .leading, spacing: 0) {
+                    if all.isEmpty {
+                        NoteLine(symbol: "equal.circle", text: tr("All your values are typical for your age.", "Alle deine Werte sind typisch für dein Alter."))
+                            .padding(.bottom, Space.small)
+                    } else {
+                        BalanceHeader()
+                        list(rows, widest: widest)
+                        if all.count > Self.short {
+                            Button { change { showsAll.toggle() } } label: {
+                                Text(showsAll ? tr("Show less", "Weniger zeigen") : tr("Show all \(all.count)", "Alle \(all.count) zeigen"))
+                                    .font(.subheadline.weight(.medium)).foregroundStyle(Palette.accent)
+                                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    if !typical.isEmpty {
+                        Hairline().padding(.top, Space.small)
+                        typicalHeader(typical.count)
+                        if showsTypical { list(typical, widest: widest).transition(.opacity) }
+                    }
+                }
+                // The last row is as high as a finger and brings its own air.
+                .padding(.bottom, typical.isEmpty ? 0 : -Space.small)
+            }
+        }
+        .sheet(item: $opened, onDismiss: {
+            if let next { app.open(next) }
+            next = nil
+        }, content: { row in
+            BioReasonSheet(row: row, result: result) { next = $0 }
+        })
+    }
+
+    private func change(_ action: () -> Void) { withAnimation(reduceMotion ? nil : .snappy, action) }
+
+    private func list(_ rows: [BioRow], widest: Double) -> some View {
+        ForEach(rows) { row in
+            Button { opened = row } label: { BalanceRow(title: row.title, years: row.years, widest: widest) }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
-                .accessibilityValue(isOpen ? tr("open", "offen") : tr("closed", "geschlossen"))
-            if isOpen { BioReasonDetail(row: row, result: result).transition(.opacity) }
+                .accessibilityHint(tr("Shows the reasons", "Zeigt die Gründe"))
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-                Text(row.title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text).multilineTextAlignment(.leading)
+    private func typicalHeader(_ count: Int) -> some View {
+        Button { change { showsTypical.toggle() } } label: {
+            HStack(spacing: Space.small) {
+                Text(count == 1 ? tr("1 more is typical for your age", "1 weiterer ist typisch für dein Alter")
+                    : tr("\(count) more are typical for your age", "\(count) weitere sind typisch für dein Alter"))
+                    .font(.subheadline).foregroundStyle(Palette.body).multilineTextAlignment(.leading)
                 Spacer(minLength: Space.small)
-                if !typeSize.isAccessibilitySize { YearsText(years: row.years) }
-                Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Palette.label).rotationEffect(.degrees(isOpen ? 180 : 0))
+                Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Palette.label)
+                    .rotationEffect(.degrees(showsTypical ? 180 : 0))
             }
-            if typeSize.isAccessibilitySize { YearsText(years: row.years) }
-            YearsBar(years: row.years ?? 0, widest: widest)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
         }
-        .frame(minHeight: 44)
-        .contentShape(.rect)
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityValue(showsTypical ? tr("open", "offen") : tr("closed", "geschlossen"))
     }
 }
 
-/// A bar from the middle: to the left younger, to the right older.
-private struct YearsBar: View {
-    let years: Double
-    let widest: Double
+/// One value on its own: what it does to the age, and why.
+private struct BioReasonSheet: View {
+    let row: BioRow
+    let result: BioAgeResult
+    /// Called with a page before the sheet closes; the page below opens it.
+    let open: (AppPlace) -> Void
+
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        GeometryReader { proxy in
-            let half = proxy.size.width / 2
-            let length = max(2, half * CGFloat(min(1, abs(years) / max(widest, 0.01))))
-            ZStack(alignment: .leading) {
-                Capsule().fill(Palette.raised)
-                Capsule().fill(YearsText.color(years)).frame(width: length).offset(x: years < 0 ? half - length : half)
-                Rectangle().fill(Palette.axis).frame(width: 1).offset(x: half)
+        NavigationStack {
+            HeraPage(spacing: Space.large) {
+                HeraCard {
+                    VStack(alignment: .leading, spacing: Space.small) {
+                        YearsText(years: row.years, font: .title2.weight(.semibold))
+                        BioReasonDetail(row: row, result: result) { place in
+                            open(place)
+                            dismiss()
+                        }
+                    }
+                }
+            }
+            .navigationTitle(row.title)
+            .inlineNavigationTitle()
+            .sheetTitleColour()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(tr("Close", "Schließen"), systemImage: "xmark") { dismiss() }
+                }
             }
         }
-        .frame(height: 6)
-        .accessibilityHidden(true)
+        .presentationDetents([.medium, .large])
+        #if os(macOS)
+        .frame(minWidth: 460, idealWidth: 480, minHeight: 560, idealHeight: 640)
+        .sheetEdgeColour()
+        #endif
     }
 }
 
@@ -121,6 +135,8 @@ struct BioReasonDetail: View {
     let result: BioAgeResult
     /// On the page of the value itself, which already shows the number and needs no way to itself.
     var isOwnPage = false
+    /// In a sheet, which has to close before the page of the value opens.
+    var open: ((AppPlace) -> Void)?
 
     @Environment(AppModel.self) private var app
     @State private var detail: BioRowDetail?
@@ -135,7 +151,10 @@ struct BioReasonDetail: View {
                 sources(detail.sources)
             }
             if !isOwnPage {
-                Button { app.open(row.place(in: result)) } label: {
+                Button {
+                    let place = row.place(in: result)
+                    if let open { open(place) } else { app.open(place) }
+                } label: {
                     Label(tr("Open this value", "Diesen Wert öffnen"), systemImage: "arrow.up.right").font(.subheadline.weight(.medium)).frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
@@ -232,7 +251,7 @@ private struct BioCurveChart: View {
     private func dot(_ point: BioCurvePoint) -> some ChartContent {
         PointMark(x: .value("Value", point.x), y: .value("Years", point.years))
             .symbolSize(110)
-            .foregroundStyle(YearsText.color(row.years))
+            .foregroundStyle(YearsText.fill(row.years))
             // Inside the chart also at its edge, and readable where the curve runs behind it.
             .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                 Text(tr("You", "Du")).font(.caption2.weight(.semibold)).foregroundStyle(Palette.text)
@@ -257,7 +276,7 @@ private struct BioCurveChart: View {
 
     private var yAxis: some AxisContent {
         AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
-            AxisGridLine().foregroundStyle(Palette.hairline)
+            AxisGridLine(stroke: StrokeStyle(lineWidth: 0.75)).foregroundStyle(Palette.hairline)
             AxisValueLabel {
                 if let number = value.as(Double.self) { Text(HeraFormat.signed(number, decimals: decimals)).font(.caption2).foregroundStyle(Palette.axis) }
             }

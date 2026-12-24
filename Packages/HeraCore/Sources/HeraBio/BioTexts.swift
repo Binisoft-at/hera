@@ -20,11 +20,17 @@ public enum BioTexts {
         comparison(result, age: tr("your age", "dein Alter"), realAge: tr("your real age", "dein echtes Alter"))
     }
 
-    /// "About 7 years younger", for the place under the dial, where the own age is written already.
+    /// "7 years younger", for the place under the ring. The "≈" stands next to the number already.
     public static func shortComparison(_ result: BioAgeResult) -> String? {
-        guard let years = result.wholeYearsApart, let delta = result.delta, years > 0 else { return comparison(result) }
+        guard let years = result.wholeYearsApart, let delta = result.delta else { return comparison(result) }
+        if years == 0 { return tr("About your age", "Ungefähr dein Alter") }
         let amount = years == 1 ? tr("1 year", "1 Jahr") : tr("\(years) years", "\(years) Jahre")
-        return delta < 0 ? tr("About \(amount) younger", "Ungefähr \(amount) jünger") : tr("About \(amount) older", "Ungefähr \(amount) älter")
+        return delta < 0 ? tr("\(amount) younger", "\(amount) jünger") : tr("\(amount) older", "\(amount) älter")
+    }
+
+    /// "20–26", next to a word or a symbol that says what it is.
+    public static func shortRange(_ result: BioAgeResult) -> String? {
+        result.shownRange.map { HeraFormat.number($0.lowerBound) + "–" + HeraFormat.number($0.upperBound) }
     }
 
     /// The same sentence for a picture the person shows to others: "About 7 years younger than my age".
@@ -51,6 +57,13 @@ public enum BioTexts {
         return HeraFormat.signed(years, decimals: 1) + tr(" years", " Jahre")
     }
 
+    /// "−0.7 y", for the end of a row.
+    public static func shortYears(_ years: Double?) -> String {
+        guard let years, years.isFinite else { return "–" }
+        guard abs(years) >= BioItem.typicalYears else { return tr("typical", "typisch") }
+        return HeraFormat.signed(years, decimals: 1) + "\u{00A0}" + tr("y", "J.")
+    }
+
     /// "Confidence 62%: good".
     public static func confidence(_ result: BioAgeResult) -> String {
         let percent = percent(result.confidence)
@@ -60,21 +73,32 @@ public enum BioTexts {
 
     static func percent(_ value: Double) -> String { HeraFormat.number(value) + tr("%", "\u{00A0}%") }
 
-    /// What to say when there is no number.
-    public static func status(_ status: BioStatus) -> String? {
+    /// The heading above `missing`, when there is no number.
+    public static func missingTitle(_ status: BioStatus) -> String? {
         switch status {
         case .ready: nil
-        case .needsBirthDay: tr("Add your birthday first. Every value is compared with people of your age.",
-                                "Trag zuerst deinen Geburtstag ein. Jeder Wert wird mit Menschen in deinem Alter verglichen.")
-        case .tooYoung: tr("Biological Age starts at 18.", "Das biologische Alter gibt es ab 18.")
-        case .pregnancy: tr("Biological Age takes a break during a pregnancy, because many values change.",
-                            "In der Schwangerschaft macht das biologische Alter Pause, weil sich viele Werte ändern.")
-        case .tooFewDays(let have, let need): tr("\(have) of \(need) days with your watch. After that you get your first number.",
-                                                 "\(have) von \(need) Tagen mit deiner Uhr. Danach bekommst du deine erste Zahl.")
-        case .tooLittleData: tr("Too little data for an honest number. Here is what helps most.",
-                                "Noch zu wenig Daten für eine ehrliche Zahl. Das hilft am meisten.")
+        case .needsBirthDay: tr("When is your birthday?", "Wann hast du Geburtstag?")
+        case .tooYoung: tr("From 18 on", "Ab 18 Jahren")
+        case .pregnancy: tr("Taking a break", "Macht gerade Pause")
+        case .tooFewDays, .tooLittleData: tr("Your number is on its way", "Deine Zahl entsteht noch")
+        case .unavailable: tr("Not available right now", "Gerade nicht verfügbar")
+        }
+    }
+
+    /// Under the ring that already shows "9 of 14 days" or "28% of 40%": only what comes next.
+    public static func missing(_ status: BioStatus) -> String? {
+        switch status {
+        case .needsBirthDay: tr("Every value is compared with people of your age.", "Jeder Wert wird mit Menschen in deinem Alter verglichen.")
+        case .tooFewDays(let have, let need):
+            need - have == 1 ? tr("Wear your watch for one more day, also at night.", "Trag deine Uhr noch einen Tag, auch in der Nacht.")
+                : tr("Wear your watch for \(max(need - have, 0)) more days, also at night.", "Trag deine Uhr noch \(max(need - have, 0)) Tage, auch in der Nacht.")
+        case .tooLittleData: tr("A little more data, then I can give you an honest number.", "Noch ein paar Daten, dann kann ich dir eine ehrliche Zahl zeigen.")
+        case .tooYoung: tr("The studies behind it start at that age.", "Die Studien dahinter beginnen in diesem Alter.")
+        case .pregnancy: tr("Many values change during a pregnancy, so Biological Age takes a break until then.",
+                            "In der Schwangerschaft ändern sich viele Werte, deshalb pausiert das biologische Alter so lange.")
         case .unavailable: tr("Biological Age can’t be calculated right now. Please update Hera.",
                               "Das biologische Alter lässt sich gerade nicht berechnen. Bitte aktualisiere Hera.")
+        case .ready: nil
         }
     }
 
@@ -88,6 +112,13 @@ public enum BioTexts {
         // A direction, not a mark for the person.
         return pace.slope < 0 ? tr("Your habits are moving towards younger.", "Deine Gewohnheiten bewegen sich Richtung jünger.")
             : tr("Your habits are moving towards older.", "Deine Gewohnheiten bewegen sich Richtung älter.")
+    }
+
+    /// One word under the number: "slower" than the calendar.
+    public static func paceWord(_ pace: BioPace) -> String {
+        // "1.0× slower" would contradict itself.
+        if pace.isSteady || abs(pace.shown - 1) < 0.05 { return tr("steady", "gleichmäßig") }
+        return pace.shown < 1 ? tr("slower", "langsamer") : tr("faster", "schneller")
     }
 
     // MARK: Info sheet
@@ -124,8 +155,14 @@ public enum BioTexts {
 
     /// Shown in a kind way after the hardest answers about stress, loneliness or support. No diagnosis.
     public static var support: String {
-        tr("You don’t have to carry it alone. Talk to someone you trust or to your doctor. In Austria, 142 listens day and night, free of charge. In an emergency call 144.",
-           "Du musst das nicht allein tragen. Sprich mit jemandem, dem du vertraust, oder mit deiner Ärztin oder deinem Arzt. In Österreich hört dir unter 142 rund um die Uhr kostenlos jemand zu. Im Notfall ruf 144.")
+        let numbers = HelpNumbers.current
+        var text = tr("You don’t have to carry it alone. Talk to someone you trust or to your doctor.",
+                      "Du musst das nicht allein tragen. Sprich mit jemandem, dem du vertraust, oder mit deiner Ärztin oder deinem Arzt.")
+        if let crisis = numbers.crisis, let place = numbers.place?.text {
+            text += crisis.isFree ? tr(" \(place), \(crisis.number) listens day and night, free of charge.", " \(place) hört dir unter \(crisis.number) rund um die Uhr kostenlos jemand zu.")
+                : tr(" \(place), \(crisis.number) listens day and night.", " \(place) hört dir unter \(crisis.number) rund um die Uhr jemand zu.")
+        }
+        return text + tr(" In an emergency call \(numbers.emergencyText).", " Im Notfall ruf \(numbers.emergencyText).")
     }
 
     // MARK: What helps

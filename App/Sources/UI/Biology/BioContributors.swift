@@ -1,125 +1,63 @@
 import SwiftUI
 import HeraCore
 
-/// Everything that moves the number, in groups. A group opens to its values, a value opens its own page.
+/// Everything that moves the number, area by area around the own age. An area opens to its values, a value opens its own page.
 struct BioContributors: View {
     let result: BioAgeResult
     let labs: LabHistory
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var open: Set<BioGroup> = []
 
+    /// The chevron at the end of every row, which the header leaves free.
+    private static let chevron: CGFloat = 14
+
     var body: some View {
+        let widest = max(1, result.groups.compactMap { result.years(of: $0) }.map { abs($0) }.max() ?? 1)
         VStack(alignment: .leading, spacing: Space.medium) {
-            SectionTitle(tr("What your age is made of", "Woraus sich dein Alter ergibt"),
-                         detail: tr("Tap a group to see its values.", "Tippe auf eine Gruppe, dann siehst du ihre Werte."))
-            ForEach(result.groups) { group in
-                BioGroupCard(group: group, result: result, labs: labs, isOpen: isOpen(group))
+            SectionTitle(tr("What your age is made of", "Woraus sich dein Alter ergibt"))
+            HeraCard {
+                VStack(alignment: .leading, spacing: 0) {
+                    BalanceHeader().padding(.trailing, Self.chevron + 4)
+                    ForEach(result.groups) { group in
+                        let rows = result.rows(in: group)
+                        header(group, rows, widest: widest)
+                        if open.contains(group) { values(group, rows).transition(.opacity) }
+                    }
+                }
             }
         }
         .sensoryFeedback(.selection, trigger: open)
     }
 
-    private func isOpen(_ group: BioGroup) -> Binding<Bool> {
-        Binding { open.contains(group) } set: { isOn in
-            if isOn { open.insert(group) } else { open.remove(group) }
-        }
-    }
-}
-
-private struct BioGroupCard: View {
-    let group: BioGroup
-    let result: BioAgeResult
-    let labs: LabHistory
-    @Binding var isOpen: Bool
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// With very large text the years stand below the name instead of next to it.
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        let rows = result.rows(in: group)
-        HeraCard(padding: Space.medium) {
-            VStack(alignment: .leading, spacing: 0) {
-                header(rows)
-                if isOpen {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(rows) { row in
-                            Hairline().padding(.vertical, Space.small)
-                            BioRowView(row: row, result: result)
-                        }
-                        if group == .blood, let blood = result.blood { BloodMarkerList(blood: blood, labs: labs) }
-                    }
-                    .padding(.top, Space.small)
-                    .transition(.opacity)
-                }
-            }
-        }
-    }
-
-    private func header(_ rows: [BioRow]) -> some View {
-        Button {
-            withAnimation(reduceMotion ? nil : .snappy) { isOpen.toggle() }
+    private func header(_ group: BioGroup, _ rows: [BioRow], widest: Double) -> some View {
+        let isOpen = open.contains(group), known = rows.count { $0.years != nil }
+        return Button {
+            withAnimation(reduceMotion ? nil : .snappy) { if isOpen { open.remove(group) } else { open.insert(group) } }
         } label: {
-            HStack(spacing: Space.medium) {
-                SplitRing(split: result.split(of: group), symbol: group.symbol)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(group.title).font(.headline).foregroundStyle(Palette.text)
-                    Text(summary(rows)).font(.footnote).foregroundStyle(Palette.label)
-                    if typeSize.isAccessibilitySize { YearsText(years: result.years(of: group)) }
-                }
-                Spacer(minLength: Space.small)
-                if !typeSize.isAccessibilitySize { YearsText(years: result.years(of: group)) }
-                Image(systemName: "chevron.down")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Palette.label)
-                    .rotationEffect(.degrees(isOpen ? 180 : 0))
+            HStack(spacing: 4) {
+                BalanceRow(title: group.title, years: result.years(of: group), widest: widest, symbol: group.symbol,
+                           known: known < rows.count ? (have: known, all: rows.count) : nil)
+                Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Palette.label)
+                    .rotationEffect(.degrees(isOpen ? 180 : 0)).frame(width: Self.chevron)
             }
-            .frame(minHeight: 48)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-        .accessibilityValue(isOpen ? tr("open", "offen") : tr("closed", "geschlossen"))
+        .accessibilityHint(isOpen ? tr("Closes the values", "Schließt die Werte") : tr("Shows the values", "Zeigt die Werte"))
     }
 
-    private func summary(_ rows: [BioRow]) -> String {
-        let known = rows.count { $0.years != nil }
-        return known == rows.count ? tr("\(rows.count) values", "\(rows.count) Werte") : tr("\(known) of \(rows.count) values", "\(known) von \(rows.count) Werten")
-    }
-}
-
-/// How much of a group makes younger (green) and how much older (amber), around the symbol of the group. The part that stays
-/// empty stands for the values that are missing; the line next to it says how many.
-private struct SplitRing: View {
-    let split: BioSplit
-    let symbol: String
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(Palette.track, lineWidth: 4)
-            let known = 1 - split.missing
-            if let share = split.share {
-                arc(from: 0, to: share * known, Palette.better)
-                arc(from: share * known, to: known, Palette.worse)
-            } else {
-                // Everything is typical: known, but neither younger nor older.
-                arc(from: 0, to: known, Palette.axis)
+    private func values(_ group: BioGroup, _ rows: [BioRow]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(rows) { row in
+                Hairline().padding(.vertical, Space.small)
+                BioRowView(row: row, result: result)
             }
-            Image(systemName: symbol).font(.footnote.weight(.semibold)).foregroundStyle(Palette.body)
-        }
-        .frame(width: 38, height: 38)
-        .accessibilityHidden(true)
-    }
-
-    @ViewBuilder private func arc(from start: Double, to end: Double, _ color: Color) -> some View {
-        // A small gap keeps the two colours apart; a full circle has none.
-        let gap = end - start > 0.99 ? 0 : 0.02
-        if end - start > 0.03 {
-            Circle()
-                .trim(from: start + gap, to: end - gap)
-                .stroke(color, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+            if group == .blood, let blood = result.blood { BloodMarkerList(blood: blood, labs: labs) }
+            // The next area doesn't need a line above it when there is none.
+            if group != result.groups.last { Hairline().padding(.vertical, Space.small) }
         }
     }
 }
@@ -171,7 +109,7 @@ struct BioRowView: View {
     /// A tick is green where the value would make younger, and amber where it would make older.
     private func tickColor(_ value: Double) -> Color {
         guard let nearest = curve.min(by: { abs($0.x - value) < abs($1.x - value) }) else { return Palette.axis }
-        return YearsText.color(nearest.years)
+        return YearsText.fill(nearest.years)
     }
 
     private var detail: String {

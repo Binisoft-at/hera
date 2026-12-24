@@ -88,6 +88,22 @@ extension BioConfidenceLevel {
         case .tooLow: Palette.label
         }
     }
+
+    /// For the bar and the arc. Words keep `tint`.
+    var fill: Color {
+        switch self {
+        case .strong, .good: Palette.betterFill
+        case .fair: Palette.info
+        case .tooLow: Palette.axis
+        }
+    }
+}
+
+extension BioPace {
+    /// The same border as `BioTexts.paceWord`: "steady" has no colour.
+    var isEven: Bool { isSteady || abs(shown - 1) < 0.05 }
+    var tint: Color { isEven ? Palette.label : shown < 1 ? Palette.better : Palette.worse }
+    var fill: Color { isEven ? Palette.axis : shown < 1 ? Palette.betterFill : Palette.worseFill }
 }
 
 /// Years with an arrow and a colour. Fewer years are the good direction here, so an arrow down is green.
@@ -115,6 +131,12 @@ struct YearsText: View {
     static func color(_ years: Double?) -> Color {
         guard let years, abs(years) >= 0.05 else { return Palette.label }
         return years < 0 ? Palette.better : Palette.worse
+    }
+
+    /// For bars, lines and dots, which need less contrast than words.
+    static func fill(_ years: Double?) -> Color {
+        guard let years, abs(years) >= 0.05 else { return Palette.axis }
+        return years < 0 ? Palette.betterFill : Palette.worseFill
     }
 }
 

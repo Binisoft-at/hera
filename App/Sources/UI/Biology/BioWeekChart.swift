@@ -93,7 +93,7 @@ struct BioWeekChart: View {
         ForEach([piece.from, piece.to]) { point in
             LineMark(x: .value("Week", moment(point)), y: .value("Value", point.value), series: .value("Piece", piece.id))
         }
-        .foregroundStyle(YearsText.color(piece.to.years))
+        .foregroundStyle(YearsText.fill(piece.to.years))
         .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round))
     }
 
@@ -102,7 +102,7 @@ struct BioWeekChart: View {
             .symbol {
                 Image(systemName: Self.symbol(point.tone))
                     .font(.system(size: size, weight: .bold))
-                    .foregroundStyle(YearsText.color(point.years))
+                    .foregroundStyle(YearsText.fill(point.years))
             }
     }
 
@@ -131,7 +131,7 @@ struct BioWeekChart: View {
 
     private func yAxis(_ line: BioWeekLine) -> some AxisContent {
         AxisMarks(position: .trailing, values: line.axis) { value in
-            AxisGridLine().foregroundStyle(Palette.hairline)
+            AxisGridLine(stroke: StrokeStyle(lineWidth: 0.75)).foregroundStyle(Palette.hairline)
             AxisValueLabel {
                 if let number = value.as(Double.self) { Text(line.axisText(number)).font(.caption2).foregroundStyle(Palette.axis) }
             }

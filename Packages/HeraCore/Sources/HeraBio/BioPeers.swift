@@ -4,7 +4,7 @@ import HeraBase
 /// The days a row's number is made of, and the people it is compared with. Both come from here, next to the rules in
 /// `BioSeries`, `BioReader` and `BioRun`, so a page can never tell another story than the calculation.
 public extension BioAgeResult {
-    /// "Average of 4 weeks up to 20 December". nil without a value.
+    /// "Ø 4 weeks up to 20 December", spoken with `HeraFormat.spoken`. nil without a value.
     func window(of row: BioRow) -> String? {
         let item = row.item
         guard item.value != nil else { return nil }
@@ -34,9 +34,9 @@ public extension BioAgeResult {
 
     private func measuredWindow(_ item: BioItem, _ end: String) -> String? {
         switch item.id {
-        case .sleepDuration, .steps: tr("Average of 4 weeks up to \(end)", "Schnitt aus 4 Wochen bis \(end)")
+        case .sleepDuration, .steps: tr("Ø 4 weeks up to \(end)", "Ø 4 Wochen bis \(end)")
         case .sleepRegularity: tr("Worked out from 4 weeks up to \(end)", "Berechnet aus 4 Wochen bis \(end)")
-        case .mvpa, .strength: tr("Per week, average of 4 weeks up to \(end)", "Pro Woche, Schnitt aus 4 Wochen bis \(end)")
+        case .mvpa, .strength: tr("Ø per week, 4 weeks up to \(end)", "Ø pro Woche, 4 Wochen bis \(end)")
         case .restingHR: middleOfFourWeeks(end)
         case .vo2max:
             // Estimates are rare. Without one in the four weeks the newest of three months stands alone.

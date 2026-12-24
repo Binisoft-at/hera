@@ -84,7 +84,7 @@ struct ConfidenceRow: View {
             SymbolBadge(symbol: check.symbol, tint: check.status.isCurrent ? Palette.better : Palette.label)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                Text(check.detail).font(.footnote).foregroundStyle(Palette.label)
+                ShortText(check.detail).font(.footnote).foregroundStyle(Palette.label)
                 if !hasPillAtEnd { pill.padding(.top, 2) }
                 if case .live(let help)? = check.step { Text(help).font(.footnote).foregroundStyle(Palette.body) }
             }

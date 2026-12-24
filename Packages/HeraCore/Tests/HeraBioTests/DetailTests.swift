@@ -147,7 +147,7 @@ import HeraBase
             let improvement = BioImprovement(step: step, item: step.item, years: -0.6, from: 30, to: 20)
             return [BioTexts.step(improvement), BioTexts.effect(improvement)]
         }
-        texts += [BioStatus.needsBirthDay, .tooYoung, .pregnancy, .tooFewDays(have: 3, need: 14), .tooLittleData, .unavailable].compactMap(BioTexts.status)
+        texts += [BioStatus.needsBirthDay, .tooYoung, .pregnancy, .tooFewDays(have: 3, need: 14), .tooLittleData, .unavailable].flatMap { [BioTexts.missingTitle($0), BioTexts.missing($0)] }.compactMap { $0 }
         texts += [BioTexts.meaning, BioTexts.limits, BioTexts.paceInfo, BioTexts.labVariation, BioTexts.differsFromOtherApps, BioTexts.supportTitle, BioTexts.support]
         texts += [BioRejectedValue.Reason.otherUnit, .isRDWSD, .outOfRange].map {
             BioTexts.rejected(BioRejectedValue(marker: "x", value: 0.9, day: monday, reason: $0, likelyUnit: "mg/dL"), name: "Test")
@@ -161,7 +161,7 @@ import HeraBase
         #expect(english.count == german.count && !english.contains("") && !german.contains(""))
         let same = zip(english, german).filter { $0 == $1 }.map(\.0)
         // Names and units that are the same in both languages.
-        let shared: Set = ["Fitness", "VO₂max", "Lipoprotein(a)", "Albumin", "CRP", "MCV", "RDW-CV", "–", "12h 20m"]
+        let shared: Set = ["Fitness", "VO₂max", "Lipoprotein(a)", "Albumin", "CRP", "MCV", "RDW-CV", "–", "12h 20m", "12/100"]
         let units: Set = ["bpm", "kg", "mmHg", "mg/dl", "nmol/l"]
         #expect(Set(same).subtracting(shared).isSubset(of: units.map { "12\u{00A0}" + $0 }), "\(same)")
         // du, not Sie; linked with, not caused by; no scares.
@@ -177,20 +177,35 @@ import HeraBase
             #expect(BioTexts.range(result) == "Wahrscheinlich zwischen 20 und 26" && BioTexts.comparison(result) == "Ungefähr 7 Jahre jünger als dein Alter")
             #expect(BioTexts.confidence(result) == "Sicherheit 100\u{00A0}%: hoch")
         }
-        #expect(BioTexts.shortComparison(result) == "About 7 years younger" && BioTexts.shortComparison(Make.result(BioInputs())) == nil)
-        HeraLanguage.$forced.withValue(true) { #expect(BioTexts.shortComparison(result) == "Ungefähr 7 Jahre jünger") }
+        #expect(BioTexts.shortComparison(result) == "7 years younger" && BioTexts.shortComparison(Make.result(BioInputs())) == nil)
+        #expect(BioTexts.shortRange(result) == "20–26" && BioTexts.shortRange(Make.result(BioInputs())) == nil)
+        HeraLanguage.$forced.withValue(true) { #expect(BioTexts.shortComparison(result) == "7 Jahre jünger") }
         // The picture for others says "my".
         #expect(BioTexts.ownComparison(result) == "About 7 years younger than my age")
         HeraLanguage.$forced.withValue(true) { #expect(BioTexts.ownComparison(result) == "Ungefähr 7 Jahre jünger als mein Alter") }
         let none = Make.result(BioInputs())
         #expect(BioTexts.ownComparison(none) == nil)
-        #expect(BioTexts.headline(none) == nil && BioTexts.range(none) == nil && BioTexts.comparison(none) == nil && BioTexts.status(result.status) == nil)
+        #expect(BioTexts.headline(none) == nil && BioTexts.range(none) == nil && BioTexts.comparison(none) == nil)
+    }
+
+    /// Every reason for no number has a heading and a sentence, and a number has neither.
+    @Test func missing() {
+        let all: [BioStatus] = [.needsBirthDay, .tooYoung, .pregnancy, .tooFewDays(have: 9, need: 14), .tooLittleData, .unavailable]
+        for status in all { #expect(BioTexts.missingTitle(status)?.isEmpty == false && BioTexts.missing(status)?.isEmpty == false, "\(status)") }
+        #expect(BioTexts.missingTitle(.ready) == nil && BioTexts.missing(.ready) == nil)
+        HeraLanguage.$forced.withValue(true) {
+            #expect(BioTexts.missing(.tooFewDays(have: 9, need: 14)) == "Trag deine Uhr noch 5 Tage, auch in der Nacht.")
+            #expect(BioTexts.missing(.tooFewDays(have: 13, need: 14)) == "Trag deine Uhr noch einen Tag, auch in der Nacht.")
+        }
     }
 
     @Test func years() {
         #expect(BioTexts.years(-0.71) == "−0.7 years" && BioTexts.years(1.26) == "+1.3 years" && BioTexts.years(0.04) == "typical")
         #expect(BioTexts.years(nil) == "–" && BioTexts.years(.nan) == "–")
-        HeraLanguage.$forced.withValue(true) { #expect(BioTexts.years(-0.71) == "−0,7 Jahre" && BioTexts.years(0) == "typisch") }
+        HeraLanguage.$forced.withValue(true) {
+            #expect(BioTexts.years(-0.71) == "−0,7 Jahre" && BioTexts.years(0) == "typisch")
+            #expect(BioTexts.shortYears(-0.31) == "−0,3\u{00A0}J." && BioTexts.shortYears(0.02) == "typisch" && BioTexts.shortYears(nil) == "–")
+        }
     }
 
     @Test func values() throws {
@@ -215,12 +230,35 @@ import HeraBase
         let steady = BioPace(value: 0.93, isSteady: true, slope: -0.07, standardError: 0.2, weeks: 26)
         #expect(BioTexts.pace(steady) == "1.0×" && BioTexts.paceMeaning(steady).hasPrefix("Steady"))
         let better = BioPace(value: -0.04, isSteady: false, slope: -1.04, standardError: 0.1, weeks: 26)
+        #expect(BioTexts.paceWord(steady) == "steady" && BioTexts.paceWord(better) == "slower")
+        // Never "1.0×, faster".
+        #expect(BioTexts.paceWord(BioPace(value: 1.04, isSteady: false, slope: 0.04, standardError: 0.01, weeks: 26)) == "steady")
+        #expect(BioTexts.paceWord(BioPace(value: 1.06, isSteady: false, slope: 0.06, standardError: 0.01, weeks: 26)) == "faster")
         #expect(BioTexts.pace(better) == "0.0×" && BioTexts.paceMeaning(better) == "Your habits are moving towards younger.")
         HeraLanguage.$forced.withValue(true) { #expect(BioTexts.pace(BioPace(value: 2.56, isSteady: false, slope: 1.56, standardError: 0.2, weeks: 26)) == "2,6×") }
     }
 
-    @Test func helpInAustria() {
-        #expect(BioTexts.support.contains("142") && BioNote.veryHighBloodPressure.text.contains("144"))
+    /// Only numbers that are certain for the country; without one the sentence still says what to do.
+    @Test func helpInTheRightCountry() {
+        HeraRegion.$forced.withValue("AT") {
+            #expect(BioTexts.support.hasSuffix("In Austria, 142 listens day and night, free of charge. In an emergency call 144."))
+            #expect(BioNote.veryHighBloodPressure.text.contains("call your doctor or 1450 today") && BioNote.veryHighBloodPressure.text.hasSuffix("call 144."))
+            HeraLanguage.$forced.withValue(true) {
+                #expect(BioTexts.support.hasSuffix("In Österreich hört dir unter 142 rund um die Uhr kostenlos jemand zu. Im Notfall ruf 144."))
+                #expect(BioNote.veryHighBloodPressure.text.contains("ruf heute deine Ärztin, deinen Arzt oder 1450 an."))
+            }
+        }
+        HeraRegion.$forced.withValue("ZZ") {
+            for isGerman in [false, true] {
+                HeraLanguage.$forced.withValue(isGerman) {
+                    #expect(!BioTexts.support.contains { $0.isNumber } && !BioNote.veryHighBloodPressure.text.contains("14"))
+                }
+            }
+            HeraLanguage.$forced.withValue(true) { #expect(BioNote.veryHighBloodPressure.text.contains("ruf heute deine Ärztin oder deinen Arzt an.")) }
+        }
+    }
+
+    @Test func gaps() {
         #expect(BioGap(item: .phenoAge, gain: 26, action: .completeBloodTest, markers: [.rdw, .crp]).text == "Your blood test is missing: RDW-CV, CRP.")
         #expect(BioGap(item: .phenoAge, gain: 26, action: .addBloodTest).gainText == "+26% confidence")
     }

@@ -25,9 +25,9 @@ import HeraBase
 
     @Test func dailyValuesNameTheirWindow() throws {
         let result = filled { _ in }
-        #expect(try window("sleepDuration", result) == "Average of 4 weeks up to 1 March")
-        #expect(try window("steps", result) == "Average of 4 weeks up to 1 March")
-        for id in ["zones23", "zones45", "strength"] { #expect(try window(id, result) == "Per week, average of 4 weeks up to 1 March") }
+        #expect(try window("sleepDuration", result) == "Ø 4 weeks up to 1 March")
+        #expect(try window("steps", result) == "Ø 4 weeks up to 1 March")
+        for id in ["zones23", "zones45", "strength"] { #expect(try window(id, result) == "Ø per week, 4 weeks up to 1 March") }
         #expect(try window("restingHR", result) == "Middle value of 4 weeks up to 1 March")
         #expect(try window("alcohol", result) == "Average of the days with an entry, 4 weeks up to 1 March")
         #expect(try window("smoking", result) == "From your answers of 10 February")
@@ -109,7 +109,7 @@ import HeraBase
         HeraLanguage.$forced.withValue(true) {
             #expect(man.peers(of: fitness)?.sentence == "Verglichen mit Männern zwischen 25 und 35 Jahren.")
             #expect(man.peers(of: pulse)?.title == "Typisch für Männer")
-            #expect(daily.window(of: steps) == "Schnitt aus 4 Wochen bis 1. März")
+            #expect(daily.window(of: steps) == "Ø 4 Wochen bis 1. März")
         }
     }
 

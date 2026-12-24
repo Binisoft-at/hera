@@ -1,170 +1,310 @@
 import SwiftUI
 import HeraCore
 
-/// The number inside its dial, and in words what it means. Also the closing moment of the questionnaire.
+/// The number in its ring, and in words what it means. Also the closing moment of the questionnaire.
 struct BioAgeHeadline: View {
     let result: BioAgeResult
     /// "−0.4 since last week". nil without an earlier number.
     var change: Double?
     var changeText: String?
 
-    @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 78
-
     var body: some View {
         VStack(spacing: Space.medium) {
-            dial
-            words
+            AgeRingView(ring: AgeRing(result), number: result.rounded, ownAge: result.ownAgeText)
+            BioAgeWords(result: result, change: change, changeText: changeText)
         }
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(MetricID.biologicalAge.title)
-        .accessibilityValue(spoken)
+        .accessibilityElement(children: .combine)
     }
+}
 
-    private var dial: some View {
-        VStack(spacing: 6) {
-            ZStack(alignment: .top) {
-                BioAgeDial(delta: result.delta, halfWidth: result.halfWidth80)
-                    .frame(maxWidth: 330)
-                    .padding(.top, 52)
-                VStack(spacing: -4) {
-                    Text(BioTexts.headline(result) ?? "–")
-                        .font(.system(size: min(numberSize, 104), weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                        .foregroundStyle(Palette.text)
-                    Text(tr("years", "Jahre")).font(.subheadline).foregroundStyle(Palette.label)
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(maxWidth: 210)
-            }
-            ends
-        }
-    }
+/// How far from the own age, and how that changed. Speaks for the ring next to it too.
+struct BioAgeWords: View {
+    let result: BioAgeResult
+    var change: Double?
+    var changeText: String?
+    var alignment = HorizontalAlignment.center
+    var font = Font.title2.weight(.semibold)
 
-    /// The words under the dial, so left and right don't need a guess.
-    private var ends: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-                younger
-                Spacer(minLength: 0)
-                calendarAge
-                Spacer(minLength: 0)
-                older
-            }
-            // Large text: the age gets a line of its own instead of being cut.
-            VStack(spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-                    younger
-                    Spacer(minLength: 0)
-                    older
-                }
-                calendarAge
-            }
-        }
-        .font(.caption.weight(.medium))
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .frame(maxWidth: 330)
-    }
+    /// "18 is the lowest value Hera shows" is a sentence and no headline.
+    private static let longest = 28
 
-    private var younger: some View { Label(tr("younger", "jünger"), systemImage: "arrow.left").foregroundStyle(Palette.better) }
-
-    private var older: some View {
-        Label(tr("older", "älter"), systemImage: "arrow.right").foregroundStyle(Palette.worse).labelStyle(TrailingIconLabelStyle())
-    }
-
-    @ViewBuilder private var calendarAge: some View {
-        if let age = result.calendarAge {
-            Text(tr("Your age \(HeraFormat.number(age, decimals: 1))", "Dein Alter \(HeraFormat.number(age, decimals: 1))"))
-                .foregroundStyle(Palette.body)
-        }
-    }
-
-    private var words: some View {
-        VStack(spacing: 6) {
+    var body: some View {
+        VStack(alignment: alignment, spacing: 6) {
             if let comparison = BioTexts.shortComparison(result) {
-                Text(comparison).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
-            }
-            if let range = BioTexts.range(result) {
-                Text(range).font(.subheadline).foregroundStyle(Palette.label)
+                Text(comparison).font(comparison.count > Self.longest ? .subheadline.weight(.medium) : font).foregroundStyle(Palette.text)
             }
             if let changeText {
-                Pill(text: changeText, symbol: changeSymbol, tint: YearsText.color(change)).padding(.top, 4)
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Image(systemName: YearsText.symbol(change) ?? "equal").imageScale(.small)
+                    Text(changeText)
+                }
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(YearsText.color(change))
             }
         }
-        .multilineTextAlignment(.center)
+        .multilineTextAlignment(alignment == .center ? .center : .leading)
         .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(MetricID.biologicalAge.title)
+        .accessibilityValue(Self.spoken(result, changeText))
     }
 
-    private var changeSymbol: String {
-        guard let change, abs(change) >= 0.05 else { return "equal" }
-        return change < 0 ? "arrow.down" : "arrow.up"
-    }
-
-    private var spoken: String {
+    /// The whole sentences; the page shows them as a ring and a few words.
+    static func spoken(_ result: BioAgeResult, _ changeText: String?) -> String {
         [result.rounded.map { tr("About \($0) years", "Ungefähr \($0) Jahre") }, BioTexts.comparison(result), BioTexts.range(result), changeText]
             .compactMap { $0 }.joined(separator: ". ")
     }
 }
 
-private struct TrailingIconLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 4) {
-            configuration.title
-            configuration.icon
-        }
+extension BioAgeResult {
+    /// The mark at the top of the ring.
+    var ownAgeText: String? {
+        calendarAge.map { tr("Your age \(HeraFormat.number($0, decimals: 1))", "Dein Alter \(HeraFormat.number($0, decimals: 1))") }
+    }
+
+    /// "As of 21 December · new in 3 days". An older week says nothing about the next number.
+    func standText(isToday: Bool) -> String {
+        let day = HeraFormat.day(computedOn), stand = tr("As of \(day)", "Stand \(day)")
+        return isToday ? stand + " · " + BioWeek.nextUpdateText(from: BioWeek.day(at: Date())) : stand
     }
 }
 
-/// Shown instead of a number: the reason in one sentence, and exactly what is missing. Hera is unsure here, because something is.
-struct BioMissingCard: View {
+/// Range, pace and confidence below the ring. With very large text one below the other.
+struct BioAgeFacts: View {
     let result: BioAgeResult
-    /// false where Hera already stands in another card of the page. The words then take the whole width, as with "Quiet".
-    var showsHera = true
+    /// Weeks with a number so far, for the pace that needs twelve of them.
+    let weeks: Int
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private struct Fact: Identifiable {
+        let title: String
+        let value: String
+        let word: String
+        let tint: Color
+        var id: String { title }
+    }
+
+    private var facts: [Fact] {
+        let pace = result.pace
+        return [Fact(title: tr("Range", "Spanne"), value: BioTexts.shortRange(result) ?? "–", word: tr("likely", "wahrscheinlich"), tint: Palette.label),
+                Fact(title: tr("Pace", "Tempo"), value: pace.map(BioTexts.pace) ?? "\(min(weeks, BioPace.minimumWeeks))/\(BioPace.minimumWeeks)",
+                     word: pace.map(BioTexts.paceWord) ?? tr("weeks", "Wochen"), tint: pace.map(\.tint) ?? Palette.label),
+                Fact(title: tr("Confidence", "Sicherheit"), value: ConfidenceBar.percent(result.confidence),
+                     word: result.confidenceLevel.title.lowercased(), tint: result.confidenceLevel.tint)]
+    }
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: 0) {
+                ForEach(facts) { fact in ValueRow(title: fact.title, value: fact.value, note: fact.word) }
+            }
+        } else {
+            HStack(spacing: 0) {
+                ForEach(facts) { fact in
+                    if fact.id != facts.first?.id { Rectangle().fill(Palette.hairline).frame(width: 1) }
+                    column(fact)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func column(_ fact: Fact) -> some View {
+        VStack(spacing: 3) {
+            Text(fact.title).font(.caption).foregroundStyle(Palette.label)
+            ShortText(fact.value).font(.title3.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit()
+            Text(fact.word).font(.caption.weight(.medium)).foregroundStyle(fact.tint)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The Biological Age on the Biology tab: the small ring and the few words next to it. Opens the page with history and reasons.
+struct BioAgeTabCard: View {
+    let result: BioAgeResult
+    let weeks: Int
+    var changeText: String?
 
     @Environment(AppModel.self) private var app
-    @Environment(\.buddyPresence) private var presence
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HeraCard {
-            BuddyCard(mood: .uncertain, title: tr("Your number is on its way", "Deine Zahl entsteht noch"), text: BioTexts.status(result.status)) {
-                progress
-                steps
+            VStack(alignment: .leading, spacing: Space.small) {
+                Button { app.open(.metric(.biologicalAge)) } label: { content.contentShape(.rect) }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityLabel(MetricID.biologicalAge.title)
+                    .accessibilityValue(spoken)
+                    .accessibilityHint(tr("Shows history and reasons", "Zeigt Verlauf und Gründe"))
+                    .accessibilityAction { app.open(.metric(.biologicalAge)) }
+                if !app.isToday { ShowTodayButton() }
             }
         }
-        .environment(\.buddyPresence, showsHera ? presence : .quiet)
     }
 
-    @ViewBuilder private var progress: some View {
+    private var content: some View {
+        VStack(alignment: .leading, spacing: Space.medium) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(MetricID.biologicalAge.title).font(.headline).foregroundStyle(Palette.text)
+                Spacer(minLength: Space.small)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.label)
+            }
+            if typeSize.isAccessibilitySize {
+                VStack(spacing: Space.medium) {
+                    ring
+                    VStack(alignment: .leading, spacing: Space.small) {
+                        comparison
+                        signs
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    wide.frame(minWidth: 560)
+                    HStack(spacing: Space.large) {
+                        ring
+                        VStack(alignment: .leading, spacing: Space.small) {
+                            comparison
+                            signs
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+            Text(result.standText(isToday: app.isToday)).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// iPad and Mac: the facts get their columns instead of small symbols.
+    private var wide: some View {
+        HStack(spacing: Space.large) {
+            ring
+            comparison
+            Spacer(minLength: Space.large)
+            BioAgeFacts(result: result, weeks: weeks).frame(width: 300)
+        }
+    }
+
+    private var ring: some View { AgeRingView(ring: AgeRing(result), number: result.rounded, size: .card) }
+
+    private var comparison: some View {
+        Text(BioTexts.shortComparison(result) ?? "–")
+            .font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
+            .multilineTextAlignment(.leading)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private var signs: some View {
+        if let range = BioTexts.shortRange(result) { sign(symbol: "arrow.left.and.right", range) }
+        if let pace = result.pace { sign(symbol: "speedometer", BioTexts.pace(pace)) }
+        sign(symbol: "checkmark.seal", ConfidenceBar.percent(result.confidence))
+    }
+
+    private func sign(symbol: String, _ text: String) -> some View {
+        HStack(spacing: Space.small) {
+            Image(systemName: symbol).imageScale(.small).foregroundStyle(Palette.label).frame(minWidth: 20)
+            Text(text).foregroundStyle(Palette.body).monospacedDigit()
+        }
+        .font(.subheadline)
+        .lineLimit(1)
+    }
+
+    private var spoken: String {
+        [BioAgeWords.spoken(result, changeText), result.pace.map { tr("Pace of ageing", "Tempo des Alterns") + " " + BioTexts.pace($0) + ", " + BioTexts.paceWord($0) },
+         BioTexts.confidence(result), result.standText(isToday: app.isToday)].compactMap { $0 }.joined(separator: ". ")
+    }
+}
+
+/// Back from an older week, below the number that belongs to it.
+struct ShowTodayButton: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        Button { withAnimation(.snappy) { app.day = DayKey(Date()) } } label: {
+            Text(tr("Show today", "Heute zeigen")).font(.footnote.weight(.medium)).foregroundStyle(Palette.accent)
+                .frame(minHeight: 44).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -Space.medium)
+    }
+}
+
+/// Shown instead of a number, with the ring in the same place: how much is there already, why there is none yet, and what helps.
+struct BioMissingCard: View {
+    let result: BioAgeResult
+
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        HeraCard {
+            VStack(spacing: Space.large) {
+                ring
+                VStack(spacing: 6) {
+                    if let title = BioTexts.missingTitle(result.status) { Text(title).font(.title3.weight(.semibold)).foregroundStyle(Palette.text) }
+                    if let text = BioTexts.missing(result.status) { Text(text).font(.subheadline).foregroundStyle(Palette.body) }
+                }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+                step
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    @ViewBuilder private var ring: some View {
         switch result.status {
         case .tooFewDays(let have, let need):
-            VStack(alignment: .leading, spacing: 6) {
-                ProgressView(value: Double(min(have, need)), total: Double(max(need, 1))).tint(Palette.info)
-                Text(tr("\(have) of \(need) days", "\(have) von \(need) Tagen")).font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
-            }
+            WaitingRing(share: Double(have) / Double(max(need, 1)), value: "\(min(have, need))/\(need)", caption: tr("days", "Tage"))
         case .tooLittleData:
-            VStack(alignment: .leading, spacing: 6) {
-                ProgressView(value: min(result.confidence, BioAgeEngine.minimumConfidence), total: BioAgeEngine.minimumConfidence).tint(Palette.info)
-                Text(tr("Confidence \(HeraFormat.number(result.confidence))%, needed are \(HeraFormat.number(BioAgeEngine.minimumConfidence))%",
-                        "Sicherheit \(HeraFormat.number(result.confidence))\u{00A0}%, nötig sind \(HeraFormat.number(BioAgeEngine.minimumConfidence))\u{00A0}%"))
-                    .font(.footnote).foregroundStyle(Palette.label).monospacedDigit()
-            }
-        default: EmptyView()
+            WaitingRing(share: result.confidence / BioAgeEngine.minimumConfidence, value: ConfidenceBar.percent(result.confidence),
+                        caption: tr("of \(ConfidenceBar.percent(BioAgeEngine.minimumConfidence))", "von \(ConfidenceBar.percent(BioAgeEngine.minimumConfidence))"))
+        case .needsBirthDay: WaitingRing(symbol: "birthday.cake")
+        case .tooYoung: WaitingRing(value: "18+")
+        case .pregnancy: WaitingRing(symbol: "pause")
+        case .unavailable, .ready: WaitingRing(symbol: "exclamationmark.triangle")
         }
     }
 
-    @ViewBuilder private var steps: some View {
-        if result.status == .needsBirthDay, !app.health.isMirror {
-            Button(tr("Add my birthday", "Geburtstag eintragen"), systemImage: "birthday.cake") { app.open(.questionnaire) }
-                .buttonStyle(.hera)
-        } else if !result.gaps.isEmpty {
-            VStack(alignment: .leading, spacing: Space.small) {
+    @ViewBuilder private var step: some View {
+        switch result.status {
+        case .needsBirthDay:
+            if !app.health.isMirror {
+                PrimaryButton(title: tr("Add my birthday", "Geburtstag eintragen")) { app.open(.profile) }
+            }
+        case .tooFewDays, .tooLittleData:
+            if !result.gaps.isEmpty || !result.items.isEmpty { gaps }
+        case .tooYoung, .pregnancy, .unavailable, .ready: EmptyView()
+        }
+    }
+
+    private var gaps: some View {
+        VStack(alignment: .leading, spacing: Space.medium) {
+            Hairline()
+            if !result.gaps.isEmpty {
                 Text(tr("This helps most", "Das hilft am meisten")).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.body)
-                ForEach(result.gaps.prefix(5)) { gap in GapRow(gap: gap) }
+                ForEach(result.gaps.prefix(3)) { gap in GapRow(gap: gap) }
+            }
+            if !result.items.isEmpty {
+                Button { app.open(.confidence) } label: {
+                    Text(tr("See all values", "Alle Werte ansehen")).font(.subheadline.weight(.medium)).foregroundStyle(Palette.accent)
+                        .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .padding(.bottom, -Space.small)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

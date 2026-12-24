@@ -191,8 +191,9 @@ struct SupportCard: View {
         HeraCard {
             BuddyCard(mood: .supportive, title: BioTexts.supportTitle, text: BioTexts.support) {
                 #if os(iOS)
-                if let url = URL(string: "tel:142") {
-                    Link(destination: url) { Label(tr("Call 142", "142 anrufen"), systemImage: "phone.fill").font(.subheadline.weight(.semibold)).frame(minHeight: 44) }
+                // Without a certain number for the country there is no button.
+                if let number = HelpNumbers.current.crisis?.number, let url = URL(string: "tel:" + HelpNumbers.dial(number)) {
+                    Link(destination: url) { Label(tr("Call \(number)", "\(number) anrufen"), systemImage: "phone.fill").font(.subheadline.weight(.semibold)).frame(minHeight: 44) }
                         .tint(Palette.accent)
                 }
                 #endif

@@ -26,25 +26,15 @@ public struct BioChange: Equatable, Identifiable, Sendable {
     }
 }
 
-/// Years that make a group younger and years that make it older, for the ring next to its name.
-public struct BioSplit: Equatable, Sendable {
-    public var younger: Double
-    public var older: Double
-    /// 0…1: the values of the group that don't count, because they are missing or left out. The ring stays grey there.
-    public var missing: Double
-
-    /// 0…1 of the known part that is younger. nil without any years.
-    public var share: Double? { younger + older > 0.05 ? younger / (younger + older) : nil }
-}
-
 public extension BioAgeResult {
-    /// "−0.4 since last week", with the date when a week is missing in between.
+    /// "−0.4 since last week" or "Same as last week", with the date when a week is missing in between.
     func changeText(since earlier: BioAgeResult) -> String? {
         guard let years = change(since: earlier) else { return nil }
-        let isLastWeek = week - earlier.week == 7
-        let since = isLastWeek ? tr("since last week", "seit letzter Woche") : tr("since \(HeraFormat.day(earlier.week))", "seit \(HeraFormat.day(earlier.week))")
-        guard abs(years) >= 0.05 else { return tr("Unchanged \(since)", "Unverändert \(since)") }
-        return HeraFormat.signed(years, decimals: 1) + " " + since
+        let isLastWeek = week - earlier.week == 7, day = HeraFormat.day(earlier.week)
+        guard abs(years) >= Self.visibleYears else {
+            return isLastWeek ? tr("Same as last week", "Wie letzte Woche") : tr("Same as on \(day)", "Wie am \(day)")
+        }
+        return HeraFormat.signed(years, decimals: 1) + " " + (isLastWeek ? tr("since last week", "seit letzter Woche") : tr("since \(day)", "seit \(day)"))
     }
 
     /// What moved the number since an earlier result, the largest movement first. Tiny movements are left out.
@@ -57,16 +47,24 @@ public extension BioAgeResult {
         return result.filter { abs($0.years) >= 0.05 }.sorted { (abs($0.years), $1.id) > (abs($1.years), $0.id) }
     }
 
-    func split(of group: BioGroup) -> BioSplit {
-        let rows = rows(in: group), years = rows.compactMap(\.years)
-        return BioSplit(younger: -years.filter { $0 < 0 }.reduce(0, +), older: years.filter { $0 > 0 }.reduce(0, +),
-                        missing: rows.isEmpty ? 1 : 1 - Double(years.count) / Double(rows.count))
-    }
-
     /// Every counted row, the largest effect first.
     var contributors: [BioRow] {
         groups.flatMap { rows(in: $0) }.filter { $0.years != nil }.sorted { (abs($0.years ?? 0), $1.id) > (abs($1.years ?? 0), $0.id) }
     }
+
+    /// The rows that move the number, from the one that makes youngest to the one that makes oldest. With a limit only the largest of them.
+    func movers(limit: Int? = nil) -> [BioRow] {
+        let moving = contributors.filter { abs($0.years ?? 0) >= BioAgeResult.visibleYears }
+        return moving.prefix(limit ?? moving.count).sorted { ($0.years ?? 0, $0.id) < ($1.years ?? 0, $1.id) }
+    }
+
+    /// Counted rows that are typical for the age, in the order of the page.
+    var typicalRows: [BioRow] {
+        groups.flatMap { rows(in: $0) }.filter { row in row.years.map { abs($0) < BioAgeResult.visibleYears } ?? false }
+    }
+
+    /// Less than this is shown as "typical".
+    static let visibleYears = 0.05
 }
 
 public extension BioRow {

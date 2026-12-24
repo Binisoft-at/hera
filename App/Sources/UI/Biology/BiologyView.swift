@@ -1,7 +1,7 @@
 import SwiftUI
 import HeraCore
 
-/// The Biology tab: the Biological Age, how sure it is, what it is made of, and the values of the body and the lab.
+/// The Biology tab: the Biological Age and what it is made of, then the values of the body and the lab.
 struct BiologyView: View {
     @Environment(AppModel.self) private var app
     /// Kept as it was when "Share" was tapped, so the picture that is sent is the one on the screen.
@@ -20,6 +20,7 @@ struct BiologyView: View {
         .respectsReduceMotion()
         .navigationTitle(tr("Biology", "Biologie"))
         .toolbar {
+            WorkSignItem(isShown: app.workSignal.isShown)
             ToolbarItem(placement: .primaryAction) { menu(result).toolbarMenu() }
         }
         .sheet(item: $picture) { picture in ShareBioAgeSheet(picture: picture) }
@@ -35,99 +36,29 @@ struct BiologyView: View {
             } else if let result {
                 // Not with a very high blood pressure: that is read first, and alone.
                 if asksQuestions, !result.isUrgent { QuestionnaireInvitation() }
-                age(result, labs)
+                age(result)
             } else {
                 noResult
             }
         }
         if let result, result.hasNumber, !result.isUrgent {
             BioContributors(result: result, labs: labs)
-            PaceCard(result: result, weeks: app.health.bioAge.count { $0.hasNumber && $0.week <= result.week })
         }
     }
 
-    @ViewBuilder private func age(_ result: BioAgeResult, _ labs: LabHistory) -> some View {
+    @ViewBuilder private func age(_ result: BioAgeResult) -> some View {
         if result.isUrgent {
             UrgentPressureCard()
         } else if result.hasNumber {
-            hero(result)
-            ConfidenceCard(result: result, labs: labs)
-            // One figure of Hera per page, and the number comes before her. While the invitation is there, she stands in it.
-            if !asksQuestions { BuddyNote(screen: .biology) }
+            BioAgeTabCard(result: result, weeks: app.health.bioAge.weeks(until: result),
+                          changeText: app.health.bioAge.previous(to: result).flatMap { result.changeText(since: $0) })
+                .animation(.snappy, value: app.health.version)
         } else {
-            BioMissingCard(result: result, showsHera: !asksQuestions)
-            if !result.items.isEmpty { ConfidenceCard(result: result, labs: labs) }
+            BioMissingCard(result: result)
         }
+        // One figure of Hera per page, and the number comes before her. While the invitation is there, she stands in it.
+        if !result.isUrgent, !asksQuestions { BuddyNote(screen: .biology) }
         if !dueQuestions.isEmpty, !app.health.isMirror { stillTrue }
-    }
-
-    private func hero(_ result: BioAgeResult) -> some View {
-        let before = app.health.bioAge.previous(to: result)
-        return HeraCard {
-            VStack(spacing: Space.large) {
-                stand(result)
-                Button { app.open(.metric(.biologicalAge)) } label: {
-                    BioAgeHeadline(result: result, change: before.flatMap { result.change(since: $0) }, changeText: before.flatMap { result.changeText(since: $0) })
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint(tr("Shows history and reasons", "Zeigt Verlauf und Gründe"))
-                VStack(spacing: Space.small) {
-                    Hairline()
-                    more
-                }
-                // The row is as high as a finger, so it brings its own air below.
-                .padding(.bottom, -Space.small)
-            }
-        }
-        .animation(.snappy, value: app.health.version)
-    }
-
-    /// "As of 21 December", and the next Monday on the other side.
-    private func stand(_ result: BioAgeResult) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline) {
-                computed(result)
-                Spacer(minLength: Space.small)
-                following
-            }
-            // Large text: one below the other instead of two narrow columns.
-            VStack(alignment: .leading, spacing: 2) {
-                computed(result)
-                following
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .font(.footnote)
-        .foregroundStyle(Palette.label)
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func computed(_ result: BioAgeResult) -> some View {
-        Text(tr("As of \(HeraFormat.day(result.computedOn))", "Stand \(HeraFormat.day(result.computedOn))"))
-    }
-
-    @ViewBuilder private var following: some View {
-        if app.isToday {
-            Text(BioWeek.nextUpdateText(from: BioWeek.day(at: Date())))
-        } else {
-            Button(tr("Show today", "Heute zeigen")) { withAnimation(.snappy) { app.day = DayKey(Date()) } }
-                .buttonStyle(.plain).foregroundStyle(Palette.accent)
-        }
-    }
-
-    private var more: some View {
-        Button { app.open(.metric(.biologicalAge)) } label: {
-            HStack {
-                Text(tr("History, reasons and what helps", "Verlauf, Gründe und was hilft")).font(.subheadline.weight(.medium))
-                Spacer()
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-            }
-            .foregroundStyle(Palette.accent)
-            .frame(minHeight: 44)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: Questions
@@ -160,7 +91,7 @@ struct BiologyView: View {
 
     @ViewBuilder private var noResult: some View {
         if app.health.isCalculating {
-            HeraCard { CalculatingNote(progress: app.health.progress) }
+            BioPlaceholder()
         } else if !app.isToday, !app.health.bioAge.isEmpty {
             HeraCard {
                 EmptyHint(symbol: "calendar",
@@ -244,42 +175,32 @@ extension BioAgeResult {
     var isUrgent: Bool { notes.contains(.veryHighBloodPressure) }
 }
 
+extension [BioAgeResult] {
+    /// Weeks with a number so far. The pace needs twelve of them.
+    func weeks(until result: BioAgeResult) -> Int { count { $0.hasNumber && $0.week <= result.week } }
+}
+
 extension HealthCenter {
     /// Changes with every calculation and with the week on the page, for work that is done once per result.
     func key(_ result: BioAgeResult) -> String { "\(version) \(result.id)" }
 }
 
-/// Calm grey shapes while the stored results are read.
+/// Calm grey shapes in the place of the ring and its words, while the results are read or calculated for the first time.
 struct BioPlaceholder: View {
     var body: some View {
         HeraCard {
-            VStack(spacing: Space.medium) {
-                Circle().fill(Palette.raised).frame(width: 150, height: 150)
-                RoundedRectangle(cornerRadius: 6).fill(Palette.raised).frame(width: 220, height: 20)
-                RoundedRectangle(cornerRadius: 6).fill(Palette.raised).frame(width: 160, height: 14)
+            HStack(spacing: Space.large) {
+                Circle().strokeBorder(Palette.raised, lineWidth: 12).frame(width: 148, height: 148)
+                VStack(alignment: .leading, spacing: Space.medium) {
+                    ForEach([120, 80, 64], id: \.self) { width in
+                        RoundedRectangle(cornerRadius: 6).fill(Palette.raised).frame(maxWidth: CGFloat(width)).frame(height: width == 120 ? 20 : 14)
+                    }
+                }
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: 280)
+            .padding(.vertical, Space.medium)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Loading", "Wird geladen"))
-    }
-}
-
-/// While the whole history is calculated: Hera thinks, and a bar when the end is known.
-struct CalculatingNote: View {
-    let progress: Double?
-
-    var body: some View {
-        VStack(spacing: Space.medium) {
-            BuddyFigure(mood: .thinking, size: 64)
-            Text(tr("Hera is calculating", "Hera rechnet")).font(.headline).foregroundStyle(Palette.text)
-            if let progress {
-                ProgressView(value: min(max(progress, 0), 1)).tint(Palette.info).frame(maxWidth: 220)
-            } else {
-                ProgressView()
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Space.large)
     }
 }

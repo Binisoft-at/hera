@@ -68,7 +68,7 @@ struct BioDisplayTests {
         #expect(checks.first { $0.id == "vo2max" }?.detail.hasPrefix("1 ") == true)
 
         let current = checks.filter { $0.status == .upToDate || $0.status == .stillGood }.count
-        HeraLanguage.$forced.withValue(true) { #expect(checks.text == "\(current) von \(checks.counted.count) aktuell") }
+        HeraLanguage.$forced.withValue(true) { #expect(checks.text == "\(current)/\(checks.counted.count) aktuell") }
     }
 
     @Test("A value that is left out is neither missing nor up to date")
@@ -103,17 +103,16 @@ struct BioDisplayTests {
         #expect(history.previous(to: now)?.week == before.week && history.previous(to: before) == nil)
     }
 
-    @Test("Ring, order and gauges of the contributors")
+    @Test("Order and gauges of the contributors")
     func contributors() throws {
         let result = BioAgeEngine.evaluate(Self.inputs(bloodDay: Self.today - 20), on: Self.today)
         let years = result.contributors.map { abs($0.years ?? 0) }
         #expect(years.count > 8 && years == years.sorted(by: >))
-        for group in result.groups {
-            let split = result.split(of: group)
-            #expect(split.younger >= 0 && split.older >= 0)
-            #expect(abs(split.older - split.younger - (result.years(of: group) ?? 0)) < 0.001)
-            if let share = split.share { #expect((0...1).contains(share)) }
-        }
+        let movers = result.movers(), shown = result.movers(limit: 4)
+        #expect(movers.compactMap(\.years) == movers.compactMap(\.years).sorted())
+        #expect(movers.count + result.typicalRows.count == result.contributors.count)
+        #expect(Set(movers.map(\.id)).isDisjoint(with: result.typicalRows.map(\.id)))
+        #expect(shown.count == 4 && Set(shown.map(\.id)) == Set(result.contributors.prefix(4).map(\.id)))
         for row in result.groups.flatMap({ result.rows(in: $0) }) {
             guard let gauge = row.gauge else { continue }
             #expect(gauge.lowerBound < gauge.upperBound)
