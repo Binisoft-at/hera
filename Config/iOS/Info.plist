@@ -63,7 +63,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Hera-Karte</string>
+			<string>Hera card</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -80,7 +80,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>$(APP_BUNDLE_ID).card</string>
 			<key>UTTypeDescription</key>
-			<string>Hera-Karte</string>
+			<string>Hera card</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.data</string>
@@ -121,17 +121,17 @@
 		<string>$(APP_BUNDLE_ID).backfill</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Hera scannt mit der Kamera deinen Laborbefund. Der Text wird auf deinem iPhone gelesen, das Bild wird nicht hochgeladen.</string>
+	<string>Hera uses the camera to scan your lab report. The text is read on your iPhone and the picture is not uploaded.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Hera liest deine Herz-, Schlaf-, Aktivitäts-, Körper-, Ernährungs- und Achtsamkeitsdaten aus Apple Health und berechnet daraus Belastung, Erholung, Schlaf, Stress, Energie und biologisches Alter. Alles wird auf deinem iPhone berechnet.</string>
+	<string>Hera reads your heart, sleep, activity, body, nutrition and mindfulness data from Apple Health to work out your strain, recovery, sleep, stress, energy and biological age. Everything is calculated on your own devices. You decide whether other people see some of it.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Hera speichert achtsame Minuten und Stimmungen, die du in Hera einträgst, in Apple Health. Eigene Werte schreibt Hera dort nie hinein.</string>
+	<string>Hera saves the mindful minutes and moods you log in Hera to Apple Health. It never writes its own scores there.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_hera._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Hera schickt deine Werte verschlüsselt über dein eigenes WLAN direkt vom iPhone auf deinen Mac. Nichts geht ins Internet.</string>
+	<string>Hera sends your scores from your iPhone straight to your Mac over your own Wi-Fi, encrypted. Nothing goes to the internet.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
