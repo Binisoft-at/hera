@@ -105,6 +105,23 @@ struct SisterScoreTests {
         #expect(problem(.george, folder) == "George ist neuer, bitte aktualisiere Hera")
     }
 
+    @Test("Maria's own sample file")
+    func mariasSample() throws {
+        let folder = try Folder(), last = DayKey("2026-12-24")!
+        try folder.write(Data(contentsOf: Self.fixtures.appending(path: "maria-score.json")), for: .maria)
+        guard case .delivery(let read, _) = SisterScoreFile.read(.maria, in: folder.url, now: last.start(in: Self.zone).addingTimeInterval(9 * 3_600)) else {
+            Issue.record("not read")
+            return
+        }
+        #expect(read.skipped == 0 && read.scores.map(\.day) == [last - 2, last - 2, last - 1, last - 1, last, last])
+        #expect(read.scores.filter { $0.kind == .mind }.map(\.value) == [76, 73, 76] && read.scores.filter { $0.kind == .soul }.map(\.value) == [75, 75, 80])
+        // Nothing of hers is lost: every part has a name in both languages, and the shares add up.
+        #expect(read.scores.allSatisfy { $0.parts.map(\.weight).reduce(0, +) == 100 && $0.parts.allSatisfy { $0.title.en != $0.id && $0.title.de != $0.id } })
+        let tips = read.scores.compactMap(\.tip)
+        #expect(tips.compactMap(\.url?.absoluteString) == ["maria://breathe", "maria://write"] && tips.last?.text.de == "Melde dich bei jemandem, der dir wichtig ist.")
+        #expect(read.scores[1].confidence == .low && read.scores[1].kind == .soul)
+    }
+
     @Test("George's own sample file")
     func george() throws {
         let folder = try Folder()

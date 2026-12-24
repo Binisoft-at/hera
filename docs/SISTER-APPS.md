@@ -68,7 +68,7 @@ How to use one: open a session for the app, paste the block, done.
 |---|---|---|
 | George | **delivered** with George 2.0 | not used yet, see below |
 | Nina | agreed, comes with her next version | Nutrition and its targets, patterns. Times of coffee and meals wait for a use |
-| Maria | agreed, comes with her next version | spoken guides (shared voice key); minutes and moods wait for a use |
+| Maria | there since Maria 1.1.0 (35); her own sample is a test here | spoken guides (shared voice key); minutes and moods wait for a use |
 | Theo | open | mental load, needs a use in Hera too |
 | Finn | open, optional | patterns only, never a score. Hera leaves `spend_total` out until then |
 | Serena | delivered with five extras of her own choice; `awakenings` and `nap_min` are not among them | nothing yet, the sleep numbers come in their own file |
