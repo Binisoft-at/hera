@@ -102,7 +102,7 @@ struct ColumnChart<Legend: View>: View {
                 if let anchor = proxy.plotFrame {
                     let plot = geometry[anchor]
                     Color.clear.chartScrub { x in
-                        finger = x.flatMap { x in proxy.value(atX: min(max(0, x - plot.minX), plot.width - 1), as: String.self).map { (x, $0) } }
+                        finger = x.flatMap { x in proxy.value(atX: min(max(0, x - plot.minX), plot.width - 1), as: String.self).map { (x: x, column: $0) } }
                     }
                 }
             }

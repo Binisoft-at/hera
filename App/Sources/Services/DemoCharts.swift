@@ -14,7 +14,11 @@ struct DemoCharts: View {
 
     var body: some View {
         HeraPage(spacing: Space.large) {
-            if let demo { charts(demo) }
+            if let demo {
+                ribbons(demo)
+                night(demo.record)
+                trends
+            }
         }
         .environment(\.colorScheme, look == "dark" ? .dark : scheme)
         .dynamicTypeSize(look == "large" ? .accessibility3 : .large)
@@ -23,7 +27,7 @@ struct DemoCharts: View {
         }
     }
 
-    @ViewBuilder private func charts(_ demo: DemoDay) -> some View {
+    @ViewBuilder private func ribbons(_ demo: DemoDay) -> some View {
         let record = demo.record
         let energy = DayRibbon.energy(record, forecast: demo.forecast), stress = DayRibbon.stress(record, bedtime: demo.bedtime)
         let strain = DayRibbon.strain(record, isToday: true), heart = DayRibbon.heart(record, health: demo.health, isToday: true)
@@ -38,6 +42,9 @@ struct DemoCharts: View {
         card("Puls") { DayRibbonView(ribbon: heart, facts: facts(heart, .daytimeHeartRate), unit: .daytimeHeartRate) }
         caffeine(record)
         card("Start") { DayRibbonStrip(ribbon: energy) }
+    }
+
+    @ViewBuilder private func night(_ record: DayRecord) -> some View {
         if let night = record.night {
             card("Nacht") {
                 HypnogramChart(parts: night.spans.map { .init(start: $0.start, end: $0.end, stage: $0.stage) }, timeZone: night.timeZone,
@@ -45,6 +52,9 @@ struct DemoCharts: View {
                                facts: [Stat(.fellAsleep, ClockTime(night.fellAsleep).text), Stat(.wokeUp, ClockTime(night.wokeUp).text)])
             }
         }
+    }
+
+    @ViewBuilder private var trends: some View {
         trend("Monat", .hrv, .month)
         trend("Jahr", .restingHeartRate, .year)
         trend("Woche", .steps, .week)
