@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hera-relay",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // No logs: the relay keeps nothing about who asks for what.
+  "observability": { "enabled": false },
+  // Once a day, away from the full hour.
+  "triggers": { "crons": ["23 3 * * *"] },
+  "vars": {
+    // "<Team ID>.at.binisoft.hera", so links open Hera. Empty = no universal links.
+    "APP_ID": "",
+    // Where to get Hera, for people who don't have it yet. Empty = no link on the page.
+    "APP_LINK": ""
+  },
+  "d1_databases": [
+    // Made once with: npx wrangler d1 create hera-relay --jurisdiction=eu
+    { "binding": "DB", "database_name": "hera-relay", "database_id": "", "migrations_dir": "migrations" }
+  ],
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "4201", "simple": { "limit": 60, "period": 60 } }
+  ]
+}
