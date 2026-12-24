@@ -36,17 +36,18 @@ public enum SleepEngine {
     ///   - range: the nights wanted; nil = every day handed in.
     ///   - notes: entered bed times by wake-up day (from Serena's diary or a tap in Hera).
     ///   - serena: Serena's own numbers by wake-up day. They come before everything calculated here.
+    ///   - outlook: what Serena said about a night she hasn't delivered yet. With her basic need the score is hers from the first look.
     ///   - timeZone: Serena reads all nights in the time zone of the device; hand in the same one.
     public static func analyse(days: [HealthDay], range: ClosedRange<DayKey>? = nil, notes: [DayKey: SleepNote] = [:],
-                               serena: [DayKey: SerenaNight] = [:], profile: Profile, settings: SleepSettings = SleepSettings(),
-                               timeZone: TimeZone) -> [DayKey: SleepNight] {
+                               serena: [DayKey: SerenaNight] = [:], outlook: SerenaTonight? = nil, profile: Profile,
+                               settings: SleepSettings = SleepSettings(), timeZone: TimeZone) -> [DayKey: SleepNight] {
         let history = SleepHistory(days: days, notes: notes, serena: serena, profile: profile, settings: settings, timeZone: timeZone,
                                    from: range.map { $0.lowerBound.number - historyDays })
         var result: [DayKey: SleepNight] = [:]
         for entry in history.entries {
             let day = DayKey(number: entry.number)
             guard range.map({ $0.contains(day) }) ?? true else { continue }
-            result[day] = night(entry, in: history)
+            result[day] = night(entry, in: history, outlook: outlook)
         }
         return result
     }
@@ -78,13 +79,18 @@ public enum SleepEngine {
 
     // MARK: One night
 
-    private static func night(_ entry: SleepHistory.Entry, in history: SleepHistory) -> SleepNight? {
+    private static func night(_ entry: SleepHistory.Entry, in history: SleepHistory, outlook: SerenaTonight?) -> SleepNight? {
         let day = DayKey(number: entry.number)
         let clock = history.clock
         let metrics = entry.metrics, serena = history.serena[entry.number]
         let own = history.need(for: entry.number).need
         var need = SleepNeedParts(own)
-        if let serena { need.take(total: serena.needMinutes, base: serena.baseNeedMinutes) }
+        if let serena {
+            need.take(total: serena.needMinutes, base: serena.baseNeedMinutes)
+        } else if let outlook, outlook.day == day {
+            // What training, naps and debt add is known better by now than when she wrote it.
+            need.take(total: need.totalMinutes + outlook.baseNeedMinutes - need.baseMinutes, base: outlook.baseNeedMinutes)
+        }
         let debt = history.debt(through: entry.number, needMinutes: Double(need.baseMinutes))
         guard let bank = SleepBank(debt, day: day) else { return nil }
 

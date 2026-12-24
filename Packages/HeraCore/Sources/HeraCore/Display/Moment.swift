@@ -41,6 +41,10 @@ public struct HeraMoment: Sendable {
     public var bioAge: BioAgeResult?
     public var labs: Labs?
     public var workoutNames: [UUID: String]
+    /// Is the night over? Until it is, the watch and the widgets show Sleep and Recovery as "about".
+    public var wake: WakeState?
+    /// When Apple Health was last read for these numbers.
+    public var readAt: Date?
     public var now: Date
     public var timeZone: TimeZone
 
@@ -187,6 +191,9 @@ public struct HeraMoment: Sendable {
                                     headline: briefing.title, insight: briefing.lines.first?.text ?? "", energy: curve,
                                     questions: questions, questionsDay: questionsDay, plan: planItems, bedtime: bedtime?.lightsOut)
         snapshot.presence = presence
+        snapshot.nightEnd = record.night?.wokeUp
+        snapshot.settlesAt = wake?.settlesAt(record, now: now)
+        snapshot.readAt = readAt
         return snapshot
     }
 

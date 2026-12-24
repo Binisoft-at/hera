@@ -161,6 +161,9 @@ struct MorningTests {
         // During the day every hour is as good as another.
         #expect(look("12:00") == Self.at("13:00"))
         #expect(WakeHabit.nextLook(MetricSeries(), now: Self.at("23:00"), timeZone: Self.zone) == Self.at("23:00").addingTimeInterval(3_600))
+        // The iPhone was still locked: soon again, but not the whole day.
+        func missing(_ now: String) -> Date { WakeHabit.nextLook(times, isNightKnown: false, now: Self.at(now), timeZone: Self.zone) }
+        #expect(missing("06:50") == Self.at("07:05") && missing("11:00") == Self.at("12:00") && missing("02:00") == Self.at("06:46"))
     }
 
     // MARK: One message

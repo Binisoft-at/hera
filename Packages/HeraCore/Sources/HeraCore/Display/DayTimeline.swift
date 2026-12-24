@@ -130,7 +130,7 @@ public struct DayTimeline: Equatable, Sendable {
     }
 
     /// Meditation apps often save one session in several pieces.
-    private static func joined(_ parts: [DateInterval]) -> [DateInterval] {
+    static func joined(_ parts: [DateInterval]) -> [DateInterval] {
         var result: [DateInterval] = []
         for part in parts.sorted(by: { $0.start < $1.start }) {
             if let last = result.last, part.start.timeIntervalSince(last.end) <= 120 {

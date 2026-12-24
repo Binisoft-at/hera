@@ -63,7 +63,7 @@ public struct CalculationInputs: Sendable {
     var cigarettes: [DayKey: Double] { numbers("cigarettes") }
 
     func context(facts: [DayKey: AppFacts], fileDays: [FileDay], frozen: [DayKey: RecoveryDay], nightEnds: [DayKey: Date] = [:],
-                 serena: [DayKey: SerenaNight] = [:]) -> DayContext {
+                 serena: [DayKey: SerenaNight] = [:], outlook: SerenaTonight? = nil) -> DayContext {
         let drinks = numbers("alcohol"), caffeine = numbers("caffeine")
         var measurements = measurements
         // What the person says they drank counts more than what another app wrote to Apple Health.
@@ -77,7 +77,7 @@ public struct CalculationInputs: Sendable {
         let seen = sources.map { (source: $0.key, generatedAt: $0.value) }
         return DayContext(
             profile: person.profile, sleepSettings: person.sleepSettings(on: today), sleepNotes: byDay(person.sleepNotes), serena: serena,
-            strength: strength, facts: facts,
+            outlook: outlook, strength: strength, facts: facts,
             coverage: AppCoverage(files: fileDays.map { ($0.source, $0.day) }, sources: seen, timeZone: timeZone), checkIns: checkIns, modes: modes,
             nutritionTargets: person.nutrition, switchedOffNutrition: person.switchedOffNutrition, foodDays: byDay(person.foodDays),
             nightContext: night, measurements: measurements, caffeine: person.caffeine, gramsPerDrink: person.gramsPerDrink,
@@ -86,18 +86,5 @@ public struct CalculationInputs: Sendable {
 
     private func byDay<Value>(_ values: [String: Value]) -> [DayKey: Value] {
         Dictionary(values.compactMap { key, value in DayKey(key).map { ($0, value) } }) { _, new in new }
-    }
-}
-
-/// Bedtime, caffeine and the rest of the day's energy, worked out for "now".
-public struct TonightPlan: Codable, Equatable, Sendable {
-    public var bedtime: BedtimePlan?
-    public var caffeine: CaffeineDay?
-    public var forecast: EnergyForecast?
-
-    public init(bedtime: BedtimePlan? = nil, caffeine: CaffeineDay? = nil, forecast: EnergyForecast? = nil) {
-        self.bedtime = bedtime
-        self.caffeine = caffeine
-        self.forecast = forecast
     }
 }

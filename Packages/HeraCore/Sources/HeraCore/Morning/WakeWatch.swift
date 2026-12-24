@@ -158,9 +158,17 @@ public enum WakeHabit {
 
     /// When Hera should ask iOS for a moment in the background. Only few of these moments are granted, so before a night the one that
     /// counts is the morning.
-    /// - Parameter alarm: Serena's next alarm.
-    public static func nextLook(_ wakeTimes: MetricSeries, alarm: Date? = nil, now: Date, timeZone: TimeZone = .current) -> Date {
+    /// - Parameters:
+    ///   - alarm: Serena's next alarm.
+    ///   - isNightKnown: today's night is there. While it is missing in the morning, for example because the iPhone was locked, an hour is
+    ///     too long.
+    public static func nextLook(_ wakeTimes: MetricSeries, alarm: Date? = nil, isNightKnown: Bool = true, now: Date, timeZone: TimeZone = .current) -> Date {
         let soon = now.addingTimeInterval(3_600), today = DayKey(now, timeZone: timeZone)
+        if !isNightKnown {
+            let wake = alarm.flatMap { DayKey($0, timeZone: timeZone) == today ? $0 : nil }
+                ?? (self.usual(wakeTimes, on: today) ?? WakeState.Limits.morning).date(on: today, timeZone: timeZone)
+            if (0..<NightLook.late).contains(now.timeIntervalSince(wake)) { return now.addingTimeInterval(NightLook.step) }
+        }
         let usual = [today, today + 1].compactMap { day in self.usual(wakeTimes, on: day)?.date(on: day, timeZone: timeZone) }.first { $0 > now }
         guard let wake = alarm.flatMap({ $0 > now ? $0 : nil }) ?? usual, wake.timeIntervalSince(now) <= 11 * 3_600 else { return soon }
         return wake.addingTimeInterval(5 * 60)

@@ -59,3 +59,48 @@ public struct TickGauge: Equatable, Sendable {
         return range.lowerBound + (range.upperBound - range.lowerBound) * Double(tick) / Double(ticks - 1)
     }
 }
+
+/// A step of a smooth line: two handles and the end, for `Path.addCurve`.
+public struct CurveStep: Equatable, Sendable {
+    public var first: CGPoint
+    public var second: CGPoint
+    public var end: CGPoint
+}
+
+public extension Geometry {
+    /// Monotone cubic (Fritsch and Carlson 1980): smooth, goes through every point and never beyond them, so no peak appears that wasn't measured.
+    static func smooth(_ points: [CGPoint]) -> [CurveStep] {
+        guard points.count > 1 else { return [] }
+        let count = points.count
+        let widths = (1..<count).map { max(Double(points[$0].x - points[$0 - 1].x), 1e-6) }
+        let slopes = (1..<count).map { Double(points[$0].y - points[$0 - 1].y) / widths[$0 - 1] }
+        var tangents = [slopes[0]]
+        for index in 1..<max(count - 1, 1) {
+            let before = slopes[index - 1], after = slopes[index]
+            // Zero at every peak; otherwise the harmonic mean, which never overshoots.
+            let a = 2 * widths[index] + widths[index - 1], b = widths[index] + 2 * widths[index - 1]
+            tangents.append(before * after <= 0 ? 0 : (a + b) / (a / before + b / after))
+        }
+        if count > 2 { tangents.append(slopes[count - 2]) } else { tangents = [slopes[0], slopes[0]] }
+        return (1..<count).map { index in
+            let from = points[index - 1], to = points[index], third = widths[index - 1] / 3
+            return CurveStep(first: CGPoint(x: Double(from.x) + third, y: Double(from.y) + tangents[index - 1] * third),
+                             second: CGPoint(x: Double(to.x) - third, y: Double(to.y) - tangents[index] * third), end: to)
+        }
+    }
+
+    /// The part of a line between two places on the x axis, with new ends where it is cut. Empty when nothing is left.
+    static func cut(_ points: [CGPoint], from low: Double, to high: Double) -> [CGPoint] {
+        guard low < high, let first = points.first, let last = points.last else { return [] }
+        func y(_ x: Double) -> Double? {
+            guard x >= Double(first.x), x <= Double(last.x), let next = points.firstIndex(where: { Double($0.x) >= x }) else { return nil }
+            guard next > 0 else { return Double(first.y) }
+            let a = points[next - 1], b = points[next], width = Double(b.x - a.x)
+            return width > 0 ? Double(a.y) + Double(b.y - a.y) * (x - Double(a.x)) / width : Double(b.y)
+        }
+        var result = points.filter { Double($0.x) > low && Double($0.x) < high }
+        if let start = y(low) { result.insert(CGPoint(x: low, y: start), at: 0) }
+        if let end = y(high) { result.append(CGPoint(x: high, y: end)) }
+        return result
+    }
+}

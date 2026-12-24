@@ -125,23 +125,7 @@ public actor DayCalculator {
         if isFull || today - start > 3 { try await postpone(from: first) }
         let open = await openWork()
 
-        let before = try await slimDays(from: start - DayRun.slimDaysBefore, to: today + 1)
-        let memories = try await store.memories(from: start - DayRun.memoryDays, to: start - 1)
-        var frozen: [DayKey: RecoveryDay] = [:], nightEnds: [DayKey: Date] = [:]
-        if !isFull {
-            for record in try await store.records(from: start, to: today) {
-                if corrects, record.recovery.checkIn != inputs.checkIns[record.day]?.mean { continue }
-                frozen[record.day] = record.recovery
-                nightEnds[record.day] = record.night?.wokeUp
-            }
-        }
-        let timeZones = Dictionary(before.map { ($0.day, $0.timeZone) }) { _, new in new }
-        var facts: [DayKey: AppFacts] = [:]
-        for (text, files) in Dictionary(grouping: try await store.files(from: start, to: today), by: \.day) {
-            guard let day = DayKey(text) else { continue }
-            facts[day] = AppFacts.combine(day: day, files: files, timeZone: timeZones[day] ?? inputs.timeZone)
-        }
-        let context = inputs.context(facts: facts, fileDays: fileDays, frozen: frozen, nightEnds: nightEnds, serena: serena.byDay)
+        let (before, memories, context) = try await prepared(from: start, inputs: inputs, corrects: corrects, isFull: isFull, fileDays: fileDays, serena: serena)
         var run = DayRun(range: range, slim: before, memories: memories, context: context)
         // Nothing is stored, for example because the health data were deleted. Then nothing is from the first six weeks either, and
         // nobody has to hear later that earlier scores were calculated again.
@@ -195,13 +179,14 @@ public actor DayCalculator {
             try await store.cache(nil, for: Self.openKey)
         }
         return CalculationResult(range: range, records: kept, series: series, bioAge: bio,
-                                 tonight: tonight(kept.last, slim: before, inputs: inputs, serena: serena), isFull: isFull)
+                                 tonight: TonightPlan(kept.last, slim: before, context: context), isFull: isFull)
     }
 
     /// Bedtime, caffeine and energy for the hours ahead. Cheap; asked again whenever the app opens.
     public func tonight(_ record: DayRecord?, inputs: CalculationInputs) async throws -> TonightPlan {
         let slim = try await slimDays(from: inputs.today - SleepEngine.historyDays, to: inputs.today + 1)
-        return tonight(record, slim: slim, inputs: inputs, serena: await serenaBook())
+        let serena = await serenaBook()
+        return TonightPlan(record, slim: slim, context: inputs.context(facts: [:], fileDays: [], frozen: [:], serena: serena.byDay, outlook: serena.tonight))
     }
 
     /// Links between habits and results. Takes a moment, so once a day or after a change in the journal is enough.
@@ -234,7 +219,40 @@ public actor DayCalculator {
         return (try? JSONDecoder().decode(InsightRun.self, from: data)).flatMap { $0.engine == InsightRun.engine ? $0 : nil }
     }
 
+    /// What the watch needs to calculate the next nights itself, from the same store and through the same steps as `run`.
+    /// - Parameter words: what the watch says besides the numbers.
+    /// nil before the first calculation, or while everything has to be calculated again.
+    public func nightContext(_ inputs: CalculationInputs, words: NightContext.Words) async throws -> NightContext? {
+        guard try await store.storedEngines() == [DayRun.engines] else { return nil }
+        let first = inputs.today - 1, serena = await serenaBook()
+        let (slim, memories, context) = try await prepared(from: first, inputs: inputs, corrects: false, isFull: false, fileDays: [], serena: serena)
+        let full = try await store.healthDays(from: first - 2, to: inputs.today + 1)
+        return NightContext(first: first, slim: slim, full: full, memories: memories, series: try await store.allSeries(), context: context, words: words)
+    }
+
     // MARK: Helpers
+
+    /// Everything a run from `start` to today works with, besides the full days.
+    private func prepared(from start: DayKey, inputs: CalculationInputs, corrects: Bool, isFull: Bool, fileDays: [FileDay],
+                          serena: SerenaBook) async throws -> (slim: [HealthDay], memories: [DayMemory], context: DayContext) {
+        let today = inputs.today, slim = try await slimDays(from: start - DayRun.slimDaysBefore, to: today + 1)
+        let memories = try await store.memories(from: start - DayRun.memoryDays, to: start - 1)
+        var frozen: [DayKey: RecoveryDay] = [:], nightEnds: [DayKey: Date] = [:]
+        if !isFull {
+            for record in try await store.records(from: start, to: today) {
+                if corrects, record.recovery.checkIn != inputs.checkIns[record.day]?.mean { continue }
+                frozen[record.day] = record.recovery
+                nightEnds[record.day] = record.night?.wokeUp
+            }
+        }
+        let timeZones = Dictionary(slim.map { ($0.day, $0.timeZone) }) { _, new in new }
+        var facts: [DayKey: AppFacts] = [:]
+        for (text, files) in Dictionary(grouping: try await store.files(from: start, to: today), by: \.day) {
+            guard let day = DayKey(text) else { continue }
+            facts[day] = AppFacts.combine(day: day, files: files, timeZone: timeZones[day] ?? inputs.timeZone)
+        }
+        return (slim, memories, inputs.context(facts: facts, fileDays: fileDays, frozen: frozen, nightEnds: nightEnds, serena: serena.byDay, outlook: serena.tonight))
+    }
 
     private func note(_ state: State) async throws { try await store.cache(try JSONEncoder().encode(state), for: Self.stateKey) }
 
@@ -253,22 +271,5 @@ public actor DayCalculator {
             day = end + 1
         }
         return slim
-    }
-
-    private func tonight(_ record: DayRecord?, slim: [HealthDay], inputs: CalculationInputs, serena: SerenaBook) -> TonightPlan {
-        let person = inputs.person
-        var notes: [DayKey: SleepNote] = [:]
-        for (text, note) in person.sleepNotes { if let day = DayKey(text) { notes[day] = note } }
-        let local = WallClock(days: slim, notes: notes, serena: serena.byDay, timeZone: inputs.timeZone)
-        guard let bedtime = SleepEngine.tonight(days: local.days, notes: local.notes, serena: local.serena, outlook: serena.tonight, profile: person.profile,
-                                                settings: person.sleepSettings(on: inputs.today), now: inputs.now,
-                                                timeZone: inputs.timeZone) else { return TonightPlan() }
-        let doses = slim.filter { $0.day >= inputs.today - 1 }.flatMap(\.caffeine)
-        let caffeine = person.caffeine.day(doses: doses, now: inputs.now, bedtime: bedtime.lightsOut, timeZone: inputs.timeZone)
-        var forecast: EnergyForecast?
-        if let record, record.day == inputs.today, record.energy.score.value != nil, let state = record.energy.endState {
-            forecast = EnergyEngine.forecast(from: state, now: inputs.now, bedtime: bedtime.lightsOut, stress: record.stress.daytimeStress)
-        }
-        return TonightPlan(bedtime: bedtime, caffeine: caffeine, forecast: forecast)
     }
 }
