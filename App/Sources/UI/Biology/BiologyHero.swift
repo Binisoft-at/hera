@@ -176,7 +176,7 @@ struct BioAgeTabCard: View {
                             comparison
                             signs
                         }
-                        Spacer(minLength: 0)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
