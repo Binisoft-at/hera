@@ -11,6 +11,7 @@ struct SettingsView: View {
     var body: some View {
         SettingsForm(title: tr("Settings", "Einstellungen")) {
             if app.health.isDemo { demo }
+            Section { ProfileSettingsRow() }
             you
             buddy
             data
@@ -36,11 +37,8 @@ struct SettingsView: View {
 
     private var you: some View {
         Section {
-            NavigationLink { PersonSettingsView() } label: {
-                SettingsLabel(title: tr("Your details", "Deine Angaben"), symbol: "person.fill", tint: ScoreKind.recovery.ink, note: details)
-            }
             NavigationLink { SleepSettingsView() } label: {
-                SettingsLabel(title: tr("Sleep plan", "Schlafplan"), symbol: "bed.double.fill", tint: ScoreKind.sleep.ink, note: app.store.person.sleep.weekLines.joined(separator: "\n"))
+                SettingsLabel(title: tr("Sleep plan", "Schlafplan"), symbol: "bed.double.fill", tint: ScoreKind.sleep.ink, note: sleepWeek)
             }
             NavigationLink { FoodSettingsView() } label: {
                 SettingsLabel(title: tr("Food and drinks", "Essen und Trinken"), symbol: "fork.knife", tint: ScoreKind.nutrition.ink, note: tr("Goals for calories, protein, water and caffeine", "Ziele für Kalorien, Eiweiß, Wasser und Koffein"))
@@ -51,12 +49,11 @@ struct SettingsView: View {
         }
     }
 
-    private var details: String {
-        let profile = app.store.person.profile
-        let age = profile.age(on: DayKey(Date())).map { tr("\($0) years", "\($0) Jahre") }
-        let height = profile.heightCm.map { HeraFormat.number($0) + "\u{00A0}cm" }
-        let known = [age, height].compactMap { $0 }
-        return known.isEmpty ? tr("Birthday and sex are missing", "Geburtstag und Geschlecht fehlen") : known.joined(separator: " · ")
+    /// The week Hera plans with, also while it is only her suggestion.
+    private var sleepWeek: String {
+        var sleep = app.store.person.sleep
+        sleep.week = app.health.plannedWeek(sleep)
+        return sleep.weekLines.joined(separator: "\n")
     }
 
     private var goals: String {
@@ -170,6 +167,8 @@ struct SettingsView: View {
     private var about: some View {
         Section {
             SettingsValueRow(title: "Version", value: AppVersion.main.display)
+            link(tr("Privacy", "Datenschutz"), "hand.raised.fill", HeraLinks.privacy)
+            link(tr("Help and contact", "Hilfe und Kontakt"), "questionmark.bubble.fill", HeraLinks.support)
         } header: {
             SettingsHeader(tr("About Hera", "Über Hera"))
         } footer: {
@@ -181,5 +180,17 @@ struct SettingsView: View {
             }
             .padding(.top, Space.small)
         }
+    }
+
+    /// A page on the web, with the arrow that says so.
+    private func link(_ title: String, _ symbol: String, _ page: URL) -> some View {
+        Link(destination: page) {
+            HStack(spacing: Space.small) {
+                SettingsLabel(title: title, symbol: symbol)
+                Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).padding(.trailing, 2).accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }

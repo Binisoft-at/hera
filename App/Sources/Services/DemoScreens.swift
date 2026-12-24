@@ -20,6 +20,9 @@ extension AppModel {
         case "sleep": open(.metric(.sleepScore))
         case "stress": open(.metric(.stress))
         case "energy": open(.metric(.energy))
+        case "healthscore": open(.metric(.healthScore))
+        case "healthpart": open(.healthPart(detail.flatMap(StandingPartID.init(rawValue:)) ?? .fitness))
+        case "soulscore": open(.metric(.soulScore))
         case "nutrition": open(.metric(.nutrition))
         case "hrv": open(.metric(.hrv))
         case "bioage": show(.biology); open(.metric(.biologicalAge))
@@ -42,9 +45,11 @@ extension AppModel {
         case "journalsetup": show(.journal); sheet = .journalSetup
         case "apps": open(.apps)
         case "guide": open(detail == "bloodtest" ? .guideTopic(.bloodTest) : .guide)
-        case "buddy": sheet = .buddy(question: detail == nil ? nil : tr("Why is my recovery like this?", "Warum ist meine Erholung so?"))
+        case "buddy": sheet = .buddy(question: detail == "why" ? tr("Why is my recovery like this?", "Warum ist meine Erholung so?") : nil)
         case "import": sheet = .importData(detail.map { ImportStart.prompt($0) } ?? .choose)
         case "settings": sheet = .settings
+        case "profile": open(.profile)
+        case "sleepnote": sheet = .sleepNote(day)
         case "questionnaire": sheet = .questionnaire
         case "welcome": sheet = .welcome
         case "checkin": sheet = .checkIn
@@ -53,6 +58,9 @@ extension AppModel {
         case "measurement": sheet = .newMeasurement(detail.flatMap(MetricID.init(rawValue:)))
         case "labscan": sheet = .labScan
         case "work": showDemoWork(detail ?? "")
+        #if DEBUG
+        case "charts": sheet = .demoCharts
+        #endif
         #if DEBUG && os(iOS)
         case "widgets": sheet = .demoWidgets
         #endif

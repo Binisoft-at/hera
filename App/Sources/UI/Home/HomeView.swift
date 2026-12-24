@@ -58,6 +58,7 @@ struct HomeView: View {
             ModeQuestionCard()
             HomeAlerts(record: record)
             RingsCard(record: record)
+            PhoneOnlyCard()
             // On an empty day she stands next to what helps, and only there.
             if !record.isEmpty { HomeThought(record: record) }
             CheckInCard()
@@ -95,8 +96,9 @@ struct HomeView: View {
                 Button(tr("Choose a day", "Tag wählen"), systemImage: "calendar") { app.open(.dayPicker) }
             }
         }
-        #endif
+        // On the Mac it stands in the bar of the window.
         WorkSignItem(isShown: app.workSignal.isShown)
+        #endif
         if let record, !record.isEmpty {
             ToolbarItem(placement: .primaryAction) { ShareDayButton(record: record) }
         }
@@ -130,20 +132,13 @@ enum HomeDate {
     static func title(_ day: DayKey) -> String {
         let today = DayKey(Date())
         let name = today - day < 2 ? HeraFormat.relativeDay(day, today: today) : HeraFormat.weekday(day.weekday)
-        return "\(name), \(date(day, today: today))"
+        return "\(name), \(HeraFormat.shortDay(day, today: today))"
     }
 
     /// "Today", "Yesterday", "Tuesday" or "15 Dec".
     static func short(_ day: DayKey) -> String {
         let today = DayKey(Date())
-        return today - day < 7 ? HeraFormat.relativeDay(day, today: today) : date(day, today: today)
-    }
-
-    private static func date(_ day: DayKey, today: DayKey) -> String {
-        let month = HeraFormat.month(day.month), isLong = month.count > 4
-        let name = isLong ? String(month.prefix(3)) + (HeraLanguage.isGerman ? "." : "") : month
-        let text = HeraLanguage.isGerman ? "\(day.dayOfMonth). \(name)" : "\(day.dayOfMonth) \(name)"
-        return day.year == today.year ? text : "\(text) \(day.year)"
+        return today - day < 7 ? HeraFormat.relativeDay(day, today: today) : HeraFormat.shortDay(day, today: today)
     }
 }
 
@@ -276,8 +271,8 @@ struct HomeEmpty: View {
         }
         return needsAccess ? tr("Hera reads your sleep, heart rate and movement from Apple Health and turns them into a few simple numbers.",
                                 "Hera liest Schlaf, Puls und Bewegung aus Apple Health und macht daraus ein paar einfache Zahlen.")
-            : tr("Wear your Apple Watch today and tonight. The first numbers come tomorrow morning.",
-                 "Trag deine Apple Watch heute und in der Nacht. Die ersten Werte kommen morgen früh.")
+            : tr("Wear a watch or a ring today and tonight, or enter your night yourself. The first numbers come tomorrow morning.",
+                 "Trag heute und in der Nacht Uhr oder Ring oder trag deine Nacht selbst ein. Die ersten Werte kommen morgen früh.")
     }
 
     private var actionTitle: String? {

@@ -53,7 +53,7 @@ extension Archive {
         try add(#Predicate<ProfileRow> { $0.updatedAt > after }, \.updatedAt) { row in
             LinkRow(table: "person", key: "person", changedAt: row.updatedAt, payload: row.payload)
         }
-        // The chat stays on the device it was written on.
+        // Chats stay on the device they were written on.
         try add(#Predicate<CacheRow> { $0.updatedAt > after && !$0.key.starts(with: "local.") }, \.updatedAt) { row in
             LinkRow(table: "cache", key: row.key, changedAt: row.updatedAt, payload: row.payload)
         }
@@ -142,10 +142,12 @@ extension Archive {
                 row.isCopy = true
                 modelContext.insert(row)
             case "person":
-                try modelContext.delete(model: ProfileRow.self)
                 guard let payload = copy.payload else { continue }
-                let row = ProfileRow(payload: payload)
+                let known = try modelContext.fetch(FetchDescriptor<ProfileRow>()), row = ProfileRow(payload: payload)
                 row.isCopy = true
+                // The photo doesn't travel, so one that was chosen on this Mac stays.
+                row.photo = known.lazy.compactMap(\.photo).first
+                for old in known { modelContext.delete(old) }
                 modelContext.insert(row)
             case "cache":
                 try modelContext.delete(model: CacheRow.self, where: #Predicate { $0.key == key })
@@ -175,13 +177,20 @@ extension Archive {
     }
 
     /// The person deleted the health data on the iPhone. Lab reports, values and gym sessions stay there, so they stay here too; `removeCopies` takes
-    /// those that were deleted with everything else. What only this Mac has stays as well: its own entries and the chat.
+    /// those that were deleted with everything else. What only this Mac has stays as well: its own entries, the photo and the chats.
     private func eraseCopies() throws {
         try modelContext.delete(model: DayRow.self)
         try modelContext.delete(model: HealthDayRow.self)
         try modelContext.delete(model: SeriesRow.self)
         try modelContext.delete(model: BioAgeRow.self)
-        try modelContext.delete(model: ProfileRow.self, where: #Predicate { $0.isCopy })
+        for copy in try modelContext.fetch(FetchDescriptor<ProfileRow>(predicate: #Predicate { $0.isCopy })) {
+            if let photo = copy.photo {
+                let own = ProfileRow(payload: Data())
+                own.photo = photo
+                modelContext.insert(own)
+            }
+            modelContext.delete(copy)
+        }
         try modelContext.delete(model: CacheRow.self, where: #Predicate { !$0.key.starts(with: "local.") })
         try modelContext.save()
     }
