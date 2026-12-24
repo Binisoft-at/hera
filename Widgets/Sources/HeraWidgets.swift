@@ -12,6 +12,7 @@ struct HeraWidgets: WidgetBundle {
         TodayWidget()
         ScoreWidget()
         LockOverviewWidget()
+        HealthWidget()
     }
 }
 
@@ -45,6 +46,27 @@ struct LockOverviewWidget: Widget {
         .configurationDisplayName(tr("Hera Today", "Hera heute"))
         .description(tr("Recovery, strain and sleep.", "Erholung, Belastung und Schlaf."))
         .supportedFamilies([.accessoryRectangular, .accessoryInline])
+    }
+}
+
+/// Not one of the scores of the day, so it has a widget of its own.
+struct HealthWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "HeraHealth", provider: HealthProvider()) { entry in
+            HealthWidgetView(entry: entry).widgetURL(URL(string: "hera://metric/healthScore"))
+        }
+        .configurationDisplayName(MetricID.healthScore.title)
+        .description(tr("Body, mind and soul in one number.", "Körper, Geist und Seele in einer Zahl."))
+        .supportedFamilies([.systemSmall, .accessoryCircular])
+    }
+}
+
+private struct HealthWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: HealthEntry
+
+    var body: some View {
+        HealthFace(entry: entry).containerBackground(family == .accessoryCircular ? Color.clear : Palette.card, for: .widget)
     }
 }
 
