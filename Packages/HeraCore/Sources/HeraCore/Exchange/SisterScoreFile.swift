@@ -128,6 +128,9 @@ public enum SisterScoreFile {
     /// Longer tips are cut at a word.
     static let tipLength = 140
 
+    /// The first day a file can speak about.
+    static func firstDay(_ writtenAt: Date) -> DayKey { DayKey(writtenAt) - (keepDays - 1) }
+
     public static func name(_ app: SiblingApp) -> String { app == .george ? HeraFitness.fileName : "score.json" }
 
     public static func url(for app: SiblingApp, in group: URL) -> URL {
@@ -177,7 +180,7 @@ public enum SisterScoreFile {
             scores[kind, default: [:]][score.day] = score
         }
         let sorted = scores.values.flatMap(\.values).sorted { ($0.day, $0.kind.rawValue) < ($1.day, $1.kind.rawValue) }
-        return .delivery(SisterDelivery(writtenAt: writtenAt, firstDay: DayKey(writtenAt) - (keepDays - 1), scores: sorted, skipped: skipped), changedAt: changedAt)
+        return .delivery(SisterDelivery(writtenAt: writtenAt, firstDay: firstDay(writtenAt), scores: sorted, skipped: skipped), changedAt: changedAt)
     }
 
     /// nil for an entry that can't be true.

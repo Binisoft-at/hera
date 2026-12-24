@@ -91,7 +91,7 @@ struct HeraWorkTests {
     @Test("Every state says what it is, in both languages")
     func words() {
         let all: [HeraWork] = [.reading, .history(done: 1_204, total: 3_410), .calculating(nil), .calculating(0.42), .receiving, .waitingForUnlock,
-                               .readingFailed, .calculatingFailed, .news(.update), .news(.settled), .news(.serena), .news(.withoutSerena)]
+                               .readingFailed, .calculatingFailed, .news(.update), .news(.settled), .news(.serena), .news(.withoutSerena), .news(.withoutNina)]
         for isGerman in [false, true] {
             HeraLanguage.$forced.withValue(isGerman) {
                 #expect(all.allSatisfy { !$0.title.isEmpty && !$0.text.isEmpty })

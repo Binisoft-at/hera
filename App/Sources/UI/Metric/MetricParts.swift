@@ -5,7 +5,9 @@ extension AppModel {
     /// The day's explained score, with the person's own names for the workouts.
     func scoreCard(_ kind: ScoreKind, in record: DayRecord) -> ScoreCard { record.card(kind, workoutNames: workoutNames(record)) }
 
-    func workoutNames(_ record: DayRecord) -> [UUID: String] { Dictionary(record.workouts.map { ($0.id, workoutName($0)) }) { first, _ in first } }
+    func workoutNames(_ record: DayRecord) -> [UUID: String] {
+        Dictionary((record.workouts + (record.lateWorkouts ?? [])).map { ($0.id, workoutName($0)) }) { first, _ in first }
+    }
 }
 
 /// Hands over the times of a day's meditations. Older results don't have them yet; there the minutes of the day still do, on the iPhone.

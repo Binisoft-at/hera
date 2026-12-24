@@ -26,7 +26,7 @@ public struct HeraReply: Equatable, Sendable {
 /// Answers to the questions people ask most, from facts alone.
 public enum HeraAnswers {
     enum Intent: Equatable {
-        case identity, correction, privacy, sick, healthScore, train, bedtime, coffee, why(ScoreKind), lastNight, plan, abilities, today, score(ScoreKind), metric(String), hello
+        case identity, correction, privacy, sick, somebodyElse(OtherPerson), healthScore, pillar(String), train, bedtime, coffee, why(ScoreKind), lastNight, plan, abilities, today, score(ScoreKind), metric(String), hello
     }
 
     /// Call this first for every question. It answers in the language of the question.
@@ -41,7 +41,7 @@ public enum HeraAnswers {
                 let line = BuddyLine(symbol: "phone.fill", text: notice.text(numbers), why: [])
                 return HeraReply(kind: .safety, message: message([line], title: notice == .medication ? "" : tr("Please get help", "Bitte hol dir Hilfe"), urgency: .important))
             }
-            let intent = intent(of: question, facts: context.facts), otherDay = otherDay(in: question, intent: intent, today: context.day)
+            let intent = intent(of: question, facts: context.facts, people: context.people), otherDay = otherDay(in: question, intent: intent, today: context.day)
             guard let intent else {
                 return HeraReply(kind: .unknown, message: message([BuddyLine(
                     symbol: "sparkles", text: tr("I don't have a ready answer for that. Ask me about your scores, tonight, training or coffee.",
@@ -64,7 +64,7 @@ public enum HeraAnswers {
             .split(separator: " ").joined(separator: " ") + " "
     }
 
-    static func intent(of question: String, facts: [BuddyFact] = []) -> Intent? {
+    static func intent(of question: String, facts: [BuddyFact] = [], people: [String] = []) -> Intent? {
         let text = normal(question)
         // Beginnings of words, so "trainier" finds "trainieren".
         func has(_ words: String...) -> Bool { words.contains { text.contains(" " + $0) } }
@@ -79,8 +79,10 @@ public enum HeraAnswers {
         if has("privacy", "who sees", "who can see", "my data", "datenschutz", "wer sieht", "meine daten") { return .privacy }
         if has("i'm sick", "i am sick", "am i sick", "feel sick", "getting sick", "am i ill", "feel ill", "feel unwell", "bin ich krank", "ich bin krank",
                "werde ich krank", "fühle mich krank", "fühl mich krank", "erkältet", "fühle mich schlecht") { return .sick }
+        if let other = OtherPerson.asked(in: question, people: people) { return .somebodyElse(other) }
         // "Why is my health score so low?" is about all of it, not about one part.
         if has("health score", "healthscore", "body mind", "gesundheitswert", "körper geist", "gesamtwert") { return .healthScore }
+        if let pillar = pillar(in: text) { return .pillar(pillar) }
         if has("coffee", "caffeine", "espresso", "kaffee", "koffein") { return .coffee }
         let asksWhy = has("why", "how come", "reason", "warum", "wieso", "weshalb", "woran", "grund")
         if asksWhy, let kind = kind(in: text) { return .why(kind) }
@@ -107,7 +109,7 @@ public enum HeraAnswers {
     /// Whether the question asks for another day than today, or for more than one. Then today's value is no answer.
     static func otherDay(in question: String, intent: Intent?, today: DayKey) -> OtherDay? {
         switch intent {
-        case .identity, .correction, .privacy, .sick, .abilities, .hello: return nil
+        case .identity, .correction, .privacy, .sick, .somebodyElse, .abilities, .hello: return nil
         default: break
         }
         var text = normal(question)
@@ -136,7 +138,7 @@ public enum HeraAnswers {
         case .plan: .openScreen(.programs)
         case .lastNight, .bedtime: .openScreen(.sleep)
         case .train: .openScreen(.strain)
-        case .healthScore: .openScreen(.health)
+        case .healthScore, .pillar: .openScreen(.health)
         default: .openScreen(.home)
         }
         let text = intent == .plan ? tr("Here I only know today's plan. The other days are in your programs.", "Hier kenne ich nur den Plan von heute. Die anderen Tage stehen bei deinen Programmen.")
@@ -153,6 +155,16 @@ public enum HeraAnswers {
         ("sleep debt", .sleepBank), ("schlafkonto", .sleepBank), ("schlafschuld", .sleepBank), ("schlafrückstand", .sleepBank), ("biological age", .biologicalAge),
         ("biologisches alter", .biologicalAge), ("biologische alter", .biologicalAge), ("heart rate", .restingHeartRate), ("puls", .restingHeartRate),
     ]
+
+    /// Body, Mind or Soul as a value of the Health Score. "My body hurts" and "What did it do to my body?" are about something else.
+    private static func pillar(in text: String) -> String? {
+        let names = [("body", "body|körper"), ("mind", "mind|geist"), ("soul", "soul|seele")]
+        return names.first { _, words in
+            let patterns = [" my (?:\(words)) tell me ", " (?:\(words)) (?:score|wert) ", " (?:wert|score) (?:bei|für|von|for|in) (?:\(words)) ",
+                            " how(?: is|'s) my (?:\(words)) ", " wie (?:ist|steht es um|steht's um|geht es|geht's) mein\\w* (?:\(words)) "]
+            return patterns.contains { text.range(of: $0, options: .regularExpression) != nil }
+        }?.0
+    }
 
     private static func kind(in text: String) -> ScoreKind? {
         let words: [(ScoreKind, [String])] = [
@@ -176,9 +188,13 @@ public enum HeraAnswers {
             return [plain("pencil", tr("Thanks for telling me. My numbers come from Apple Health and from your entries. Correct it there, and I'll go by the new one.",
                                        "Danke für den Hinweis. Meine Zahlen kommen aus Apple Health und aus deinen Einträgen. Stell es dort richtig, dann verwende ich die neue Angabe."))]
         case .privacy:
-            return [plain("lock.fill", tr("Your health data stays on your devices. Only if you turn on Claude yourself does a question leave with the facts it needs, and you can see exactly which ones.",
-                                          "Deine Gesundheitsdaten bleiben auf deinen Geräten. Nur wenn du selbst Claude einschaltest, geht eine Frage mit den nötigen Fakten hinaus, und du siehst genau, welche.")),
-                    plain("slider.horizontal.3", tr("You can change or delete your entries at any time, and this chat too.", "Deine Einträge kannst du jederzeit ändern oder löschen, und diesen Chat auch."))]
+            let people = voice.context.people.count
+            return [plain("lock.fill", tr("Your health data stays on your devices. Only what you share yourself leaves them: chosen values for people you pick, and with Claude a question with the facts it needs. You can see exactly what that is.",
+                                          "Deine Gesundheitsdaten bleiben auf deinen Geräten. Hinaus geht nur, was du selbst teilst: ausgewählte Werte an Menschen, die du aussuchst, und mit Claude eine Frage mit den nötigen Fakten. Du siehst genau, was das ist.")),
+                    people == 0 ? nil : plain("person.2.fill", people == 1
+                        ? tr("You're connected with one person. “Share with others” shows what they see.", "Du bist mit einem Menschen verbunden. Unter „Mit anderen teilen“ steht, was er sieht.")
+                        : tr("You're connected with \(people) people. “Share with others” shows what each of them sees.", "Du bist mit \(people) Menschen verbunden. Unter „Mit anderen teilen“ steht, wer was sieht.")),
+                    plain("slider.horizontal.3", tr("You can change or delete your entries at any time, and this chat too.", "Deine Einträge kannst du jederzeit ändern oder löschen, und diesen Chat auch."))].compactMap { $0 }
         case .sick:
             var result = [plain("bed.double.fill", tr("If you feel unwell, trust that more than any number. Rest today and set the day to sick, then I'll pause your target.",
                                                       "Wenn du dich nicht gut fühlst, vertrau dem mehr als jeder Zahl. Ruh dich heute aus und stell den Tag auf krank, dann pausiere ich dein Ziel."))]
@@ -186,7 +202,12 @@ public enum HeraAnswers {
             if voice.alerts.isEmpty, let signals = voice.signals { result.append(signals.line) }
             result.append(plain("stethoscope", tr("If it gets worse or worries you, talk to a doctor.", "Wenn es schlimmer wird oder dich beunruhigt, sprich mit einer Ärztin oder einem Arzt.")))
             return result
-        case .healthScore: return healthScore(voice)
+        case .somebodyElse(let other):
+            let name = other.name ?? tr("somebody", "jemand")
+            return [plain("person.2.fill", tr("I only know your own values here. What \(name) shares with you is under “Share with others”.",
+                                              "Ich kenne hier nur deine eigenen Werte. Was \(name) mit dir teilt, steht unter „Mit anderen teilen“."))]
+        case .healthScore: return healthScore(voice, asksForSteps: ["verbesser", "tun", "erhöh", "steiger", "improve", "raise", "increase", "what can i do", "what could i do"].contains { question.contains(" " + $0) })
+        case .pillar(let id): return pillar(id, voice)
         case .train: return training(voice)
         case .bedtime:
             return [voice.bedtime?.line ?? BuddyLine(symbol: "bed.double.fill", text: tr("I need a few nights before I can suggest a bedtime.", "Ich brauche ein paar Nächte, bevor ich eine Schlafenszeit vorschlagen kann."),
@@ -229,8 +250,9 @@ public enum HeraAnswers {
         return lines
     }
 
-    /// The number with its word, and which part is highest and which has the most room. No advice to raise it.
-    private static func healthScore(_ voice: HeraVoice) -> [BuddyLine] {
+    /// The number with its word, and which part is highest and which has the most room. No advice to raise it, unless the person asks for it:
+    /// then the first steps from its page.
+    private static func healthScore(_ voice: HeraVoice, asksForSteps: Bool) -> [BuddyLine] {
         let name = MetricID.healthScore.title, symbol = MetricID.healthScore.symbol, action = BuddyAction.openScreen(.health)
         guard let total = voice.context.known(HeraFactID.healthTotal) else {
             let waiting = voice.context.fact(HeraFactID.healthTotal)
@@ -240,11 +262,33 @@ public enum HeraAnswers {
         let word = voice.context.known(HeraFactID.healthWord)
         var lines = [BuddyLine(symbol: symbol, text: tr("Your \(name) is \(total.valueText)", "Dein \(name) ist \(total.valueText)") + (word.map { ", " + $0.valueText.lowercased() } ?? "") + ".",
                                why: [total.id, word?.id].compactMap { $0 }, action: action)]
-        let parts = voice.context.facts.filter { $0.id.hasPrefix(HeraFactID.healthPart) && $0.number != nil }.sorted { ($0.number ?? 0) > ($1.number ?? 0) }
-        if let best = parts.first, let last = parts.last, best.number != last.number {
-            lines.append(BuddyLine(symbol: symbol, text: tr("Strongest: \(best.label.text). Most room: \(last.label.text).", "Am stärksten: \(best.label.text). Am meisten Luft: \(last.label.text)."), why: [best.id, last.id]))
+        if asksForSteps {
+            let steps = voice.context.facts.filter { $0.id.hasPrefix(HeraFactID.healthStep) }.prefix(2)
+            lines += steps.map { BuddyLine(symbol: "arrow.up.forward", text: $0.valueText, why: [$0.id]) }
+            if steps.isEmpty { lines.append(BuddyLine(symbol: symbol, text: tr("I have no step to suggest right now.", "Einen Schritt habe ich dafür gerade nicht."), why: [], feeling: .missing)) }
+        } else {
+            lines += [extremes(HeraFactID.healthPart, symbol, voice)].compactMap { $0 }
         }
         return lines
+    }
+
+    /// Body, Mind or Soul, in the same way.
+    private static func pillar(_ id: String, _ voice: HeraVoice) -> [BuddyLine] {
+        let titles = ["body": MetricID.bodyScore, "mind": .mindScore, "soul": .soulScore], metric = titles[id] ?? .healthScore, action = BuddyAction.openMetric(metric)
+        guard let fact = voice.context.known(HeraFactID.healthPillar + id) else {
+            return [BuddyLine(symbol: metric.symbol, text: tr("\(metric.title): I don't know enough for a value yet.", "\(metric.title): Für einen Wert weiß ich noch zu wenig."), why: [], feeling: .missing, action: action)]
+        }
+        let line = BuddyLine(symbol: metric.symbol, text: tr("\(metric.title) is at \(fact.valueText).", "Dein Wert bei \(metric.title) ist \(fact.valueText)."), why: [fact.id], action: action)
+        return [line, extremes(HeraFactID.healthPart + id + ".", metric.symbol, voice)].compactMap { $0 }
+    }
+
+    /// The highest and the lowest part. nil when there is nothing to compare.
+    private static func extremes(_ prefix: String, _ symbol: String, _ voice: HeraVoice) -> BuddyLine? {
+        let parts = voice.context.facts.filter { $0.id.hasPrefix(prefix) && $0.number != nil }.sorted { ($0.number ?? 0) > ($1.number ?? 0) }
+        guard let best = parts.first, let last = parts.last, best.number != last.number else { return nil }
+        // "Part of the Health Score: Maria, How you feel" is for the list of facts.
+        func name(_ fact: BuddyFact) -> String { fact.label.text.components(separatedBy: ": ").last?.components(separatedBy: ", ").last ?? "" }
+        return BuddyLine(symbol: symbol, text: tr("Strongest: \(name(best)). Most room: \(name(last)).", "Am stärksten: \(name(best)). Am meisten Luft: \(name(last))."), why: [best.id, last.id])
     }
 
     /// The three drivers with the most points, each with its own numbers.

@@ -84,7 +84,7 @@ public enum HeraFactID {
     public static let healthChange = "health.change"
     /// "health.pillar.body"
     public static let healthPillar = "health.pillar."
-    /// "health.part.sleep", 0 to 100
+    /// "health.part.body.sleep", 0 to 100
     public static let healthPart = "health.part."
     public static let healthMissing = "health.missing"
     /// "health.step.1": a small step from the page.

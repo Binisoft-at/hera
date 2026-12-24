@@ -33,7 +33,7 @@ public extension DayCalculator {
         for (day, food) in person.foodDays where food == .running || food == .markedIncomplete { if let day = DayKey(day) { open.insert(day) } }
         let values = HealthInputs(
             today: inputs.today, profile: person.profile, answers: person.answers, series: series,
-            journal: Dictionary(uniqueKeysWithValues: HealthJournal.ids.map { ($0, inputs.numbers($0)) }),
+            journal: inputs.healthJournal,
             checkInEnergy: inputs.checkIns.compactMapValues { $0.energy.map(Double.init) }, sickDays: Set(inputs.modes.filter { $0.value == .sick }.keys),
             openFoodDays: open, blood: inputs.blood, states: states, leftOut: person.health.leftOut)
         var history = HealthEngine.history(values)

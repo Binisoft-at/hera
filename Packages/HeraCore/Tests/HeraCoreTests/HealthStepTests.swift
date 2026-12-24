@@ -172,6 +172,24 @@ struct HealthStepTests {
         #expect(try all(inputs)[.stressDown]?.action == .program("stress-down"))
     }
 
+    @Test("What the food lacks comes from the finished days, not from today's breakfast")
+    func weakestFood() throws {
+        func day(_ ago: Int, _ greens: Double, _ fibre: Double, isRunning: Bool = false) -> SisterScore {
+            SisterScore(kind: .nutrition, day: Self.today - ago, value: 60, confidence: .high, isRunning: isRunning, parts: [
+                SisterScorePart(id: "greens", value: greens, weight: 50, title: LocalText("Vegetables", "Gemüse")),
+                SisterScorePart(id: "fibre", value: fibre, weight: 50, title: LocalText("Fibre", "Ballaststoffe"))])
+        }
+        func text(_ days: [SisterScore]) throws -> String? {
+            var inputs = Self.inputs()
+            inputs.states[.nutrition] = Dictionary(uniqueKeysWithValues: days.map { ($0.day, $0) })
+            return try all(inputs)[.food]?.text.en
+        }
+        let usual = [day(1, 80, 40), day(2, 20, 40), day(3, 80, 40)], fibre = HealthStepID.food.text(weakest: LocalText("Fibre", "Ballaststoffe")).en
+        #expect(try text(usual) == fibre)
+        #expect(try text(usual + [day(0, 0, 100, isRunning: true)]) == fibre)
+        #expect(try text([day(0, 0, 100, isRunning: true)]) == HealthStepID.food.text(weakest: nil).en)
+    }
+
     @Test("Never a word about losing weight or eating less")
     func words() {
         let forbidden = ["weight", "calorie", "diet", "lose", "eat less", "abnehm", "gewicht", "kalorie", "diät", "weniger essen", "schuld", "failed", "versagt"]

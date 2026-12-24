@@ -31,9 +31,10 @@ struct NightContextTests {
     }
 
     /// The whole way: the iPhone calculates in the evening and packs the context, in the morning both calculate.
-    static func pair(hoursBefore: Double = 9.5, serena: SerenaBookTests.Folder? = nil, own change: (HealthDay) -> HealthDay = { $0 }) async throws -> Pair {
+    /// - Parameter known: what the iPhone has from Apple Health ends here, when that is before it calculates.
+    static func pair(hoursBefore: Double = 9.5, known: Date? = nil, serena: SerenaBookTests.Folder? = nil, own change: (HealthDay) -> HealthDay = { $0 }) async throws -> Pair {
         let then = evening(hoursBefore), eve = DayKey(then, timeZone: zone)
-        let store = MemoryDayStore(days: demo.days.filter { $0.day <= eve }.map { $0.known(at: then) }), calculator = DayCalculator(store: store)
+        let store = MemoryDayStore(days: demo.days.filter { $0.day <= eve }.map { $0.known(at: known ?? then) }), calculator = DayCalculator(store: store)
         if let serena { _ = try await calculator.readSerena(in: serena.url) }
         _ = try await calculator.run(from: nil, inputs: inputs(at: then))
         let words = NightContext.Words(persona: .hera(), questions: [.init(id: "alcohol", title: "Alcohol", symbol: "wineglass")], alarm: nil)
@@ -59,6 +60,14 @@ struct NightContextTests {
         #expect(pair.watch.energy == pair.phone.energy && pair.watch.stress == pair.phone.stress)
         #expect(pair.watch.cardioLoad == pair.phone.cardioLoad && pair.watch.body == pair.phone.body)
         #expect(pair.watch == pair.phone, "Everything else too")
+    }
+
+    /// The iPhone was open in the evening, before the watch's sleep existed, and again at once after waking up, before it had arrived.
+    @Test("Made this morning without the night: the watch still reads the evening before")
+    func madeThisMorning() async throws {
+        let pair = try await Self.pair(hoursBefore: 0.5, known: Self.evening(9.5))
+        #expect(pair.context.madeOn == Self.today && pair.context.daysToRead(now: Self.morning, timeZone: Self.zone) == Self.today - 1...Self.today)
+        #expect(pair.watch.night != nil && pair.watch.night == pair.phone.night && pair.watch.recovery == pair.phone.recovery)
     }
 
     @Test("The watch says the same as the iPhone")
@@ -234,8 +243,13 @@ struct NightContextTests {
         #expect(HeraSnapshot.merged(own: own, phone: snapshot(40, 6, end: -120, readAt: 5))?.score(.recovery)?.result.value == 80)
         // The same night: hers wins, whatever it says.
         #expect(HeraSnapshot.merged(own: own, phone: snapshot(82, 6, end: -25, readAt: 5)) == snapshot(82, 6, end: -25, readAt: 5))
+        // Unlocked for the first time hours after the night: it can still be without it, or have only the first part.
+        #expect(HeraSnapshot.merged(own: own, phone: snapshot(nil, 6, readAt: 130))?.score(.sleep)?.result.value == 80)
+        #expect(HeraSnapshot.merged(own: own, phone: snapshot(65, 6, end: -120, readAt: 130))?.score(.sleep)?.result.value == 80)
         // Corrected on the iPhone, long after the night.
-        #expect(HeraSnapshot.merged(own: own, phone: snapshot(65, 6, end: -120, readAt: 130))?.score(.sleep)?.result.value == 65)
+        var corrected = snapshot(65, 6, end: -120, readAt: 130)
+        corrected.isNightJudged = true
+        #expect(HeraSnapshot.merged(own: own, phone: corrected)?.score(.sleep)?.result.value == 65)
         // The iPhone lies at home while the person is out: the night stays, the day goes on.
         let later = snapshot(80, 40, end: -20, readAt: 300), known = snapshot(82, 6, end: -20, readAt: 5)
         #expect(HeraSnapshot.merged(own: later, phone: known)?.scores.map(\.result.value) == [82, 82, 40, 40])

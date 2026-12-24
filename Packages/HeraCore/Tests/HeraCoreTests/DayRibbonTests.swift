@@ -48,6 +48,26 @@ struct DayRibbonTests {
         #expect(Self.energy.atBedtime?.date == Self.at(22, 45))
     }
 
+    /// Stress and Energy go on until the night begins, and a run at a quarter past midnight is no nameless tension there.
+    @Test func trainingAfterMidnightIsInTheDayItEnds() throws {
+        let day = Self.today - 1, bed = Self.at(1, 30)
+        var days = DayRunTests.demo.days
+        for index in days.indices where days[index].day >= day {
+            days[index].sleep = days[index].sleep.filter { $0.end > bed || $0.start < Self.at(18, 0, day) }.map { sample in
+                var sample = sample
+                if sample.start >= Self.at(18, 0, day) { sample.start = max(sample.start, bed) }
+                return sample
+            }
+            if days[index].day == Self.today { days[index].workouts.append(WorkoutRecord(id: UUID(), kind: .running, start: Self.at(0, 15), end: Self.at(1, 0))) }
+        }
+        let records = DayRunTests.records(days, day...Self.today, context: DayRunTests.context), evening = try #require(records[day]), next = try #require(records[Self.today])
+        let run = try #require(evening.lateWorkouts?.first)
+        #expect(evening.lateWorkouts?.count == 1 && next.workouts.contains { $0.id == run.id } && !evening.workouts.contains { $0.id == run.id } && next.lateWorkouts == nil)
+        for ribbon in [DayRibbon.energy(evening), DayRibbon.stress(evening)] { #expect(ribbon.phases.contains { $0.workout == run.id }) }
+        #expect(!DayRibbon.strain(evening, isToday: false).phases.contains { $0.workout == run.id })
+        #expect(DayRibbon.strain(next, isToday: true).phases.contains { $0.workout == run.id })
+    }
+
     /// Stress has no number while the body moves: a real gap, and the phase still answers.
     @Test func movementIsAGapInStress() throws {
         let workout = try #require(Self.stress.phases.first { $0.kind == .workout })

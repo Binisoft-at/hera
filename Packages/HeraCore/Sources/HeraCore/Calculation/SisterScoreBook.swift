@@ -2,14 +2,15 @@ import Foundation
 import HeraBase
 import HeraSleep
 
-/// What Hera took over from the score file of Maria, George or Nina. Their files only reach back two months; what has been shown stays in
-/// here. Lives in the database that never leaves the device.
+/// What Hera took over from the score file of Maria, George or Nina. Their files only reach back two months; what is
+/// older stays in here, also when the app stops. Lives in the database that never leaves the device.
 struct SisterScoreBook: Codable, Equatable, Sendable {
     /// "local.": the Mac gets the finished Health Score, not this.
     static func key(_ app: SiblingApp) -> String { "local.sister.\(app.rawValue)" }
 
     /// Date of the file that was read last. nil when a part of it was broken: then it is read again with every look.
     var fileDate: Date?
+    /// nil when the app doesn't deliver, or no longer.
     var writtenAt: Date?
     /// Oldest first.
     var scores: [SisterScore] = []
@@ -46,6 +47,17 @@ struct SisterScoreBook: Codable, Equatable, Sendable {
         (fileDate, writtenAt, fitness) = (delivery.skipped == 0 ? changedAt : nil, delivery.writtenAt, delivery.fitness)
         return (kinds, changed.min())
     }
+
+    /// The app has taken its file back. The two months in it go, and they come again with the next file. Nobody could bring older ones back.
+    mutating func stop() -> (kinds: Set<SisterScoreKind>, first: DayKey?) {
+        guard let writtenAt else { return ([], nil) }
+        let firstDay = SisterScoreFile.firstDay(writtenAt), taken = scores.filter { $0.day >= firstDay }
+        var kinds = Set(taken.map(\.kind))
+        if fitness != nil { kinds.insert(.fitness) }
+        scores.removeAll { $0.day >= firstDay }
+        (fileDate, self.writtenAt, fitness) = (nil, nil, nil)
+        return (kinds, taken.first?.day)
+    }
 }
 
 /// What a look at the score file of Maria, George or Nina found.
@@ -57,6 +69,8 @@ public struct SisterLook: Equatable, Sendable {
     public var firstChanged: DayKey?
     /// The first scores have arrived.
     public var isNewSource = false
+    /// The app has taken its scores back.
+    public var hasStopped = false
     /// The newest score of each kind, for the page of the app.
     public var newest: [SisterScore]
     /// George's own number.
@@ -86,9 +100,8 @@ public extension DayCalculator {
         case .unchanged: break
         case .unreadable(let reason): report(reason)
         case .gone:
-            look.changedKinds = Set(book.scores.map(\.kind))
-            look.firstChanged = book.scores.first?.day
-            book = SisterScoreBook()
+            (look.changedKinds, look.firstChanged) = book.stop()
+            look.hasStopped = look.firstChanged != nil
         case .delivery(let delivery, let changedAt):
             (look.changedKinds, look.firstChanged) = book.take(delivery, changedAt: changedAt)
             if delivery.skipped > 0 {
@@ -97,9 +110,11 @@ public extension DayCalculator {
             }
         }
         look.writtenAt = book.writtenAt
-        look.newest = SisterScoreKind.allCases.compactMap { kind in book.scores.last { $0.kind == kind } }
+        if book.writtenAt != nil {
+            look.newest = SisterScoreKind.allCases.compactMap { kind in book.scores.last { $0.kind == kind } }
+            look.isNewSource = !book.scores.isEmpty && (before.scores.isEmpty || before.writtenAt == nil)
+        }
         look.fitness = book.fitness
-        look.isNewSource = before.scores.isEmpty && !book.scores.isEmpty
         guard book != before else { return look }
         // Only Nina's days are part of the daily scores. First what is to be done: Hera can be closed between the two.
         if look.changedKinds.contains(.nutrition), let from = look.firstChanged { try await postpone(from: from) }

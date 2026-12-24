@@ -17,7 +17,7 @@ public struct BioAgeHistory: Sendable {
 
     /// - Parameters:
     ///   - memories: all days, or at least the four weeks before the first result.
-    ///   - alcohol: grams of pure alcohol per day from the journal, days with an entry only.
+    ///   - alcohol: grams of pure alcohol per day with the dry days, see `AlcoholDays`.
     public init(memories: [DayMemory], series: [MetricID: MetricSeries], alcohol: [DayKey: Double] = [:], cigarettes: [DayKey: Double] = [:],
                 blood: [BioBloodValue] = [], profile: Profile, answers: BioAnswers) {
         func days(_ metric: MetricID) -> [DayKey: Double] { series[metric]?.dictionary() ?? [:] }

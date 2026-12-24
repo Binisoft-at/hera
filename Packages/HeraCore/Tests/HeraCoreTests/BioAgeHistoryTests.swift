@@ -55,6 +55,16 @@ struct BioAgeHistoryTests {
         #expect(cigarettes.basis == .journal && cigarettes.value == 8 && (cigarettes.years ?? 0) > 5)
     }
 
+    @Test("Dry days between two glasses count in the drinks a day")
+    func alcohol() async throws {
+        let demo = DemoHealth(count: 60, now: DayCalculatorTests.now, timeZone: DayCalculatorTests.zone), today = DayCalculatorTests.today
+        var inputs = DayCalculatorTests.inputs(demo)
+        inputs.answers = (0...8).map { JournalAnswer(day: today - 1 - 7 * $0, factorID: "alcohol", value: .amount(2), changedAt: Date(timeIntervalSince1970: 0)) }
+        let result = try await DayCalculator(store: MemoryDayStore(days: demo.days)).run(from: nil, inputs: inputs)
+        let perDay = try #require(result.bioAge.last?.item(.alcohol)?.value), evening = 2 * inputs.person.gramsPerDrink
+        #expect(perDay > 0.1 * evening && perDay < 0.2 * evening, "\(perDay)")
+    }
+
     @Test("A high blood pressure is said on the day it is measured, not years later")
     func bloodPressure() {
         let today = DayKey(year: 2026, month: 3, day: 4)

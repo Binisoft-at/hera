@@ -55,6 +55,8 @@ public struct BuddyChat: Codable, Equatable, Sendable {
             // What was decided on the way to this answer goes with it.
             while kept.last?.outcome != nil { kept.removeLast() }
             if kept.last?.role == .person { kept.removeLast() }
+            // Asked again, the question stands behind what was done for it. A record of another open question stays with that one.
+            if kept.last(where: { $0.outcome == nil })?.role != .person { while kept.last?.outcome != nil { kept.removeLast() } }
         }
         messages = kept
     }
@@ -63,12 +65,18 @@ public struct BuddyChat: Codable, Equatable, Sendable {
     private var unanswered: Int? { messages.lastIndex { $0.outcome == nil }.flatMap { messages[$0].role == .person ? $0 : nil } }
     public var hasUnanswered: Bool { unanswered != nil }
 
-    /// Takes the open question out, to ask it again with today's date.
+    /// Takes the open question out, to ask it again with today's date. The record of a change that was carried out stays, because the change does.
     public mutating func takeUnanswered() -> String? {
         guard let index = unanswered else { return nil }
         let text = messages[index].text
-        messages.removeSubrange(index...)
+        messages = messages[..<index] + messages[index...].filter { $0.outcome == .done }
         return text
+    }
+
+    /// The records of changes that were carried out for a question without an answer, right before the open one.
+    public var alreadyDone: [String] {
+        guard let index = unanswered else { return [] }
+        return messages[..<index].reversed().prefix { $0.outcome != nil }.filter { $0.outcome == .done }.reversed().map(\.text)
     }
 
     public struct Exchange: Equatable, Sendable {

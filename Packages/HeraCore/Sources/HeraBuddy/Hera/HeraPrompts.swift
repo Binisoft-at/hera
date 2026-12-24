@@ -8,7 +8,7 @@ public extension BuddyPersona {
 /// Texts for the models. In English, because models follow English instructions best.
 public enum HeraPrompts {
     /// Raise when an instruction changes, so answers can be compared.
-    public static let version = 3
+    public static let version = 4
 
     private static func toneRule(_ tone: BuddyTone) -> String {
         switch tone {
@@ -120,6 +120,8 @@ public enum HeraPrompts {
 
             What the person can do
             Tap a value under an answer to open its page. Look up everything that was sent, under "What Claude gets" ("Was Claude bekommt") in the menu of the chat. \
+            Share chosen scores with people they pick, and stop at any time, under "Share with others" ("Mit anderen teilen"). \
+            FACTS and tools only have this person's own values, never those of the others. When they ask how somebody else slept or is doing, say that and name that page. \
             Change or delete entries, delete this chat, turn Claude off. Mention it when they ask about their data.
             """
         if hasTools {

@@ -26,7 +26,7 @@ extension HealthCenter {
             AppLog.info("The scores of \(app.name) have changed", category: "apps")
             // Nina's number is the Nutrition score of the day, and a run works out the Health Score as well.
             if look.changedKinds.contains(.nutrition), let first = look.firstChanged { recalculate(from: first) } else { movesStanding = true }
-            if app == .nina, look.isNewSource { setChangedScores(.nina) }
+            if app == .nina, look.isNewSource || look.hasStopped { setChangedScores(look.hasStopped ? .withoutNina : .nina) }
         }
         rememberApps()
         if movesStanding { refreshStanding() }

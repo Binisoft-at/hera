@@ -26,7 +26,7 @@ public extension HealthHistory {
         for part in StandingPartID.allCases.compactMap({ today[$0] }) where part.share > 0 {
             guard let value = part.value else { continue }
             let title = LocalText.both { part.id.title }, name = part.source.app.map { "\($0.name), " } ?? ""
-            facts.append(BuddyFact(id: "health.part.\(part.id.rawValue)",
+            facts.append(BuddyFact(id: "health.part.\(part.id.pillar.rawValue).\(part.id.rawValue)",
                                    label: LocalText("Part of the Health Score: \(name)\(title.en)", "Teil des Health Scores: \(name)\(title.de)"), number: value,
                                    format: .number(decimals: 0, unit: LocalText("", "")), day: today.day, metric: part.id.metric, importance: .background))
         }

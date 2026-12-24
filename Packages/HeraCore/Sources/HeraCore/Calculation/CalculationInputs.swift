@@ -51,6 +51,9 @@ public struct CalculationInputs: Sendable {
         return [checkIns.keys.min(), session].compactMap { $0 }.min().map { max($0, today - 15 * 366) }
     }
 
+    /// The answers that count in the Health Score.
+    var healthJournal: [String: [DayKey: Double]] { Dictionary(uniqueKeysWithValues: HealthJournal.ids.map { ($0, numbers($0)) }) }
+
     /// Numbers of one factor from the person's own answers.
     func numbers(_ factorID: String) -> [DayKey: Double] {
         guard let factor = JournalCatalog.factor(factorID) else { return [:] }
