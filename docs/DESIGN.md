@@ -70,7 +70,8 @@ Only the sign in the bar says it (`WorkSignItem`), at the top left, on the Mac i
 page, and nothing moves because of it.
 
 - It comes after 0.6 seconds of work, so most updates pass unseen. A problem or news is there at once.
-- One sign for everything (`HeraWork.current`): a locked iPhone first, then what is running, then a problem, then news. A ring when the end is known, else the wheel.
+- One sign for everything (`HeraWork.current`): a locked iPhone first, then what is running, then a problem, then
+  news. A ring when the end is known, else the wheel.
 - Tapping it says in one or two sentences what goes on and what helps. News is gone once it was read.
 - Pulling a page down lets go after 0.4 seconds; the sign takes over.
 

@@ -176,8 +176,9 @@ card of its own for it.
 Fixed texts from the engines first, then Apple's on-device model, then Claude if the owner has added a key and agreed. The
 numbers always come from the engines; a language model only words them. Changes are shown as a proposal and need a tap.
 
-`ChatShelf` keeps the chats, `BuddyCenter` answers. When somebody goes on in an old chat, the model gets its last exchanges as plain text, never
-the whole chat, and the numbers of today. A proposal is never stored with the chat, because it belongs to the moment it was made in.
+`ChatShelf` keeps the chats, `BuddyCenter` answers. When somebody goes on in an old chat, Claude gets
+the last four exchanges it answered itself at most, as plain text; what was answered on the device stays there. The model on the device gets the
+last two questions without the answers, because those are full of old values. Both get the numbers of today. A proposal is never stored with the chat, because it belongs to the moment it was made in.
 
 Before anything goes to Claude, `PrivacyFilter` cuts out the person's names, e-mail addresses, phone and insurance numbers, IBANs and keys.
 Claude can ask for more through tools (`HeraBuddy/Claude`), and those only give what the person allowed: health values can be held back.

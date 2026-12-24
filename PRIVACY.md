@@ -48,12 +48,13 @@ reads the folder.
 ## What leaves your devices only if you switch it on
 
 - **Claude.** If you enter your own key and agree, Hera sends your question and the facts it needs to Anthropic, a company in the USA. That
-  can include scores, heart rate, sleep, workouts, journal entries and lab values. When you go on in a chat, its last questions and answers
-  are sent again. If Claude needs more for the answer, it can ask Hera for it, for example for a month of one value. When you import a lab
-  report, Claude also gets the names of tests Hera doesn't know, with unit, range and heading, but not the results. Hera doesn't add your
-  name, date of birth or location. What you type is sent too. Your own name, e-mail addresses, phone and insurance numbers and IBANs are cut
-  out of it as far as Hera recognises them. You see what is sent before you agree, and you can keep health values out of it. Anthropic's own
-  terms apply there: [Anthropic's privacy policy](https://www.anthropic.com/legal/privacy).
+  can include scores, heart rate, sleep, workouts, journal entries and lab values. When you go on in a chat, the last questions Claude
+  answered there are sent again with the answers. What Hera answered on your device stays there. If Claude needs more for the answer, it can
+  ask Hera for it, for example for a month of one value. When you import a lab report, Claude also gets the names of tests Hera doesn't
+  know, with unit, range and heading, but not the results. Hera doesn't add your name, date of birth or location. What you type is sent too.
+  Your own name, e-mail addresses, phone and insurance numbers and IBANs are cut out of it as far as Hera recognises them. You see what is
+  sent before you agree, and you can keep health values out of it. Anthropic's own terms apply there: [Anthropic's privacy
+  policy](https://www.anthropic.com/legal/privacy).
 - **ElevenLabs.** If you enter your own key and use one of their voices, the spoken text of a session goes to ElevenLabs. Hera adds no
   health values. A session you wrote yourself is sent the way you wrote it. ElevenLabs' own privacy policy applies there.
 - **Your Mac.** If you switch it on, the iPhone sends its results to your Mac, encrypted and over your own Wi-Fi, not over the internet.
@@ -163,13 +164,14 @@ ablegen, in der jeweiligen App. Hast du keine davon, liest nur Hera den Ordner.
 ## Was deine Geräte nur verlässt, wenn du es einschaltest
 
 - **Claude.** Trägst du einen eigenen Schlüssel ein und stimmst zu, schickt Hera deine Frage und die nötigen Fakten an Anthropic, eine Firma
-  in den USA. Das können Scores, Puls, Schlaf, Trainings, Einträge im Journal und Laborwerte sein. Fragst du in einem Chat weiter, gehen
-  seine letzten Fragen und Antworten noch einmal mit. Braucht Claude für die Antwort mehr, kann es Hera danach fragen, zum Beispiel nach
-  einem Monat eines Werts. Liest du einen Befund ein, bekommt Claude auch die Namen von Tests, die Hera nicht kennt, mit Einheit, Bereich
-  und Überschrift, aber nicht die Ergebnisse. Namen, Geburtsdatum und Standort fügt Hera nicht hinzu. Was du selbst schreibst, geht auch
-  mit. Deinen eigenen Namen, E-Mail-Adressen, Telefon- und Versicherungsnummern und IBANs nimmt sie heraus, soweit sie sie erkennt. Du
-  siehst vor dem Zustimmen, was gesendet wird, und kannst Gesundheitswerte davon ausnehmen. Bei Anthropic gelten eigene Regeln:
-  [Datenschutzerklärung von Anthropic](https://www.anthropic.com/legal/privacy) (Englisch).
+  in den USA. Das können Scores, Puls, Schlaf, Trainings, Einträge im Journal und Laborwerte sein. Fragst du in einem Chat weiter, gehen die
+  letzten Fragen, die Claude dort beantwortet hat, mit den Antworten noch einmal mit. Was Hera auf deinem Gerät beantwortet hat, bleibt
+  dort. Braucht Claude für die Antwort mehr, kann es Hera danach fragen, zum Beispiel nach einem Monat eines Werts. Liest du einen Befund
+  ein, bekommt Claude auch die Namen von Tests, die Hera nicht kennt, mit Einheit, Bereich und Überschrift, aber nicht die Ergebnisse.
+  Namen, Geburtsdatum und Standort fügt Hera nicht hinzu. Was du selbst schreibst, geht auch mit. Deinen eigenen Namen, E-Mail-Adressen,
+  Telefon- und Versicherungsnummern und IBANs nimmt sie heraus, soweit sie sie erkennt. Du siehst vor dem Zustimmen, was gesendet wird, und
+  kannst Gesundheitswerte davon ausnehmen. Bei Anthropic gelten eigene Regeln: [Datenschutzerklärung von
+  Anthropic](https://www.anthropic.com/legal/privacy) (Englisch).
 - **ElevenLabs.** Trägst du einen eigenen Schlüssel ein und verwendest eine der Stimmen dort, geht der Sprechtext einer Einheit an
   ElevenLabs. Gesundheitswerte fügt Hera nicht hinzu. Eine selbst geschriebene Einheit geht so hin, wie du sie geschrieben hast. Dort gilt
   die Datenschutzerklärung von ElevenLabs.
