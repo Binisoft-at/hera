@@ -1,5 +1,4 @@
 import SwiftUI
-import Charts
 import HeraCore
 
 /// The two parts of strain, in every picture of them. Orange and grey blue can also be told apart without seeing red and green.
@@ -53,7 +52,8 @@ struct StrainPanel: View {
                 }
                 if let sets = strain.hardSets, sets > 0 {
                     Hairline()
-                    MetricLink(metric: .hardSets, value: MetricID.hardSets.text(sets), note: strain.liftedVolume.map { liftedText($0) })
+                    MetricLink(metric: .hardSets, value: MetricID.hardSets.text(sets), note: strain.liftedVolume.map { MetricID.liftedVolume.text($0) },
+                               spokenNote: strain.liftedVolume.map { liftedText($0) })
                 }
             }
         }
@@ -73,7 +73,7 @@ struct StrainPanel: View {
                     OpensPage()
                 }
                 let percent = HeraFormat.number(100 * points / total)
-                Text(tr("\(percent)% of the points", "\(percent)\u{00A0}% der Punkte")).font(.caption).foregroundStyle(Palette.label)
+                ShortText(tr("\(percent)%", "\(percent)\u{00A0}%"), spoken: tr("\(percent)% of the points", "\(percent)\u{00A0}% der Punkte")).font(.caption).foregroundStyle(Palette.label)
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(.rect)
@@ -86,7 +86,7 @@ struct StrainPanel: View {
 
     @ViewBuilder private var zones: some View {
         if strain.zoneMinutes.dropFirst().contains(where: { $0 >= 0.5 }) {
-            MetricPanel(LoadInfo.zones.title, detail: tr("Minutes, all day", "Minuten, ganzer Tag"), info: LoadInfo.zones.text) {
+            MetricPanel(LoadInfo.zones.title, detail: tr("Minutes", "Minuten"), spokenDetail: tr("Minutes, all day", "Minuten, ganzer Tag"), info: LoadInfo.zones.text) {
                 ZoneBars(minutes: strain.zoneMinutes, names: HeartZone.allCases.map(\.rowTitle))
                 MetricNote(tr("Zone 0 only counts during workouts, or it would show your whole day.",
                               "Zone 0 zählt nur im Training, sonst stünde hier dein ganzer Tag."))
@@ -153,22 +153,19 @@ private struct StrainCurveCard: View {
     let record: DayRecord
     @Environment(AppModel.self) private var app
 
-    private struct Step: Identifiable {
-        let date: Date
-        let value: Double
-        var id: Date { date }
-    }
-
     private var strain: StrainDay { record.strain }
 
     var body: some View {
-        MetricPanel(tr("Through the day", "Durch den Tag"), detail: targetText, info: LoadInfo.target.text) {
-            chart
+        MetricPanel(tr("Through the day", "Durch den Tag"), info: LoadInfo.target.text) {
+            MindfulReader(record: record) { mindful in
+                DayRibbonView(ribbon: .strain(record, mindful: mindful, isToday: app.isToday), facts: facts, target: target,
+                              names: app.workoutNames(record), unit: .strain)
+            }
             // Whether that is below or above the target already stands under the big number.
-            if app.isToday, let hint = record.target.hint(points: points, sex: app.store.person.profile.sex) { MetricNote(hint) }
+            if app.isToday, let hint = record.target.hint(points: strain.loadPoints ?? 0, sex: app.store.person.profile.sex) { MetricNote(hint) }
             if record.target.isStarter {
-                MetricNote(tr("Still a general target. Hera needs 14 days to know your training.",
-                              "Noch ein allgemeines Ziel. Hera braucht 14 Tage, um dein Training zu kennen."))
+                MetricNote(tr("Still a general target. I need 14 days to know your training.",
+                              "Noch ein allgemeines Ziel. Ich brauche 14 Tage, um dein Training zu kennen."))
             } else if !record.target.usesRecovery {
                 MetricNote(tr("Without recovery this morning, the target only follows your usual training.",
                               "Ohne Erholungswert von heute früh richtet sich das Ziel nur nach deinem üblichen Training."))
@@ -176,62 +173,17 @@ private struct StrainCurveCard: View {
         }
     }
 
-    private var points: Double { strain.loadPoints ?? 0 }
-    private var targetText: String { tr("Target \(record.target.rangeText)", "Ziel \(record.target.rangeText)") }
-
-    private var steps: [Step] {
-        let start = record.day.start(in: record.timeZone)
-        return [Step(date: start, value: 0)] + strain.curve.enumerated().map { index, value in
-            Step(date: start.addingTimeInterval(Double(index + 1) * 900), value: value)
-        }
+    /// Nothing to aim at on a sick day.
+    private var target: ClosedRange<Double>? {
+        guard !record.target.isPaused else { return nil }
+        return min(record.target.low, record.target.high)...max(record.target.low, record.target.high)
     }
 
-    private var top: Double { min(100, max(record.target.high, strain.score.value ?? 0, 40) + 10) }
-
-    private var chart: some View {
-        // The day of a flight to the west is longer than its clock.
-        let start = record.day.start(in: record.timeZone), end = max(record.day.end(in: record.timeZone), steps.last?.date ?? start)
-        let tint = ScoreKind.strain.ink
-        return Chart {
-            RectangleMark(xStart: .value("From", start), xEnd: .value("To", end),
-                          yStart: .value("Low", record.target.low), yEnd: .value("High", record.target.high))
-                .foregroundStyle(tint.opacity(record.target.isPaused ? 0.08 : 0.2))
-            ForEach(steps) { step in
-                LineMark(x: .value("Time", step.date), y: .value("Strain", step.value))
-                    .foregroundStyle(tint)
-                    .lineStyle(StrokeStyle(lineWidth: 2.4, lineCap: .round))
-                    .interpolationMethod(.monotone)
-            }
-            if let last = steps.last {
-                PointMark(x: .value("Time", last.date), y: .value("Strain", last.value)).foregroundStyle(tint).symbolSize(46)
-            }
-        }
-        .chartXScale(domain: start...end)
-        .chartYScale(domain: 0...top)
-        .chartXAxis { hours }
-        .chartYAxis { percent }
-        .frame(height: 180)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(tr("Strain through the day", "Belastung durch den Tag"))
-        .accessibilityValue(MetricID.strain.text(strain.score.value) + ", " + targetText)
-    }
-
-    private var hours: some AxisContent {
-        AxisMarks(values: .stride(by: .hour, count: 6)) { value in
-            AxisGridLine().foregroundStyle(Palette.hairline)
-            AxisValueLabel {
-                if let date = value.as(Date.self) { Text(ClockTime(date, timeZone: record.timeZone).text).font(.caption2).foregroundStyle(Palette.axis) }
-            }
-        }
-    }
-
-    private var percent: some AxisContent {
-        AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
-            AxisGridLine().foregroundStyle(Palette.hairline)
-            AxisValueLabel {
-                if let number = value.as(Double.self) { Text(HeraFormat.number(number)).font(.caption2).foregroundStyle(Palette.axis) }
-            }
-        }
+    private var facts: [Stat] {
+        var facts: [Stat] = []
+        if let value = strain.score.value { facts.append(Stat(app.isToday ? .now : .evening, MetricID.strain.text(value))) }
+        if target != nil { facts.append(Stat(.target, record.target.rangeText)) }
+        return facts
     }
 }
 
@@ -261,13 +213,13 @@ struct LoadWeeksCard: View {
     var body: some View {
         let weeks = weeks
         if weeks.contains(where: { $0.total > 0 }) {
-            MetricPanel(tr("The last weeks", "Die letzten Wochen"), detail: tr("Load points in 7 days", "Belastungspunkte in 7 Tagen"),
+            MetricPanel(tr("The last weeks", "Die letzten Wochen"), detail: tr("Points / 7 days", "Punkte / 7 Tage"),
+                        spokenDetail: tr("Load points in 7 days", "Belastungspunkte in 7 Tagen"),
                         info: LoadInfo.cardioLoad.text + "\n\n" + LoadInfo.muscularLoad.text) {
                 chart(weeks)
-                HStack(spacing: Space.large) {
-                    legend(tr("Heart", "Herz"), LoadColor.heart)
-                    legend(tr("Muscles", "Muskeln"), LoadColor.muscles)
-                }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(tr("Load of the last eight weeks", "Belastung der letzten acht Wochen"))
+                    .accessibilityValue(spoken(weeks))
                 // Only when it is true for every week without a bar.
                 if weeks.contains(where: { !$0.isKnown }), !weeks.contains(where: { $0.isKnown && $0.total <= 0 }) {
                     MetricNote(tr("There are no data for a week without a bar.", "Für eine Woche ohne Balken gibt es keine Daten."))
@@ -282,33 +234,23 @@ struct LoadWeeksCard: View {
     }
 
     private func chart(_ weeks: [Week]) -> some View {
-        Chart(weeks) { week in
-            BarMark(x: .value("Week", name(week)), y: .value("Heart", week.cardio ?? 0), width: .ratio(0.62))
-                .foregroundStyle(LoadColor.heart.opacity(week.index == 7 ? 1 : 0.8))
-            BarMark(x: .value("Week", name(week)), y: .value("Muscles", week.muscular ?? 0), width: .ratio(0.62))
-                .foregroundStyle(LoadColor.muscles.opacity(week.index == 7 ? 1 : 0.8))
+        let known = weeks.filter(\.isKnown).map(\.total)
+        let lines = ChartData.axis(low: 0, high: known.max() ?? 0, minimumSpan: 30, isWhole: true), top = lines.last ?? 1
+        return ColumnChart(columns: weeks.map(name),
+                           pieces: weeks.flatMap {
+                               ColumnChart<ColumnLegend>.stack(name($0), [($0.cardio ?? 0, LoadColor.heart), ($0.muscular ?? 0, LoadColor.muscles)],
+                                                               opacity: $0.index == 7 ? 1 : 0.6, top: top)
+                           },
+                           lines: lines, average: known.count > 1 ? Stats.mean(known) : nil, tint: LoadColor.heart,
+                           bubble: { column in weeks.first { name($0) == column && $0.isKnown }.map(bubble) }) {
+            ColumnLegend(items: [.init(title: tr("Heart", "Herz"), color: LoadColor.heart), .init(title: tr("Muscles", "Muskeln"), color: LoadColor.muscles)])
         }
-        .chartXAxis {
-            AxisMarks { value in
-                AxisValueLabel {
-                    if let text = value.as(String.self) { Text(text).font(.caption2).foregroundStyle(Palette.axis) }
-                }
-            }
-        }
-        .chartYAxis {
-            AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
-                AxisGridLine().foregroundStyle(Palette.hairline)
-                AxisValueLabel {
-                    if let number = value.as(Double.self) { Text(HeraFormat.number(number)).font(.caption2).foregroundStyle(Palette.axis) }
-                }
-            }
-        }
-        .frame(height: 150)
-        // Eight dates have to fit below the bars.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(tr("Load of the last eight weeks", "Belastung der letzten acht Wochen"))
-        .accessibilityValue(spoken(weeks))
+    }
+
+    private func bubble(_ week: Week) -> ChartBubble {
+        let heart = HeraFormat.number(week.cardio ?? 0), muscles = HeraFormat.number(week.muscular ?? 0)
+        return ChartBubble(value: HeraFormat.number(week.total), moment: HeraFormat.days(week.last - 6, week.last),
+                           note: tr("Heart \(heart) · Muscles \(muscles)", "Herz \(heart) · Muskeln \(muscles)"))
     }
 
     private func spoken(_ weeks: [Week]) -> String {
@@ -327,12 +269,4 @@ struct LoadWeeksCard: View {
 
     /// The last day of the week, "12.6."
     private func name(_ week: Week) -> String { "\(week.last.dayOfMonth).\(week.last.month)." }
-
-    private func legend(_ title: String, _ color: Color) -> some View {
-        HStack(spacing: Space.small) {
-            Circle().fill(color).frame(width: 9, height: 9)
-            Text(title).font(.caption).foregroundStyle(Palette.label)
-        }
-        .accessibilityHidden(true)
-    }
 }

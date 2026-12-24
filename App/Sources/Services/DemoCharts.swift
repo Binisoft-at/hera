@@ -7,6 +7,7 @@ import HeraCore
 /// cards, "charts:large" with very large text.
 struct DemoCharts: View {
     @State private var demo: DemoDay?
+    @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
 
     private let look = LaunchOptions.current.screen?.split(separator: ":").dropFirst().first.map(String.init)
@@ -35,7 +36,34 @@ struct DemoCharts: View {
             DayRibbonView(ribbon: strain, facts: facts(strain, .strain), target: record.target.low...max(record.target.low, record.target.high), unit: .strain)
         }
         card("Puls") { DayRibbonView(ribbon: heart, facts: facts(heart, .daytimeHeartRate), unit: .daytimeHeartRate) }
+        caffeine(record)
         card("Start") { DayRibbonStrip(ribbon: energy) }
+        if let night = record.night {
+            card("Nacht") {
+                HypnogramChart(parts: night.spans.map { .init(start: $0.start, end: $0.end, stage: $0.stage) }, timeZone: night.timeZone,
+                               amounts: night.stages.map { [.awake: night.awakeMinutes ?? 0, .rem: $0.remMinutes, .core: $0.coreMinutes, .deep: $0.deepMinutes] } ?? [:],
+                               facts: [Stat(.fellAsleep, ClockTime(night.fellAsleep).text), Stat(.wokeUp, ClockTime(night.wokeUp).text)])
+            }
+        }
+        trend("Monat", .hrv, .month)
+        trend("Jahr", .restingHeartRate, .year)
+        trend("Woche", .steps, .week)
+        trend("Vier Wochen", .steps, .month)
+        trend("Um null", .netEnergy, .month)
+        LoadWeeksCard()
+        FoodSplitCard()
+        EatenBurnedCard()
+    }
+
+    private func caffeine(_ record: DayRecord) -> some View {
+        let doses = [(8, 95.0), (13, 80)].map { TimedSample(start: ClockTime(minutes: $0.0 * 60).date(on: record.day), value: $0.1) }
+        let ribbon = DayRibbon.caffeine(record, curve: CaffeineModel().curve(doses, from: record.day.start(), to: record.day.end()), now: ClockTime(minutes: 940).date(on: record.day))
+        return card("Koffein") { DayRibbonView(ribbon: ribbon, facts: [Stat(.taken, MetricID.caffeine.text(175))] + facts(ribbon, .caffeine), unit: .caffeine) }
+    }
+
+    private func trend(_ title: String, _ metric: MetricID, _ range: ChartRange) -> some View {
+        let series = app.health[metric], today = DayKey(Date()), data = ChartData.make(series, metric: metric, range: range, end: today)
+        return card(title) { TrendChart(metric: metric, data: data, usual: UsualBand(metric, series: series, from: data.from, to: data.to)) }
     }
 
     private func card(_ title: String, @ViewBuilder content: () -> some View) -> some View {

@@ -3,11 +3,12 @@ import HeraCore
 
 /// "Ø 57" at the end of the dotted line, in the column of the axis numbers, so it never covers a point.
 struct AverageBadge: View {
-    let text: String
+    /// nil where the number would take too much room.
+    let text: String?
     let tint: Color
 
     var body: some View {
-        Text(verbatim: "Ø\u{00A0}" + text)
+        Text(verbatim: "Ø" + (text.map { "\u{00A0}" + $0 } ?? ""))
             .font(.caption2.weight(.semibold).monospacedDigit())
             .foregroundStyle(Palette.text)
             .fixedSize()

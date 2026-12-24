@@ -18,8 +18,8 @@ struct AlcoholWeek: View {
     var body: some View {
         Hairline()
         if let average, let drinks = Alcohol.drinks(grams: average * 7, gramsPerDrink: app.store.person.gramsPerDrink) {
-            ValueRow(title: tr("In this time, on average", "In dieser Zeit im Schnitt"), value: Alcohol.weekText(drinks: drinks),
-                     note: note(average * 7))
+            ValueRow(title: tr("Ø in this time", "Ø in dieser Zeit"), value: Alcohol.weekText(drinks: drinks),
+                     note: note(average * 7), spokenTitle: tr("In this time, on average", "In dieser Zeit im Schnitt"))
         }
         Button { app.openTodaysJournal() } label: {
             Label(tr("Open today's journal", "Heutiges Journal öffnen"), systemImage: "book.fill")

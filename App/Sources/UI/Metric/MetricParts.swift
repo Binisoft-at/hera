@@ -34,15 +34,17 @@ extension EnvironmentValues {
 struct MetricPanel<Content: View>: View {
     let title: String
     var detail: String?
+    var spokenDetail: String?
     var info: String?
     @ViewBuilder var content: Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsInfo = false
 
-    init(_ title: String, detail: String? = nil, info: String? = nil, @ViewBuilder content: () -> Content) {
+    init(_ title: String, detail: String? = nil, spokenDetail: String? = nil, info: String? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
         self.detail = detail
+        self.spokenDetail = spokenDetail
         self.info = info
         self.content = content()
     }
@@ -50,7 +52,7 @@ struct MetricPanel<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
-                SectionTitle(title, detail: detail)
+                SectionTitle(title, detail: detail, spokenDetail: spokenDetail)
                 if info != nil {
                     Button { withAnimation(reduceMotion ? nil : .snappy) { showsInfo.toggle() } } label: {
                         Image(systemName: showsInfo ? "info.circle.fill" : "info.circle")
@@ -125,65 +127,14 @@ struct OpensPage: View {
     }
 }
 
-/// One number with its name below. Used side by side.
-struct MetricFact: Identifiable {
-    let title: String
-    let value: String
-    var detail: String?
-    var metric: MetricID?
-    var id: String { title }
-}
-
-/// Facts in as many columns as fit. A fact with a metric opens its page.
-struct MetricFacts: View {
-    let facts: [MetricFact]
-    var minimumWidth: CGFloat = 92
-    @Environment(AppModel.self) private var app
-    /// The columns get wider with the text, so there are fewer of them and no number is cut off.
-    @ScaledMetric(relativeTo: .title3) private var growth: CGFloat = 1
-
-    var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: min(minimumWidth * max(growth, 1), 240)), spacing: Space.medium, alignment: .topLeading)],
-                  alignment: .leading, spacing: Space.large) {
-            ForEach(facts) { fact in
-                if let metric = fact.metric {
-                    Button { app.open(.metric(metric)) } label: { cell(fact) }.buttonStyle(.plain)
-                } else {
-                    cell(fact)
-                }
-            }
-        }
-    }
-
-    private func cell(_ fact: MetricFact) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(fact.value)
-                    .font(.title3.weight(.semibold))
-                    .fontDesign(.rounded)
-                    .foregroundStyle(Palette.text)
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.7)
-                    .lineLimit(1)
-                if fact.metric != nil { OpensPage() }
-            }
-            Text(fact.title).font(.caption).foregroundStyle(Palette.label)
-            if let detail = fact.detail { Text(detail).font(.caption).foregroundStyle(Palette.label) }
-        }
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
-        .contentShape(.rect)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(fact.title)
-        .accessibilityValue([fact.value, fact.detail].compactMap { $0 }.joined(separator: ", "))
-    }
-}
-
 /// A row that opens a metric's page: name, a word below it, the value and an arrow.
 struct MetricLink: View {
     let metric: MetricID
     var title: String?
     let value: String
     var note: String?
+    var spokenTitle: String?
+    var spokenNote: String?
     @Environment(AppModel.self) private var app
     @Environment(\.openMetric) private var openMetric
 
@@ -203,7 +154,9 @@ struct MetricLink: View {
         }
     }
 
-    private var row: some View { ValueRow(title: title ?? metric.title, value: value, symbol: metric.symbol, tint: metric.tint, note: note) }
+    private var row: some View {
+        ValueRow(title: title ?? metric.title, value: value, symbol: metric.symbol, tint: metric.tint, note: note, spokenTitle: spokenTitle, spokenNote: spokenNote)
+    }
 }
 
 /// A track with an amount, for example calories against the target. The marker shows where the target is.
@@ -291,6 +244,8 @@ struct MetricExtras: View {
             }
         case .caffeine:
             MetricDayReader { record in CaffeineCard(record: record) }
+        case .daytimeHeartRate, .restingHeartRate, .sleepingHeartRate:
+            if !app.health.isMirror, let record = app.health.record(app.day) { HeartDayCard(record: record) }
         case .systolic, .diastolic:
             BloodPressureCard()
         case .macroBalance:

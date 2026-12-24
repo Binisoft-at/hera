@@ -30,12 +30,15 @@ struct RowCard<Content: View>: View {
 struct SectionTitle: View {
     let title: String
     var detail: String?
+    /// The detail for VoiceOver, where its signs alone wouldn't do.
+    var spokenDetail: String?
     var actionTitle: String?
     var action: (() -> Void)?
 
-    init(_ title: String, detail: String? = nil, actionTitle: String? = nil, action: (() -> Void)? = nil) {
+    init(_ title: String, detail: String? = nil, spokenDetail: String? = nil, actionTitle: String? = nil, action: (() -> Void)? = nil) {
         self.title = title
         self.detail = detail
+        self.spokenDetail = spokenDetail
         self.actionTitle = actionTitle
         self.action = action
     }
@@ -44,7 +47,7 @@ struct SectionTitle: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
-                if let detail { Text(detail).font(.footnote).foregroundStyle(Palette.label) }
+                if let detail { ShortText(detail, spoken: spokenDetail).font(.footnote).foregroundStyle(Palette.label) }
             }
             Spacer(minLength: Space.medium)
             if let actionTitle, let action {
@@ -95,7 +98,7 @@ struct Pill: View {
     var body: some View {
         HStack(spacing: 4) {
             if let symbol { Image(systemName: symbol).imageScale(.small) }
-            Text(text)
+            ShortText(text)
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(tint)
@@ -112,6 +115,8 @@ struct ChipRow<Item: Hashable>: View {
     @Binding var selection: Item
     let title: (Item) -> String
     var symbol: ((Item) -> String?)?
+    /// For VoiceOver, when the title is a short form.
+    var spoken: ((Item) -> String)?
 
     /// The chip in the middle. A position keeps its place while the page is still being laid out, a single `scrollTo` doesn't.
     @State private var middle: Item?
@@ -138,7 +143,7 @@ struct ChipRow<Item: Hashable>: View {
         } label: {
             HStack(spacing: 4) {
                 if let name = symbol?(item) { Image(systemName: name).imageScale(.small) }
-                Text(title(item))
+                ShortText(title(item), spoken: spoken?(item) ?? title(item))
             }
             .font(.subheadline.weight(isSelected ? .semibold : .regular))
             .foregroundStyle(isSelected ? Palette.card : Palette.body)
@@ -163,16 +168,19 @@ struct ValueRow: View {
     var symbol: String?
     var tint: Color = Palette.label
     var note: String?
+    /// For VoiceOver, where a short form would lose its words.
+    var spokenTitle: String?
+    var spokenNote: String?
 
     var body: some View {
         HStack(spacing: Space.medium) {
             if let symbol { SymbolBadge(symbol: symbol, tint: tint, size: 28) }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline).foregroundStyle(Palette.body)
-                if let note { Text(note).font(.caption).foregroundStyle(Palette.label) }
+                ShortText(title, spoken: spokenTitle ?? title).font(.subheadline).foregroundStyle(Palette.body)
+                if let note { ShortText(note, spoken: spokenNote).font(.caption).foregroundStyle(Palette.label) }
             }
             Spacer(minLength: Space.small)
-            Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit().multilineTextAlignment(.trailing)
+            ShortText(value).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).monospacedDigit().multilineTextAlignment(.trailing)
         }
         .frame(minHeight: 36)
         .accessibilityElement(children: .combine)
@@ -182,7 +190,8 @@ struct ValueRow: View {
 /// A reason behind a score: how it was, what is usual, and how much it added or took away.
 struct DriverRow: View {
     let title: String
-    let detail: String
+    let detail: Text
+    let spokenDetail: String
     let symbol: String
     let tint: Color
     /// Points added (+) or taken away (−).
@@ -198,7 +207,7 @@ struct DriverRow: View {
             SymbolBadge(symbol: symbol, tint: isAvailable ? tint : Palette.label)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                Text(detail).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+                detail.font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true).accessibilityLabel(spokenDetail)
             }
             Spacer(minLength: Space.small)
             if isAvailable {

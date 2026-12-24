@@ -19,22 +19,20 @@ struct StressPanel: View {
     // MARK: Curve
 
     private var curve: some View {
-        let bars = stress.bins.compactMap(bar)
-        return MetricPanel(tr("Through the day", "Durch den Tag"), detail: tr("Movement is left out", "Bewegung zählt nicht"), info: StressDay.meaning) {
-            if bars.isEmpty {
-                Text(stress.gap?.text ?? tr("Not measured on this day.", "An diesem Tag nicht gemessen."))
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.label)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                DayBars(bars: bars, domain: domain)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(tr("Stress through the day", "Stress durch den Tag"))
-                    .accessibilityValue(spoken)
-                legend
-                Hairline()
-                MetricFacts(facts: facts)
-                MetricNote(coverage)
+        let info = StressDay.meaning + "\n\n" + tr("Movement is left out: a workout raises the pulse, and that isn't stress.",
+                                                 "Bewegung zählt nicht: Training hebt den Puls, und das ist kein Stress.")
+        return MetricPanel(tr("Through the day", "Durch den Tag"), info: info) {
+            MindfulReader(record: record) { mindful in
+                let ribbon = DayRibbon.stress(record, mindful: mindful, bedtime: app.isToday ? app.health.tonight.bedtime?.lightsOut : nil)
+                if ribbon.isEmpty {
+                    Text(stress.gap?.text ?? tr("Not measured on this day.", "An diesem Tag nicht gemessen."))
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.label)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    DayRibbonView(ribbon: ribbon, facts: stress.facts(timeZone: record.timeZone), names: app.workoutNames(record), unit: .stress)
+                    MetricNote(coverage)
+                }
             }
         }
     }
@@ -45,78 +43,16 @@ struct StressPanel: View {
         return stress.measuredText + " " + tr("Gaps are movement or time without a reading.", "Lücken sind Bewegung oder Zeit ohne Messung.")
     }
 
-    private var domain: ClosedRange<Date> {
-        let start = stress.window.start
-        return start...max(stress.window.end, start.addingTimeInterval(3_600))
-    }
-
-    private func bar(_ bin: StressBin) -> DayBars.Bar? {
-        guard let value = bin.value else { return nil }
-        let color = bin.kind == .asleep ? Self.asleep : tint(value)
-        return DayBars.Bar(start: bin.start, minutes: bin.end.timeIntervalSince(bin.start) / 60, value: value, color: color)
-    }
-
     /// One colour in three strengths. The palest still has 3 : 1 on the card, in light and in dark, and the strongest is the clearest in both.
     private static let low = ScoreKind.stress.ink.mix(with: Palette.card, by: 0.3)
     private static let medium = ScoreKind.stress.ink
     private static let high = ScoreKind.stress.ink.mix(with: Palette.text, by: 0.6)
-    private static let asleep = ScoreKind.sleep.ink.mix(with: Palette.card, by: 0.3)
-
-    private func tint(_ value: Double) -> Color {
-        switch LevelBand(value) {
-        case .low: Self.low
-        case .medium: Self.medium
-        case .high: Self.high
-        }
-    }
-
-    private var spoken: String {
-        let lines = facts.map { fact in [fact.title + " " + fact.value, fact.detail].compactMap { $0 }.joined(separator: " ") }
-        return lines.joined(separator: ", ")
-    }
-
-    private var legend: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Space.medium) { marks }
-            VStack(alignment: .leading, spacing: 4) { marks }
-        }
-        .font(.caption)
-        .foregroundStyle(Palette.label)
-        .accessibilityHidden(true)
-    }
-
-    @ViewBuilder private var marks: some View {
-        mark(StressBin.Kind.asleep.title, Self.asleep)
-        mark(tr("Low", "Niedrig"), Self.low)
-        mark(tr("Medium", "Mittel"), Self.medium)
-        mark(tr("High", "Hoch"), Self.high)
-    }
-
-    private func mark(_ title: String, _ color: Color) -> some View {
-        HStack(spacing: 4) {
-            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 9, height: 9)
-            Text(title)
-        }
-    }
-
-    private var facts: [MetricFact] {
-        var facts: [MetricFact] = []
-        if let point = stress.lowest { facts.append(fact(tr("Lowest", "Niedrigster"), point)) }
-        if let average = stress.average { facts.append(MetricFact(title: tr("Average", "Schnitt"), value: HeraFormat.number(average))) }
-        if let point = stress.highest { facts.append(fact(tr("Highest", "Höchster"), point)) }
-        return facts
-    }
-
-    private func fact(_ title: String, _ point: StressPoint) -> MetricFact {
-        let time = ClockTime(point.date, timeZone: record.timeZone).text
-        return MetricFact(title: title, value: HeraFormat.number(point.value), detail: tr("at \(time)", "um \(time)"))
-    }
 
     // MARK: Asleep and awake
 
     @ViewBuilder private var split: some View {
         if stress.sleepStress != nil || stress.daytimeStress != nil {
-            MetricPanel(tr("Asleep and during the day", "Im Schlaf und am Tag")) {
+            MetricPanel(tr("Night and day", "Nacht und Tag")) {
                 if let asleep = stress.sleepStress { row(.sleepStress, tr("Asleep", "Im Schlaf"), asleep) }
                 if let awake = stress.daytimeStress { row(.daytimeStress, tr("During the day", "Am Tag"), awake) }
             }
@@ -180,5 +116,15 @@ struct StressPanel: View {
                 }
             }
         }
+    }
+}
+
+extension StressDay {
+    /// The lowest, the average and the highest of the day, on Home and above the curve.
+    func facts(timeZone: TimeZone) -> [Stat] {
+        func stat(_ sign: StatSign, _ point: StressPoint?) -> Stat? {
+            point.map { Stat(sign, HeraFormat.number($0.value), detail: ClockTime($0.date, timeZone: timeZone).text) }
+        }
+        return [stat(.lowest, lowest), (average ?? daytimeStress).map { Stat(.average, HeraFormat.number($0)) }, stat(.highest, highest)].compactMap { $0 }
     }
 }
