@@ -144,6 +144,25 @@ struct ChartEdgeTests {
         #expect(!data(.week) { _ in 50 }.isBars)
     }
 
+    /// "min 4" below the lowest point would stand in the row of the dates.
+    @Test func theLowestLabelStaysAboveTheDates() throws {
+        func month(_ low: Double) -> ChartData {
+            var series = MetricSeries()
+            for back in 0..<28 { series[today - back] = back == 9 ? low : 60 }
+            return ChartData.make(series, metric: .recovery, range: .month, end: today, openDay: today)
+        }
+        for low in [0.0, 4, 9, 13] {
+            let data = month(low), bottom = data.bottom(plot: 150, label: 21), top = try #require(data.axis.last)
+            #expect(data.axis.first == 0 && bottom < 0, "The grid stays, only the scale begins lower")
+            #expect(abs((low - bottom) / (top - bottom) * 150 - 21) < 0.001)
+        }
+        // High enough above the ground nothing changes, and neither does it for bars or a line without a lowest day.
+        #expect(month(20).bottom(plot: 150, label: 21) == 0 && month(60).bottom(plot: 150, label: 21) == 0)
+        let steps = ChartData.make(MetricSeries([today: 9_000, today - 1: 100, today - 2: 8_000]), metric: .steps, range: .week, end: today, openDay: today + 1)
+        #expect(steps.isBars && steps.lowest != nil && steps.bottom(plot: 150, label: 21) == 0)
+        #expect(month(4).bottom(plot: 10, label: 21) == 0, "Before the chart has a size")
+    }
+
     @Test func oneFlatLineHasNoEdges() {
         #expect(data(.month) { _ in 50 }.highest == nil)
         #expect(data(.month) { $0 < 2 ? 50 + Double($0) : nil }.lowest == nil)

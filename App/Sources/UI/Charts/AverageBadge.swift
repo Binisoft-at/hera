@@ -1,6 +1,15 @@
 import SwiftUI
 import HeraCore
 
+extension View {
+    /// The ground of a word or number inside a chart. Without it a line of the grid behind it would strike it through.
+    func chartWord() -> some View {
+        padding(.horizontal, 4)
+            // A little lower than the line of text, so it leaves the halo of the point below it alone.
+            .background { Capsule().fill(Palette.card.opacity(0.85)).padding(.vertical, 2) }
+    }
+}
+
 /// "Ø 57" at the end of the dotted line, in the column of the axis numbers, so it never covers a point.
 struct AverageBadge: View {
     /// nil where the number would take too much room.

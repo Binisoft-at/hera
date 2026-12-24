@@ -26,6 +26,7 @@ struct InsightsView: View {
         }
         .navigationTitle(tr("Patterns", "Muster"))
         .inlineNavigationTitle()
+        .workSign()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button(tr("How it works", "So funktioniert es"), systemImage: "info.circle") { isMethodShown = true }
@@ -42,13 +43,10 @@ struct InsightsView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             if let run = app.health.insights {
-                HStack(spacing: 6) {
-                    ShortText(tr("\(run.windowDays) days", "\(run.windowDays) Tage") + " · " + HeraFormat.shortDay(run.today, today: DayKey(Date())),
-                              spoken: tr("Last \(run.windowDays) days, as of \(asOf(run.today))", "Letzte \(run.windowDays) Tage, Stand: \(asOf(run.today))"))
-                    if app.health.isSearchingPatterns { ProgressView().controlSize(.mini) }
-                }
-                .font(.subheadline)
-                .foregroundStyle(Palette.label)
+                ShortText(tr("\(run.windowDays) days", "\(run.windowDays) Tage") + " · " + HeraFormat.shortDay(run.today, today: DayKey(Date())),
+                          spoken: tr("Last \(run.windowDays) days, as of \(asOf(run.today))", "Letzte \(run.windowDays) Tage, Stand: \(asOf(run.today))"))
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.label)
             }
         }
     }
@@ -72,7 +70,6 @@ struct InsightsView: View {
                 VStack(spacing: Space.medium) {
                     BuddyFigure(mood: .thinking, size: 96).buddyStandsHere()
                     Text(tr("Hera is comparing your days", "Hera vergleicht deine Tage")).font(.headline).foregroundStyle(Palette.text).multilineTextAlignment(.center)
-                    ProgressView()
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, Space.large)

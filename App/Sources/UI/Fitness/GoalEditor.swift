@@ -240,7 +240,8 @@ private struct GoalPreviewCard: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Space.small)
-                Sparkline(values: MetricGlance.line(draft.metric, series: series, on: today), colors: draft.metric.gradient, reference: draft.metric.info.zero)
+                Sparkline(values: MetricGlance.line(draft.metric, series: series, on: today), colors: draft.metric.gradient, reference: draft.metric.info.zero,
+                          isRunning: draft.metric.info.movesAllDay)
             }
         }
         .animation(.snappy, value: draft)

@@ -27,7 +27,9 @@ private struct FitnessWeekCard: View {
         let week = app.health[metric].values(from: app.day - 6, to: app.day)
         Button { app.open(.metric(metric)) } label: {
             VStack(alignment: .leading, spacing: 5) {
-                FitnessCardTitle(title: metric.title, symbol: metric.symbol, tint: metric.tint)
+                FitnessCardTitle(title: metric.shortTitle, symbol: metric.symbol, tint: metric.tint)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(metric.title)
                 Text(glance.valueText)
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(glance.value == nil ? Palette.label : Palette.text)
@@ -36,10 +38,11 @@ private struct FitnessWeekCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(note).font(.caption).foregroundStyle(Palette.label).lineLimit(2, reservesSpace: true)
-                bars(week)
+                bars(week).frame(maxHeight: .infinity, alignment: .bottom)
             }
             .padding(Space.medium)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            // As high as its neighbour, also when a name or a note needs two lines.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
         }
         .pressable()

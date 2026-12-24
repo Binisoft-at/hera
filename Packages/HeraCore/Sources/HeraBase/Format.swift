@@ -25,6 +25,11 @@ public enum HeraFormat {
         return value > 0 && !isZero ? "+" + text : text
     }
 
+    /// "4 ms" of "+4 ms" or "−4 ms", for a number next to an arrow: that one says more or less already.
+    public static func withoutSign(_ text: String) -> String {
+        text.hasPrefix("+") || text.hasPrefix("−") ? String(text.dropFirst()) : text
+    }
+
     /// "7h 32m", "45m", "−1h 5m".
     public static func duration(minutes: Double) -> String {
         guard minutes.isFinite, abs(minutes) < 1e9 else { return "–" }

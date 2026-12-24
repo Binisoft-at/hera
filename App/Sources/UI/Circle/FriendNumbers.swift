@@ -25,25 +25,33 @@ struct FriendNumbers: View {
                     ForEach(card.rings) { score in Button { open(score.metric) } label: { ValueRow(title: score.metric.title, value: score.metric.text(score.value), note: day(score)) }.buttonStyle(.plain) }
                 }
             } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: Space.medium)], spacing: Space.large) {
-                    ForEach(card.rings) { score in
-                        Button { open(score.metric) } label: {
-                            VStack(spacing: Space.small) {
-                                CircleRing(score: score, size: 76)
-                                Text(score.metric.title).font(.footnote.weight(.medium)).foregroundStyle(Palette.body).lineLimit(1).minimumScaleFactor(0.8)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(score.spoken)
-                        .accessibilityHint(tr("Shows the history", "Zeigt den Verlauf"))
-                        .accessibilityAddTraits(.isButton)
+                // One row shares the whole width, also when somebody shows a single score. Columns only for what doesn't fit beside each other.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.medium) { ForEach(card.rings) { ring($0) } }
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.ringWidth), spacing: Space.medium)], spacing: Space.large) {
+                        ForEach(card.rings) { ring($0) }
                     }
                 }
             }
         }
+    }
+
+    private static let ringWidth: CGFloat = 88
+
+    private func ring(_ score: CircleCard.Score) -> some View {
+        Button { open(score.metric) } label: {
+            VStack(spacing: Space.small) {
+                CircleRing(score: score, size: 76)
+                Text(score.metric.title).font(.footnote.weight(.medium)).foregroundStyle(Palette.body).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(minWidth: Self.ringWidth, maxWidth: .infinity)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(score.spoken)
+        .accessibilityHint(tr("Shows the history", "Zeigt den Verlauf"))
+        .accessibilityAddTraits(.isButton)
     }
 
     private func open(_ metric: MetricID) {

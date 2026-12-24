@@ -12,6 +12,8 @@ struct TrendChart: View {
 
     @State private var touch: ChartTouch?
     @State private var width: CGFloat = 0
+    /// Height of the smallest text, which the dates and the labels in the chart have.
+    @ScaledMetric(relativeTo: .caption2) private var smallText: CGFloat = 13
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -93,13 +95,13 @@ struct TrendChart: View {
             if data.isBars {
                 ForEach(data.points) { bar($0, point) }
             } else {
-                ForEach(data.points) { area($0) }
+                ForEach(finished) { area($0) }
                 if let zero = metric.info.zero, axis.contains(zero) { zeroLine(zero) }
             }
             if let average = shownAverage { averageLine(average) }
             if !data.isBars {
-                ForEach(data.points) { line($0) }
-                if data.points.count <= 40 { ForEach(data.points) { dot($0) } }
+                ForEach(finished) { line($0) }
+                ForEach(dotted) { dot($0) }
                 if let last = data.points.last, isRunningUntilToday { newest(last) }
             }
             if point == nil {
@@ -111,7 +113,7 @@ struct TrendChart: View {
         }
         .chartLegend(.hidden)
         .chartXScale(domain: data.from.start()...data.to.end())
-        .chartYScale(domain: axis)
+        .chartYScale(domain: domain)
         .chartYAxis {
             grid
             if let average = shownAverage { badge(average) }
@@ -122,9 +124,24 @@ struct TrendChart: View {
     }
 
     private var axis: ClosedRange<Double> { (data.axis.first ?? 0)...(data.axis.last ?? 1) }
+    /// The dates take their text and a little air from the height, the label of the lowest day its text and the distance to the point.
+    private var domain: ClosedRange<Double> {
+        let label = 8 + min(smallText, 21)
+        return data.bottom(plot: Double(height - smallText - 7), label: Double(label))...axis.upperBound
+    }
     private var ink: Color { ChartInk.trend(metric) }
+    /// A number that still moves today has only its dot. As the end of the line it would look like a fall every morning.
+    private var finished: [ChartPoint] {
+        guard let last = data.points.last, goesOn(last) else { return data.points }
+        return Array(data.points.dropLast())
+    }
+    /// Every point while there are few, otherwise only what isn't in the line.
+    private var dotted: [ChartPoint] { data.points.count <= 40 ? data.points : Array(data.points.dropFirst(finished.count)) }
     /// One day is its own average.
     private var shownAverage: Double? { data.points.count > 1 ? data.average : nil }
+
+    /// Its day isn't over, so its number isn't one of the others yet.
+    private func goesOn(_ point: ChartPoint) -> Bool { data.leavesOutOpenDay && point.day == DayKey(Date()) }
 
     private var isRunningUntilToday: Bool {
         let today = DayKey(Date())
@@ -218,8 +235,7 @@ struct TrendChart: View {
 
     private func bar(_ point: ChartPoint, _ touched: ChartPoint?) -> some ChartContent {
         let isLoud = touched.map { $0.id == point.id } ?? (point.id == data.points.last?.id)
-        // The number of a day that still goes on isn't one of the others yet.
-        let isOpen = touched == nil && data.leavesOutOpenDay && point.day == DayKey(Date())
+        let isOpen = touched == nil && goesOn(point)
         return BarMark(x: .value("Day", moment(point), unit: .day), y: .value(metric.title, point.value), width: .ratio(data.to - data.from < 10 ? 0.5 : 0.62))
             .foregroundStyle(ink.opacity(isOpen ? 0.35 : isLoud ? 1 : 0.6))
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: barCorner, topTrailingRadius: barCorner, style: .continuous))
@@ -248,6 +264,7 @@ struct TrendChart: View {
                     .foregroundStyle(Palette.label)
                     .monospacedDigit()
                     .fixedSize()
+                    .chartWord()
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
             .accessibilityHidden(true)
@@ -269,7 +286,7 @@ struct TrendChart: View {
 
     /// The lines whose number has room beside the badge of the average.
     private var grid: some AxisContent {
-        let near = shownAverage == nil ? 0 : 14 / height * (axis.upperBound - axis.lowerBound)
+        let near = shownAverage == nil ? 0 : 14 / height * (domain.upperBound - domain.lowerBound)
         return AxisMarks(position: .trailing, values: data.axis) { value in
             AxisGridLine(stroke: StrokeStyle(lineWidth: ChartSize.grid)).foregroundStyle(Palette.hairline)
             if let number = value.as(Double.self), abs(number - (shownAverage ?? .infinity)) > near {

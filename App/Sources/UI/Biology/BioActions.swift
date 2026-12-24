@@ -106,7 +106,8 @@ extension BioPace {
     var fill: Color { isEven ? Palette.axis : shown < 1 ? Palette.betterFill : Palette.worseFill }
 }
 
-/// Years with an arrow and a colour. Fewer years are the good direction here, so an arrow down is green.
+/// Years with an arrow and a colour. Fewer years are the good direction here, so an arrow down is green. Next to an arrow the number has no
+/// sign; VoiceOver hears it.
 struct YearsText: View {
     let years: Double?
     var font: Font = .subheadline.weight(.semibold)
@@ -114,7 +115,7 @@ struct YearsText: View {
     var body: some View {
         HStack(spacing: 3) {
             if let symbol = YearsText.symbol(years) { Image(systemName: symbol).imageScale(.small) }
-            Text(BioTexts.years(years)).monospacedDigit().contentTransition(.numericText())
+            Text(HeraFormat.withoutSign(BioTexts.years(years))).monospacedDigit().contentTransition(.numericText())
         }
         .font(font)
         .foregroundStyle(YearsText.color(years))

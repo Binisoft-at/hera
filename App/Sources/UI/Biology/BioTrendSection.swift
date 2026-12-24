@@ -133,7 +133,7 @@ struct BioTrendChart: View {
                 PointMark(x: .value("Day", moment(corner.day)), y: .value("Own age", corner.own))
                     .symbolSize(0)
                     .annotation(position: isYounger ? .topTrailing : .bottomTrailing, spacing: 3) {
-                        Text(tr("Your age", "Dein Alter")).font(.caption2.weight(.medium)).foregroundStyle(Palette.label)
+                        Text(tr("Your age", "Dein Alter")).font(.caption2.weight(.medium)).foregroundStyle(Palette.label).chartWord()
                     }
             }
         }

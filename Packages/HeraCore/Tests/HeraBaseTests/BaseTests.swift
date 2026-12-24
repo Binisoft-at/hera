@@ -211,6 +211,13 @@ struct MetricTests {
         #expect(MetricID.steps.text(nil) == "–")
     }
 
+    /// "↑ +4 ms" would say the same twice.
+    @Test func nextToAnArrowTheSignGoes() {
+        #expect(HeraFormat.withoutSign("+4\u{00A0}ms") == "4\u{00A0}ms" && HeraFormat.withoutSign(HeraFormat.signed(-1_500)) == "1,500")
+        #expect(HeraFormat.withoutSign(HeraFormat.duration(minutes: -108)) == "1h 48m" && HeraFormat.withoutSign("−0,9 Jahre") == "0,9 Jahre")
+        for text in ["30m", "> 200%", "typical", "–", "", "Same as last week"] { #expect(HeraFormat.withoutSign(text) == text) }
+    }
+
     @Test func aRangeSaysItsUnitOnce() {
         #expect(HeraFormat.span("48\u{00A0}ms", "69\u{00A0}ms") == "48–69\u{00A0}ms" && HeraFormat.span("49%", "69%") == "49–69%")
         #expect(HeraFormat.span("7h 25m", "8h 40m") == "7h 25m – 8h 40m")

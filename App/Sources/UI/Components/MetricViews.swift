@@ -86,7 +86,8 @@ struct MetricTile: View {
             // In the corner of the tile, clear of a long value such as "46,1 ml/kg/min".
             .overlay(alignment: .bottomTrailing) {
                 if hasLine {
-                    Sparkline(values: recent(glance.line), colors: metric.gradient, reference: metric.info.zero, size: Self.line).padding(Space.medium)
+                    Sparkline(values: recent(glance.line), colors: metric.gradient, reference: metric.info.zero, size: Self.line,
+                              isRunning: app.isToday && metric.info.movesAllDay).padding(Space.medium)
                 }
             }
             .background(Palette.card, in: .rect(cornerRadius: Space.smallCorner, style: .continuous))
@@ -121,7 +122,8 @@ struct MetricRow: View {
                 }
                 Spacer(minLength: Space.small)
                 if glance.hasLine {
-                    Sparkline(values: glance.line, colors: metric.gradient, usual: metric.info.hasUsualRange ? glance.usual : nil, reference: metric.info.zero)
+                    Sparkline(values: glance.line, colors: metric.gradient, usual: metric.info.hasUsualRange ? glance.usual : nil, reference: metric.info.zero,
+                              isRunning: app.isToday && metric.info.movesAllDay)
                 }
             }
             .padding(.vertical, Space.small)

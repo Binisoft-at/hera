@@ -37,7 +37,7 @@ struct BioAgeWords: View {
             if let changeText {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Image(systemName: YearsText.symbol(change) ?? "equal").imageScale(.small)
-                    Text(changeText)
+                    Text(HeraFormat.withoutSign(changeText))
                 }
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(YearsText.color(change))

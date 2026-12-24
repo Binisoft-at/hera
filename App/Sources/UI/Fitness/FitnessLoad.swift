@@ -43,7 +43,7 @@ private struct FitnessLoadCard: View {
                 ArcDial(value: isLearning ? learned : load.week, range: 0...scaleEnd, band: isLearning ? nil : band, colors: ScoreKind.strain.gradient, size: min(dial, 168)) { center }
                     .overlay(alignment: .bottom) { if !isLearning, load.week != nil { ends } }
                     .padding(.top, 4)
-                Text(footer).font(.footnote).foregroundStyle(Palette.label).monospacedDigit().multilineTextAlignment(.center)
+                shownFooter.font(.footnote).foregroundStyle(Palette.label).monospacedDigit().multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             }
             .padding(Space.large)
@@ -110,6 +110,12 @@ private struct FitnessLoadCard: View {
     private var footer: String {
         guard !isLearning, let band = load.band else { return load.status.explanation }
         return "Optimal: \(HeraFormat.number(band.lowerBound))–\(HeraFormat.number(band.upperBound))"
+    }
+
+    /// The same with the sign for a target instead of the word.
+    private var shownFooter: Text {
+        guard !isLearning, let band = load.band else { return Text(footer) }
+        return Text("\(StatSign.target.inline) \(HeraFormat.number(band.lowerBound))–\(HeraFormat.number(band.upperBound))")
     }
 
     private var symbol: String {

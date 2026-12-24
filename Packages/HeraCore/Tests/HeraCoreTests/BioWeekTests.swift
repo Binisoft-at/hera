@@ -56,6 +56,16 @@ struct BioWeekTests {
         #expect(BioWeekLine.ranges == [.quarter, .half, .year])
     }
 
+    @Test("A sign stands once per stretch, not on every week")
+    func signs() throws {
+        let line = try line("steps", Self.history((0..<60).map { Self.inputs(steps: 3_000 + Double($0) * 150) })), signs = line.signs
+        #expect(signs.contains(Self.today) && signs.count == 3)
+        // Older, typical, younger: each kind is named, always on its last week.
+        #expect(Set(line.points.filter { signs.contains($0.week) }.map(\.tone)).count == 3)
+        for (point, next) in zip(line.points, line.points.dropFirst()) { #expect(signs.contains(point.week) == (point.tone != next.tone)) }
+        #expect(try self.line("steps", Self.history([Self.inputs()])).signs == [Self.today])
+    }
+
     @Test("Weeks later than the page and weeks without a value stay out")
     func gaps() throws {
         let history = Self.history([Self.inputs(), nil, Self.inputs(), Self.inputs(steps: nil), Self.inputs(), Self.inputs()])

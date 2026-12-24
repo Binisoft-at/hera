@@ -11,6 +11,8 @@ public enum HeraWork: Equatable, Sendable {
     case calculating(Double?)
     /// On the Mac: the iPhone is sending.
     case receiving
+    /// Looks for patterns in the journal, once the scores are done.
+    case comparing
     case waitingForUnlock
     case readingFailed, calculatingFailed
     /// Earlier scores have changed.
@@ -43,6 +45,7 @@ public enum HeraWork: Equatable, Sendable {
         case .calculating(nil): tr("I'm updating your scores", "Ich rechne deine Werte neu")
         case .calculating: tr("I'm calculating every day again", "Ich rechne alle Tage neu")
         case .receiving: tr("Your iPhone is sending new numbers", "Dein iPhone schickt neue Zahlen")
+        case .comparing: tr("I'm comparing your days", "Ich vergleiche deine Tage")
         case .waitingForUnlock: tr("I'm waiting until your iPhone is unlocked", "Ich warte, bis dein iPhone entsperrt ist")
         case .readingFailed: tr("I couldn't read Apple Health", "Ich konnte Apple Health nicht lesen")
         case .calculatingFailed: tr("I couldn't calculate your scores", "Ich konnte deine Werte nicht rechnen")
@@ -61,6 +64,9 @@ public enum HeraWork: Equatable, Sendable {
             tr("This only happens the first time and after bigger changes. Until then you see the last results.",
                "Das passiert nur beim ersten Mal und nach größeren Änderungen. Bis dahin siehst du die letzten Ergebnisse.")
         case .receiving: tr("They appear here by themselves.", "Sie erscheinen hier von selbst.")
+        case .comparing:
+            tr("I'm looking for patterns between your journal and your scores. The scores themselves are up to date.",
+               "Ich suche Muster zwischen deinem Journal und deinen Werten. Die Werte selbst sind schon aktuell.")
         case .waitingForUnlock:
             tr("Apple Health is closed while it is locked. Then I go on by myself, and until then you see the last results.",
                "Solange es gesperrt ist, komme ich nicht an Apple Health. Danach mache ich von selbst weiter, bis dahin siehst du die letzten Ergebnisse.")
@@ -89,9 +95,10 @@ public enum HeraWork: Equatable, Sendable {
         }
     }
 
-    /// The most important thing first. What is running comes before a problem, because that is the next try. nil when she rests.
+    /// The most important thing first. What is running comes before a problem, because that is the next try. Only the search for patterns
+    /// comes after it: that one repairs nothing. nil when she rests.
     public static func current(isLocked: Bool, past: (done: Int, total: Int)?, isCalculating: Bool, share: Double?, isReading: Bool,
-                               isReceiving: Bool, readingFailed: Bool, calculatingFailed: Bool, news: FullRunReason?) -> HeraWork? {
+                               isReceiving: Bool, isComparing: Bool, readingFailed: Bool, calculatingFailed: Bool, news: FullRunReason?) -> HeraWork? {
         if isLocked { return .waitingForUnlock }
         if let past { return .history(done: past.done, total: past.total) }
         if isCalculating { return .calculating(share) }
@@ -99,6 +106,7 @@ public enum HeraWork: Equatable, Sendable {
         if isReceiving { return .receiving }
         if readingFailed { return .readingFailed }
         if calculatingFailed { return .calculatingFailed }
+        if isComparing { return .comparing }
         return news.flatMap { $0.notice == nil ? nil : .news($0) }
     }
 }

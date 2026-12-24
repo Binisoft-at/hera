@@ -141,7 +141,7 @@ struct BiomarkerChart: View {
         PointMark(x: .value("Day", dot.day.start()), y: .value(marker.name, dot.value))
             .symbol { symbol(dot) }
             .annotation(position: .top, spacing: 7) {
-                if showsNumbers, selected == nil { Text(number(dot)).font(.caption2.weight(.semibold)).foregroundStyle(Palette.body).monospacedDigit() }
+                if showsNumbers, selected == nil { Text(number(dot)).font(.caption2.weight(.semibold)).foregroundStyle(Palette.body).monospacedDigit().chartWord() }
             }
             .accessibilityLabel(HeraFormat.day(dot.day, withYear: true))
             .accessibilityValue(dot.text)

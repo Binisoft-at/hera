@@ -63,11 +63,11 @@ struct BioWeekChart: View {
     // MARK: Chart
 
     private func chart(_ line: BioWeekLine) -> some View {
-        let isCrowded = line.points.count > 30
+        let isCrowded = line.points.count > 30, signs = line.signs
         return Chart {
             if let typical = line.typical, row.item.id != .alcohol { typicalLine(typical) }
             ForEach(pieces(line)) { piece in connection(piece) }
-            ForEach(line.points) { point in dot(point, size: isCrowded ? 5 : 8) }
+            ForEach(line.points) { point in dot(point, size: isCrowded ? 5 : 8, hasSign: signs.contains(point.week)) }
             if let point = selected(line) { cursor(point) }
         }
         .chartLegend(.hidden)
@@ -97,12 +97,17 @@ struct BioWeekChart: View {
         .lineStyle(StrokeStyle(lineWidth: 2.2, lineCap: .round))
     }
 
-    private func dot(_ point: BioWeekPoint, size: CGFloat) -> some ChartContent {
+    private func dot(_ point: BioWeekPoint, size: CGFloat, hasSign: Bool) -> some ChartContent {
         PointMark(x: .value("Week", moment(point)), y: .value("Value", point.value))
             .symbol {
-                Image(systemName: Self.symbol(point.tone))
-                    .font(.system(size: size, weight: .bold))
-                    .foregroundStyle(YearsText.fill(point.years))
+                if hasSign {
+                    Image(systemName: Self.symbol(point.tone))
+                        .font(.system(size: size, weight: .bold))
+                        .foregroundStyle(YearsText.fill(point.years))
+                } else {
+                    // Hardly wider than the line, so a week between two gaps can still be seen.
+                    Circle().fill(YearsText.fill(point.years)).frame(width: size / 2, height: size / 2)
+                }
             }
     }
 
@@ -119,7 +124,7 @@ struct BioWeekChart: View {
             .foregroundStyle(Palette.axis.opacity(0.7))
             .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 4]))
             .annotation(position: .top, alignment: .leading, spacing: 2) {
-                Text(tr("typical", "typisch")).font(.caption2).foregroundStyle(Palette.label)
+                Text(tr("typical", "typisch")).font(.caption2).foregroundStyle(Palette.label).chartWord()
             }
     }
 

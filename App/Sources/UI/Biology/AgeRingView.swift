@@ -118,7 +118,10 @@ private struct RingPicture: View, Animatable {
         let strong = colour.opacity(band.startStrength), pale = colour.opacity(band.endStrength)
         // The gradient runs clockwise, a younger band is counted the other way round.
         let colours = end < start ? [pale, strong] : [strong, pale]
-        return RingArc(from: min(start, end), to: max(start, end), line: line)
+        // Two bands that only touch leave a thin line of light between them. The end in full colour reaches a little under its neighbour,
+        // or under the mark of the own age.
+        let joint = band.startStrength == 1 ? 0.6 * progress : 0
+        return RingArc(from: min(start, end) - (end < start ? 0 : joint), to: max(start, end) + (end < start ? joint : 0), line: line)
             .stroke(AngularGradient(colors: colours, center: .center, startAngle: .degrees(min(start, end) - 90), endAngle: .degrees(max(start, end) - 90)),
                     style: StrokeStyle(lineWidth: line, lineCap: .butt))
     }

@@ -9,6 +9,9 @@ struct Sparkline: View {
     /// A thin dashed line, for example at zero where a value can be plus or minus.
     var reference: Double?
     var size = CGSize(width: 88, height: 38)
+    /// The last value belongs to a day that still goes on. The line ends the day before, so it doesn't fall down every morning, and only the
+    /// dot stands for today.
+    var isRunning = false
 
     /// Room for the halo of the last point.
     private static let inset: CGFloat = 6
@@ -37,7 +40,9 @@ struct Sparkline: View {
             let fade = GraphicsContext.Shading.linearGradient(Gradient(colors: [ink.opacity(0.16), ink.opacity(0)]),
                                                               startPoint: CGPoint(x: 0, y: inset), endPoint: CGPoint(x: 0, y: size.height))
             let stroke = GraphicsContext.Shading.linearGradient(Gradient(colors: colors), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
-            for points in stretches {
+            var drawn = stretches
+            if isRunning, (values.last ?? nil) != nil, !drawn.isEmpty { drawn[drawn.count - 1].removeLast() }
+            for points in drawn {
                 guard let first = points.first, let last = points.last else { continue }
                 guard points.count > 1 else {
                     // A day between two gaps is no line, but it was measured.

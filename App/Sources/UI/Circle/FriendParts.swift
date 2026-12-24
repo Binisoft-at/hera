@@ -59,7 +59,7 @@ struct CircleRing: View {
             Circle()
                 .inset(by: lineWidth / 2)
                 .trim(from: 0, to: max(0.004, min(1, score.value / 100)))
-                .stroke(LinearGradient(colors: score.metric.gradient, startPoint: .bottomLeading, endPoint: .topTrailing), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(ScoreKind.ringGradient(score.metric.gradient, filled: score.value / 100), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .opacity(isPale ? 0.45 : 1)
             Text(HeraFormat.number(score.value))
@@ -87,9 +87,11 @@ struct FriendRow: View {
                 if typeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: Space.small) {
                         words
-                        rings
+                        if !shown.isEmpty { rings }
                     }
-                    Spacer(minLength: 0)
+                    // The texts get all the width there is, and higher rows need room above and below.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, Space.medium)
                 } else {
                     words
                     Spacer(minLength: Space.small)
@@ -152,10 +154,12 @@ struct FriendList: View {
 struct CircleFootnote: View {
     let symbol: String
     let text: String
+    /// Symbols are not equally wide, but texts below each other begin at the same edge.
+    @ScaledMetric(relativeTo: .footnote) private var symbolWidth: CGFloat = 18
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.small) {
-            Image(systemName: symbol).accessibilityHidden(true)
+            Image(systemName: symbol).frame(minWidth: symbolWidth).accessibilityHidden(true)
             Text(text).fixedSize(horizontal: false, vertical: true)
         }
         .font(.footnote)

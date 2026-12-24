@@ -253,10 +253,7 @@ struct MetricPatterns: View {
 
     @ViewBuilder private var nothing: some View {
         if app.health.isSearchingPatterns, app.health.insights == nil {
-            HStack(spacing: Space.medium) {
-                ProgressView()
-                Text(tr("I am comparing your days.", "Ich vergleiche gerade deine Tage.")).font(.subheadline).foregroundStyle(Palette.label)
-            }
+            Text(tr("I am comparing your days.", "Ich vergleiche gerade deine Tage.")).font(.subheadline).foregroundStyle(Palette.label)
         } else {
             VStack(alignment: .leading, spacing: Space.medium) {
                 Text(tr("Nothing stands out yet. I need at least \(needed) days with and \(needed) days without a habit before I call it a pattern.",
