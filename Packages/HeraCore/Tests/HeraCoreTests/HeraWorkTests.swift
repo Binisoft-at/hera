@@ -86,8 +86,9 @@ struct HeraWorkTests {
         #expect(now(isReceiving: true, readingFailed: true) == .receiving)
         #expect(now(readingFailed: true, calculatingFailed: true, news: .update) == .readingFailed)
         #expect(now(calculatingFailed: true, news: .update) == .calculatingFailed)
-        // The search for patterns repairs nothing, so a problem stays. News can wait until it is done.
-        #expect(now(isComparing: true, news: .update) == .comparing && now(isComparing: true, calculatingFailed: true) == .calculatingFailed)
+        // The search for patterns repairs nothing, so a problem stays. News stays too: the search begins while it is being read.
+        #expect(now(isComparing: true) == .comparing && now(isComparing: true, news: .first) == .comparing)
+        #expect(now(isComparing: true, news: .update) == .news(.update) && now(isComparing: true, calculatingFailed: true) == .calculatingFailed)
         #expect(now(isCalculating: true, isComparing: true) == .calculating(0.3) && HeraWork.comparing.share == nil && !HeraWork.comparing.isProblem)
     }
 

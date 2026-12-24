@@ -59,20 +59,23 @@ struct RibbonReadingTests {
             items.sort { $0.start < $1.start }
             let sizes = items.map { max(minimum, $0.width) }
             let wanted = zip(items, sizes).map { item, size in min(max(0, item.start + item.width / 2 - size / 2), width - size) }
-            func fits(_ drift: Double) -> Bool {
+            func fits(_ kept: [Int], _ drift: Double) -> Bool {
                 var end = -gap
-                return zip(wanted, sizes).allSatisfy { want, size in
-                    let left = max(end + gap, want - drift)
-                    end = left + size
-                    return left <= want + drift && end <= width
+                return kept.allSatisfy { index in
+                    let left = max(end + gap, wanted[index] - drift)
+                    end = left + sizes[index]
+                    return left <= wanted[index] + drift && end <= width
                 }
             }
-            let hasRoom = fits(drift)
+            let all = Array(items.indices), hasRoom = fits(all, drift)
             // By a hair is neither yes nor no.
-            guard fits(drift - 0.05) == hasRoom, fits(drift + 0.05) == hasRoom else { continue }
+            guard fits(all, drift - 0.05) == hasRoom, fits(all, drift + 0.05) == hasRoom else { continue }
             let places = RibbonLane.place(items, in: width, minimum: minimum, gap: gap, drift: drift)
             if hasRoom { full += 1 } else { crowded += 1 }
             #expect(places.allSatisfy { $0 != nil } == hasRoom, "\(items)")
+            // On a full day nobody stays away who would still have a place beside the others.
+            let kept = all.filter { places[$0] != nil }
+            for index in all where places[index] == nil { #expect(!fits((kept + [index]).sorted(), drift - 0.05), "\(items)") }
             for (place, want) in zip(places, wanted) {
                 if let place { #expect(abs(place.lowerBound - want) <= drift + 0.02 && place.lowerBound >= -0.02 && place.upperBound <= width + 0.02) }
             }

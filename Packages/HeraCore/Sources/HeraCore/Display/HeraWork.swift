@@ -95,8 +95,8 @@ public enum HeraWork: Equatable, Sendable {
         }
     }
 
-    /// The most important thing first. What is running comes before a problem, because that is the next try. Only the search for patterns
-    /// comes after it: that one repairs nothing. nil when she rests.
+    /// The most important thing first. What is running comes before a problem, because that is the next try. The search for patterns comes
+    /// last: it repairs nothing, and it begins two seconds after a full run, when somebody may be reading the news about it. nil when she rests.
     public static func current(isLocked: Bool, past: (done: Int, total: Int)?, isCalculating: Bool, share: Double?, isReading: Bool,
                                isReceiving: Bool, isComparing: Bool, readingFailed: Bool, calculatingFailed: Bool, news: FullRunReason?) -> HeraWork? {
         if isLocked { return .waitingForUnlock }
@@ -106,8 +106,8 @@ public enum HeraWork: Equatable, Sendable {
         if isReceiving { return .receiving }
         if readingFailed { return .readingFailed }
         if calculatingFailed { return .calculatingFailed }
-        if isComparing { return .comparing }
-        return news.flatMap { $0.notice == nil ? nil : .news($0) }
+        if let news, news.notice != nil { return .news(news) }
+        return isComparing ? .comparing : nil
     }
 }
 
