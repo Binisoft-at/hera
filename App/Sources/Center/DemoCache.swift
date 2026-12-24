@@ -8,6 +8,7 @@ struct DemoCache: Codable {
     var records: [DayRecord]
     var series: [MetricID: MetricSeries]
     var bioAge: [BioAgeResult]
+    var standing: HealthHistory?
     var tonight: TonightPlan
     var insights: InsightRun?
 
