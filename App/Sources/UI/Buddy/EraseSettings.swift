@@ -2,10 +2,11 @@ import SwiftUI
 import BinisoftKit
 import HeraCore
 
-/// Settings → Delete: the health data on this device, or everything including iCloud.
+/// Settings → Delete: the health data on this device, the chats, or everything including iCloud.
 struct EraseSettingsView: View {
     @Environment(AppModel.self) private var app
     @State private var asksForHealth = false
+    @State private var asksForChats = false
     @State private var asksForEverything = false
     @State private var isSure = false
     @State private var takesKeys = false
@@ -13,6 +14,7 @@ struct EraseSettingsView: View {
     @State private var done: String?
     /// What is still there after deleting.
     @State private var left: [String] = []
+    @State private var hasChatsInTrash = false
 
     var body: some View {
         SettingsForm(title: tr("Delete", "Löschen")) {
@@ -33,6 +35,7 @@ struct EraseSettingsView: View {
                 }
                 keepFirst
                 healthData
+                if hasChats { chats }
                 everything
             }
         }
@@ -40,11 +43,19 @@ struct EraseSettingsView: View {
         .overlay { if isWorking { working } }
         .animation(.snappy, value: isSure)
         .animation(.snappy, value: done)
+        .task {
+            await app.buddy.loadChats()
+            hasChatsInTrash = !(await app.buddy.shelf.deleted()).isEmpty
+        }
         .confirmationDialog(tr("Delete the health data?", "Gesundheitsdaten löschen?"), isPresented: $asksForHealth, titleVisibility: .visible) {
             Button(tr("Delete health data", "Gesundheitsdaten löschen"), role: .destructive) { eraseHealth() }
             Button(tr("Cancel", "Abbrechen"), role: .cancel) {}
         } message: {
             Text(healthWarning)
+        }
+        .confirmationDialog(tr("Delete all chats?", "Alle Chats löschen?"), isPresented: $asksForChats, titleVisibility: .visible) {
+            Button(tr("Delete all chats", "Alle Chats löschen"), role: .destructive) { eraseChats() }
+            Button(tr("Cancel", "Abbrechen"), role: .cancel) {}
         }
         .confirmationDialog(tr("Delete everything?", "Wirklich alles löschen?"), isPresented: $asksForEverything, titleVisibility: .visible) {
             Button(tr("Delete everything", "Alles löschen"), role: .destructive) { eraseAll() }
@@ -83,19 +94,31 @@ struct EraseSettingsView: View {
         } header: {
             SettingsHeader(tr("Health data on this device", "Gesundheitsdaten auf diesem Gerät"))
         } footer: {
-            SettingsFooter(PlatformInfo.isMac
-                ? tr("All days and scores that came from your iPhone. Lab reports, measurements and “Your details” stay. If the link stays on, your iPhone sends the days and scores again.",
-                     "Alle Tage und Scores, die von deinem iPhone kamen. Laborbefunde, Messwerte und „Deine Angaben“ bleiben. Bleibt die Verbindung an, schickt dein iPhone die Tage und Scores wieder.")
-                : tr("All days Hera read from Apple Health, your sleep from Serena, and all scores. Your entries, lab reports and Apple Health itself stay. “Your details” stay too, for example birthday, height and weight, even if they came from Apple Health. “Delete everything” removes them.",
-                     "Alle Tage, die Hera aus Apple Health gelesen hat, dein Schlaf von Serena und alle Scores. Deine Einträge, Laborbefunde und Apple Health selbst bleiben. Auch „Deine Angaben“ bleiben, zum Beispiel Geburtstag, Größe und Gewicht, selbst wenn sie aus Apple Health kamen. „Alles löschen“ entfernt sie."))
+            VStack(alignment: .leading, spacing: Space.small) {
+                SettingsFooter(healthDetails)
+                SettingsFooter(tr("Your chats stay, and values can stand in them. You can delete them below.", "Deine Chats bleiben, und darin können Werte stehen. Du kannst sie weiter unten löschen."))
+            }
         }
     }
 
+    private var healthDetails: String {
+        if PlatformInfo.isMac {
+            return tr("All days and scores that came from your iPhone. Lab reports, measurements and “Your profile” stay. If the link stays on, your iPhone sends the days and scores again.",
+                      "Alle Tage und Scores, die von deinem iPhone kamen. Laborbefunde, Messwerte und „Dein Profil“ bleiben. Bleibt die Verbindung an, schickt dein iPhone die Tage und Scores wieder.")
+        }
+        let what = SiblingApps.knows(.serena)
+            ? tr("All days Hera read from Apple Health, your sleep from Serena, and all scores.", "Alle Tage, die Hera aus Apple Health gelesen hat, dein Schlaf von Serena und alle Scores.")
+            : tr("All days Hera read from Apple Health, and all scores.", "Alle Tage, die Hera aus Apple Health gelesen hat, und alle Scores.")
+        return what + " " + tr("Your entries, lab reports and Apple Health itself stay. “Your profile” stays too, for example birthday, height and weight, even if they came from Apple Health. “Delete everything” removes it.",
+                               "Deine Einträge, Laborbefunde und Apple Health selbst bleiben. Auch „Dein Profil“ bleibt, zum Beispiel Geburtstag, Größe und Gewicht, selbst wenn sie aus Apple Health kamen. „Alles löschen“ entfernt es.")
+    }
+
     private var healthWarning: String {
-        PlatformInfo.isMac
-            ? tr("Nothing changes on your iPhone.", "Auf deinem iPhone ändert sich nichts.")
-            : tr("Hera then stops reading Apple Health and your sleep from Serena. To fill her again: Apple Health → Choose what Hera may read.",
-                 "Danach liest Hera Apple Health und deinen Schlaf von Serena nicht mehr. So füllst du sie wieder: Apple Health → Wähl, was Hera lesen darf.")
+        if PlatformInfo.isMac { return tr("Nothing changes on your iPhone.", "Auf deinem iPhone ändert sich nichts.") }
+        let what = SiblingApps.knows(.serena)
+            ? tr("Hera then stops reading Apple Health and your sleep from Serena.", "Danach liest Hera Apple Health und deinen Schlaf von Serena nicht mehr.")
+            : tr("Hera then stops reading Apple Health.", "Danach liest Hera Apple Health nicht mehr.")
+        return what + " " + tr("To fill her again: Apple Health → Choose what Hera may read.", "So füllst du sie wieder: Apple Health → Wähl, was Hera lesen darf.")
     }
 
     private func eraseHealth() {
@@ -111,6 +134,34 @@ struct EraseSettingsView: View {
             if left.isEmpty { app.health.recalculateEverything() }
             isWorking = false
             done = tr("The health data on this device are deleted", "Die Gesundheitsdaten auf diesem Gerät sind gelöscht")
+        }
+    }
+
+    // MARK: Chats
+
+    private var hasChats: Bool { !app.buddy.shelf.list.isEmpty || hasChatsInTrash }
+
+    private var chats: some View {
+        Section {
+            Button(tr("Delete all chats", "Alle Chats löschen"), role: .destructive) { asksForChats = true }.foregroundStyle(Palette.danger)
+        } header: {
+            SettingsHeader("Chats")
+        } footer: {
+            SettingsFooter(tr("All questions and answers on this device, also those in the trash. This can't be undone. Your data and entries stay.",
+                              "Alle Fragen und Antworten auf diesem Gerät, auch die im Papierkorb. Das lässt sich nicht rückgängig machen. Deine Daten und Einträge bleiben."))
+        }
+    }
+
+    private static var chatsName: String { tr("your chats", "deine Chats") }
+
+    private func eraseChats() {
+        isWorking = true
+        done = nil
+        Task {
+            left = await app.buddy.eraseChats() ? [] : [Self.chatsName]
+            if left.isEmpty { hasChatsInTrash = false }
+            isWorking = false
+            done = tr("All chats are deleted", "Alle Chats sind gelöscht")
         }
     }
 
@@ -131,8 +182,8 @@ struct EraseSettingsView: View {
             SettingsHeader(tr("Everything", "Alles"))
         } footer: {
             VStack(alignment: .leading, spacing: Space.small) {
-                SettingsFooter(tr("On this device: health data, scores, lab reports, measurements, your details, the chat and the reminders. Also on your other devices and in iCloud: journal, programs and goals. Nothing goes to the trash.",
-                                  "Auf diesem Gerät: Gesundheitsdaten, Scores, Laborbefunde, Messwerte, deine Angaben, der Chat und die Erinnerungen. Auch auf deinen anderen Geräten und in iCloud: Journal, Programme und Ziele. Nichts davon landet im Papierkorb."))
+                SettingsFooter(tr("On this device: health data, scores, lab reports, measurements, your profile, the chats and the reminders. Also on your other devices and in iCloud: journal, programs and goals. Nothing goes to the trash.",
+                                  "Auf diesem Gerät: Gesundheitsdaten, Scores, Laborbefunde, Messwerte, dein Profil, die Chats und die Erinnerungen. Auch auf deinen anderen Geräten und in iCloud: Journal, Programme und Ziele. Nichts davon landet im Papierkorb."))
                 if !app.circle.friends.isEmpty {
                     SettingsFooter(tr("Sharing with others ends. They see your last numbers for 30 days at most. If they should go at once, first stop sharing with each person and send the goodbye.",
                                       "Das Teilen mit anderen endet. Deinen letzten Stand sehen sie noch höchstens 30 Tage. Soll er gleich weg, beende es vorher bei jeder Person und schick die Abmeldung."))
@@ -140,9 +191,10 @@ struct EraseSettingsView: View {
                 if !PlatformInfo.isMac, app.macLink?.isOn == true {
                     SettingsFooter(tr("Your Mac deletes its copies with the next transfer.", "Dein Mac löscht seine Kopien bei der nächsten Übertragung."))
                 }
-                SettingsFooter(tr("Apple Health and the data of your other Binisoft apps stay as they are. The keys are shared with those apps, so deleting them here removes them there too.",
-                                  "Apple Health und die Daten deiner anderen Binisoft-Apps bleiben, wie sie sind. Die Schlüssel teilt Hera mit diesen Apps: Löschst du sie hier, fehlen sie auch dort."))
-                if isSure, hasKeys {
+                SettingsFooter(SiblingApps.known.isEmpty ? tr("Apple Health stays as it is.", "Apple Health bleibt, wie es ist.")
+                    : tr("Apple Health and the data of your other Binisoft apps stay as they are. The keys are shared with those apps, so deleting them here removes them there too.",
+                         "Apple Health und die Daten deiner anderen Binisoft-Apps bleiben, wie sie sind. Die Schlüssel teilt Hera mit diesen Apps: Löschst du sie hier, fehlen sie auch dort."))
+                if isSure, hasKeys, !SiblingApps.known.isEmpty {
                     SettingsFooter(tr("Your other Binisoft apps use the same key. If you delete it, they lose it too.", "Deine anderen Binisoft-Apps nutzen denselben Schlüssel. Löschst du ihn, fehlt er auch dort."))
                 }
             }
@@ -160,7 +212,8 @@ struct EraseSettingsView: View {
             if !(await app.circle.endAll()) { left.append(CircleTexts.title) }
             if !(await app.health.eraseHealthData()) { left.append(Self.healthName) }
             if !(await app.health.eraseAppFiles()) { left.append(tr("values from your other apps", "Werte deiner anderen Apps")) }
-            app.buddy.clearChat()
+            // Awaited: deleting the entries below removes the same rows from another side.
+            if !(await app.buddy.eraseChats()) { left.append(Self.chatsName) }
             SessionShelf.clearAll()
             app.buddy.turnCloudOff(deletesKey: takesKeys)
             if takesKeys { VoiceCenter.shared.deleteKey() }
@@ -171,6 +224,9 @@ struct EraseSettingsView: View {
             #endif
             if !app.store.eraseEverything() { left.append(tr("your entries", "deine Einträge")) }
             OpenedFiles.removeAll()
+            // Whoever had Hera before she was made for everybody keeps the texts that name the other apps.
+            if InstallAge.isNew { SiblingApps.forget() }
+            hasChatsInTrash = false
             self.left = left
             isWorking = false
             isSure = false
