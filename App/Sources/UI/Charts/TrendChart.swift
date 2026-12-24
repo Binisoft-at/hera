@@ -141,7 +141,7 @@ struct TrendChart: View {
     private var shownAverage: Double? { data.points.count > 1 ? data.average : nil }
 
     /// Its day isn't over, so its number isn't one of the others yet.
-    private func goesOn(_ point: ChartPoint) -> Bool { data.leavesOutOpenDay && point.day == DayKey(Date()) }
+    private func goesOn(_ point: ChartPoint) -> Bool { data.leavesOutOpenDay && point.day == data.to }
 
     private var isRunningUntilToday: Bool {
         let today = DayKey(Date())

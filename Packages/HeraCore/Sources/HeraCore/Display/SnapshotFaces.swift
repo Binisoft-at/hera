@@ -53,7 +53,7 @@ public extension HeraSnapshot {
     }
 
     /// A dot after a number belongs to a date ("22. Dezember"), not to the end of a sentence.
-    private static func sentences(_ text: String) -> [String] {
+    internal static func sentences(_ text: String) -> [String] {
         var sentences: [String] = [], current = ""
         for word in text.split(separator: " ") {
             current += current.isEmpty ? String(word) : " " + word

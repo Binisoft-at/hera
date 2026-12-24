@@ -608,6 +608,9 @@ public extension BodyUpdate {
 }
 
 public extension FatigueFlag {
+    /// Comes from answers of the journal, so it never leaves the app, see `HeraSnapshot.forWidgets`.
+    static var ratedLow: String { tr("you rated your mornings low", "du hast deine Morgen niedrig bewertet") }
+
     var title: String { tr("Signs of fatigue", "Anzeichen von Müdigkeit") }
 
     var text: String {
@@ -615,7 +618,7 @@ public extension FatigueFlag {
         let isLoaded = (loadRatio ?? 0) > C.loadRatio, isTired = (checkIn ?? .infinity) <= C.checkIn
         var reasons: [String] = []
         if isLoaded { reasons.append(tr("your cardio load is well above usual", "deine Cardio-Belastung liegt deutlich über dem Üblichen")) }
-        if isTired { reasons.append(tr("you rated your mornings low", "du hast deine Morgen niedrig bewertet")) }
+        if isTired { reasons.append(Self.ratedLow) }
         return tr("For three days your HRV has been lower and your heart rate asleep higher than usual. At the same time \(listed(reasons)). One or two easier days may help. How do you feel?",
                   "Seit drei Tagen ist deine HRV niedriger und dein Puls im Schlaf höher als üblich. Dazu kommt: \(listed(reasons)). Ein, zwei leichtere Tage könnten helfen. Wie fühlst du dich?")
     }

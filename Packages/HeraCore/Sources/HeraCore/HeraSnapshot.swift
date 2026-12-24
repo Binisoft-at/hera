@@ -253,9 +253,13 @@ public struct HeraSnapshot: Codable, Equatable, Sendable {
         for index in copy.scores.indices {
             copy.scores[index].reasons = copy.scores[index].reasons.prefix(1).map { reason in
                 guard reason.id == RecoveryDriver.checkIn.rawValue else { return reason }
-                return Reason(id: reason.id, title: reason.title, detail: "", effect: reason.effect)
+                return Reason(id: reason.id, title: reason.title, detail: "", effect: 0)
             }
             (copy.scores[index].result.low, copy.scores[index].result.high) = (nil, nil)
+        }
+        // The same for the sentence of a tired phase that says how the mornings were rated.
+        if copy.insight.contains(FatigueFlag.ratedLow) {
+            copy.insight = Self.sentences(copy.insight).filter { !$0.contains(FatigueFlag.ratedLow) }.joined(separator: " ")
         }
         copy.questions = []
         copy.questionsDay = nil

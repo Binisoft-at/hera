@@ -134,7 +134,13 @@ struct SnapshotTests {
         // The check-in is an answer of the journal: its name may stand on the widget, how somebody feels may not.
         guard let recovery = sample.scores.firstIndex(where: { $0.id == .recovery }) else { Issue.record("No recovery"); return }
         sample.scores[recovery].reasons.insert(.init(id: "checkIn", title: "Check-in", detail: "4,2/5 · sonst 3,8/5", effect: 8), at: 0)
-        #expect(sample.forWidgets.score(.recovery)?.reasons == [.init(id: "checkIn", title: "Check-in", detail: "", effect: 8)])
+        #expect(sample.forWidgets.score(.recovery)?.reasons == [.init(id: "checkIn", title: "Check-in", detail: "", effect: 0)])
+        for flag in [FatigueFlag(day: sample.day, checkIn: 2), FatigueFlag(day: sample.day, loadRatio: 1.5, checkIn: 2)] {
+            var tired = sample
+            tired.insight = flag.text
+            #expect(tired.forWidgets.insight.contains("HRV") && !tired.forWidgets.insight.contains(FatigueFlag.ratedLow))
+            #expect(HeraSnapshot.sentences(tired.forWidgets.insight).count == HeraSnapshot.sentences(flag.text).count - 1)
+        }
         sample.questions[0].answer = 2
         #expect(sample.forWidgets.looksLike(shared), "An answer in the journal is no reason to draw the widgets again")
     }

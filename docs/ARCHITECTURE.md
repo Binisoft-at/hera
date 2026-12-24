@@ -115,7 +115,7 @@ bar says so until it was opened.
 | The newest numbers of a friend, what was sent last | `CircleRow`, device only, at most 30 days | As a file the person hands over, encrypted for one friend |
 | Journal, programs, goals, arrangement | SwiftData in the private database of `iCloud.at.binisoft.hera` | The owner's iCloud |
 | Snapshot for the watch | WatchConnectivity; on the watch `snapshot.json` (from the iPhone), `own.json` (the night the watch worked out) and `night.hera` (what it needs for that) in the app's Application Support, excluded from backup | No |
-| What widgets and complications show | `Hera/snapshot.json` in the shared App Group of each device: scores in words, the main reason of each, energy curve, plan. No journal answers. When the check-in is the main reason for Recovery, only its name stands there, never a number | No |
+| What widgets and complications show | `Hera/snapshot.json` in the shared App Group of each device: scores in words, the main reason of each, energy curve, plan. No journal answers. When the check-in is the main reason for Recovery, only its name stands there, never a number, and no sentence says how the mornings were rated | No |
 | Day scores for George and Nina | `Hera/sisters/scores.json` in the shared App Group, 14 days, only while one of them is there and the switch is on | No |
 | Sleep numbers from Serena | read from her file in the shared App Group, kept in the device-only database (`local.serena.nights`), excluded from backup, not in the export | Only as part of the finished nights, like the scores |
 | The message about the night | made on the iPhone, a local notification; iOS shows it on the watch too. What is remembered about it (day, time, what gave it away) has no health value | No |
