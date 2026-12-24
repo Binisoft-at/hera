@@ -27,6 +27,7 @@ struct MetricDetailView: View {
     }
 
     private var metric: MetricID { chosen ?? opened }
+    private var pillar: HealthPillar? { HealthPillar.allCases.first { $0.metric == metric } }
 
     var body: some View {
         ScrollViewReader { proxy in page { showAge(proxy) } }
@@ -34,17 +35,20 @@ struct MetricDetailView: View {
 
     private func page(showAge: @escaping () -> Void) -> some View {
         HeraPage(spacing: Space.section, topOnMac: metric == .biologicalAge ? Space.medium : 0) {
-            if metric == .biologicalAge {
+            switch metric {
+            case .biologicalAge:
                 BioAgePanel()
-            } else {
+                MetricFooter()
+            case .healthScore: HealthPanel()
+            default:
                 top(showAge)
                 numbers
+                if let pillar { PillarParts(pillar: pillar) }
+                MetricPatterns(metric: metric)
+                MetricGuideSections(metric: metric)
+                MetricMethod(metric: metric)
+                MetricFooter()
             }
-            MetricPatterns(metric: metric)
-            MetricGuideSections(metric: metric)
-            // The panel of the Biological Age ends with its own method.
-            if metric != .biologicalAge { MetricMethod(metric: metric) }
-            MetricFooter()
         }
         .environment(\.openMetric, metric)
         .navigationTitle(metric.title)
