@@ -111,8 +111,9 @@ final class BioAgeRow {
 @Model
 final class ProfileRow {
     var payload: Data?
-    /// A small picture of the person. It never leaves this device by itself.
-    @Attribute(.externalStorage) var photo: Data?
+    /// A small picture of the person. It never leaves this device by itself. Not in external storage: those files lie in a folder of their own
+    /// that `Persistence.protectDeviceStore` doesn't keep out of backups.
+    var photo: Data?
     /// Like in `LabReportRow`.
     var isCopy: Bool = false
     var updatedAt: Date = Date()
