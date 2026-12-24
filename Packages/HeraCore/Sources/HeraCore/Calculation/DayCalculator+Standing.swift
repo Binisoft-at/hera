@@ -61,7 +61,7 @@ public extension DayCalculator {
 
 extension [MetricID: MetricSeries] {
     /// The four lines of the Health Score. One that isn't known any more must not stay.
-    mutating func take(_ health: HealthHistory) {
+    public mutating func take(_ health: HealthHistory) {
         for metric in [MetricID.healthScore] + HealthPillar.allCases.map(\.metric) { self[metric] = health.series[metric] }
     }
 }
