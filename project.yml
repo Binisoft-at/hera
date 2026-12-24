@@ -103,6 +103,10 @@ targets:
       - path: Watch/Sources
       - path: Watch/Resources
       - path: Shared
+      # The watch reads the night with the iPhone's own reader.
+      - path: App/Sources/Health/HealthReader.swift
+      - path: App/Sources/Health/HealthTypes.swift
+      - path: App/Sources/Health/HealthUnits.swift
     dependencies:
       - package: HeraCore
       - package: BinisoftKit

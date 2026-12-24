@@ -94,6 +94,7 @@ struct HomeView: View {
             }
         }
         #endif
+        WorkSignItem(isShown: app.workSignal.isShown)
         if let record, !record.isEmpty {
             ToolbarItem(placement: .primaryAction) { ShareDayButton(record: record) }
         }

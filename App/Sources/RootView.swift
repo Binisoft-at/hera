@@ -24,11 +24,14 @@ struct RootView: View {
 /// The whole app without its sheets. The tour shows the same pages on its practice store.
 struct MainPages: View {
     var body: some View {
-        #if os(macOS)
-        MacPages()
-        #else
-        PhonePages()
-        #endif
+        Group {
+            #if os(macOS)
+            MacPages()
+            #else
+            PhonePages()
+            #endif
+        }
+        .background { WorkWatcher() }
     }
 }
 

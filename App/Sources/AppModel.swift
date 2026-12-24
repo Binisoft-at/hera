@@ -90,7 +90,10 @@ final class AppModel {
         }
         #if os(iOS)
         morning.app = self
-        health.onSettled = { [weak self] in await self?.morning.look() }
+        health.onSettled = { [weak self] in
+            await self?.morning.look()
+            await self?.sendNight()
+        }
         #endif
         guard !isSandbox else { return }
         #if os(iOS)
@@ -111,6 +114,8 @@ final class AppModel {
         if !isSandbox, !launch.isDemo {
             WidgetBridge.makeFolder()
             watch.onAction = { [weak self] action in self?.take(action) }
+            watch.onNight = { [weak self] night in self?.takeNight(night) }
+            watch.onNightNeeded = { [weak self] in Task { await self?.sendNight() } }
             watch.start()
         }
         #endif
@@ -198,17 +203,23 @@ final class AppModel {
             return HeraMoment.Labs(total: count.compared, outside: count.compared - count.inRange, day: report.day)
         }
         let names = Dictionary(record.workouts.map { ($0.id, workoutName($0)) }) { first, _ in first }
-        let new = HeraMoment(record: record, series: health.series, profile: store.person.profile, bedtime: health.tonight.bedtime, caffeine: health.tonight.caffeine,
+        var new = HeraMoment(record: record, series: health.series, profile: store.person.profile, bedtime: health.tonight.bedtime, caffeine: health.tonight.caffeine,
                              forecast: health.tonight.forecast, plan: agenda.plan(timeZone: zone), questions: watchQuestions(on: journalToday), questionsDay: journalToday,
                              planItems: agenda.snapshotItems(timeZone: zone), openQuestions: openQuestions(on: journalToday), bioAge: health.currentBioAge, labs: latest,
                              health: health.standing, workoutNames: names, now: Date())
+        #if os(iOS)
+        // Without it "≈" would never go, and the watch couldn't tell whose numbers are newer.
+        new.wake = WakeState(record, health: nil, signs: morning.signs(now: new.now))
+        new.readAt = health.sync?.freshAt
+        #endif
         moment = new
         buddy.momentChanged()
         guard !isSandbox, !launch.isDemo else { return }
         let snapshot = new.snapshot(persona: buddy.persona, presence: buddy.presence)
         #if os(iOS)
-        WidgetBridge.publish(snapshot)
-        watch.send(snapshot)
+        // The watch may know the night while this iPhone hasn't read it yet.
+        let before = WidgetBridge.publish(HeraSnapshot.merged(own: WidgetBridge.nightFromWatch, phone: snapshot) ?? snapshot)
+        watch.send(snapshot, news: snapshot.news(since: before))
         macLink?.start()
         #endif
     }
