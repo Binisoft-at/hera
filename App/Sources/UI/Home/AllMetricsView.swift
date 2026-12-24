@@ -48,7 +48,7 @@ struct AllMetricsView: View {
         .background(Palette.background.ignoresSafeArea())
         .scrollDismissesKeyboard(.immediately)
         .searchable(text: $search, prompt: Text(tr("Search metrics", "Messwerte suchen")))
-        .refreshable { await app.health.refresh() }
+        .refreshable { await app.pulledToRefresh() }
         .navigationTitle(tr("All metrics", "Alle Messwerte"))
         .inlineNavigationTitle()
         .toolbar {
@@ -56,6 +56,7 @@ struct AllMetricsView: View {
                 Button(tr("New group", "Neue Gruppe"), systemImage: "rectangle.stack.badge.plus") { app.open(.metricGroup(nil)) }
             }
         }
+        .workSign()
     }
 
     @ViewBuilder private var content: some View {

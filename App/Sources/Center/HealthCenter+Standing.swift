@@ -28,6 +28,7 @@ extension HealthCenter {
             if look.changedKinds.contains(.nutrition), let first = look.firstChanged { recalculate(from: first) } else { movesStanding = true }
             if app == .nina, look.isNewSource { setChangedScores(.nina) }
         }
+        rememberApps()
         if movesStanding { refreshStanding() }
     }
 

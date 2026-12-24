@@ -212,7 +212,8 @@ private struct AppRow: View {
                 }
                 Text(row.app.gives.text).font(.footnote).foregroundStyle(Palette.label)
                 if showsStatus, let last = row.lastWrote {
-                    Text(tr("Last: \(last.startText)", "Zuletzt: \(last.startText)")).font(.caption).monospacedDigit().foregroundStyle(Palette.label)
+                    Text("\(StatSign.last.inline) \(last.startText)").font(.caption).monospacedDigit().foregroundStyle(Palette.label)
+                        .accessibilityLabel(tr("Last: \(last.startText)", "Zuletzt: \(last.startText)"))
                 }
             }
             .multilineTextAlignment(.leading)

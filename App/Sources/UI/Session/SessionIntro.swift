@@ -7,6 +7,8 @@ struct SessionIntro: View {
     @State private var showsAll = false
 
     private var item: ProgramItem { model.item }
+    /// The app this session was made for, only if the person has it.
+    private var partner: PartnerApp? { item.partner.flatMap { app in SiblingApp(rawValue: app.rawValue).map(SiblingApps.knows) == true ? app : nil } }
     /// Every step once; rounds are written behind it.
     private var steps: [RunStep] { model.run.steps.filter { ($0.round ?? 1) == 1 } }
 
@@ -16,7 +18,7 @@ struct SessionIntro: View {
             if let open = model.open { openCard(open) }
             SessionVoiceCard(model: model)
             if !steps.isEmpty, item.steps.count > 1 { stepsCard }
-            if !item.note.isEmpty || page != nil || item.partner != nil { noteCard }
+            if !item.note.isEmpty || page != nil || partner != nil { noteCard }
             if !model.earlier.isEmpty { earlierCard }
         }
         // A bar, not an inset: the list fades out behind it instead of running through the button.
@@ -63,7 +65,7 @@ struct SessionIntro: View {
                 SymbolBadge(symbol: "pause.fill", tint: item.sessionScore.ink)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tr("You paused here", "Hier hast du pausiert")).font(.headline).foregroundStyle(Palette.text)
-                    Text(tr("Step \(run.index + 1) of \(run.steps.count): \(run.current?.headline ?? "")", "Schritt \(run.index + 1) von \(run.steps.count): \(run.current?.headline ?? "")"))
+                    ShortText(tr("Step \(run.index + 1)/\(run.steps.count): \(run.current?.headline ?? "")", "Schritt \(run.index + 1)/\(run.steps.count): \(run.current?.headline ?? "")"))
                         .font(.subheadline).foregroundStyle(Palette.label)
                 }
             }
@@ -110,7 +112,7 @@ struct SessionIntro: View {
         HeraCard {
             VStack(alignment: .leading, spacing: Space.small) {
                 if !item.note.isEmpty { note(item.note, symbol: "note.text") }
-                if let partner = item.partner {
+                if let partner {
                     note(tr("\(partner.title) is made for this session. You can do it here too.", "\(partner.title) ist für diese Einheit gemacht. Du kannst sie auch hier machen."), symbol: "app.connected.to.app.below.fill")
                 }
                 if let page {

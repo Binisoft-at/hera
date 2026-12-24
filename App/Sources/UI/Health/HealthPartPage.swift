@@ -32,7 +32,8 @@ struct HealthPartPage: View {
         }
         .navigationTitle(part.title)
         .inlineNavigationTitle()
-        .refreshable { await app.health.refresh() }
+        .workSign()
+        .refreshable { await app.pulledToRefresh() }
     }
 
     // MARK: The number

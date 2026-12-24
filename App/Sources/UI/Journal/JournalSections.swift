@@ -37,11 +37,13 @@ struct JournalAutomaticSection: View {
     }
 
     private var loading: some View {
-        HStack(spacing: Space.medium) {
-            ProgressView().controlSize(.small)
-            Text(tr("Reading your measurements", "Deine Messwerte werden gelesen")).font(.subheadline).foregroundStyle(Palette.label)
+        VStack(alignment: .leading, spacing: Space.medium) {
+            Capsule().fill(Palette.raised).frame(width: 180, height: 14)
+            Capsule().fill(Palette.raised).frame(width: 120, height: 14)
         }
-        .frame(maxWidth: .infinity, minHeight: 60)
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("Reading your measurements", "Deine Messwerte werden gelesen"))
     }
 
     @ViewBuilder private var empty: some View {

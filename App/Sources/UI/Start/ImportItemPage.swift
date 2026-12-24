@@ -249,7 +249,7 @@ private struct ImportStrengthPage: View {
                 VStack(alignment: .leading, spacing: Space.medium) {
                     ValueRow(title: tr("Day", "Tag"), value: HeraFormat.day(DayKey(session.start), withYear: true))
                     ValueRow(title: tr("Length", "Dauer"), value: HeraFormat.duration(minutes: (session.end.timeIntervalSince(session.start) / 60).rounded()))
-                    if let effort = session.effort { ValueRow(title: tr("Effort", "Anstrengung"), value: tr("\(HeraFormat.number(effort)) of 10", "\(HeraFormat.number(effort)) von 10")) }
+                    if let effort = session.effort { ValueRow(title: tr("Effort", "Anstrengung"), value: HeraFormat.number(effort) + "/10") }
                 }
             }
             ForEach(exercises) { exercise in

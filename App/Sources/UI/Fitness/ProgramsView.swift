@@ -48,15 +48,16 @@ struct ProgramsView: View {
 
     private var runningPart: some View {
         VStack(alignment: .leading, spacing: Space.medium) {
-            SectionTitle(tr("Running", "Läuft gerade"), detail: todayText)
+            SectionTitle(tr("Running", "Läuft gerade"), detail: progress?.short, spokenDetail: progress?.spoken)
             ForEach(running) { stored in ProgramRunningCard(stored: stored) }
         }
     }
 
-    private var todayText: String? {
+    private var progress: (short: String, spoken: String)? {
         let agenda = app.agenda(on: DayKey(Date()))
         guard !agenda.counted.isEmpty else { return nil }
-        return tr("\(agenda.doneCount) of \(agenda.counted.count) done today", "\(agenda.doneCount) von \(agenda.counted.count) heute erledigt")
+        let done = agenda.doneCount, all = agenda.counted.count, short = HeraFormat.count(done, of: all)
+        return (tr("today \(short)", "heute \(short)"), tr("\(done) of \(all) done today", "\(done) von \(all) heute erledigt"))
     }
 
     private var favouritePart: some View {

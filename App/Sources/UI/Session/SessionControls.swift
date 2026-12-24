@@ -126,7 +126,7 @@ struct SessionStepLine: View {
         HStack(alignment: .firstTextBaseline, spacing: Space.small) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(step.headline).font(.subheadline.weight(.medium)).foregroundStyle(Palette.text)
-                if showsRound, let round = item.roundText(step) { Text(round).font(.caption).foregroundStyle(Palette.label) }
+                if showsRound, let round = item.roundText(step) { ShortText(round).font(.caption).foregroundStyle(Palette.label) }
             }
             Spacer(minLength: Space.small)
             if let amount = step.amountText { Text(amount).font(.subheadline).foregroundStyle(Palette.label).multilineTextAlignment(.trailing) }

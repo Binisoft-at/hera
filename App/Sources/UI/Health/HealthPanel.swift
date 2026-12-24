@@ -32,7 +32,7 @@ struct HealthPanel: View {
         #else
         HealthHero(history: history, standing: standing)
         #endif
-        BuddyNote(screen: BuddyScreen(rawValue: "health"))
+        BuddyNote(screen: .health)
         #if !os(macOS)
         trend(history)
         #endif

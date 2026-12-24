@@ -86,7 +86,7 @@ struct TourGuide: ViewModifier {
     private func words(_ progress: TourProgress<HeraTourSnapshot>, _ step: TourStep<HeraTourSnapshot>) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(progress.isMet ? tr("That's it", "Genau so") : step.title).font(.headline).foregroundStyle(Palette.text)
-            Text(tr("Step \(progress.index + 1) of \(progress.steps.count)", "Schritt \(progress.index + 1) von \(progress.steps.count)"))
+            ShortText(tr("Step \(progress.index + 1)/\(progress.steps.count)", "Schritt \(progress.index + 1)/\(progress.steps.count)"))
                 .font(.caption)
                 .foregroundStyle(Palette.label)
         }

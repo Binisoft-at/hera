@@ -133,8 +133,18 @@ struct MetricReasonRow: View {
     private var amount: String? { kind == .strain && row.isAvailable && row.points != nil ? nil : row.value }
 
     private var detail: Text {
-        let numbers = [amount, row.typical].compactMap { $0 }.joined(separator: " · ")
-        return Text([numbers, row.detail].filter { !$0.isEmpty }.joined(separator: "\n").keepingTimes)
+        let sentence = row.detail.keepingTimes
+        guard let numbers else { return Text(sentence) }
+        return sentence.isEmpty ? numbers : Text("\(numbers)\(Text(verbatim: "\n" + sentence))")
+    }
+
+    /// "59 ms · 58 ms", the usual one behind its sign.
+    private var numbers: Text? {
+        let amount = amount.map { Text($0.keepingTimes) }
+        guard let usual = row.usual else { return amount }
+        let mark: Text = usual.sign.inline.foregroundStyle(usual.sign == .usual ? Palette.better : Palette.label)
+        let normal = Text("\(mark)\u{00A0}\(usual.value.keepingTimes)")
+        return amount.map { Text("\($0) · \(normal)") } ?? normal
     }
 
     private var spokenDetail: String {

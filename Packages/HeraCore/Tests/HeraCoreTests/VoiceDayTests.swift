@@ -58,7 +58,7 @@ struct VoiceDayTests {
                     let context = home.on(german: german)
                     let own = [HeraInsights.briefing(context)] + HeraInsights.messages(context)
                         + BuddyScreen.hera.flatMap { [HeraInsights.hint(context.on($0)), HeraInsights.summary(context.on($0))] }
-                    let answers = Self.questions(german).map { HeraAnswers.reply(to: $0, context: context, region: "AT").message }
+                    let answers = Self.questions(german).map { HeraAnswers.reply(to: $0, context: context, numbers: HelpNumbers(region: "AT")).message }
                     said.formUnion(own.map { Said(text: $0.body, isGerman: german, isCard: true) })
                     said.formUnion(answers.map { Said(text: $0.body, isGerman: german, isCard: false) })
                     for message in own + answers {

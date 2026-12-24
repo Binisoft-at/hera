@@ -496,9 +496,9 @@ final class HealthCenter {
         }
     }
 
-    /// From now on Hera may name them. On the Mac only Serena's nights tell that she is there.
-    private func rememberApps() {
-        var known = Set(SiblingApp.allCases.filter(apps.isConnected))
+    /// From now on Hera may name them. Some only leave their scores. On the Mac only Serena's nights tell that she is there.
+    func rememberApps() {
+        var known = Set(SiblingApp.allCases.filter { apps.isConnected($0) || SisterInbox.shared.looks[$0]?.writtenAt != nil })
         if serenasFormula != nil { known.insert(.serena) }
         SiblingApps.remember(known)
     }

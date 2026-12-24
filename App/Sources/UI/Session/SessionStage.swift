@@ -64,9 +64,9 @@ struct SessionStage: View {
         VStack(spacing: Space.small) {
             SessionBars(model: model)
             HStack {
-                Text(place)
+                ShortText(place)
                 Spacer(minLength: Space.medium)
-                Text(SessionDisplay.timeLeft(model.run.remainingInSession(model.now)))
+                ShortText(SessionDisplay.timeLeft(model.run.remainingInSession(model.now)))
             }
             .font(.footnote)
             .foregroundStyle(Palette.label)
@@ -74,7 +74,7 @@ struct SessionStage: View {
     }
 
     private var place: String {
-        let count = tr("Step \(model.run.index + 1) of \(model.run.steps.count)", "Schritt \(model.run.index + 1) von \(model.run.steps.count)")
+        let count = tr("Step \(model.run.index + 1)/\(model.run.steps.count)", "Schritt \(model.run.index + 1)/\(model.run.steps.count)")
         guard let step = model.step, let round = model.item.roundText(step) else { return count }
         return round
     }
@@ -116,7 +116,7 @@ struct SessionStage: View {
     /// Someone who doesn't look at the screen hears where the session is, unless Hera already speaks.
     private func announce() {
         guard model.page == .running, let step = model.step, model.caption == nil else { return }
-        let words = [step.headline, model.item.roundText(step), step.amountText].compactMap { $0 }.joined(separator: ", ")
+        let words = [step.headline, model.item.roundText(step).map(HeraFormat.spoken), step.amountText].compactMap { $0 }.joined(separator: ", ")
         AccessibilityNotification.Announcement(words).post()
     }
 }

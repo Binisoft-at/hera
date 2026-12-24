@@ -17,6 +17,23 @@ struct WorkSignItem: ToolbarContent {
     }
 }
 
+extension View {
+    /// The sign on a page that was opened on top of another. On the Mac the window's bar has it for all of them.
+    func workSign() -> some View { modifier(OpenedPageSign()) }
+}
+
+private struct OpenedPageSign: ViewModifier {
+    @Environment(AppModel.self) private var app
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.toolbar { WorkSignItem(isShown: app.workSignal.isShown) }
+        #else
+        content
+        #endif
+    }
+}
+
 /// Tells the sign what is going on. A view of its own in the background of the pages, so that only this one follows every percent.
 struct WorkWatcher: View {
     @Environment(AppModel.self) private var app

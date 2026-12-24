@@ -20,7 +20,10 @@ struct BiologyView: View {
         .respectsReduceMotion()
         .navigationTitle(tr("Biology", "Biologie"))
         .toolbar {
+            // On the Mac it stands in the bar of the window.
+            #if os(iOS)
             WorkSignItem(isShown: app.workSignal.isShown)
+            #endif
             ToolbarItem(placement: .primaryAction) { menu(result).toolbarMenu() }
         }
         .sheet(item: $picture) { picture in ShareBioAgeSheet(picture: picture) }

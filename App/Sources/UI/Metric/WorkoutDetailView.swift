@@ -34,6 +34,7 @@ struct WorkoutDetailView: View {
                     .disabled(!isFound)
             }
         }
+        .workSign()
         .task(id: "\(id)|\(app.health.version)") { await load() }
     }
 

@@ -189,7 +189,14 @@ struct FitnessPlaceholder: View {
         RoundedRectangle(cornerRadius: Space.corner, style: .continuous)
             .fill(Palette.card)
             .frame(height: height)
-            .overlay { ProgressView().controlSize(.small) }
+            .overlay(alignment: .topLeading) {
+                VStack(alignment: .leading, spacing: Space.medium) {
+                    Capsule().fill(Palette.raised).frame(width: 150, height: 16)
+                    Capsule().fill(Palette.raised).frame(width: 96, height: 12)
+                }
+                .padding(Space.large)
+            }
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(tr("Loading", "Wird geladen"))
     }
 }

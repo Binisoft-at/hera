@@ -26,12 +26,3 @@ import Testing
         }
     }
 }
-
-// What two older tests of this target still call. The app has no use for either.
-extension ClaudeModel {
-    static let standard = ClaudeModel(id: "model-a", efforts: [.low], takesSchemas: true)
-}
-
-extension HeraAnswers {
-    static func reply(to question: String, context: BuddyContext, region: String) -> HeraReply { reply(to: question, context: context, numbers: HelpNumbers(region: region)) }
-}

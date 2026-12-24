@@ -496,7 +496,7 @@ final class SessionModel {
 
     private func publish() {
         guard page == .running, let step else { return }
-        let round = item.roundText(step).map { " · " + $0 } ?? ""
+        let round = item.roundText(step).map { " · " + HeraFormat.spoken($0) } ?? ""
         remote.show(title: step.headline + round, subtitle: item.title, seconds: step.seconds, elapsed: run.elapsed(now), isRunning: run.phase == .running)
     }
 }
