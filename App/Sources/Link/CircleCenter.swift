@@ -308,6 +308,8 @@ private final class CircleDeviceShelf: CircleShelf {
     }
     func links() -> (links: [CircleLink], ids: Set<UUID>)? { CircleKeychain.all().map { ($0.links, $0.ids) } }
     func save(_ link: CircleLink) -> Bool { isDemo || CircleKeychain.save(link) }
+    func known() -> [CircleLink] { isDemo ? [] : CircleKeychain.known() }
+    func remember(_ link: CircleLink) { if !isDemo { CircleKeychain.remember(link) } }
     func delete(_ id: UUID) { if !isDemo { CircleKeychain.delete(id) } }
     func deleteAll(except ids: Set<UUID>) -> Bool { isDemo || CircleKeychain.deleteAll(except: ids) }
 

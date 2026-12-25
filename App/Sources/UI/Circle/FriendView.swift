@@ -99,6 +99,7 @@ struct FriendView: View {
         return HomeSection(title: tr("What you show", "Was du zeigst")) {
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.medium) {
+                    // Without the yes to the relay nothing of it would reach the other side. A break and an end do.
                     Button { app.open(.circleChoice(id)) } label: {
                         HStack(spacing: Space.medium) {
                             SymbolBadge(symbol: link.isPaused ? "pause.fill" : "eye.fill", tint: Palette.info)
@@ -109,12 +110,13 @@ struct FriendView: View {
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: Space.small)
-                            OpensPage()
+                            if !circle.needsConsent { OpensPage() }
                         }
                         .frame(minHeight: 44)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .disabled(circle.needsConsent)
                     .accessibilityElement(children: .combine)
                     if link.isPaused, circle.canSend {
                         Button(tr("Share again", "Weiter teilen")) { pause(false) }.buttonStyle(HeraButtonStyle(isWide: true))
@@ -138,7 +140,7 @@ struct FriendView: View {
         guard circle.sendsFromHere(friend.link) || circle.canSend && friend.link.isPaused else {
             return circle.canSend ? CircleTexts.notFromHere.text : tr("Your iPhone or iPad sends this.", "Das schickt dein iPhone oder iPad.")
         }
-        guard let sentAt = friend.sentAt else { return tr("Nothing sent yet", "Noch nichts geschickt") }
+        guard let sentAt = friend.sentAt else { return tr("Nothing sent from here yet", "Von hier noch nichts geschickt") }
         let ago = CircleTexts.ago(sentAt, now: Date())
         guard !friend.isUpToDate else { return tr("Last sent: \(ago)", "Zuletzt geschickt: \(ago)") }
         guard goesOutByItself, !circle.isDemo else { return tr("Changed, but not sent yet. Last sent: \(ago)", "Geändert, aber noch nicht geschickt. Zuletzt: \(ago)") }

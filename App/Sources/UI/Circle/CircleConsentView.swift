@@ -44,8 +44,8 @@ struct CircleConsentCard: View {
         HeraCard {
             VStack(alignment: .leading, spacing: Space.medium) {
                 Text(title).font(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
-                Text(tr("Hera sends and fetches these numbers by herself. Read how, then agree. Until then nothing goes out or comes in on this device.",
-                        "Hera schickt und holt diese Werte von selbst. Lies kurz, wie, und stimm zu. Bis dahin geht auf diesem Gerät nichts hinaus und nichts herein."))
+                Text(tr("Hera sends and fetches these numbers by herself. Read how, then agree. Until then no numbers go out or come in on this device.",
+                        "Hera schickt und holt diese Werte von selbst. Lies kurz, wie, und stimm zu. Bis dahin gehen auf diesem Gerät keine Werte hinaus und keine herein."))
                     .font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
                 Button(tr("Read and agree", "Lesen und zustimmen")) { isAsking = true }.buttonStyle(HeraButtonStyle(isMain: true, isWide: true)).controlSize(.large)
             }
@@ -59,7 +59,7 @@ struct CircleConsentCard: View {
                     SymbolBadge(symbol: "hand.raised.fill")
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(.headline).foregroundStyle(Palette.text)
-                        Text(tr("Until then nothing goes out or comes in here.", "Bis dahin geht hier nichts hinaus und nichts herein.")).font(.footnote).foregroundStyle(Palette.label)
+                        Text(tr("Until then no numbers go out or come in here.", "Bis dahin gehen hier keine Werte hinaus und keine herein.")).font(.footnote).foregroundStyle(Palette.label)
                     }
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)

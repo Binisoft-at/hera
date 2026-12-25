@@ -159,7 +159,16 @@ struct CircleLinkTests {
 
     @Test("What is kept can be read again")
     func stored() throws {
-        let host = try CircleLink.invite(ownName: "Lena", choice: some, sender: device, now: now, crypto: crypto)
+        var host = try CircleLink.invite(ownName: "Lena", choice: some, sender: device, now: now, crypto: crypto)
+        let guest = try CircleLink.accept(#require(host.invite), ownName: "Jonas", choice: some, sender: device, now: now, crypto: crypto)
         #expect(try JSONDecoder().decode(CircleLink.self, from: JSONEncoder().encode(host)) == host)
+        // A note is only for the own devices, always of the same length, and an old one changes nothing.
+        let note = try #require(host.note(crypto: crypto)), before = host
+        #expect(host.heard(note, crypto: crypto) == host && guest.heard(note, crypto: crypto) == guest && host.heard(Data(), crypto: crypto) == host)
+        host.choice = CircleChoice(topics: Set(CircleTopic.allCases))
+        host.decided(since: before, at: now + 60)
+        let next = try #require(host.note(crypto: crypto))
+        #expect(next.count == note.count && next != note)
+        #expect(before.heard(next, crypto: crypto).choice == host.choice && host.heard(note, crypto: crypto) == host)
     }
 }

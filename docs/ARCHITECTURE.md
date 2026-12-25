@@ -111,9 +111,9 @@ bar says so until it was opened.
 | Apple Health values, scores, Health Score, lab values, own measurements, gym sessions, questionnaire | SwiftData, device only (`cloudKitDatabase: .none`), excluded from backup: `HealthDayRow`, `DayRow`, `SeriesRow`, `BioAgeRow`, `LabReportRow`, `MeasurementRow`, `StrengthRow`, `ProfileRow`, `CacheRow` | To the owner's Mac, over the local network, when switched on. What somebody picked for a person, sealed for that person (below) |
 | Profile photo | `ProfileRow.photo`: square, at most 512 pixels, without place and time | No, not even to the Mac |
 | Chats | `ChatRow`, one per chat, device only. In the trash for 30 days | No. With Claude the last exchanges of the chat that goes on |
-| People somebody shares with: names, keys, what they may see | iCloud Keychain (`CircleKeychain`), one item per person, never a health value | The owner's devices, end-to-end encrypted |
+| People somebody shares with: names, keys, what they may see | iCloud Keychain (`CircleKeychain`), one item per person, never a health value. The same once more in the device's own keychain | The owner's devices, end-to-end encrypted. What they may see also in the note on the relay, sealed for the owner's devices |
 | Which device this is, a random number | The device's own keychain and `UserDefaults`. It stays after deleting Hera, so the same iPhone goes on sending after a reinstall | The owner's devices, as the one that sends (`CircleLink.sender`), and the device's backup |
-| Who is over and done with: a random number and a day each, for 90 days | `UserDefaults` | No |
+| Who is over and done with: a random number and a day each, for 90 days | `UserDefaults` | Only into the device's backup |
 | The newest numbers of a friend, what was sent last | `CircleRow`, device only, at most 30 days | Own ones as a parcel sealed for one friend: through the relay, or as a file the person hands over |
 | The newest parcel for each friend | The relay: Cloudflare D1, bound to the EU, 30 days at most with the copies for restoring. No name, no IP address, no log | It is already out; only the friend's Hera can open it |
 | Journal, programs, goals, arrangement | SwiftData in the private database of `iCloud.at.binisoft.hera` | The owner's iCloud |
@@ -178,11 +178,13 @@ What holds:
   iPad, so both also get through after a reinstall. The Mac fetches and shows, and never sends.
 - An end or a withdrawn invitation is out of sight at once and stays in the keychain (`isEnding`) until the other side has been told.
 - iCloud Keychain keeps what was written last, also from a device that didn't know the newest. So every decision has its own time
-  (`CircleLink.times`), each device puts what it reads together with what it knows (`joined`), and before every parcel it looks at its own
-  box: nothing goes on top of a goodbye. A goodbye stays on the relay until it runs out, so every other device finds it too. When newer
-  numbers of another own device lie there, this one waits up to six hours for iCloud to say who sends. Whoever is over and done with stays
-  so for 90 days, whatever another device puts back. An invitation that ran out is deleted only after iCloud had ten minutes to say that
-  another device has let somebody in.
+  (`CircleLink.times`), each device keeps its own copy of what it knows (`CircleShelf.known`), and puts together what it reads and what it
+  knows (`joined`). Whoever is over and done with stays so for 90 days, whatever another device puts back.
+- Every card also carries a note that only the person's own devices can open (`CircleLink.note`): what was decided and when. Before every
+  parcel a device looks at its own box. So it learns of a break, a smaller choice or another sender even while iCloud is late or off, and
+  nothing goes on top of them. A goodbye stays on the relay until it runs out, so every other device finds it too.
+- An invitation that ran out is out of sight at once. It is deleted after 90 days, or as soon as the relay says that nobody has answered:
+  another device may have let somebody in, and deleting it there would delete that person everywhere.
 - Decisions and a new night go out at once, other numbers at most every half hour, and once a week a card goes out without news, so it doesn't
   run out on the relay (`CircleLink.isDue`).
 - An invitation is open for three days, and its answer has a box of its own on the relay. The first answer counts: that box takes one and

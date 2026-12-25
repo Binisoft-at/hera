@@ -101,9 +101,9 @@ public enum CircleTexts {
     public static let ownFile = LocalText("You made this file yourself. The other person opens it with their Hera.", "Diese Datei kommt von dir. Die andere Person öffnet sie mit ihrer Hera.")
     public static let unknown = LocalText("This doesn't belong to anybody on this device. If you ended it, ask for a new invitation.",
                                           "Das gehört zu niemandem auf diesem Gerät. Falls du es beendet hast, bitte um eine neue Einladung.")
-    /// The person who invited sees this when a second one answers.
-    public static let taken = LocalText("Somebody else already answered this invitation. Make a new one for every person.",
-                                        "Diese Einladung hat schon jemand anderer angenommen. Mach für jede Person eine eigene.")
+    /// The person who invited sees this when a second answer comes. It may be from the same person.
+    public static let taken = LocalText("This invitation has already been answered. Make a new one for every person.",
+                                        "Diese Einladung ist schon angenommen. Mach für jede Person eine eigene.")
     /// The second one sees this. Nobody else can notice that a stranger was faster, but it may have been the same person, some time ago.
     public static func answeredBefore(_ name: String) -> LocalText {
         LocalText("This invitation has already been answered. If that wasn't you, tell \(name).", "Diese Einladung ist schon angenommen. Warst das nicht du, sag es \(name).")

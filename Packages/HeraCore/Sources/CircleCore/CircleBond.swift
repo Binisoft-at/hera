@@ -49,8 +49,9 @@ public struct CircleBond: Codable, Equatable, Sendable {
     /// The size says a little about what is inside, so parcels only grow in steps.
     private static let step = 1_024
 
-    /// Milliseconds since 1970, and always more than the last one.
-    public static func serial(after last: UInt64?, now: Date) -> UInt64 { max(UInt64(max(0, now.timeIntervalSince1970) * 1_000), (last ?? 0) + 1) }
+    /// Milliseconds since 1970, and always more than the last one. After the largest there is it starts again: only somebody with a program of
+    /// their own can have put that there.
+    public static func serial(after last: UInt64?, now: Date) -> UInt64 { max(UInt64(max(0, now.timeIntervalSince1970) * 1_000), (last ?? 0) &+ 1) }
 
     /// version, serial (8), nonce (12), sealed text with tag
     public func seal(_ content: Data, serial: UInt64, crypto: any CircleCrypto) throws -> Data {

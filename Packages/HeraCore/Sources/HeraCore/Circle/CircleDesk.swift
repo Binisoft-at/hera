@@ -44,8 +44,13 @@ public protocol CircleShelf: AnyObject {
     /// Everybody in the keychain, and the IDs also of those this version can't read. nil = it didn't answer, which says nothing about who is in it.
     func links() -> (links: [CircleLink], ids: Set<UUID>)?
     func save(_ link: CircleLink) -> Bool
+    /// Everybody as this device last knew them. iCloud neither gets nor changes this, so a decision made here isn't lost when another device
+    /// writes over it while Hera is stopped.
+    func known() -> [CircleLink]
+    func remember(_ link: CircleLink)
+    /// Also what this device knows of them.
     func delete(_ id: UUID)
-    /// Everybody except these, also whom this version can't read. False when somebody is still there.
+    /// The same for everybody except these, also whom this version can't read. False when somebody is still there.
     func deleteAll(except ids: Set<UUID>) -> Bool
     /// Who is over and done with here, for a while. Another device that didn't know may put them back into the keychain.
     var ended: Set<UUID> { get set }
@@ -148,6 +153,7 @@ public final class CircleDesk {
             guard shelf.links() != nil else { return }
             isOpen = true
             shelf.opened()
+            links = shelf.known()
         }
         if !hasStates {
             guard let kept = await shelf.states() else { return }
@@ -157,7 +163,7 @@ public final class CircleDesk {
         }
         guard reread() else { return }
         let now = shelf.now
-        links.filter { isSurelyOver($0, isOnRelay: relay != nil) }.forEach { finish($0.id) }
+        links.filter { $0.bond == nil && now >= $0.began + Self.keepsInvitations && isSurelyOver($0) }.forEach { forget($0.id) }
         for var state in states.values where state.received?.isTooOld(at: now) == true {
             state.received = nil
             keep(state)
@@ -178,13 +184,26 @@ public final class CircleDesk {
                 guard relay != nil, link.bond != nil else { shelf.delete(found.id); return nil }
                 link.isEnding = true
             }
-            if link != found { _ = shelf.save(link) }
+            // What this device has is from somebody else who answered the same invitation.
+            if let before = known[found.id]?.bond, before != link.bond, states[found.id] != nil {
+                states[found.id] = nil
+                shelf.deleteState(found.id)
+            }
             // Either this device or another one didn't know of a decision, and whatever went out since may be from before it.
-            if relay != nil, let mine = known[found.id], !(link.shows(sameAs: found) && link.shows(sameAs: mine)) { unsure(link) }
+            if relay != nil, let mine = known[found.id], !(link.shows(sameAs: found) && link.shows(sameAs: mine)) {
+                // Then it may lie on top of the right one, and this device may not replace it. The one that sends takes this for a new decision.
+                // A parcel can be a minute on its way.
+                if !goesOut(link), let decided = link.changedAt, let serial = states[link.id]?.sentSerial, Double(serial) / 1_000 + 60 > decided.timeIntervalSince1970 {
+                    link.changedAt = max(shelf.now, decided + 0.001)
+                }
+                unsure(link)
+            }
+            if link != found { _ = shelf.save(link) }
+            if link != known[found.id] { shelf.remember(link) }
             return link
         }
         // Ended on another device of the person.
-        states.keys.filter { !kept.ids.contains($0) }.forEach { forget($0) }
+        Set(states.keys).union(known.keys).subtracting(kept.ids).forEach { forget($0) }
         return true
     }
 
@@ -226,13 +245,19 @@ public final class CircleDesk {
     /// Whether "nothing has come" is about them, and not about this device. By hand there is nowhere to look.
     private func hasLooked(_ id: UUID) -> Bool {
         guard relay != nil else { return true }
-        return hasConsent && problems[id] == nil && states[id]?.lookedAt.map { abs(shelf.now.timeIntervalSince($0)) < 86_400 } ?? false
+        return hasConsent && problems[id] == nil && states[id]?.lookedAt.map { abs(shelf.now.timeIntervalSince($0)) < CircleLink.renewAfter } ?? false
     }
 
     public func link(_ id: UUID) -> CircleLink? { links.first { $0.id == id } }
 
     private func keep(_ link: CircleLink) throws {
         guard shelf.save(link) else { throw CircleNotice(CircleTexts.notSaved) }
+        hold(link)
+    }
+
+    /// Without the keychain. If that is what refused, the next `reread()` tries again.
+    private func hold(_ link: CircleLink) {
+        shelf.remember(link)
         links.removeAll { $0.id == link.id }
         links.append(link)
         refresh()
@@ -262,16 +287,15 @@ public final class CircleDesk {
 
     /// An iPad that lay in a drawer for weeks still knows an invitation as open although the iPhone has let somebody in since. Deleting it at once
     /// would delete that person everywhere, so iCloud gets a while to catch up. Out of sight it is anyway.
-    private func isSurelyOver(_ link: CircleLink, isOnRelay: Bool = false) -> Bool {
+    private func isSurelyOver(_ link: CircleLink) -> Bool {
         let now = shelf.now
-        guard link.isOver(at: now, isOnRelay: isOnRelay) else { return false }
+        guard link.isOver(at: now) else { return false }
         let since = over[link.id] ?? now
         over[link.id] = since
         return now.timeIntervalSince(since) >= Self.catchingUp
     }
 
-    /// `givingWay`: so long a device leaves the numbers of another one alone. Then iCloud should have said which of the two sends.
-    static let catchingUp: TimeInterval = 10 * 60, retryAfter: TimeInterval = 15 * 60, givingWay: TimeInterval = 6 * 3_600
+    static let keepsInvitations: TimeInterval = 90 * 86_400, catchingUp: TimeInterval = 10 * 60, retryAfter: TimeInterval = 15 * 60
 
     // MARK: Decisions. With a relay they go out with the next `send()`
 
@@ -301,12 +325,14 @@ public final class CircleDesk {
 
     /// What somebody sees, how they call me, a pause. By hand they learn it with the next file.
     public func change(_ id: UUID, _ edit: (inout CircleLink) -> Void) throws {
+        let shown = link(id)
         reread()
-        guard let before = link(id) else { return refresh() }
-        var link = before
+        guard let shown, let before = link(id) else { return refresh() }
+        var link = before, edited = shown
         edit(&link)
-        guard link != before else { return refresh() }
-        link.decided(since: before, at: shelf.now)
+        edit(&edited)
+        guard link != before || edited != shown else { return refresh() }
+        link.decided(since: before, wish: (shown, edited), at: shelf.now)
         try keep(link)
     }
 
@@ -324,9 +350,7 @@ public final class CircleDesk {
         reread()
         guard relay != nil, var link = link(id) else { return finish(id) }
         link.isEnding = true
-        // Also if the keychain doesn't take it now: the next `reread()` tries again.
-        if (try? keep(link)) == nil { links = links.filter { $0.id != id } + [link] }
-        refresh()
+        if (try? keep(link)) == nil { hold(link) }
         if var state = states[id] {
             state.received = nil
             keep(state)
@@ -392,7 +416,11 @@ public final class CircleDesk {
     /// It really went out.
     public func wasSent(_ package: Package, to id: UUID) {
         if package.isGoodbye { return finish(id) }
-        guard let card = package.card, let serial = package.serial, link(id) != nil else { return }
+        guard let card = package.card, let serial = package.serial, var link = link(id) else { return }
+        if link.answer != nil {
+            link.answer?.isHandedOver = true
+            if (try? keep(link)) == nil { hold(link) }
+        }
         var state = states[id] ?? CircleState(link: id)
         state.sentSerial = max(state.sentSerial ?? 0, serial)
         // The relay doesn't have what went out by hand.
@@ -434,9 +462,10 @@ public final class CircleDesk {
                 if var link = link(id), link.bond == nil {
                     let box = link.invite?.replyBox(crypto)
                     try link.take(reply: sealed, crypto: crypto)
-                    try keep(link)
                     // Somebody else's answer may lie on the relay, or come later. This is the one that counts.
-                    if let relay, hasConsent, let box { Task { _ = await ask(relay.put(CircleRelay.closed(after: sealed), in: box)) } }
+                    if relay != nil { link.closing = box.map { CircleLink.Answer(box: $0, sealed: CircleRelay.closed(after: sealed)) } }
+                    try keep(link)
+                    Task { await send() }
                 }
                 // The answer counts, even if what came along can't be read.
                 guard let parcel, case .message(let text)? = try? take(parcel: parcel, for: id, tag: nil) else { return .friend(id) }
@@ -455,13 +484,15 @@ public final class CircleDesk {
     private func take(parcel: Data, for id: UUID, tag: String?) throws -> Received {
         guard var link = link(id), let bond = link.bond else { return .friend(id) }
         var state = states[id] ?? CircleState(link: id)
-        let now = shelf.now, (content, serial) = try bond.open(parcel, after: state.receivedSerial, crypto: crypto), card = try CircleCard.read(content, now: now)
+        let now = shelf.now, (content, serial) = try bond.open(parcel, after: state.receivedSerial, crypto: crypto)
+        var card = try CircleCard.read(content, now: now)
         guard card.state != .ended else {
             // Mine goes the same way: what I have shown them is replaced, and my other devices find out as well.
             end(id)
             return .message(CircleTexts.ended(link.shownName))
         }
         let before = link
+        card.note = nil
         link.heardFrom(card)
         if link != before { try keep(link) }
         (state.received, state.receivedSerial, state.tag, state.lookedAt) = (card.isTooOld(at: now) ? nil : card, serial, tag, now)
@@ -479,7 +510,7 @@ public final class CircleDesk {
         if let looking { return await looking.value }
         let now = shelf.now
         // Somebody is waiting for an answer or a yes.
-        let isWaiting = links.contains { !$0.isEnding && ($0.bond == nil || !$0.isHost && !$0.isConfirmed) }
+        let isWaiting = links.contains { !$0.isEnding && ($0.bond == nil ? !$0.isOver(at: now) : !$0.isHost && !$0.isConfirmed) }
         if let lastLook, abs(now.timeIntervalSince(lastLook)) < (isWaiting ? min(seconds, 20) : seconds) { return }
         lastLook = now
         let all = Task {
@@ -506,14 +537,15 @@ public final class CircleDesk {
 
     /// Any iPhone or iPad of the person may do it. The Mac learns of it through the keychain.
     private func lookForAnswer(_ id: UUID, _ relay: CircleRelay) async {
-        guard canSend, let box = link(id)?.invite?.replyBox(crypto) else { return }
+        guard canSend, let open = link(id), !open.isOver(at: shelf.now, isOnRelay: true), let box = open.invite?.replyBox(crypto) else { return }
         let found = await ask(relay.get(box, known: nil))
         reread()
         guard let link = link(id), link.bond == nil, !link.isEnding else { return refresh() }
         switch found {
         case .parcel(let reply, _): await take(reply: reply, for: link, from: box, relay)
-        // Nobody answered in time. Closed before it is forgotten, so that nobody answers into the void.
-        case .nothing where isSurelyOver(link): end(id)
+        // Nobody answered in time. Closed before it is forgotten, so that nobody answers into the void. Much later an empty box says nothing any
+        // more: another device may have let somebody in, and the relay has deleted that since.
+        case .nothing where shelf.now < link.began + CircleLink.relayGrace && isSurelyOver(link): end(id)
         default: break
         }
     }
@@ -531,8 +563,8 @@ public final class CircleDesk {
             shelf.note("An answer on the relay couldn't be opened")
             await load()
             guard let link = self.link(link.id), link.bond == nil else { return }
-            // Another device has just let somebody in. It knows who, and if the invitation was taken back here it says goodbye once it hears of that.
-            if reply.count == CircleRelay.longestClosing, !link.isOver(at: shelf.now) { return }
+            // Another device has let somebody in. It knows who, and if the invitation was taken back here it says goodbye once it hears of that.
+            if reply.count == CircleRelay.longestClosing, !link.isEnding || !link.isOver(at: shelf.now) { return }
             if link.isEnding || isSurelyOver(link) { return finish(link.id) }
             // Longer than a closing and no answer: somebody with the link has put it there, and no other answer can get in any more.
             if error != .newerVersion, reply.count > CircleRelay.longestClosing {
@@ -597,6 +629,7 @@ public final class CircleDesk {
         let all = Task {
             repeat {
                 sendsOnceMore = false
+                for id in links.filter({ $0.closing != nil }).map(\.id) where hasConsent && !Task.isCancelled { await shut(id, relay) }
                 for id in links.filter(goesOut).map(\.id) where !Task.isCancelled { await send(to: id, relay) }
             } while sendsOnceMore && !Task.isCancelled
             sending = nil
@@ -640,20 +673,27 @@ public final class CircleDesk {
             pausedUntil[id] = now + Self.retryAfter
             return refresh()
         }
+        // Something of theirs may have come in while this one looked.
+        state = states[id] ?? CircleState(link: id)
         if case .parcel(let last, _) = there, let (content, serial) = try? bond.openOwn(last, crypto: crypto) {
-            let lies = (try? CircleCard.read(content, now: now))?.state
-            // It was a goodbye, and the keychain hasn't told this device yet. Nothing may be put on top of it.
-            if !link.isEnding, lies == .ended { return finish(id) }
-            // Numbers of another device: it has taken over, perhaps with fewer topics, and that hasn't arrived here either.
-            if !isDecided, state.sent != nil, lies == .sharing, let own = state.sentSerial, serial > own,
-               now.timeIntervalSince1970 - Double(serial) / 1_000 < Self.givingWay {
-                pausedUntil[id] = now + Self.retryAfter
-                return refresh()
+            let lies = try? CircleCard.read(content, now: now)
+            if !link.isEnding {
+                // It was a goodbye, and the keychain hasn't told this device yet. Nothing may be put on top of it.
+                if lies?.state == .ended { return finish(id) }
+                // Another device has decided something, and that hasn't arrived here either. Perhaps this one no longer sends at all.
+                if let heard = lies?.note.map({ latest.heard($0, crypto: crypto) }), heard != latest {
+                    if (try? keep(heard)) == nil { hold(heard) }
+                    unsure(heard)
+                    sendsOnceMore = true
+                    return refresh()
+                }
             }
             state.sentSerial = max(state.sentSerial ?? 0, serial)
         }
         let serial = CircleBond.serial(after: state.sentSerial, now: now)
-        guard let parcel = try? bond.seal(card.data(), serial: serial, crypto: crypto) else { return }
+        var noted = card
+        if !link.isEnding { noted.note = latest.note(crypto: crypto) }
+        guard let parcel = try? bond.seal(noted.data(), serial: serial, crypto: crypto) else { return }
         // If Hera is stopped before the reply, nobody knows afterwards whether it arrived.
         (state.sent, state.sentSerial) = (nil, serial)
         keep(state)
@@ -661,7 +701,7 @@ public final class CircleDesk {
         reread()
         // Ended meanwhile, perhaps from another device, and this parcel may now lie on top of its goodbye.
         guard let latest = self.link(id) else {
-            if !link.isEnding, let goodbye = try? bond.seal(CircleCard(state: .ended, name: "", made: now).data(), serial: serial + 1, crypto: crypto) { _ = await ask(relay.put(goodbye, in: bond.mine)) }
+            if !link.isEnding, let goodbye = try? bond.seal(CircleCard(state: .ended, name: "", made: now).data(), serial: CircleBond.serial(after: serial, now: now), crypto: crypto) { _ = await ask(relay.put(goodbye, in: bond.mine)) }
             return refresh()
         }
         if latest != link { sendsOnceMore = true }
@@ -678,6 +718,15 @@ public final class CircleDesk {
         if isLatest { state.sentAt = max(now, link.changedAt ?? now) }
         pausedUntil[id] = isDone ? nil : now + Self.retryAfter
         keep(state)
+    }
+
+    /// Their answer came as a file, so the relay doesn't know yet that nobody else may answer.
+    private func shut(_ id: UUID, _ relay: CircleRelay) async {
+        guard let closing = link(id)?.closing, await ask(relay.put(closing.sealed, in: closing.box)) == .done else { return }
+        reread()
+        guard var link = link(id) else { return }
+        link.closing = nil
+        if (try? keep(link)) == nil { hold(link) }
     }
 
     /// An invitation that was taken back or ran out: nobody can answer it any more. If somebody already has, they are told like everybody else.
@@ -719,8 +768,8 @@ public final class CircleDesk {
         case .done:
             (link.delivered, link.answer) = (link.answer, nil)
             return (try? keep(link)) != nil
-        // Too long ago to say whether somebody has picked it up, so the goodbye goes out in any case.
-        case .nothing where link.isEnding && link.isTooLate(at: shelf.now): return true
+        // They may have it all the same: it went out as a file, or somebody picked it up too long ago to say so. So the goodbye goes out in any case.
+        case .nothing where link.isEnding && (link.isTooLate(at: shelf.now) || link.answer?.isHandedOver == true): return true
         case .taken, .nothing:
             if !link.isEnding { onFarewell(isSomebodyElses ? CircleTexts.answeredBefore(link.shownName) : CircleTexts.alreadyTaken(link.shownName)) }
             finish(id)

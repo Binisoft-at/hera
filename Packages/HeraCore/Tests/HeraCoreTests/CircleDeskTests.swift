@@ -91,8 +91,15 @@ private final class Phone: CircleShelf {
         if !keychain.isFull { keychain.links[link.id] = link }
         return !keychain.isFull
     }
-    func delete(_ id: UUID) { keychain.links[id] = nil }
-    func deleteAll(except ids: Set<UUID>) -> Bool { keychain.links = keychain.links.filter { ids.contains($0.key) }; return true }
+    /// What only this device knows.
+    var own: [UUID: CircleLink] = [:]
+    func known() -> [CircleLink] { Array(own.values) }
+    func remember(_ link: CircleLink) { own[link.id] = link }
+    func delete(_ id: UUID) { keychain.links[id] = nil; own[id] = nil }
+    func deleteAll(except ids: Set<UUID>) -> Bool {
+        (keychain.links, own) = (keychain.links.filter { ids.contains($0.key) }, own.filter { ids.contains($0.key) })
+        return true
+    }
     func states() async -> [CircleState]? { Array(kept.values) }
     func save(_ state: CircleState) { kept[state.link] = state }
     func deleteState(_ id: UUID) { kept[id] = nil }
@@ -267,8 +274,8 @@ struct CircleDeskTests {
         #expect(lena.keychain.links[other] == nil)
         let box = open.replyBox(ToyCrypto()).id.hex
         #expect(relay.boxes[box]?.body == CircleRelay.closed)
-        relay.now += 40 * 86_400
-        let old = try CircleLink.invite(ownName: "Lena", choice: some, sender: lena.desk.device, now: relay.now - 40 * 86_400, crypto: ToyCrypto())
+        relay.now += 100 * 86_400
+        let old = try CircleLink.invite(ownName: "Lena", choice: some, sender: lena.desk.device, now: relay.now - 100 * 86_400, crypto: ToyCrypto())
         lena.keychain.links[old.id] = old
         lena.isOffline = true
         await lena.look()
@@ -663,14 +670,178 @@ struct CircleDeskTests {
         await phone.opened()
         await jonas.look()
         #expect(jonas.friend?.card?[.recovery].isEmpty != false && jonas.friend?.card?.state == .sharing)
-        // Nobody else comes along: then it goes on by itself.
-        relay.now += CircleDesk.givingWay
+        #expect(phone.friend?.link.sender == pad.desk.device && phone.friend?.link.choice.topics == [.sleep], "the relay has told it")
+        relay.now += 7 * 3_600
         await phone.opened()
         await jonas.look()
-        #expect(recovery(jonas) == 72)
+        #expect(jonas.friend?.card?[.recovery].isEmpty != false)
         await sync(from: pad, to: phone)
         await jonas.look()
         #expect(phone.friend?.link.sender == pad.desk.device)
+    }
+
+    @Test("What was decided without a network is still there after Hera was stopped, although another device has written over it", arguments: [true, false])
+    func ownMemory(isEnd: Bool) async throws {
+        let (phone, pad, jonas, id) = try await apart()
+        pad.isOffline = true
+        if isEnd { pad.desk.end(id) } else { try pad.desk.change(id) { $0.isPaused = true } }
+        await pad.desk.send()
+        relay.now += 60
+        // The iPhone hasn't heard of it, and iCloud keeps whatever was written last.
+        try phone.desk.change(id) { $0.waved = CircleCardTests.today }
+        pad.keychain.links = phone.keychain.links
+        pad.isOffline = false
+        await pad.restart()
+        await pad.opened()
+        await jonas.look()
+        #expect(isEnd ? jonas.friend == nil && pad.own.isEmpty : jonas.friend?.card?.state == .paused && pad.friend?.link.isPaused == true)
+        #expect(pad.keychain.links[id]?.isPaused == (isEnd ? nil : true))
+    }
+
+    @Test("Without iCloud the relay tells the other device what was decided, and nothing goes on top of it")
+    func notes() async throws {
+        let (phone, pad, jonas, id) = try await apart()
+        try pad.desk.change(id) { $0.isPaused = true }
+        await pad.desk.send()
+        relay.now += 3_600
+        phone.recovery = 71
+        await phone.opened()
+        await jonas.look()
+        #expect(phone.friend?.link.isPaused == true && jonas.friend?.card?.state == .paused)
+        relay.now += 60
+        try phone.desk.change(id) { $0.isPaused = false }
+        await phone.desk.send()
+        relay.now += 60
+        await pad.opened()
+        await jonas.look()
+        #expect(recovery(jonas) == 71 && pad.friend?.link.isPaused == true, "the iPad has nothing to say and doesn't look")
+        relay.now += CircleLink.renewAfter
+        await pad.opened()
+        await jonas.look()
+        #expect(pad.friend?.link.isPaused == false && jonas.friend?.card?.state == .sharing)
+        #expect(jonas.friend?.card?.note == nil && jonas.kept.values.allSatisfy { $0.received?.note == nil }, "it isn't for them")
+    }
+
+    @Test("The page still shows sharing, and somebody presses break: that counts, although another device has said the same before and gone on since")
+    func pressedAgain() async throws {
+        let (phone, pad, _, id) = try await apart()
+        try phone.desk.change(id) { $0.isPaused = true }
+        relay.now += 60
+        try phone.desk.change(id) { $0.isPaused = false }
+        let goesOn = phone.keychain.links
+        relay.now += 60
+        // Only the break of the iPhone has arrived here, and the page hasn't noticed.
+        #expect(pad.friend?.link.isPaused == false)
+        pad.keychain.links[id]?.isPaused = true
+        pad.keychain.links[id]?.decided(since: try #require(pad.friend?.link), at: relay.now - 120)
+        try pad.desk.change(id) { $0.isPaused = true }
+        pad.keychain.links = goesOn
+        await pad.desk.load()
+        #expect(pad.friend?.link.isPaused == true && pad.keychain.links[id]?.isPaused == true)
+    }
+
+    @Test("An old choice got on top in the same second: the device that sends hears of it and sends once more")
+    func onTop() async throws {
+        let (phone, pad, jonas, id) = try await apart()
+        relay.now += 3_600
+        phone.recovery = 71
+        // Between the look of the iPhone and its parcel.
+        phone.meanwhile = {
+            await pad.desk.load()
+            try? pad.desk.takeOver(id)
+            try? pad.desk.change(id) { $0.choice = CircleChoice(topics: [.sleep]) }
+            await pad.desk.send()
+            self.relay.now += 1
+        }
+        await phone.desk.send()
+        await jonas.look()
+        #expect(recovery(jonas) == 71)
+        phone.keychain.links = pad.keychain.links
+        relay.now += 60
+        await phone.opened()
+        pad.keychain.links = phone.keychain.links
+        await pad.opened()
+        await jonas.look()
+        #expect(jonas.friend?.card?[.recovery].isEmpty != false && jonas.friend?.card?[.sleepScore].isEmpty == false)
+        let before = relay.asked.filter { $0.method == "PUT" }.count
+        await sync(from: pad, to: phone)
+        #expect(relay.asked.filter { $0.method == "PUT" }.count == before, "once is enough")
+    }
+
+    @Test("Two people answer the same invitation, each on another device: a yes to one is no yes to the other")
+    func twoAnswers() async throws {
+        let phone = await Phone(relay), jonas = await Phone(relay), clara = await Phone(relay), (id, invite) = try invited(phone), keychain = Keychain()
+        keychain.links = phone.keychain.links
+        let pad = await Phone(relay, keychain: keychain)
+        clara.isOffline = true
+        let hers = try clara.desk.accept(invite, name: "Clara", choice: some), file = try clara.desk.package(for: hers)
+        _ = try jonas.desk.accept(invite, name: "Jonas", choice: some)
+        await jonas.desk.send()
+        await phone.look()
+        try phone.desk.change(id) { $0.name = "Jonas (brother)" }
+        try phone.desk.confirm(id)
+        await phone.desk.send()
+        _ = pad.desk.open(file.letter.bytes)
+        #expect(pad.friend?.link.name == "Clara" && pad.kept[id]?.received != nil)
+        phone.keychain.links = pad.keychain.links
+        relay.now += 3_600
+        phone.recovery = 77
+        await phone.opened()
+        #expect(phone.friend?.link.name == "Jonas (brother)" && phone.friend?.link.isConfirmed == true && phone.friend?.link.bond?.mine == jonas.friend?.link.bond?.theirs)
+        clara.isOffline = false
+        await clara.look()
+        await jonas.look()
+        #expect(recovery(clara) == nil && recovery(jonas) == 77)
+        pad.keychain.links = phone.keychain.links
+        await pad.desk.load()
+        #expect(pad.friend?.link.name == "Jonas (brother)" && pad.friend?.card == nil, "Clara's numbers never stand under his name")
+    }
+
+    @Test("Answered by file without a network: the box is closed once there is one, and an end is told although the answer never lay there")
+    func answeredByFile() async throws {
+        let lena = await Phone(relay), jonas = await Phone(relay), (id, invite) = try invited(lena)
+        (lena.isOffline, jonas.isOffline) = (true, true)
+        let his = try jonas.desk.accept(invite, name: "Jonas", choice: some), file = try jonas.desk.package(for: his)
+        jonas.desk.wasSent(file, to: his)
+        _ = lena.desk.open(file.letter.bytes)
+        await lena.desk.send()
+        #expect(lena.friend?.link.closing != nil && relay.boxes.isEmpty)
+        jonas.desk.end(his)
+        lena.isOffline = false
+        await lena.desk.send()
+        #expect(lena.friend?.link.closing == nil && relay.boxes[invite.replyBox(ToyCrypto()).id.hex]?.body.count == CircleRelay.longestClosing)
+        try lena.desk.confirm(id)
+        await lena.desk.send()
+        relay.boxes[invite.replyBox(ToyCrypto()).id.hex] = nil
+        jonas.isOffline = false
+        await jonas.desk.send()
+        await lena.look()
+        #expect(jonas.keychain.links.isEmpty && lena.friend == nil && lena.farewells == [CircleTexts.ended("Jonas")])
+    }
+
+    @Test("Their break comes in while this one looks into its own box: it stays")
+    func notRolledBack() async throws {
+        let (lena, jonas) = try await pair(), id = try #require(lena.friend?.id)
+        relay.now += 3_600
+        try jonas.desk.change(try #require(jonas.friend?.id)) { $0.isPaused = true }
+        await jonas.desk.send()
+        lena.recovery = 71
+        lena.meanwhile = { await lena.desk.look(for: id) }
+        await lena.desk.send()
+        #expect(lena.friend?.card?.state == .paused && lena.kept[id]?.received?.state == .paused && lena.kept[id]?.sent != nil)
+    }
+
+    @Test("Somebody with a program of their own puts the largest number there is into my box: Hera goes on")
+    func largestNumber() async throws {
+        let (lena, jonas) = try await pair(), bond = try #require(lena.friend?.link.bond), address = try #require(CircleRelay(host: "relay.example.org"))
+        let parcel = try bond.seal(CircleCard(state: .sharing, name: "", made: relay.now).data(), serial: .max, crypto: ToyCrypto())
+        #expect(relay.answer(address.put(parcel, in: bond.mine)) == .done)
+        relay.now += 3_600
+        lena.recovery = 71
+        await lena.opened()
+        lena.desk.end(try #require(lena.friend?.id))
+        await lena.desk.send()
+        #expect(lena.keychain.links.isEmpty && jonas.friend != nil)
     }
 
     @Test("The relay is busy when the goodbye wants to know what lies there: it waits instead of going out with a number that is too small")
@@ -781,6 +952,9 @@ struct CircleDeskTests {
         relay.now += days * 86_400
         let pad = await Phone(relay, keychain: keychain)
         await pad.opened()
+        relay.now += CircleDesk.catchingUp
+        await pad.opened()
+        #expect(pad.ended.isEmpty, "iCloud may need longer than that")
         #expect(pad.keychain.links[id]?.isEnding == false && pad.desk.invitations.isEmpty)
         // iCloud has caught up.
         pad.keychain.links = phone.keychain.links

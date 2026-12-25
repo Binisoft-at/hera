@@ -15,6 +15,8 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     public struct Answer: Codable, Equatable, Sendable {
         public var box: CircleBox
         public var sealed: Data
+        /// It went out as a file, so they may have it although it never lay on the relay.
+        public var isHandedOver: Bool?
     }
 
     /// When each decision was last made. Two devices may decide different things before they hear of each other, and both count.
@@ -52,6 +54,8 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     public var answer: Answer?
     /// The same once it lies on the relay, until the other side has confirmed: by hand it can still be sent again.
     public var delivered: Answer?
+    /// Host: their answer came as a file. This still has to go into the box of the invitation, so that nobody else can answer it.
+    public var closing: Answer?
     public var bond: CircleBond?
     /// Host: I said yes to the answer. Guest: their first card came.
     public var isConfirmed = false
@@ -89,7 +93,7 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     /// The answer may come by hand and late, so the key stays a little longer than the invitation.
     private static let answerGrace: TimeInterval = 4 * 86_400
     /// How long the relay keeps an answer (`KEEP` in relay/src/index.js).
-    private static let relayGrace: TimeInterval = 22 * 86_400
+    static let relayGrace: TimeInterval = 22 * 86_400
 
     public var invite: CircleInvite? { invitation.flatMap { try? CircleInvite(bytes: $0.bytes, for: .hera) } }
 
@@ -125,12 +129,19 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     public func joined(with known: CircleLink) -> CircleLink {
         var link = self
         link.isEnding = isEnding || known.isEnding
-        link.isConfirmed = isConfirmed || known.isConfirmed
-        if bond == nil, known.bond != nil {
-            (link.bond, link.invitation, link.answered) = (known.bond, nil, known.answered)
-            (link.name, link.givenName) = (known.name, known.givenName)
+        if let there = known.bond, there != bond {
+            // Two people have answered the same invitation, each on another device. One of them counts, with all that belongs to them: a yes
+            // to one is no yes to the other.
+            if bond == nil || known.goesFirst(before: self) {
+                (link.bond, link.invitation, link.answered, link.closing) = (there, nil, known.answered, known.closing)
+                (link.name, link.givenName, link.isConfirmed) = (known.name, known.givenName, known.isConfirmed)
+                if known.times?.name != times?.name { link.times = link.times ?? Times(); link.times?.name = known.times?.name }
+            }
+        } else {
+            link.isConfirmed = isConfirmed || known.isConfirmed
+            if known.bond != nil, known.closing == nil { link.closing = nil }
+            link.take(\.name, \.name, of: known)
         }
-        link.take(\.name, \.name, of: known)
         link.take(\.ownName, \.ownName, of: known)
         link.take(\.choice, \.choice, of: known)
         link.take(\.isPaused, \.isPaused, of: known)
@@ -143,6 +154,11 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
         return link
     }
 
+    /// Decided the same way on every device.
+    private func goesFirst(before other: CircleLink) -> Bool {
+        isConfirmed != other.isConfirmed ? isConfirmed : (bond?.mine.id.hex ?? "") < (other.bond?.mine.id.hex ?? "")
+    }
+
     private mutating func take<Value>(_ value: WritableKeyPath<CircleLink, Value>, _ time: WritableKeyPath<Times, Date?>, of known: CircleLink) {
         guard let there = known.times?[keyPath: time], there > times?[keyPath: time] ?? .distantPast else { return }
         self[keyPath: value] = known[keyPath: value]
@@ -150,26 +166,58 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
         times?[keyPath: time] = there
     }
 
-    /// Remembers when something was decided that wasn't so before.
-    public mutating func decided(since before: CircleLink, at now: Date) {
-        note(\.name, \.name, since: before, at: now)
-        let others = [note(\.ownName, \.ownName, since: before, at: now), note(\.choice, \.choice, since: before, at: now), note(\.isPaused, \.isPaused, since: before, at: now),
-                      note(\.sender, \.sender, since: before, at: now)].compactMap(\.self)
+    // MARK: For the own other devices
+
+    /// What the friend sees and which device sends, and when that was decided.
+    private struct Note: Codable {
+        var ownName: String, choice: CircleChoice, isPaused: Bool, sender: UUID, times: Times?, changedAt: Date?
+    }
+
+    /// Goes along with every card. iCloud may need hours until it tells the person's other devices of a decision, or be off, and none of them
+    /// should put something on top that is no longer right. The friend can't open it: `id` never leaves the own devices.
+    public func note(crypto: any CircleCrypto) -> Data? {
+        var times = times
+        // How I call them stays out of it.
+        times?.name = nil
+        guard var plain = try? JSONEncoder().encode(Note(ownName: ownName, choice: choice, isPaused: isPaused, sender: sender, times: times, changedAt: changedAt)) else { return nil }
+        // Its length would say something about the choice.
+        plain += Data(repeating: 32, count: (512 - plain.count % 512) % 512)
+        let nonce = crypto.random(12)
+        return (try? crypto.seal(plain, key: noteKey(crypto), nonce: nonce, extra: Data())).map { nonce + $0 }
+    }
+
+    /// With what another own device has decided. The same as before when there is nothing new, or when the note isn't from one.
+    public func heard(_ note: Data, crypto: any CircleCrypto) -> CircleLink {
+        guard let plain = try? crypto.open(Data(note.dropFirst(12)), key: noteKey(crypto), nonce: Data(note.prefix(12)), extra: Data()),
+              let there = try? JSONDecoder().decode(Note.self, from: plain) else { return self }
+        var known = self
+        (known.ownName, known.choice, known.isPaused, known.sender, known.times, known.changedAt) = (there.ownName, there.choice, there.isPaused, there.sender, there.times, there.changedAt)
+        return joined(with: known)
+    }
+
+    private func noteKey(_ crypto: any CircleCrypto) -> Data {
+        crypto.derive(withUnsafeBytes(of: id.uuid) { Data($0) }, salt: Data(), info: Data("hera circle note".utf8), length: 32)
+    }
+
+    /// Remembers when something was decided that wasn't so before. The page may have shown something older, and whoever says "break" there means
+    /// it, also if another device has said the same in the meantime: `wish` is what the page showed, and the same with the edit.
+    public mutating func decided(since before: CircleLink, wish: (shown: CircleLink, edited: CircleLink)? = nil, at now: Date) {
+        func note<Value: Equatable>(_ value: KeyPath<CircleLink, Value>, _ time: WritableKeyPath<Times, Date?>) -> Date? {
+            guard self[keyPath: value] != before[keyPath: value] || wish.map({ $0.shown[keyPath: value] != $0.edited[keyPath: value] }) == true else { return nil }
+            // Later than the last one, also if that came from a device whose clock runs ahead.
+            let decided = max(now, before.times?[keyPath: time].map { $0 + 0.001 } ?? now)
+            times = times ?? Times()
+            times?[keyPath: time] = decided
+            return decided
+        }
+        _ = note(\.name, \.name)
+        let others = [note(\.ownName, \.ownName), note(\.choice, \.choice), note(\.isPaused, \.isPaused), note(\.sender, \.sender)].compactMap(\.self)
         // How I call them is nobody else's business.
         if let last = others.max() { changedAt = max(last, before.changedAt.map { $0 + 0.001 } ?? last) }
     }
 
-    @discardableResult private mutating func note<Value: Equatable>(_ value: KeyPath<CircleLink, Value>, _ time: WritableKeyPath<Times, Date?>, since before: CircleLink, at now: Date) -> Date? {
-        guard self[keyPath: value] != before[keyPath: value] else { return nil }
-        // Later than the last one, also if that came from a device whose clock runs ahead.
-        let decided = max(now, before.times?[keyPath: time].map { $0 + 0.001 } ?? now)
-        times = times ?? Times()
-        times?[keyPath: time] = decided
-        return decided
-    }
-
-    /// Whether the other side sees the same with both.
-    public func shows(sameAs other: CircleLink) -> Bool { (choice, ownName, isPaused) == (other.choice, other.ownName, other.isPaused) }
+    /// Whether the other side sees the same with both, and is the same.
+    public func shows(sameAs other: CircleLink) -> Bool { (choice, ownName, isPaused) == (other.choice, other.ownName, other.isPaused) && bond == other.bond }
 
     /// The relay no longer has my yes, and nobody has taken it from there.
     public func isTooLate(at now: Date) -> Bool { !isHost && !isConfirmed && now >= began + Self.relayGrace }
