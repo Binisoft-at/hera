@@ -21,7 +21,7 @@ App/Sources           iPhone, iPad and Mac, one source tree
   UI/                 the pages, one folder per area
 Watch/                watch app: reads and works out the night itself, shows the iPhone's snapshot for the rest
 WatchWidgets/, Widgets/   complications and widgets: show a snapshot, never calculate
-relay/                a small server for sharing over the internet. Not in use while `CIRCLE_HOST` is empty
+relay/                a small server for sharing over the internet: a letterbox for sealed parcels. `CIRCLE_HOST` is its address
 ```
 
 ## The start
@@ -108,11 +108,12 @@ bar says so until it was opened.
 
 | Data | Where | Leaves the device? |
 |---|---|---|
-| Apple Health values, scores, Health Score, lab values, own measurements, gym sessions, questionnaire | SwiftData, device only (`cloudKitDatabase: .none`), excluded from backup: `HealthDayRow`, `DayRow`, `SeriesRow`, `BioAgeRow`, `LabReportRow`, `MeasurementRow`, `StrengthRow`, `ProfileRow`, `CacheRow` | Only to the owner's Mac, over the local network, when switched on |
+| Apple Health values, scores, Health Score, lab values, own measurements, gym sessions, questionnaire | SwiftData, device only (`cloudKitDatabase: .none`), excluded from backup: `HealthDayRow`, `DayRow`, `SeriesRow`, `BioAgeRow`, `LabReportRow`, `MeasurementRow`, `StrengthRow`, `ProfileRow`, `CacheRow` | To the owner's Mac, over the local network, when switched on. What somebody picked for a person, sealed for that person (below) |
 | Profile photo | `ProfileRow.photo`: square, at most 512 pixels, without place and time | No, not even to the Mac |
 | Chats | `ChatRow`, one per chat, device only. In the trash for 30 days | No. With Claude the last exchanges of the chat that goes on |
 | People somebody shares with: names, keys, what they may see | iCloud Keychain (`CircleKeychain`), one item per person, never a health value | The owner's devices, end-to-end encrypted |
-| The newest numbers of a friend, what was sent last | `CircleRow`, device only, at most 30 days | As a file the person hands over, encrypted for one friend |
+| The newest numbers of a friend, what was sent last | `CircleRow`, device only, at most 30 days | Own ones as a parcel sealed for one friend: through the relay, or as a file the person hands over |
+| The newest parcel for each friend | The relay: Cloudflare D1, bound to the EU, 30 days at most with the copies for restoring. No name, no IP address, no log | It is already out; only the friend's Hera can open it |
 | Journal, programs, goals, arrangement | SwiftData in the private database of `iCloud.at.binisoft.hera` | The owner's iCloud |
 | Snapshot for the watch | WatchConnectivity; on the watch `snapshot.json` (from the iPhone), `own.json` (the night the watch worked out) and `night.hera` (what it needs for that) in the app's Application Support, excluded from backup | No |
 | What widgets and complications show | `Hera/snapshot.json` in the shared App Group of each device: scores in words, the main reason of each, energy curve, plan. No journal answers. When the check-in is the main reason for Recovery, only its name stands there, never a number, and no sentence says how the mornings were rated | No |
@@ -130,7 +131,7 @@ has to be calculated. A part that can't be read keeps its earlier values. Older 
 after a week or a deleted workout, are found with HealthKit's anchored queries (`HealthChanges`).
 
 **Mac**: a mirror. It finds the iPhone on the same network (`_hera._tcp`, encrypted with a key both have through the
-Keychain, or with a code typed by hand) and shows its results. It calculates nothing.
+Keychain, or with a code typed by hand) and shows its results. It calculates nothing. What friends show, it fetches from the relay itself.
 
 **Unknown names on a lab report** go three steps, and nobody is asked: `LabWordIndex` compares words and abbreviations with the
 397 markers, then the model on the device chooses among the few that fit (`LabNaming.candidates`), then Claude if the owner
@@ -157,15 +158,37 @@ iPhone's snapshot and sends answers and check-ins back. No database, nothing in 
 
 ## Sharing
 
-One person shows another one what they pick, both ways, without an account. `CircleCore` has the letters (invitation, answer, parcel; X25519
-and ChaCha20-Poly1305, `KitCrypto` in the app), `HeraCore/Circle` what a person may see (`CircleTopic`, `CircleCard`), `CircleCenter` in the
-app does it.
+One person shows another one what they pick, both ways, without an account.
+- `CircleCore`: the letters (invitation, answer, parcel; X25519 and ChaCha20-Poly1305, `KitCrypto` in the app) and the requests to the relay.
+- `HeraCore/Circle`: what a person may see (`CircleTopic`, `CircleCard`), one other person (`CircleLink`), and `CircleDesk`, which decides
+  everything: what is fetched, sent, tried again, kept and forgotten. Its tests let two people share over a made-up relay.
+- `CircleCenter` in the app is only the desk's connection to the keychain (`CircleKeychain`), the archive (`CircleRow`), the network
+  (`CircleClient`) and the pages.
+
+What holds:
 
 - `CircleCard` has no field for a chat, a note, a journal answer or a lab value, and none for the photo, a place or a device. New things
   can only be shared by adding a field there.
-- By hand (`CIRCLE_HOST` empty): a file `.heracard` through the share sheet. iPhone and iPad only, the Mac shows a hint.
-- Consent first, from 16. An invitation is open for three days. Numbers older than 30 days are deleted when Hera is next opened.
-- `CircleClient` and `relay/` are ready for sending over the internet, and nothing calls them without a host.
+- Consent first, from 16, on every device, and again when its text changes (`CircleTexts.consentVersion`). Without it a device neither fetches
+  nor sends numbers. An end goes out all the same.
+- Only the device in `CircleLink.sender` sends numbers, because two devices with different data must not overwrite each other's cards. It is
+  the one where somebody said yes, or the one they chose later. A goodbye may go from any iPhone or iPad, so an end also gets through after a
+  reinstall. The Mac fetches and shows, and never sends.
+- An end or a withdrawn invitation is out of sight at once and stays in the keychain (`isEnding`) until the other side has been told.
+- Decisions and a new night go out at once, other numbers at most every half hour, and once a week a card goes out without news, so it doesn't
+  run out on the relay (`CircleLink.isDue`).
+- An invitation is open for three days, and its answer has a box of its own on the relay. The first answer counts: that box takes one and
+  afterwards only the few bytes with which the inviter closes it. They repeat the beginning of the answer that counted, so the guest can tell.
+  An invitation that ran out or was taken back is closed the same way, so nobody answers into the void.
+- Numbers older than 30 days are deleted when Hera is next opened.
+- A file `.heracard` through the share sheet, from iPhone or iPad, is the quiet second way. While `CIRCLE_HOST` is empty it is the only one:
+  then nothing calls `CircleClient`, and the Mac shows a hint.
+
+**The relay** (`relay/src/index.js`, a Cloudflare Worker with one table). Both phones work out the number of a box and its token from their
+shared key. A box holds the hash of the token, the newest parcel, a tag, the time it is deleted, and whether it was an answer. A parcel that
+isn't renewed goes after 22 days and with the daily job, so that with 7 days of recovery copies at Cloudflare it is never more than the
+promised 30. The IP address only counts requests per minute. What the relay can still see is in [PRIVACY.md](../PRIVACY.md). Its
+limits and what they don't stop: [relay/README.md](../relay/README.md). How it gets online: [SETUP.md](SETUP.md).
 
 ## What goes on
 
