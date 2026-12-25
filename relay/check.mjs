@@ -1,14 +1,15 @@
-// Tries the relay that is online, the way two phones use it, with a box nobody else can know. Afterwards the box is empty again.
+// Tries the relay that is online, the way two phones use it, with two boxes nobody else can know. One is empty again afterwards, the one
+// with the answer keeps a single byte until it runs out. 7 PUTs, so it can run twice in a minute.
 //   RELAY_HOST=hera-relay.example.workers.dev node check.mjs
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 
 const host = process.env.RELAY_HOST, base = process.env.RELAY_BASE ?? `https://${host}`, appID = process.env.APP_ID;
-const box = `${base}/v1/box/${randomBytes(16).toString("hex")}`, parcel = randomBytes(20_000);
+const box = () => `${base}/v1/box/${randomBytes(16).toString("hex")}`, invitation = box(), numbers = box(), parcel = randomBytes(20_000);
 // The app's own name: Cloudflare turns callers away that look like a bare library.
 const name = { "User-Agent": "Binisoft-Circle/1" }, token = () => ({ Authorization: `Bearer ${randomBytes(32).toString("hex")}`, ...name });
 const mine = token(), signal = () => AbortSignal.timeout(20_000);
-const call = (method, headers = {}, body) => fetch(box, { method, body, headers: { ...mine, ...headers }, redirect: "error", signal: signal() });
+const call = (box, method, headers = {}, body) => fetch(box, { method, body, headers: { ...mine, ...headers }, redirect: "error", signal: signal() });
 
 // A new address needs a few minutes until everybody knows it.
 const until = Date.now() + Number(process.env.RELAY_WAIT ?? 600) * 1000;
@@ -20,22 +21,27 @@ for (;;) {
 }
 
 try {
-  assert.equal((await call("GET")).status, 404, "an empty box");
-  const put = await call("PUT", { "If-None-Match": "*" }, parcel);
-  assert.equal(put.status, 204, "the first parcel");
-  assert.equal((await call("PUT", { "If-None-Match": "*" }, "late")).status, 412, "a second answer to an invitation");
-  const got = await call("GET"), tag = got.headers.get("etag");
-  assert.equal(got.status, 200);
+  const first = { "If-None-Match": "*" };
+  assert.equal((await call(invitation, "GET")).status, 404, "an empty box");
+  const put = await call(invitation, "PUT", first, parcel);
+  assert.equal(put.status, 204, "the first answer to an invitation");
+  assert.equal((await call(invitation, "PUT", first, "late")).status, 412, "a second answer to an invitation");
+  assert.equal((await call(invitation, "PUT", {}, randomBytes(100))).status, 404, "replacing the first answer");
+  assert.equal((await call(invitation, "DELETE")).status, 204);
+  const got = await call(invitation, "GET"), tag = got.headers.get("etag");
+  assert.equal(got.status, 200, "the first answer stays");
   assert.deepEqual(Buffer.from(await got.arrayBuffer()), parcel, "every byte comes back");
   assert.equal(tag, put.headers.get("etag"), "the tag comes back as it is");
-  assert.equal((await call("GET", { "If-None-Match": tag })).status, 304, "nothing new");
-  assert.equal((await call("GET", token())).status, 404, "somebody else");
-  assert.equal((await call("PUT", {}, Buffer.alloc(65_536, 1))).status, 204, "the largest parcel");
-  assert.equal((await call("PUT", {}, Buffer.alloc(65_537, 1))).status, 413, "too large");
+  assert.equal((await call(invitation, "GET", { "If-None-Match": tag })).status, 304, "nothing new");
+  assert.equal((await call(invitation, "GET", token())).status, 404, "somebody else");
+  assert.equal((await call(invitation, "PUT", {}, Buffer.alloc(13))).status, 204, "closing the invitation");
+  assert.equal((await call(numbers, "PUT", {}, Buffer.alloc(65_536, 1))).status, 204, "the largest parcel");
+  assert.equal((await call(numbers, "PUT", {}, Buffer.alloc(65_537, 1))).status, 413, "too large");
 } finally {
-  assert.equal((await call("DELETE")).status, 204, "tidying up");
+  assert.equal((await call(invitation, "PUT", {}, Buffer.alloc(1))).status, 204, "leaving one byte");
+  assert.equal((await call(numbers, "DELETE")).status, 204, "tidying up");
 }
-assert.equal((await call("GET")).status, 404, "gone");
+assert.equal((await call(numbers, "GET")).status, 404, "gone");
 
 if (appID) {
   const links = await fetch(`${base}/.well-known/apple-app-site-association`, { headers: name, redirect: "error", signal: signal() });
