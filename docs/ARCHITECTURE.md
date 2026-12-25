@@ -179,9 +179,10 @@ What holds:
 - An end or a withdrawn invitation is out of sight at once and stays in the keychain (`isEnding`) until the other side has been told.
 - iCloud Keychain keeps what was written last, also from a device that didn't know the newest. So every decision has its own time
   (`CircleLink.times`), each device puts what it reads together with what it knows (`joined`), and before every parcel it looks at its own
-  box: nothing goes on top of a goodbye. A goodbye stays on the relay until it runs out, so every other device finds it too. Whoever is over
-  and done with stays so for 90 days, whatever another device puts back. An invitation that ran out is deleted only after iCloud had ten
-  minutes to say that another device has let somebody in.
+  box: nothing goes on top of a goodbye. A goodbye stays on the relay until it runs out, so every other device finds it too. When newer
+  numbers of another own device lie there, this one waits up to six hours for iCloud to say who sends. Whoever is over and done with stays
+  so for 90 days, whatever another device puts back. An invitation that ran out is deleted only after iCloud had ten minutes to say that
+  another device has let somebody in.
 - Decisions and a new night go out at once, other numbers at most every half hour, and once a week a card goes out without news, so it doesn't
   run out on the relay (`CircleLink.isDue`).
 - An invitation is open for three days, and its answer has a box of its own on the relay. The first answer counts: that box takes one and

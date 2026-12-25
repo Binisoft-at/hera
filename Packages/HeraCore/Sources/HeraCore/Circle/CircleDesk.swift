@@ -262,7 +262,8 @@ public final class CircleDesk {
         return now.timeIntervalSince(since) >= Self.catchingUp
     }
 
-    static let catchingUp: TimeInterval = 10 * 60, retryAfter: TimeInterval = 15 * 60
+    /// `givingWay`: so long a device leaves the numbers of another one alone. Then iCloud should have said which of the two sends.
+    static let catchingUp: TimeInterval = 10 * 60, retryAfter: TimeInterval = 15 * 60, givingWay: TimeInterval = 6 * 3_600
 
     // MARK: Decisions. With a relay they go out with the next `send()`
 
@@ -625,14 +626,21 @@ public final class CircleDesk {
             return refresh()
         }
         if case .parcel(let last, _) = there, let (content, serial) = try? bond.openOwn(last, crypto: crypto) {
-            state.sentSerial = max(state.sentSerial ?? 0, serial)
+            let lies = (try? CircleCard.read(content, now: now))?.state
             // It was a goodbye, and the keychain hasn't told this device yet. Nothing may be put on top of it.
-            if !link.isEnding, (try? CircleCard.read(content, now: now))?.state == .ended { return finish(id) }
+            if !link.isEnding, lies == .ended { return finish(id) }
+            // Numbers of another device: it has taken over, perhaps with fewer topics, and that hasn't arrived here either.
+            if !isDecided, state.sent != nil, lies == .sharing, let own = state.sentSerial, serial > own,
+               now.timeIntervalSince1970 - Double(serial) / 1_000 < Self.givingWay {
+                pausedUntil[id] = now + Self.retryAfter
+                return refresh()
+            }
+            state.sentSerial = max(state.sentSerial ?? 0, serial)
         }
         let serial = CircleBond.serial(after: state.sentSerial, now: now)
         guard let parcel = try? bond.seal(card.data(), serial: serial, crypto: crypto) else { return }
         // If Hera is stopped before the reply, nobody knows afterwards whether it arrived.
-        state.sent = nil
+        (state.sent, state.sentSerial) = (nil, serial)
         keep(state)
         let isDone = await ask(relay.put(parcel, in: bond.mine)) == .done
         reread()

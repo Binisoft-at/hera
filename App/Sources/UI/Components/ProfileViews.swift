@@ -176,11 +176,11 @@ struct ProfileForm: View {
     }
 
     private func photo(_ name: String?) -> some View {
-        let hasPhoto = app.store.photo != nil
+        let photo = app.store.photo, hasPhoto = photo != nil
         return VStack(spacing: 0) {
             PhotosPicker(selection: $picked, matching: .images) {
                 VStack(spacing: Space.small) {
-                    ProfilePhoto(name: name, photo: app.store.photo, size: 96)
+                    ProfilePhoto(name: name, photo: photo, size: 96)
                     Text(hasPhoto ? tr("Change the photo", "Foto ändern") : tr("Choose a photo", "Foto wählen")).font(.subheadline.weight(.medium)).foregroundStyle(Palette.accent)
                 }
                 .contentShape(.rect)

@@ -643,6 +643,28 @@ struct CircleDeskTests {
         #expect(jonas.friend == nil && jonas.farewells.count == 1)
     }
 
+    @Test("The iPad takes over and shows less. The iPhone, which hasn't heard of it, doesn't put its old numbers on top")
+    func givesWay() async throws {
+        let (phone, pad, jonas, id) = try await apart()
+        relay.now += 3_600
+        try pad.desk.takeOver(id)
+        try pad.desk.change(id) { $0.choice = CircleChoice(topics: [.sleep]) }
+        await pad.desk.send()
+        relay.now += 20
+        phone.recovery = 72
+        await phone.opened()
+        await jonas.look()
+        #expect(jonas.friend?.card?[.recovery].isEmpty != false && jonas.friend?.card?.state == .sharing)
+        // Nobody else comes along: then it goes on by itself.
+        relay.now += CircleDesk.givingWay
+        await phone.opened()
+        await jonas.look()
+        #expect(recovery(jonas) == 72)
+        await sync(from: pad, to: phone)
+        await jonas.look()
+        #expect(phone.friend?.link.sender == pad.desk.device)
+    }
+
     @Test("The relay is busy when the goodbye wants to know what lies there: it waits instead of going out with a number that is too small")
     func goodbyeWaits() async throws {
         let (phone, pad, jonas, id) = try await apart()
