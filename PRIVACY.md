@@ -66,9 +66,10 @@ Your keys for Claude and ElevenLabs are in your iCloud Keychain. Other Binisoft 
 goes to the service it belongs to. If you share with somebody, the names of both of you, what you chose for them and when, a break, the day
 you last waved and the keys for it are in your iCloud Keychain too, so that your other devices know them. Every device also keeps its own
 copy, so that nothing you decided gets lost. There are no health values in it. Hera gives every device a random number, to know which of
-yours sends. It is in the device's keychain, in its backup and, once you share, in your iCloud Keychain and in the note that is described
-below. Neither we nor the people you share with can read it. When you stop sharing with somebody, Hera remembers that for three months, with
-a random number and the day and without a name.
+yours sends. It is in the device's keychain, where it stays even after you delete Hera, in its backup and, once you share, in your iCloud
+Keychain and in the locked note described below. Neither we nor the people you share with can read it. When you stop sharing with somebody,
+Hera remembers that for three months, with a random number and the day and without a name. She does the same with an invitation that is
+over.
 
 What you export or share yourself goes where you send it.
 
@@ -84,7 +85,7 @@ right away.
 
 **How it gets there.** Hera sends new numbers by herself, also while she is closed. Before that, your device locks them so that only that
 person's Hera can open them (end-to-end encryption with X25519 and ChaCha20-Poly1305). A note in it is locked once more: what you chose for
-the person and when, your name for them to see, a break, and which of your devices sends. Only your own other devices can read it, so that
+the person, your name, a break, when you decided that, and which of your devices sends. Only your own other devices can read it, so that
 none of them sends something old. The locked parcel goes through Binisoft's relay, a small server at Cloudflare. There it stays until the
 next one replaces it, for 30 days at most. A replaced or deleted parcel can be restored from the database for 7 more days; the 30 days
 already include them. You can also hand your numbers over yourself as a file, for example with AirDrop. If your version of Hera doesn't have
@@ -139,7 +140,7 @@ your name and e-mail address if you were invited by e-mail.
   sharing. Be online for that, so that the others learn of it. Apple Health itself stays as it is. If you only delete the app, its database
   on the device goes with it, but your entries in iCloud stay, and so do your keys and the people you share with, in your iCloud Keychain
   and in the keychain of the device. Your last locked parcel then stays on the relay for up to 30 days, and those people can see your last
-  numbers just as long. So use Settings → Delete first, on every device that has Hera.
+  numbers just as long. So use Settings → Delete first.
 
 What was already sent to Anthropic or ElevenLabs you delete there.
 
@@ -237,10 +238,11 @@ Deine Schlüssel für Claude und ElevenLabs liegen in deinem iCloud-Schlüsselbu
 mitbenutzen, und jeder Schlüssel geht nur an den Dienst, zu dem er gehört. Teilst du mit jemandem, liegen dort auch eure Namen, was du für
 die Person ausgewählt hast und wann, eine Pause, der Tag, an dem du zuletzt gewinkt hast, und die Schlüssel dafür, damit deine anderen
 Geräte sie kennen. Jedes Gerät behält auch eine eigene Kopie, damit nichts verloren geht, was du entschieden hast. Gesundheitswerte stehen
-nicht darin. Hera gibt jedem Gerät eine zufällige Nummer, damit klar ist, welches von deinen schickt. Sie liegt im Schlüsselbund des Geräts,
-in seinem Backup und, sobald du teilst, in deinem iCloud-Schlüsselbund und in der Notiz, die weiter unten beschrieben ist. Weder wir noch
-die Menschen, mit denen du teilst, können sie lesen. Teilst du mit jemandem nicht mehr, merkt sich Hera das drei Monate lang, mit einer
-zufälligen Nummer und dem Tag und ohne Namen.
+nicht darin. Hera gibt jedem Gerät eine zufällige Nummer, damit klar ist, welches von deinen schickt. Sie liegt im Schlüsselbund des Geräts
+und bleibt dort, auch wenn du Hera löschst. Außerdem steht sie in seinem Backup und, sobald du teilst, in deinem iCloud-Schlüsselbund und in
+der verschlossenen Notiz, die weiter unten beschrieben ist. Weder wir noch die Menschen, mit denen du teilst, können sie lesen. Teilst du
+mit jemandem nicht mehr, merkt sich Hera das drei Monate lang, mit einer zufälligen Nummer und dem Tag und ohne Namen. Bei einer erledigten
+Einladung macht sie es genauso.
 
 Was du selbst exportierst oder teilst, geht dorthin, wohin du es schickst.
 
@@ -256,10 +258,10 @@ hat. Nimmst du eine Einladung an, gehen deine gleich hinaus.
 
 **Wie es dorthin kommt.** Neue Werte schickt Hera von selbst, auch wenn sie nicht offen ist. Vorher verschließt dein Gerät sie so, dass nur
 die Hera dieser Person sie öffnen kann (Ende-zu-Ende-Verschlüsselung mit X25519 und ChaCha20-Poly1305). Eine Notiz darin ist noch einmal
-verschlossen: was du für die Person ausgewählt hast und wann, dein Name, wie die Person ihn sieht, eine Pause und welches deiner Geräte
-schickt. Nur deine eigenen anderen Geräte können sie lesen, damit keines von ihnen etwas Altes schickt. Das verschlossene Paket geht über
-das Relay von Binisoft, einen kleinen Server bei Cloudflare. Dort bleibt es, bis das nächste es ersetzt, höchstens 30 Tage. Ein ersetztes
-oder gelöschtes Paket lässt sich noch 7 Tage lang aus der Datenbank wiederherstellen; diese 7 Tage sind in den 30 schon enthalten. Du kannst
+verschlossen: was du für die Person ausgewählt hast, dein Name, eine Pause, wann du das entschieden hast und welches deiner Geräte schickt.
+Nur deine eigenen anderen Geräte können sie lesen, damit keines von ihnen etwas Altes schickt. Das verschlossene Paket geht über das Relay
+von Binisoft, einen kleinen Server bei Cloudflare. Dort bleibt es, bis das nächste es ersetzt, höchstens 30 Tage. Ein ersetztes oder
+gelöschtes Paket lässt sich noch 7 Tage lang aus der Datenbank wiederherstellen; diese 7 Tage sind in den 30 schon enthalten. Du kannst
 deine Werte auch selbst als Datei weitergeben, zum Beispiel mit AirDrop. Hat deine Version von Hera das Relay noch nicht, ist das der
 einzige Weg: Dann geht nichts von selbst hinaus, und nichts kommt zu Binisoft.
 
@@ -315,7 +317,7 @@ Feedback, das du schickst, und deinen Namen mit E-Mail-Adresse, wenn du per E-Ma
   du nur die App, verschwindet ihre Datenbank auf dem Gerät, aber deine Einträge in iCloud bleiben, ebenso deine Schlüssel und die Menschen,
   mit denen du teilst, in deinem iCloud-Schlüsselbund und im Schlüsselbund des Geräts. Dein letztes verschlossenes Paket bleibt dann noch
   bis zu 30 Tage auf dem Relay, und genauso lange können diese Menschen deinen letzten Stand sehen. Nimm also zuerst Einstellungen →
-  Löschen, auf jedem Gerät mit Hera.
+  Löschen.
 
 Was schon an Anthropic oder ElevenLabs gegangen ist, löschst du dort.
 

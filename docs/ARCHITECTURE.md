@@ -113,7 +113,7 @@ bar says so until it was opened.
 | Chats | `ChatRow`, one per chat, device only. In the trash for 30 days | No. With Claude the last exchanges of the chat that goes on |
 | People somebody shares with: names, keys, what they may see | iCloud Keychain (`CircleKeychain`), one item per person, never a health value. The same once more in the device's own keychain | The owner's devices, end-to-end encrypted. What they may see also in the note on the relay, sealed for the owner's devices |
 | Which device this is, a random number | The device's own keychain and `UserDefaults`. It stays after deleting Hera, so the same iPhone goes on sending after a reinstall | The owner's devices, as the one that sends (`CircleLink.sender`): over iCloud Keychain and in the sealed note of every parcel. And the device's backup |
-| Who is over and done with: a random number and a day each, for 90 days | `UserDefaults` | Only into the device's backup |
+| Which people and invitations are over and done with: a random number and a day each, for 90 days | `UserDefaults` | Only into the device's backup |
 | The newest numbers of a friend, what was sent last | `CircleRow`, device only, at most 30 days | Own ones as a parcel sealed for one friend: through the relay, or as a file the person hands over |
 | The newest parcel for each friend | The relay: Cloudflare D1, bound to the EU, 30 days at most with the copies for restoring. No name, no IP address, no log | It is already out; only the friend's Hera can open it |
 | Journal, programs, goals, arrangement | SwiftData in the private database of `iCloud.at.binisoft.hera` | The owner's iCloud |
@@ -183,9 +183,13 @@ What holds:
 - Every card also carries a note that only the person's own devices can open (`CircleLink.note`): what was decided and when. Before every
   parcel a device looks at its own box. So it learns of a break, a smaller choice or another sender even while iCloud is late or off, and
   nothing goes on top of them. A goodbye stays on the relay until it runs out, so every other device finds it too.
-- An invitation that ran out stays in the list for four more days, because an answer by hand may come late. Then it is out of sight, and it
-  is deleted as soon as the relay says that nobody has answered, after 90 days at the latest: another device may have let somebody in, and
-  deleting it there would delete that person everywhere.
+- Whoever answers an invitation becomes an entry of their own (`CircleLink.origin`), with an ID that every device works out alike from the
+  invitation and the person. So two people who answered the same invitation on two devices are both there, and a yes, a choice or an end is
+  only for the one it was meant for. The invitation itself is over with the first answer, and deleting it anywhere takes nobody with it.
+- An invitation that ran out stays in the list for four more days, because an answer by hand may come late. Then it is out of sight. It is
+  deleted as soon as the relay says that nobody has answered, and after 25 days in any case.
+- An answer that was handed over as a file counts when the file is opened, whoever else has answered over the relay. The guest waits a week
+  for the first card.
 - Decisions and a new night go out at once, other numbers at most every half hour, and once a week a card goes out without news, so it doesn't
   run out on the relay (`CircleLink.isDue`).
 - An invitation is open for three days, and its answer has a box of its own on the relay. The first answer counts: that box takes one and

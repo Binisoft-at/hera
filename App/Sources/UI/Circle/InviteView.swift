@@ -18,9 +18,9 @@ struct InviteView: View {
         CircleGate {
             if let link = app.circle.invitations.first(where: { $0.id == made }) {
                 InvitationReady(link: link)
-            } else if let made, app.circle.friend(made) != nil {
+            } else if let made, let friend = app.circle.friends.first(where: { $0.link.origin == made }) {
                 // The answer came while this page was still open.
-                InvitationAnswered(id: made)
+                InvitationAnswered(id: friend.id)
             } else {
                 form
             }

@@ -38,7 +38,9 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
         case ending
     }
 
-    public let id: UUID
+    public private(set) var id: UUID
+    /// Host: the invitation this person has answered. Two people may answer the same one, each on another device, and are kept apart by it.
+    public private(set) var origin: UUID?
     /// How I call them. Starts as the name they gave themselves.
     public var name: String
     /// How they last called themselves. As long as I haven't renamed them, a new name of theirs counts here too.
@@ -54,7 +56,7 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     public var answer: Answer?
     /// The same once it lies on the relay, until the other side has confirmed: by hand it can still be sent again.
     public var delivered: Answer?
-    /// Host: their answer came as a file. This still has to go into the box of the invitation, so that nobody else can answer it.
+    /// Host: this still has to go into the box of the invitation, so that nobody else can answer it.
     public var closing: Answer?
     public var bond: CircleBond?
     /// Host: I said yes to the answer. Guest: their first card came.
@@ -91,7 +93,7 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     /// Three days: long enough for a weekend, short enough that an old chat opens nothing.
     public static let openFor: TimeInterval = 3 * 86_400
     /// The answer may come by hand and late, so the key stays a little longer than the invitation.
-    private static let answerGrace: TimeInterval = 4 * 86_400
+    static let answerGrace: TimeInterval = 4 * 86_400
     /// How long the relay keeps an answer (`KEEP` in relay/src/index.js).
     static let relayGrace: TimeInterval = 22 * 86_400
 
@@ -99,7 +101,8 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
 
     // MARK: On the way
 
-    /// An answer from the relay or from a file. The first one counts.
+    /// An answer from the relay or from a file turns the invitation into a person. They get an ID of their own, the same on every device:
+    /// a yes, a choice or an end is always for the person it was meant for, whoever else has answered on another device.
     public mutating func take(reply: Data, crypto: any CircleCrypto) throws {
         guard isHost, bond == nil, let invitation, let invite else { throw CircleError.old }
         let (name, bond) = try invite.open(reply: reply, privateKey: invitation.privateKey, crypto: crypto)
@@ -108,6 +111,9 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
         self.bond = bond
         self.invitation = nil
         answered = Self.beginning(reply)
+        origin = id
+        let bytes = [UInt8](crypto.derive(idBytes, salt: bond.id, info: Data("hera circle person".utf8), length: 16))
+        id = bytes.withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) }
     }
 
     /// The first twelve bytes are random, so no two answers begin alike.
@@ -129,19 +135,9 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     public func joined(with known: CircleLink) -> CircleLink {
         var link = self
         link.isEnding = isEnding || known.isEnding
-        if let there = known.bond, there != bond {
-            // Two people have answered the same invitation, each on another device. One of them counts, with all that belongs to them: a yes
-            // to one is no yes to the other.
-            if bond == nil || known.goesFirst(before: self) {
-                (link.bond, link.invitation, link.answered, link.closing) = (there, nil, known.answered, known.closing)
-                (link.name, link.givenName, link.isConfirmed) = (known.name, known.givenName, known.isConfirmed)
-                if known.times?.name != times?.name { link.times = link.times ?? Times(); link.times?.name = known.times?.name }
-            }
-        } else {
-            link.isConfirmed = isConfirmed || known.isConfirmed
-            if known.bond != nil, known.closing == nil { link.closing = nil }
-            link.take(\.name, \.name, of: known)
-        }
+        link.isConfirmed = isConfirmed || known.isConfirmed
+        if known.closing == nil { link.closing = nil }
+        link.take(\.name, \.name, of: known)
         link.take(\.ownName, \.ownName, of: known)
         link.take(\.choice, \.choice, of: known)
         link.take(\.isPaused, \.isPaused, of: known)
@@ -152,11 +148,6 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
             if link.isConfirmed { (link.answer, link.delivered) = (nil, nil) } else if answer != nil, let there = known.delivered { (link.answer, link.delivered) = (nil, there) }
         }
         return link
-    }
-
-    /// Decided the same way on every device.
-    private func goesFirst(before other: CircleLink) -> Bool {
-        isConfirmed != other.isConfirmed ? isConfirmed : (bond?.mine.id.hex ?? "") < (other.bond?.mine.id.hex ?? "")
     }
 
     private mutating func take<Value>(_ value: WritableKeyPath<CircleLink, Value>, _ time: WritableKeyPath<Times, Date?>, of known: CircleLink) {
@@ -196,8 +187,10 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     }
 
     private func noteKey(_ crypto: any CircleCrypto) -> Data {
-        crypto.derive(withUnsafeBytes(of: id.uuid) { Data($0) }, salt: Data(), info: Data("hera circle note".utf8), length: 32)
+        crypto.derive(idBytes, salt: Data(), info: Data("hera circle note".utf8), length: 32)
     }
+
+    private var idBytes: Data { withUnsafeBytes(of: id.uuid) { Data($0) } }
 
     /// Remembers when something was decided that wasn't so before. The page may have shown something older, and whoever says "break" there means
     /// it, also if another device has said the same in the meantime: `wish` is what the page showed, and the same with the edit.
@@ -216,8 +209,8 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
         if let last = others.max() { changedAt = max(last, before.changedAt.map { $0 + 0.001 } ?? last) }
     }
 
-    /// Whether the other side sees the same with both, and is the same.
-    public func shows(sameAs other: CircleLink) -> Bool { (choice, ownName, isPaused) == (other.choice, other.ownName, other.isPaused) && bond == other.bond }
+    /// Whether the other side sees the same with both.
+    public func shows(sameAs other: CircleLink) -> Bool { (choice, ownName, isPaused) == (other.choice, other.ownName, other.isPaused) }
 
     /// The relay no longer has my yes, and nobody has taken it from there.
     public func isTooLate(at now: Date) -> Bool { !isHost && !isConfirmed && now >= began + Self.relayGrace }
@@ -265,10 +258,11 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
             guard let link = links.first(where: { $0.replyBox == box }) else { return invite.isOpen(at: now) ? .invitation(invite) : .expired }
             return link.isHost ? .own : .known(link.id)
         case .reply(let box, let sealed, _):
-            guard let link = links.first(where: { $0.replyBox == box }) else { return .unknown }
+            let those = links.filter { $0.replyBox == box }
+            if let link = those.first(where: { $0.answered == beginning(sealed) }) { return .known(link.id) }
+            guard let link = those.first(where: { $0.bond == nil }) ?? those.first else { return .unknown }
             guard link.isHost else { return .own }
-            guard link.bond != nil else { return .answer(link.id) }
-            return link.answered == beginning(sealed) ? .known(link.id) : .taken
+            return link.bond == nil ? .answer(link.id) : .taken
         case .parcel(let box, _):
             if let link = links.first(where: { $0.bond?.theirs.id == box }) { return .parcel(link.id) }
             return links.contains { $0.bond?.mine.id == box } ? .own : .unknown
