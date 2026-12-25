@@ -7,7 +7,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 
 const API = process.env.CLOUDFLARE_API_BASE ?? "https://api.cloudflare.com/client/v4";
-const NAMES = ["binisoft", "binisoft-at", "binisoft-apps"], NAME = "hera-relay";
+const NAMES = ["binisoft", "binisoft-at", "binisoft-apps", "binisoft-relay", "binisoft-hera"], NAME = "hera-relay";
 const config = new URL(process.env.RELAY_CONFIG ?? "./wrangler.jsonc", import.meta.url);
 
 const stop = (text) => { console.log(`::error title=Relay::${text} Nothing was put online.`); process.exit(1); };
@@ -36,14 +36,16 @@ if (accounts.length !== 1) stop(`The token sees ${accounts.length} accounts. It 
 const account = `/accounts/${accounts[0].id}`;
 
 let subdomain = (await call("GET", `${account}/workers/subdomain`)).result?.subdomain, last;
-// Cloudflare likes to make it from the owner's e-mail, and it would stand in every invitation. Not printed, for the same reason.
-if (subdomain && !/^(binisoft|hera)/.test(subdomain)) stop("The account's workers.dev address has a name that doesn't start with binisoft or hera. It would be public in every invitation, and it's often made from the e-mail. Change it at Cloudflare: Workers & Pages, Your subdomain, Change. Then start again.");
+// Cloudflare likes to make it from the owner's e-mail, and it would stand in every invitation. So only words that say nothing about a person
+// are taken, and any other name isn't even printed.
+const isHarmless = (name) => /^(binisoft|hera)(-(binisoft|hera|at|app|apps|relay|health|\d{1,2}))*$/.test(name);
+if (subdomain && !isHarmless(subdomain)) stop("The account's workers.dev address has a name of its own. It would be public in every invitation, and it's often made from the e-mail. Change it at Cloudflare: Workers & Pages, Your subdomain, Change, for example to binisoft-relay or binisoft-apps-2. Then start again.");
 for (const name of subdomain ? [] : NAMES) {
   last = await call("PUT", `${account}/workers/subdomain`, { subdomain: name });
   subdomain = last.result?.subdomain;
   if (subdomain) break;
 }
-if (!subdomain) stop(`The account has no workers.dev address, and none could be made (HTTP ${last.status}, code ${last.code ?? "none"}). Is its e-mail confirmed, and does the token have Workers Scripts: Edit? If so, choose a name at Cloudflare under Workers & Pages that starts with binisoft or hera.`);
+if (!subdomain) stop(`The account has no workers.dev address, and none could be made (HTTP ${last.status}, code ${last.code ?? "none"}). Is its e-mail confirmed, and does the token have Workers Scripts: Edit? If so, choose a name at Cloudflare under Workers & Pages, for example binisoft-apps-2.`);
 
 const find = async () => (await need("Looking for the database", "GET", `${account}/d1/database?name=${NAME}&per_page=50`)).find((one) => one.name === NAME);
 const database = await find() ?? await need("Making the database", "POST", `${account}/d1/database`, { name: NAME, jurisdiction: "eu" });

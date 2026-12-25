@@ -65,16 +65,24 @@ test("nothing about the account gets into the public log", async () => {
 test("whatever is missing stops it with a sentence", async () => {
   const cases = [[fresh(), { CLOUDFLARE_API_TOKEN: "" }, /CLOUDFLARE_API_TOKEN is missing/], [{}, {}, /HTTP 403, code 10000/],
     [{ accounts: [{ id: "a", name: "b" }, { id: "c", name: "d" }] }, {}, /exactly one/],
-    [{ ...fresh(), subdomain: "jane-doe" }, {}, /Your subdomain, Change/],
-    [{ ...fresh(), taken: ["binisoft", "binisoft-at", "binisoft-apps"] }, {}, /no workers\.dev address/],
+    ...["jane-doe", "binisoft-jane-doe", "herajane-doe", "binisoft-1990"].map((subdomain) => [{ ...fresh(), subdomain }, {}, /Your subdomain, Change/]),
+    [{ ...fresh(), taken: ["binisoft", "binisoft-at", "binisoft-apps", "binisoft-relay", "binisoft-hera"] }, {}, /no workers\.dev address/],
     [{ ...fresh(), subdomain: "binisoft", database: { name: "hera-relay", uuid: DATABASE } }, {}, /isn't bound to the EU/]];
   for (const [state, env, words] of cases) {
     const { code, out, env: written } = await start(state, env);
     assert.equal(code, 1);
     assert.match(out, words);
     assert.match(out, /Nothing was put online/);
-    assert.ok(!out.includes("jane-doe"), "the name itself stays out of the public log");
+    assert.ok(!/jane-doe|1990/.test(out), "the name itself stays out of the public log");
     assert.equal(written, "");
+  }
+});
+
+test("a name chosen by hand from harmless words is taken as it is", async () => {
+  for (const subdomain of ["binisoft-relay", "binisoft-apps-2", "hera-health"]) {
+    const { code, out } = await start({ ...fresh(), subdomain });
+    assert.equal(code, 0, out);
+    assert.ok(out.includes(`Ready for hera-relay.${subdomain}.workers.dev`), out);
   }
 });
 

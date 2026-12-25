@@ -8,14 +8,15 @@ struct CircleChoiceEditor: View {
 
     @Environment(AppModel.self) private var app
     @State private var outgoing: CircleCenter.Outgoing?
-    @State private var ownName = ""
+    /// Only what was typed here. Otherwise a page left open would put the old name back over one from another device.
+    @State private var typedName: String?
 
     var body: some View {
         if let friend = app.circle.friend(id) {
             SettingsForm(title: tr("What you show", "Was du zeigst")) {
                 Group {
                     CircleChoiceSections(name: friend.link.shownName, choice: choice)
-                    CircleNameSection(name: $ownName)
+                    CircleNameSection(name: ownName)
                 }
                 .disabled(!app.circle.sendsFromHere(friend.link))
                 if !app.circle.canSend {
@@ -36,7 +37,6 @@ struct CircleChoiceEditor: View {
                     }
                 }
             }
-            .onAppear { ownName = friend.link.ownName }
             .onDisappear { saveName() }
             .sharesCircleFile($outgoing) { app.circleFileWasSent($0) }
         } else {
@@ -48,14 +48,20 @@ struct CircleChoiceEditor: View {
         Binding { app.circle.friend(id)?.link.choice ?? .nothing } set: { new in change { $0.choice = new } }
     }
 
+    private var ownName: Binding<String> {
+        Binding { typedName ?? app.circle.friend(id)?.link.ownName ?? "" } set: { new in
+            if new != ownName.wrappedValue { typedName = new }
+        }
+    }
+
     private func send() {
         saveName()
         outgoing = app.circleFile(for: id)
     }
 
     private func saveName() {
-        let name = CircleName.clean(ownName)
-        guard !name.isEmpty, app.circle.friend(id) != nil else { return }
+        defer { typedName = nil }
+        guard let name = typedName.map(CircleName.clean), !name.isEmpty, app.circle.friend(id) != nil else { return }
         change { $0.ownName = name }
     }
 
