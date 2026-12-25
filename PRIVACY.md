@@ -4,8 +4,9 @@
 
 This page is about **Hera – Your Health Buddy** for iPhone, iPad, Mac and Apple Watch.
 
-**In short:** Your own devices work out every number, not a server. Hera has no accounts, no ads, no analytics and no tracking. Binisoft
-never receives your health data. Something leaves your devices only if you switch it on.
+**In short:** Your own devices work out every number, not a server. Hera has no accounts, no ads, no analytics and no tracking. Binisoft can
+never read your health data. Something leaves your devices only if you switch it on. What you share with a person you invite goes through
+our relay, locked so that we can't open it either.
 
 ## Who makes Hera
 
@@ -58,13 +59,8 @@ reads the folder.
 - **ElevenLabs.** If you enter your own key and use one of their voices, the spoken text of a session goes to ElevenLabs. Hera adds no
   health values. A session you wrote yourself is sent the way you wrote it. ElevenLabs' own privacy policy applies there.
 - **Your Mac.** If you switch it on, the iPhone sends its results to your Mac, encrypted and over your own Wi-Fi, not over the internet.
-- **Sharing with people you invite.** Off until you use it. For each person you choose what they see: Health Score, Body, Mind, Soul,
-  Recovery, Sleep, Strain, Stress, Energy, Nutrition, last night's sleep, workouts, steps, resting heart rate and HRV, Biological Age, name,
-  progress and target date of goals you pick; and how many days back. The name you type for them goes along, chats, notes, journal answers and lab
-  values never do. Your device encrypts the file so that only that person's Hera can read it (X25519, ChaCha20-Poly1305). You hand it over
-  yourself, for example with AirDrop or a messenger. It doesn't pass through a server of Binisoft. An invitation has only that name and a
-  key in it, no numbers, and is good for three days. You can pause or remove somebody at any time. After 30 days without a new file their
-  Hera no longer shows your numbers, and deletes them when she is next opened. What somebody has already seen, nobody can take back.
+- **Sharing with people you invite.** Off until you use it. Then the numbers you choose go through Binisoft's relay, encrypted for each
+  person. What that means is below under [Sharing with people you invite](#sharing-with-people-you-invite).
 
 Your keys for Claude and ElevenLabs are in your iCloud Keychain. Other Binisoft apps on your devices can use them too, and each key only
 goes to the service it belongs to. If you share with somebody, the names of both of you, what you chose for them and the keys for it are in
@@ -72,10 +68,56 @@ your iCloud Keychain too, so that your other devices know them. There are no hea
 
 What you export or share yourself goes where you send it.
 
+## Sharing with people you invite
+
+Off until you use it, from the age of 16, and only after you have agreed in Hera.
+
+**What somebody sees.** You choose it for each person: Health Score, Body, Mind, Soul, Recovery, Sleep, Strain, Stress, Energy, Nutrition,
+last night's sleep, workouts, steps, resting heart rate and HRV, Biological Age, name, progress and target date of goals you pick; and how
+many days back. The name you type for them goes along, and a wave if you send one. Chats, notes, journal answers and lab values never do. If
+you invited somebody, your numbers go out only once you have said yes to the person who answered. If you accept an invitation, yours go out
+right away.
+
+**How it gets there.** Hera sends new numbers by herself, also while she is closed. Before that, your device locks them so that only that
+person's Hera can open them (end-to-end encryption with X25519 and ChaCha20-Poly1305). The locked parcel goes through Binisoft's relay, a
+small server at Cloudflare. There it stays until the next one replaces it, for 30 days at most. A replaced or deleted parcel can be restored
+from the database for 7 more days; the 30 days already include them. You can also hand your numbers over yourself as a file, for example
+with AirDrop. If your version of Hera doesn't have the relay yet, that is the only way: then nothing goes out by itself, and nothing reaches
+Binisoft.
+
+**An invitation** has only your name and a key in it, no numbers, and is good for three days. All of it is in the link, the QR code or the
+file, and the relay never gets to see that part of the link. The answer goes through the relay as a locked parcel with the other person's
+name and key. Once the Hera of the person who invited has fetched it, only a short mark without a name stays there. The first answer counts,
+and until it is fetched, whoever else has the link could read the name in it. So give the link only to the person you mean.
+
+**What the relay stores.** For each letterbox: a number that says nothing about you, a fingerprint of the password that opens it, the newest
+locked parcel, a random mark that changes with every parcel, the time when it is deleted, and whether it belongs to an invitation. Your two
+devices work out number, password and key themselves, and the key never reaches the relay. Apart from that it stores nothing: no names, no
+accounts, no IP addresses. And we keep no log of who asks for what.
+
+**What the relay can still see.** Never your numbers, but that two letterboxes are in use and belong together, when something is put in or
+fetched, roughly how large it is, and the IP address a request comes from. The relay uses the IP address only for a moment, to limit how
+much one connection can ask for in a minute. Cloudflare, a company in the USA, runs the relay for us as our processor. The database runs and
+stores its data only in the European Union. Your request itself can arrive at a Cloudflare server in another country. How Cloudflare handles
+the data of its own network is in [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/).
+
+**What others show you.** Your iPhone, iPad and Mac fetch it from the relay and keep it only on the device, until something newer comes or
+30 days are over.
+
+**Pausing and stopping.** You can pause or remove somebody at any time. As soon as Hera is online on your iPhone or iPad, a parcel without
+numbers takes the place of the last one, and the other person's Hera deletes your numbers when she is next opened. If you share by file,
+they learn it from the next file. After 30 days without anything new, their Hera no longer shows your numbers and deletes them when she is
+next opened. What somebody has already seen, nobody can take back.
+
+**Legal basis.** Your explicit consent, which Hera asks for before the first number goes out (Art. 6(1)(a) and Art. 9(2)(a) GDPR). You
+withdraw it by removing the people you share with. For the limit by IP address it is our interest in keeping the relay running (Art. 6(1)(f)
+GDPR). We use nothing of this for advertising and sell nothing.
+
 ## What Binisoft receives
 
-No health data and no entries. Hera has no analytics and sends no reports by herself. The log in Hera stays on your device until you copy
-it. It contains no health values.
+Nothing we could read. If you share with somebody, the locked parcels described above lie on our relay, and we have no key for them. No
+other health data and no other entries reach us. Hera has no analytics and sends no reports by herself. The log in Hera stays on your device
+until you copy it. It contains no health values.
 
 Some things come from Apple: crash reports, if you share them with app developers in the iPhone's settings. While you test Hera through
 TestFlight, Apple also gives Binisoft crash reports, how often you opened the test version and on which device, the feedback you send, and
@@ -88,15 +130,18 @@ your name and e-mail address if you were invited by e-mail.
 - **Export:** Settings → Export. You get files you can open anywhere.
 - **Delete:** Settings → Delete removes the health data on this device, or everything, including your entries in iCloud. You delete chats
   one by one or all at once; deleting the health data leaves them. A chat in the trash is gone after 30 days. Deleting everything also ends
-  sharing. Apple Health itself stays as it is. If you only delete the app, its database on the device goes with it, but your entries in
-  iCloud stay. So use Settings → Delete first.
+  sharing. Be online for that, so that the others learn of it. Apple Health itself stays as it is. If you only delete the app, its database
+  on the device goes with it, but your entries in iCloud stay, and so do your keys and the people you share with in your iCloud Keychain.
+  Your last locked parcel then stays on the relay for up to 30 days, and those people can see your last numbers just as long. So use
+  Settings → Delete first.
 
 What was already sent to Anthropic or ElevenLabs you delete there.
 
 ## Your rights
 
 Under the GDPR you have the right to see, correct, take with you and delete your data, to withdraw consent and to object to its use. Your
-data is with you, so you can do all of this in Hera yourself. If you think something is wrong, you can complain to a data protection
+data is with you, so you can do all of this in Hera yourself. On our relay we can't tell which parcel is yours. When you remove a person in
+Hera, she replaces it there as soon as your device is online. If you think something is wrong, you can complain to a data protection
 authority, for example the one in your country.
 
 ## Children
@@ -107,7 +152,7 @@ Hera isn't meant for people under 16.
 
 When something changes here, the date below changes too. Every earlier version stays visible in the history of this file.
 
-Last changed: 24 December 2026
+Last changed: 25 December 2026
 
 ---
 
@@ -118,7 +163,8 @@ Last changed: 24 December 2026
 Diese Seite gilt für **Hera – Your Health Buddy** auf iPhone, iPad, Mac und Apple Watch.
 
 **Kurz gesagt:** Deine eigenen Geräte rechnen jede Zahl selbst aus, kein Server. Hera hat keine Konten, keine Werbung, keine Analyse und
-kein Tracking. Binisoft bekommt deine Gesundheitsdaten nie. Etwas verlässt deine Geräte nur, wenn du es einschaltest.
+kein Tracking. Binisoft kann deine Gesundheitsdaten nie lesen. Etwas verlässt deine Geräte nur, wenn du es einschaltest. Was du mit einer
+Person teilst, die du einlädst, geht über unser Relay, so verschlossen, dass auch wir es nicht öffnen können.
 
 ## Wer Hera macht
 
@@ -177,14 +223,9 @@ ablegen, in der jeweiligen App. Hast du keine davon, liest nur Hera den Ordner.
   die Datenschutzerklärung von ElevenLabs.
 - **Dein Mac.** Schaltest du es ein, schickt das iPhone seine Ergebnisse verschlüsselt über dein eigenes WLAN an deinen Mac, nicht übers
   Internet.
-- **Teilen mit Menschen, die du einlädst.** Aus, bis du es benutzt. Für jede Person wählst du, was sie sieht: Health Score, Körper, Geist,
-  Seele, Erholung, Schlaf, Belastung, Stress, Energie, Ernährung, die letzte Nacht, Trainings, Schritte, Ruhepuls und HRV, biologisches
-  Alter, Name, Fortschritt und Zieldatum einzelner Ziele; und wie viele Tage zurück. Der Name, den du dafür einträgst, geht mit. Chats, Notizen,
-  Antworten im Journal und Laborwerte gehen nie mit. Dein Gerät verschlüsselt die Datei so, dass nur die Hera dieser Person sie lesen kann
-  (X25519, ChaCha20-Poly1305). Du gibst sie selbst weiter, zum Beispiel mit AirDrop oder einem Messenger. Über einen Server von Binisoft
-  geht sie nicht. In einer Einladung stehen nur dieser Name und ein Schlüssel, keine Werte, und sie gilt drei Tage. Du kannst jederzeit
-  pausieren oder jemanden entfernen. Kommt 30 Tage keine neue Datei, zeigt die Hera der anderen Person deine Werte nicht mehr und löscht
-  sie, sobald sie das nächste Mal geöffnet wird. Was jemand schon gesehen hat, kann niemand zurückholen.
+- **Teilen mit Menschen, die du einlädst.** Aus, bis du es benutzt. Dann gehen die Werte, die du auswählst, für jede Person verschlüsselt
+  über das Relay von Binisoft. Was das heißt, steht unten unter [Teilen mit Menschen, die du
+  einlädst](#teilen-mit-menschen-die-du-einlädst).
 
 Deine Schlüssel für Claude und ElevenLabs liegen in deinem iCloud-Schlüsselbund. Andere Apps von Binisoft auf deinen Geräten können sie
 mitbenutzen, und jeder Schlüssel geht nur an den Dienst, zu dem er gehört. Teilst du mit jemandem, liegen dort auch eure Namen, deine
@@ -192,10 +233,58 @@ Auswahl für die Person und die Schlüssel dafür, damit deine anderen Geräte s
 
 Was du selbst exportierst oder teilst, geht dorthin, wohin du es schickst.
 
+## Teilen mit Menschen, die du einlädst
+
+Aus, bis du es benutzt, ab 16 Jahren und erst, wenn du in Hera zugestimmt hast.
+
+**Was jemand sieht.** Du wählst es für jede Person: Health Score, Körper, Geist, Seele, Erholung, Schlaf, Belastung, Stress, Energie,
+Ernährung, die letzte Nacht, Trainings, Schritte, Ruhepuls und HRV, biologisches Alter, Name, Fortschritt und Zieldatum einzelner Ziele; und
+wie viele Tage zurück. Der Name, den du dafür einträgst, geht mit, und ein Winken, wenn du winkst. Chats, Notizen, Antworten im Journal und
+Laborwerte gehen nie mit. Hast du jemanden eingeladen, gehen deine Werte erst hinaus, wenn du zu der Person Ja gesagt hast, die geantwortet
+hat. Nimmst du eine Einladung an, gehen deine gleich hinaus.
+
+**Wie es dorthin kommt.** Neue Werte schickt Hera von selbst, auch wenn sie nicht offen ist. Vorher verschließt dein Gerät sie so, dass nur
+die Hera dieser Person sie öffnen kann (Ende-zu-Ende-Verschlüsselung mit X25519 und ChaCha20-Poly1305). Das verschlossene Paket geht über
+das Relay von Binisoft, einen kleinen Server bei Cloudflare. Dort bleibt es, bis das nächste es ersetzt, höchstens 30 Tage. Ein ersetztes
+oder gelöschtes Paket lässt sich noch 7 Tage lang aus der Datenbank wiederherstellen; diese 7 Tage sind in den 30 schon enthalten. Du kannst
+deine Werte auch selbst als Datei weitergeben, zum Beispiel mit AirDrop. Hat deine Version von Hera das Relay noch nicht, ist das der
+einzige Weg: Dann geht nichts von selbst hinaus, und nichts kommt zu Binisoft.
+
+**In einer Einladung** stehen nur dein Name und ein Schlüssel, keine Werte, und sie gilt drei Tage. Das alles steckt im Link, im QR-Code
+oder in der Datei, und diesen Teil des Links bekommt das Relay nie zu sehen. Die Antwort geht als verschlossenes Paket mit Name und
+Schlüssel der anderen Person über das Relay. Hat die Hera der Person, die eingeladen hat, sie abgeholt, bleibt dort nur ein kurzes Zeichen
+ohne Namen. Die erste Antwort zählt, und bis sie abgeholt ist, könnte den Namen darin auch lesen, wer den Link sonst noch hat. Gib ihn darum
+nur der Person, die du meinst.
+
+**Was das Relay speichert.** Zu jedem Postfach: eine Nummer, die nichts über dich sagt, einen Fingerabdruck des Passworts, das es öffnet,
+das neueste verschlossene Paket, ein zufälliges Zeichen, das sich mit jedem Paket ändert, die Zeit, zu der es gelöscht wird, und ob es zu
+einer Einladung gehört. Nummer, Passwort und Schlüssel rechnen eure beiden Geräte selbst aus, und der Schlüssel kommt nie zum Relay. Sonst
+speichert es nichts: keine Namen, keine Konten, keine IP-Adressen. Und wir führen kein Protokoll darüber, wer was abruft.
+
+**Was das Relay trotzdem sehen kann.** Nie deine Werte, aber dass zwei Postfächer benutzt werden und zusammengehören, wann etwas hineinkommt
+oder abgeholt wird, wie groß es ungefähr ist und von welcher IP-Adresse eine Anfrage kommt. Die IP-Adresse verwendet das Relay nur für einen
+Moment, um zu begrenzen, wie viel ein Anschluss in einer Minute abfragen kann. Cloudflare, eine Firma in den USA, betreibt das Relay für uns
+als Auftragsverarbeiter. Die Datenbank läuft und speichert nur in der Europäischen Union. Deine Anfrage selbst kann bei einem Server von
+Cloudflare in einem anderen Land ankommen. Wie Cloudflare mit den Daten seines eigenen Netzes umgeht, steht in der [Datenschutzerklärung von
+Cloudflare](https://www.cloudflare.com/privacypolicy/) (Englisch).
+
+**Was andere dir zeigen.** Dein iPhone, dein iPad und dein Mac holen es beim Relay ab und behalten es nur auf dem Gerät, bis etwas Neueres
+kommt oder 30 Tage um sind.
+
+**Pausieren und aufhören.** Du kannst jederzeit pausieren oder jemanden entfernen. Sobald Hera auf deinem iPhone oder iPad online ist, kommt
+ein Paket ohne Werte an die Stelle des letzten, und die Hera der anderen Person löscht deine Werte, wenn sie das nächste Mal geöffnet wird.
+Teilst du mit Dateien, erfährt sie es mit der nächsten Datei. Kommt 30 Tage nichts Neues, zeigt die Hera der anderen Person deine Werte
+nicht mehr und löscht sie beim nächsten Öffnen. Was jemand schon gesehen hat, kann niemand zurückholen.
+
+**Rechtsgrundlage.** Deine ausdrückliche Einwilligung, um die Hera dich bittet, bevor der erste Wert hinausgeht (Art. 6 Abs. 1 lit. a und
+Art. 9 Abs. 2 lit. a DSGVO). Du widerrufst sie, indem du die Personen entfernst, mit denen du teilst. Bei der Begrenzung nach IP-Adresse ist
+es unser Interesse, dass das Relay läuft (Art. 6 Abs. 1 lit. f DSGVO). Wir verwenden nichts davon für Werbung und verkaufen nichts.
+
 ## Was Binisoft bekommt
 
-Keine Gesundheitsdaten und keine Einträge. Hera hat keine Analyse und schickt von sich aus keine Berichte. Das Protokoll in Hera bleibt auf
-deinem Gerät, bis du es kopierst. Gesundheitswerte stehen nicht darin.
+Nichts, was wir lesen könnten. Teilst du mit jemandem, liegen auf unserem Relay die verschlossenen Pakete von oben, und wir haben keinen
+Schlüssel dafür. Andere Gesundheitsdaten oder Einträge kommen nicht zu uns. Hera hat keine Analyse und schickt von sich aus keine Berichte.
+Das Protokoll in Hera bleibt auf deinem Gerät, bis du es kopierst. Gesundheitswerte stehen nicht darin.
 
 Manches kommt von Apple: Absturzberichte, wenn du sie in den Einstellungen des iPhones mit App-Entwicklern teilst. Testest du Hera über
 TestFlight, gibt Apple außerdem Absturzberichte an Binisoft weiter, wie oft du die Testversion geöffnet hast und auf welchem Gerät, das
@@ -208,16 +297,19 @@ Feedback, das du schickst, und deinen Namen mit E-Mail-Adresse, wenn du per E-Ma
 - **Exportieren:** Einstellungen → Exportieren. Du bekommst Dateien, die du überall öffnen kannst.
 - **Löschen:** Einstellungen → Löschen entfernt die Gesundheitsdaten auf diesem Gerät oder alles, auch deine Einträge in iCloud. Chats
   löschst du einzeln oder alle auf einmal; beim Löschen der Gesundheitsdaten bleiben sie. Ein Chat im Papierkorb ist nach 30 Tagen weg.
-  Löschst du alles, endet auch das Teilen. Apple Health selbst bleibt, wie es ist. Löschst du nur die App, verschwindet ihre Datenbank auf
-  dem Gerät, aber deine Einträge in iCloud bleiben. Nimm also zuerst Einstellungen → Löschen.
+  Löschst du alles, endet auch das Teilen. Sei dabei online, damit die anderen es erfahren. Apple Health selbst bleibt, wie es ist. Löschst
+  du nur die App, verschwindet ihre Datenbank auf dem Gerät, aber deine Einträge in iCloud bleiben, ebenso deine Schlüssel und die Menschen,
+  mit denen du teilst, in deinem iCloud-Schlüsselbund. Dein letztes verschlossenes Paket bleibt dann noch bis zu 30 Tage auf dem Relay, und
+  genauso lange können diese Menschen deinen letzten Stand sehen. Nimm also zuerst Einstellungen → Löschen.
 
 Was schon an Anthropic oder ElevenLabs gegangen ist, löschst du dort.
 
 ## Deine Rechte
 
 Nach der DSGVO darfst du deine Daten ansehen, berichtigen, mitnehmen und löschen, eine Einwilligung widerrufen und der Nutzung
-widersprechen. Deine Daten sind bei dir, darum machst du das alles selbst in Hera. Findest du, dass etwas nicht stimmt, kannst du dich bei
-einer Datenschutzbehörde beschweren, zum Beispiel bei der in deinem Land.
+widersprechen. Deine Daten sind bei dir, darum machst du das alles selbst in Hera. Auf unserem Relay können wir nicht erkennen, welches
+Paket deines ist. Entfernst du in Hera eine Person, ersetzt sie es dort, sobald dein Gerät online ist. Findest du, dass etwas nicht stimmt,
+kannst du dich bei einer Datenschutzbehörde beschweren, zum Beispiel bei der in deinem Land.
 
 ## Kinder
 
@@ -227,4 +319,4 @@ Hera ist nicht für Menschen unter 16 gedacht.
 
 Ändert sich hier etwas, ändert sich auch das Datum. Jede frühere Fassung bleibt im Verlauf dieser Datei sichtbar.
 
-Zuletzt geändert: 24. Dezember 2026
+Zuletzt geändert: 25. Dezember 2026
