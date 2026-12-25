@@ -25,10 +25,9 @@ struct ConfirmCard: View {
                         "War das wirklich \(name)? Vergleich den Code, wenn du sichergehen willst: Ihr seht beide denselben."))
                     .font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
                 SecurityCode(code: friend.link.bond?.code ?? "")
-                if app.circle.isByHand {
-                    Text(tr("After your yes you send your numbers as a file.", "Nach deinem Ja schickst du deine Werte als Datei."))
-                        .font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
-                }
+                Text(app.circle.isByHand ? tr("After your yes you send your numbers as a file.", "Nach deinem Ja schickst du deine Werte als Datei.")
+                    : tr("After your yes your numbers go out by themselves.", "Nach deinem Ja gehen deine Werte von selbst hinaus."))
+                    .font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
                 Button(tr("Yes, that's \(name)", "Ja, das ist \(name)")) { confirm() }
                     .buttonStyle(HeraButtonStyle(isMain: true, isWide: true))
                     .controlSize(.large)

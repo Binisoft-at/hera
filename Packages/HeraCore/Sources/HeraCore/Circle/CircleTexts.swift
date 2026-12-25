@@ -104,12 +104,18 @@ public enum CircleTexts {
     /// The person who invited sees this when a second one answers.
     public static let taken = LocalText("Somebody else already answered this invitation. Make a new one for every person.",
                                         "Diese Einladung hat schon jemand anderer angenommen. Mach für jede Person eine eigene.")
-    /// The second one sees this. Only the relay can tell.
-    public static let alreadyTaken = LocalText("Somebody has already answered this invitation. Ask for a new one.", "Diese Einladung hat schon jemand angenommen. Bitte um eine neue.")
+    /// The second one sees this, and whoever answers an invitation that was taken back. The relay can't tell the two apart.
+    public static let alreadyTaken = LocalText("This invitation is no longer valid. Ask for a new one.", "Diese Einladung gilt nicht mehr. Bitte um eine neue.")
     public static let notSaved = LocalText("This couldn't be saved in the keychain. Unlock the device and try again.",
                                            "Das ließ sich nicht im Schlüsselbund speichern. Entsperre das Gerät und versuch es noch einmal.")
 
     public static func ended(_ name: String) -> LocalText { LocalText("You and \(name) no longer share.", "Du und \(name) teilt nicht mehr.") }
+
+    // MARK: My answer is on its way, only with a relay
+
+    public static let sendingAnswer = LocalText("Sending your answer", "Deine Antwort geht hinaus")
+    public static let sendingAnswerHint = LocalText("Leave Hera open for a moment. Without internet your answer goes out the next time you open Hera.",
+                                                    "Lass Hera kurz offen. Ohne Internet geht deine Antwort hinaus, sobald du Hera das nächste Mal öffnest.")
 
     // MARK: How somebody is doing with me
 
@@ -162,7 +168,8 @@ public enum CircleTexts {
          Point(symbol: "lock.fill", text: LocalText("Your numbers are locked on this device. Only the other person's Hera can open them, Binisoft can't.",
                                                     "Deine Werte werden auf diesem Gerät verschlossen. Öffnen kann sie nur die Hera der anderen Person, Binisoft nicht.")),
          Point(symbol: "paperplane.fill", text: relay
-            ? LocalText("Until they are picked up, the locked parcel lies on a server in the EU, for 30 days at most.", "Bis sie abgeholt werden, liegt das verschlossene Paket auf einem Server in der EU, höchstens 30 Tage.")
+            ? LocalText("Hera sends them by herself, also while she is closed. The locked parcel goes through Binisoft's relay, a server at Cloudflare in the EU. It stays there until the next one replaces it, for 30 days at most.",
+                        "Hera schickt sie von selbst, auch wenn sie nicht offen ist. Das verschlossene Paket geht über das Relay von Binisoft, einen Server bei Cloudflare in der EU. Dort bleibt es, bis das nächste es ersetzt, höchstens 30 Tage.")
             : LocalText("You send them yourself, for example with iMessage or AirDrop. Nothing goes out by itself.", "Du schickst sie selbst, zum Beispiel mit iMessage oder AirDrop. Von allein geht nichts hinaus.")),
          Point(symbol: "eye.fill", text: LocalText("You can stop at any time. What somebody has already seen or photographed stays with them.",
                                                    "Du kannst jederzeit aufhören. Was jemand schon gesehen oder fotografiert hat, bleibt bei dieser Person."))]

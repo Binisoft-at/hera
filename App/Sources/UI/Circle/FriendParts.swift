@@ -19,6 +19,35 @@ extension AppModel {
     }
 }
 
+extension CircleCenter {
+    /// With a relay my yes goes out by itself, but it can take until there is internet. By hand the person does it, and the demo sends nothing.
+    func isSendingAnswer(to friend: Friend) -> Bool { !isByHand && !isDemo && sendsFromHere(friend.link) && friend.link.answer != nil }
+}
+
+extension View {
+    /// Asks the relay about this one person or invitation every ten seconds, for a page somebody waits in front of.
+    func looks(for id: UUID, while isWaiting: Bool = true) -> some View { modifier(CircleLooking(id: id, isWaiting: isWaiting)) }
+}
+
+private struct CircleLooking: ViewModifier {
+    let id: UUID
+    let isWaiting: Bool
+
+    @Environment(AppModel.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        // A page can stay open on a Mac for days, so only while somebody can see it.
+        let isLooking = isWaiting && scenePhase == .active
+        content.task(id: isLooking) {
+            while isLooking, !Task.isCancelled {
+                await app.circle.look(for: id)
+                try? await Task.sleep(for: .seconds(10))
+            }
+        }
+    }
+}
+
 extension CircleCard {
     /// Everything that goes from 0 to 100, in the order somebody asks about it.
     private static let scores: [MetricID] = [.healthScore, .sleepScore, .recovery, .strain, .energy, .stress, .nutrition, .bodyScore, .mindScore, .soulScore]

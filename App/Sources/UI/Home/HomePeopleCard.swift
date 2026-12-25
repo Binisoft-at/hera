@@ -9,9 +9,10 @@ struct HomePeopleCard: View {
 
     var body: some View {
         let friends = app.circle.friends
-        if !friends.isEmpty {
+        if !friends.isEmpty || app.circle.needsConsent {
             HomeSection(title: CircleTexts.title, actionTitle: tr("All", "Alle"), action: { app.open(.circle) }) {
-                FriendList(friends: Array(friends.prefix(Self.most)))
+                if app.circle.needsConsent { CircleConsentCard(isRow: true) }
+                if !friends.isEmpty { FriendList(friends: Array(friends.prefix(Self.most))) }
             }
         }
     }

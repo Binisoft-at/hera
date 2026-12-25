@@ -25,23 +25,23 @@ struct CircleView: View {
                 ToolbarItem(placement: .primaryAction) { Button(tr("Invite somebody", "Jemanden einladen"), systemImage: "person.badge.plus") { app.open(.invite) } }
             }
         }
-        .refreshable { await circle.look(force: true) }
-        .task { await circle.look() }
-        .onChange(of: circle.farewell?.text, initial: true) { _, text in
-            guard let text else { return }
-            app.toasts.show(text, symbol: "person.2.slash")
-            circle.farewell = nil
-        }
+        .refreshable { await circle.look(every: 0) }
+        .task { await circle.look(every: 20) }
         .sharesCircleFile($outgoing) { app.circleFileWasSent($0) }
     }
 
     @ViewBuilder private var people: some View {
+        if circle.needsConsent { CircleConsentCard() }
         ForEach(asking) { ConfirmCard(friend: $0, outgoing: $outgoing) }
         if circle.friends.isEmpty, circle.invitations.isEmpty {
-            HeraCard {
-                EmptyHint(hera: .idle, symbol: "person.2.fill", title: tr("Show somebody how you're doing", "Zeig jemandem, wie es dir geht"),
-                          message: tr("You choose for every person what they see. They can show you theirs too.", "Du wählst für jede Person, was sie sieht. Und sie kann dir ihre Werte zeigen."),
-                          actionTitle: circle.canSend ? tr("Invite somebody", "Jemanden einladen") : nil) { app.open(.invite) }
+            if circle.canSend {
+                HeraCard {
+                    EmptyHint(hera: .idle, symbol: "person.2.fill", title: tr("Show somebody how you're doing", "Zeig jemandem, wie es dir geht"),
+                              message: tr("You choose for every person what they see. They can show you theirs too.", "Du wählst für jede Person, was sie sieht. Und sie kann dir ihre Werte zeigen."),
+                              actionTitle: tr("Invite somebody", "Jemanden einladen")) { app.open(.invite) }
+                }
+            } else {
+                CirclePhoneHint()
             }
         }
         if !others.isEmpty {
@@ -72,14 +72,21 @@ struct CircleView: View {
     }
 }
 
-/// Without a relay the files are opened on the iPhone, so there is nothing to see on a Mac.
+/// The Mac never sends, so everything begins on the iPhone. Without a relay the files are opened there too, and a Mac has nothing to show.
 struct CirclePhoneHint: View {
+    @Environment(AppModel.self) private var app
+
     @MainActor static func isNeeded(_ app: AppModel) -> Bool { !app.circle.canSend && app.circle.isByHand && !app.circle.isDemo }
 
     var body: some View {
         HeraCard {
-            EmptyHint(hera: .explaining, symbol: "iphone", title: tr("This lives on your iPhone", "Das läuft über dein iPhone"),
-                      message: tr("Open Hera there to invite somebody and to see their numbers.", "Öffne Hera dort, um jemanden einzuladen und die Werte der anderen zu sehen."))
+            if app.circle.isByHand {
+                EmptyHint(hera: .explaining, symbol: "iphone", title: tr("This lives on your iPhone", "Das läuft über dein iPhone"),
+                          message: tr("Open Hera there to invite somebody and to see their numbers.", "Öffne Hera dort, um jemanden einzuladen und die Werte der anderen zu sehen."))
+            } else {
+                EmptyHint(hera: .explaining, symbol: "iphone", title: tr("This starts on your iPhone", "Das beginnt auf deinem iPhone"),
+                          message: tr("Open Hera there to invite somebody. After that you see their numbers here too.", "Öffne Hera dort, um jemanden einzuladen. Danach siehst du die Werte auch hier."))
+            }
         }
     }
 }

@@ -185,10 +185,14 @@ struct EraseSettingsView: View {
                 SettingsFooter(tr("On this device: health data, scores, lab reports, measurements, your profile, the chats and the reminders. Also on your other devices and in iCloud: journal, programs and goals. Nothing goes to the trash.",
                                   "Auf diesem Gerät: Gesundheitsdaten, Scores, Laborbefunde, Messwerte, dein Profil, die Chats und die Erinnerungen. Auch auf deinen anderen Geräten und in iCloud: Journal, Programme und Ziele. Nichts davon landet im Papierkorb."))
                 if PlatformInfo.isMac {
-                    SettingsFooter(tr("Sharing with others ends, also on your iPhone.", "Das Teilen mit anderen endet, auch auf deinem iPhone."))
+                    SettingsFooter(app.circle.isByHand ? tr("Sharing with others ends, also on your iPhone.", "Das Teilen mit anderen endet, auch auf deinem iPhone.")
+                        : tr("Sharing with others ends as soon as Hera is open on your iPhone or iPad.", "Das Teilen mit anderen endet, sobald Hera auf deinem iPhone oder iPad offen ist."))
                 } else if !app.circle.friends.isEmpty {
-                    SettingsFooter(tr("Sharing with others ends. They see your last numbers for 30 days at most. If they should go at once, first stop sharing with each person and send the goodbye.",
-                                      "Das Teilen mit anderen endet. Deinen letzten Stand sehen sie noch höchstens 30 Tage. Soll er gleich weg, beende es vorher bei jeder Person und schick die Abmeldung."))
+                    SettingsFooter(app.circle.isByHand
+                        ? tr("Sharing with others ends. They see your last numbers for 30 days at most. If they should go at once, first stop sharing with each person and send the goodbye.",
+                             "Das Teilen mit anderen endet. Deinen letzten Stand sehen sie noch höchstens 30 Tage. Soll er gleich weg, beende es vorher bei jeder Person und schick die Abmeldung.")
+                        : tr("Sharing with others ends. Their Hera deletes your numbers the next time it opens, after 30 days at the latest.",
+                             "Das Teilen mit anderen endet. Ihre Hera löscht deine Werte beim nächsten Öffnen, spätestens nach 30 Tagen."))
                 }
                 if !PlatformInfo.isMac, app.macLink?.isOn == true {
                     SettingsFooter(tr("Your Mac deletes its copies with the next transfer.", "Dein Mac löscht seine Kopien bei der nächsten Übertragung."))
