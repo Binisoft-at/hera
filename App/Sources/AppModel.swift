@@ -4,6 +4,8 @@ import BinisoftKit
 import HeraCore
 #if os(iOS)
 import UIKit
+#else
+import AppKit
 #endif
 
 struct TourRequest: Identifiable {
@@ -99,10 +101,21 @@ final class AppModel {
         health.onSettled = { [weak self] in
             await self?.morning.look()
             await self?.sendNight()
-            await self?.circle.look()
-            await self?.circle.send()
+            // Weak reception must not hold up the next calculation. In the background iOS stops Hera as soon as this returns.
+            let sharing = Task { [weak self] in
+                await self?.circle.look()
+                await self?.circle.send()
+            }
+            if UIApplication.shared.applicationState == .background { await sharing.value }
         }
         #endif
+        circle.onFarewell = { [weak self] in
+            Task {
+                // A page that waits for this person says it itself.
+                try? await Task.sleep(for: .seconds(1))
+                self?.sayFarewell()
+            }
+        }
         guard !isSandbox else { return }
         #if os(iOS)
         NotificationDelegate.onMorning = { [weak self] in self?.showToday() }
@@ -148,8 +161,21 @@ final class AppModel {
         refreshMoment()
         #endif
         macLink?.start()
+        sayFarewell()
         await circle.look()
         await circle.send()
+    }
+
+    /// Somebody no longer shares, perhaps since Hera ran in the background. Said once, and only when somebody is looking.
+    private func sayFarewell() {
+        #if os(iOS)
+        guard UIApplication.shared.applicationState == .active else { return }
+        #else
+        guard NSApplication.shared.isActive else { return }
+        #endif
+        guard let text = circle.farewell?.text else { return }
+        toasts.show(text, symbol: "person.2.slash")
+        circle.farewell = nil
     }
 
     /// Midnight or another time zone while Hera is open: "today" is another day then.

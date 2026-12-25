@@ -45,6 +45,8 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     public var waved: DayKey?
     public var invitation: Invitation?
     public var answer: Answer?
+    /// The same once it lies on the relay, until the other side has confirmed: by hand it can still be sent again.
+    public var delivered: Answer?
     public var bond: CircleBond?
     /// Host: I said yes to the answer. Guest: their first card came.
     public var isConfirmed = false
@@ -79,6 +81,8 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     public static let openFor: TimeInterval = 3 * 86_400
     /// The answer may come by hand and late, so the key stays a little longer than the invitation.
     private static let answerGrace: TimeInterval = 4 * 86_400
+    /// How long the relay keeps an answer.
+    private static let relayGrace: TimeInterval = 30 * 86_400
 
     public var invite: CircleInvite? { invitation.flatMap { try? CircleInvite(bytes: $0.bytes, for: .hera) } }
 
@@ -106,7 +110,7 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
         }
         guard !isHost else { return }
         isConfirmed = true
-        answer = nil
+        (answer, delivered) = (nil, nil)
     }
 
     public func step(at now: Date) -> Step {
@@ -117,8 +121,10 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
         return isPaused ? .paused : .linked
     }
 
-    /// An invitation nobody answered disappears by itself.
-    public func isOver(at now: Date) -> Bool { bond == nil && (invite.map { now >= $0.until + Self.answerGrace } ?? true) }
+    /// An invitation nobody answered disappears by itself. With a relay it is looked after for longer, because an answer may already lie there.
+    public func isOver(at now: Date, isOnRelay: Bool = false) -> Bool {
+        bond == nil && (invite.map { now >= $0.until + (isOnRelay ? Self.relayGrace : Self.answerGrace) } ?? true)
+    }
 
     /// A guest has agreed to share by accepting; a host only after looking at who answered. An end always goes out.
     public var maySend: Bool { bond != nil && (isConfirmed || !isHost || isEnding) }
@@ -161,6 +167,9 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     }
 
     // MARK: When to send
+
+    /// Something I decided hasn't gone out yet, or nothing at all has. It doesn't wait like ordinary numbers do.
+    public func isDecided(sentAt: Date?) -> Bool { isEnding || answer != nil || sentAt.map { $0 < changedAt ?? .distantPast } ?? true }
 
     /// The card that belongs on the other side now. nil = send nothing.
     public func card(now: Date, make: (CircleLink) -> CircleCard) -> CircleCard? {

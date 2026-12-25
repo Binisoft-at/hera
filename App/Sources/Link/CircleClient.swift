@@ -4,9 +4,6 @@ import HeraCore
 
 /// Carries requests to the relay. Without cookies, cache or a second address, and nothing about who or where is ever logged.
 struct CircleClient: Sendable {
-    /// `CircleRelay.Answer.failed(0)`: there was no network.
-    static let noNetwork = CircleRelay.Answer.failed(0)
-
     private static let session: URLSession = {
         let settings = URLSessionConfiguration.ephemeral
         settings.timeoutIntervalForRequest = 20
@@ -35,7 +32,7 @@ struct CircleClient: Sendable {
             return CircleRelay.answer(status: response.statusCode, tag: response.value(forHTTPHeaderField: "ETag"), body: body)
         } catch {
             AppLog.info("Relay: \(request.method) didn't get through (\((error as? URLError)?.code.rawValue ?? 0))", category: "circle")
-            return Self.noNetwork
+            return .noNetwork
         }
     }
 

@@ -555,7 +555,7 @@ final class HealthSync {
 
 /// Keeps Hera running for a few more seconds after iOS would have stopped her.
 @MainActor
-private final class BackgroundTime {
+final class BackgroundTime {
     private var id = UIBackgroundTaskIdentifier.invalid
     /// iOS wants it back, or never gave any.
     var isOver: Bool { id == .invalid }

@@ -2,19 +2,6 @@ import Foundation
 import SwiftData
 import HeraCore
 
-/// What went back and forth with one person. The values stay on this device: neither iCloud nor a backup gets them.
-struct CircleState: Sendable {
-    let link: UUID
-    var received: CircleCard?
-    var receivedSerial: UInt64?
-    /// The relay's name for that parcel.
-    var tag: String?
-    var lookedAt: Date?
-    var sent: CircleCard?
-    var sentSerial: UInt64?
-    var sentAt: Date?
-}
-
 extension Archive {
     func circleStates() throws -> [CircleState] {
         let now = Date()

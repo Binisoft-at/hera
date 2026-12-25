@@ -20,12 +20,16 @@ public struct CircleRelay: Sendable {
         /// Too many requests, or the free day is used up. Try again later.
         case busy
         case failed(Int)
+
+        public static let noNetwork = Answer.failed(0)
     }
 
     private let host: String
 
     /// What an invitation is replaced with once it is used or taken back: nobody can answer it any more, and the name is gone.
     public static let closed = Data([0])
+    /// The same, with the first bytes of the answer that counted. They are random and tell only the person who sent it that it was theirs.
+    public static func closed(after answer: Data) -> Data { closed + answer.prefix(12) }
 
     /// nil when the app was built without a relay.
     public init?(host: String?) {
