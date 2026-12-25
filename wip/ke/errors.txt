@@ -1,0 +1,18 @@
+== build-ios ==
+App/Sources/UI/Health/HealthPanel.swift:196:16: error: invalid redeclaration of 'HealthChanges'
+error: The file “Hera.swiftmodule” couldn’t be opened because there is no such file. (in target 'Hera' from project 'Hera')
+error: The file “Hera.swiftdoc” couldn’t be opened because there is no such file. (in target 'Hera' from project 'Hera')
+error: The file “Hera.abi.json” couldn’t be opened because there is no such file. (in target 'Hera' from project 'Hera')
+error: The file “Hera.swiftsourceinfo” couldn’t be opened because there is no such file. (in target 'Hera' from project 'Hera')
+App/Sources/UI/Health/HealthPanel.swift:55:13: error: static method 'buildExpression' requires that 'HealthChanges' conform to 'View'
+App/Sources/UI/Health/HealthPanel.swift:55:36: error: extra argument 'changes' in call
+App/Sources/UI/Health/HealthPanel.swift:55:26: error: missing arguments for parameters 'store', 'archive' in call
+App/Sources/UI/Health/HealthPanel.swift:85:98: error: cannot convert value of type 'Double' to expected argument type 'Int'
+** BUILD FAILED **
+The following build commands failed:
+
+== build-mac ==
+App/Sources/UI/Health/HealthPanel.swift:85:98: error: cannot convert value of type 'Double' to expected argument type 'Int'
+** BUILD FAILED **
+The following build commands failed:
+

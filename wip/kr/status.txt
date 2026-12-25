@@ -1,0 +1,3 @@
+run 93 (push) commit dc0885e94c01d2d42223eaad0652580ab8b6950c
+build=success
+details: https://github.com/Binisoft-at/hera/actions/runs/51674406375

@@ -1,0 +1,150 @@
+
+SwiftCompile normal x86_64 App/Sources/Buddy/LabNamer.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal x86_64 App/Sources/UI/Labs/LabPieces.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal x86_64 App/Sources/UI/Labs/LabReader.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal x86_64 App/Sources/UI/Labs/LabReportView.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 Compiling\ CheckInView.swift,\ ChipFlow.swift,\ CircleCenter.swift,\ CircleChoiceEditor.swift,\ CircleView.swift,\ ClaudeClient.swift,\ ClaudeConsent.swift,\ ClaudeSettings.swift,\ ConfidenceList.swift,\ ConfidenceView.swift,\ ContributorView.swift,\ CreateView.swift,\ DataPlaces.swift,\ DayPickerView.swift,\ DayRibbonView.swift,\ DemoCache.swift,\ DemoCharts.swift,\ DemoScreens.swift,\ DemoSeed.swift,\ DemoWidgets.swift,\ DeviceModels.swift,\ DeviceTips.swift,\ DeviceVoices.swift,\ EnergyPanel.swift App/Sources/UI/Journal/CheckInView.swift App/Sources/UI/Components/ChipFlow.swift App/Sources/Link/CircleCenter.swift App/Sources/UI/Circle/CircleChoiceEditor.swift App/Sources/UI/Circle/CircleView.swift App/Sources/Buddy/ClaudeClient.swift App/Sources/UI/Buddy/ClaudeConsent.swift App/Sources/UI/Buddy/ClaudeSettings.swift App/Sources/UI/Biology/ConfidenceList.swift App/Sources/UI/Biology/ConfidenceView.swift App/Sources/UI/Biology/ContributorView.swift App/Sources/UI/Home/CreateView.swift App/Sources/UI/Components/DataPlaces.swift App/Sources/UI/Home/DayPickerView.swift App/Sources/UI/Charts/DayRibbonView.swift App/Sources/Center/DemoCache.swift App/Sources/Services/DemoCharts.swift App/Sources/Services/DemoScreens.swift App/Sources/Store/DemoSeed.swift App/Sources/Services/DemoWidgets.swift App/Sources/Store/DeviceModels.swift App/Sources/UI/Buddy/DeviceTips.swift App/Sources/UI/Session/DeviceVoices.swift App/Sources/UI/Metric/EnergyPanel.swift (in target 'HeraMac' from project 'Hera')
+
+SwiftCompile normal arm64 App/Sources/UI/Journal/CheckInView.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Components/ChipFlow.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/Link/CircleCenter.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Circle/CircleChoiceEditor.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Circle/CircleView.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/Buddy/ClaudeClient.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Buddy/ClaudeConsent.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Buddy/ClaudeSettings.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Biology/ConfidenceList.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Biology/ConfidenceView.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Biology/ContributorView.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Home/CreateView.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Components/DataPlaces.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Home/DayPickerView.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Charts/DayRibbonView.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/Center/DemoCache.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/Services/DemoCharts.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/Services/DemoScreens.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/Store/DemoSeed.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/Services/DemoWidgets.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/Store/DeviceModels.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Buddy/DeviceTips.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Session/DeviceVoices.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftCompile normal arm64 App/Sources/UI/Metric/EnergyPanel.swift (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    
+
+SwiftDriver\ Compilation HeraMac normal x86_64 com.apple.xcode.tools.swift.compiler (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    builtin-Swift-Compilation -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Hera -Onone @build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Objects-normal/x86_64/Hera.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target x86_64-apple-macos26.0 -g -module-cache-path build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I build/Build/Products/Debug -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug -emit-localized-strings -emit-localized-strings-path build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Objects-normal/x86_64 -c -j4 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc build/SDKStatCaches.noindex/macosx26.5-25F70-ee0e6409aa6676c5e6c013d148225433.sdkstatcache -output-file-map build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Objects-normal/x86_64/HeraMac-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path build/ModuleCache.noindex -sdk-module-cache-path build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Objects-normal/x86_64/Hera.swiftmodule -validate-clang-modules-once -clang-build-session-file build/ModuleCache.noindex/Session.modulevalidation -Xcc -Ibuild/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Objects-normal/x86_64/HeraMac_const_extract_protocols.json -Xcc -iquote -Xcc build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Hera-generated-files.hmap -Xcc -Ibuild/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Hera-own-target-headers.hmap -Xcc -Ibuild/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Hera-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc build/Build/Intermediates.noindex/Hera.build/Debug/Hera-4d248997bded6e37559aeae5e4122604-VFS/all-product-headers.yaml -Xcc -iquote -Xcc build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Hera-project-headers.hmap -Xcc -Ibuild/Build/Products/Debug/include -Xcc -Ibuild/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/DerivedSources-normal/x86_64 -Xcc -Ibuild/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/DerivedSources/x86_64 -Xcc -Ibuild/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Objects-normal/x86_64/Hera-Swift.h -working-directory /Users/runner/work/hera/hera -experimental-emit-module-separately -disable-cmo
+
+SwiftDriver\ Compilation HeraMac normal arm64 com.apple.xcode.tools.swift.compiler (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    builtin-Swift-Compilation -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Hera -Onone @build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Objects-normal/arm64/Hera.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target arm64-apple-macos26.0 -g -module-cache-path build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I build/Build/Products/Debug -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug/PackageFrameworks -F build/Build/Products/Debug -emit-localized-strings -emit-localized-strings-path build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Objects-normal/arm64 -c -j4 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc build/SDKStatCaches.noindex/macosx26.5-25F70-ee0e6409aa6676c5e6c013d148225433.sdkstatcache -output-file-map build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Objects-normal/arm64/HeraMac-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path build/ModuleCache.noindex -sdk-module-cache-path build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Objects-normal/arm64/Hera.swiftmodule -validate-clang-modules-once -clang-build-session-file build/ModuleCache.noindex/Session.modulevalidation -Xcc -Ibuild/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Objects-normal/arm64/HeraMac_const_extract_protocols.json -Xcc -iquote -Xcc build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Hera-generated-files.hmap -Xcc -Ibuild/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Hera-own-target-headers.hmap -Xcc -Ibuild/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Hera-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc build/Build/Intermediates.noindex/Hera.build/Debug/Hera-4d248997bded6e37559aeae5e4122604-VFS/all-product-headers.yaml -Xcc -iquote -Xcc build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Hera-project-headers.hmap -Xcc -Ibuild/Build/Products/Debug/include -Xcc -Ibuild/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/DerivedSources-normal/arm64 -Xcc -Ibuild/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/DerivedSources/arm64 -Xcc -Ibuild/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path build/Build/Intermediates.noindex/Hera.build/Debug/HeraMac.build/Objects-normal/arm64/Hera-Swift.h -working-directory /Users/runner/work/hera/hera -experimental-emit-module-separately -disable-cmo
+
+RegisterExecutionPolicyException build/Build/Products/Debug/Hera.app (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    builtin-RegisterExecutionPolicyException build/Build/Products/Debug/Hera.app
+
+Validate build/Build/Products/Debug/Hera.app (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    builtin-validationUtility build/Build/Products/Debug/Hera.app -no-validate-extension -infoplist-subpath Contents/Info.plist
+
+Touch build/Build/Products/Debug/Hera.app (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    /usr/bin/touch -c build/Build/Products/Debug/Hera.app
+
+RegisterWithLaunchServices build/Build/Products/Debug/Hera.app (in target 'HeraMac' from project 'Hera')
+    cd /Users/runner/work/hera/hera
+    /System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister -f -R -trusted build/Build/Products/Debug/Hera.app
+
+note: Disabling hardened runtime with ad-hoc codesigning. (in target 'HeraMac' from project 'Hera')
+** BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftCompile normal x86_64 Compiling\ GoalEditor.swift,\ GoalValue.swift,\ GuideBloodTestPage.swift,\ GuideMetricPage.swift,\ GuideParts.swift,\ GuideSetupPages.swift,\ GuideTopicPage.swift,\ GuideView.swift,\ HealthCenter+Standing.swift,\ HealthCenter.swift,\ HealthChanges.swift,\ HealthPanel.swift,\ HealthPartPage.swift,\ HealthReader.swift,\ HealthRing.swift,\ HealthSettings.swift,\ HealthSync.swift,\ HealthTypes.swift,\ HealthUnits.swift,\ HeraApp.swift,\ HeraButton.swift,\ HeraStore+Body.swift,\ HeraStore+Import.swift,\ HeraStore+Journal.swift App/Sources/UI/Fitness/GoalEditor.swift App/Sources/UI/Fitness/GoalValue.swift App/Sources/UI/Start/GuideBloodTestPage.swift App/Sources/UI/Start/GuideMetricPage.swift App/Sources/UI/Start/GuideParts.swift App/Sources/UI/Start/GuideSetupPages.swift App/Sources/UI/Start/GuideTopicPage.swift App/Sources/UI/Start/GuideView.swift App/Sources/Center/HealthCenter+Standing.swift App/Sources/Center/HealthCenter.swift App/Sources/Health/HealthChanges.swift App/Sources/UI/Health/HealthPanel.swift App/Sources/UI/Health/HealthPartPage.swift App/Sources/Health/HealthReader.swift Shared/Faces/HealthRing.swift App/Sources/UI/Buddy/HealthSettings.swift App/Sources/Health/HealthSync.swift App/Sources/Health/HealthTypes.swift App/Sources/Health/HealthUnits.swift App/Sources/HeraApp.swift App/Sources/UI/Components/HeraButton.swift App/Sources/Store/HeraStore+Body.swift App/Sources/Store/HeraStore+Import.swift App/Sources/Store/HeraStore+Journal.swift (in target 'HeraMac' from project 'Hera')
+	SwiftCompile normal x86_64 App/Sources/UI/Start/GuideView.swift (in target 'HeraMac' from project 'Hera')
+	SwiftCompile normal arm64 Compiling\ GoalEditor.swift,\ GoalValue.swift,\ GuideBloodTestPage.swift,\ GuideMetricPage.swift,\ GuideParts.swift,\ GuideSetupPages.swift,\ GuideTopicPage.swift,\ GuideView.swift,\ HealthCenter+Standing.swift,\ HealthCenter.swift,\ HealthChanges.swift,\ HealthPanel.swift,\ HealthPartPage.swift,\ HealthReader.swift,\ HealthRing.swift,\ HealthSettings.swift,\ HealthSync.swift,\ HealthTypes.swift,\ HealthUnits.swift,\ HeraApp.swift,\ HeraButton.swift,\ HeraStore+Body.swift,\ HeraStore+Import.swift,\ HeraStore+Journal.swift App/Sources/UI/Fitness/GoalEditor.swift App/Sources/UI/Fitness/GoalValue.swift App/Sources/UI/Start/GuideBloodTestPage.swift App/Sources/UI/Start/GuideMetricPage.swift App/Sources/UI/Start/GuideParts.swift App/Sources/UI/Start/GuideSetupPages.swift App/Sources/UI/Start/GuideTopicPage.swift App/Sources/UI/Start/GuideView.swift App/Sources/Center/HealthCenter+Standing.swift App/Sources/Center/HealthCenter.swift App/Sources/Health/HealthChanges.swift App/Sources/UI/Health/HealthPanel.swift App/Sources/UI/Health/HealthPartPage.swift App/Sources/Health/HealthReader.swift Shared/Faces/HealthRing.swift App/Sources/UI/Buddy/HealthSettings.swift App/Sources/Health/HealthSync.swift App/Sources/Health/HealthTypes.swift App/Sources/Health/HealthUnits.swift App/Sources/HeraApp.swift App/Sources/UI/Components/HeraButton.swift App/Sources/Store/HeraStore+Body.swift App/Sources/Store/HeraStore+Import.swift App/Sources/Store/HeraStore+Journal.swift (in target 'HeraMac' from project 'Hera')
+	SwiftCompile normal arm64 App/Sources/UI/Start/GuideView.swift (in target 'HeraMac' from project 'Hera')
+	Building project Hera with scheme HeraMac and configuration Debug
+(5 failures)

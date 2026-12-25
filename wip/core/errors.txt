@@ -1,0 +1,38 @@
+== build-ios ==
+Packages/SerenaCore/Sources/SerenaCore/Insights.swift:585:21: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+App/Sources/UI/Components/Charts.swift:293:16: error: type 'HourAxis' does not conform to protocol 'AxisContent'
+App/Sources/UI/Components/Charts.swift:306:16: error: type 'PlainAxis' does not conform to protocol 'AxisContent'
+App/Sources/Buddy/BuddyCenter.swift:121:27: error: value of type 'MetricID' has no member 'group'
+App/Sources/Buddy/OnDeviceBrain.swift:44:77: error: value of type 'ContextBudget' has no member 'estimatedTokens'
+App/Sources/Buddy/OnDeviceBrain.swift:73:34: error: value of type 'ContextBudget' has no member 'estimatedTokens'
+App/Sources/Buddy/OnDeviceBrain.swift:73:67: error: value of type 'ContextBudget' has no member 'estimatedTokens'
+App/Sources/Buddy/OnDeviceBrain.swift:97:29: error: value of type 'ContextBudget' has no member 'estimatedTokens'
+App/Sources/Center/HealthCenter.swift:260:52: error: referencing property 'count' on 'ClosedRange' requires that 'DayKey' conform to 'Strideable'
+App/Sources/Center/HealthCenter.swift:260:52: error: referencing property 'count' on 'ClosedRange' requires that 'DayKey.Stride' conform to 'SignedInteger'
+App/Sources/Store/HeraStore+Plans.swift:66:13: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+error: The file “Hera.swiftmodule” couldn’t be opened because there is no such file. (in target 'Hera' from project 'Hera')
+error: The file “Hera.swiftdoc” couldn’t be opened because there is no such file. (in target 'Hera' from project 'Hera')
+error: The file “Hera.abi.json” couldn’t be opened because there is no such file. (in target 'Hera' from project 'Hera')
+error: The file “Hera.swiftsourceinfo” couldn’t be opened because there is no such file. (in target 'Hera' from project 'Hera')
+** BUILD FAILED **
+The following build commands failed:
+
+== build-mac ==
+Packages/SerenaCore/Sources/SerenaCore/Insights.swift:585:21: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+App/Sources/UI/Components/Charts.swift:293:16: error: type 'HourAxis' does not conform to protocol 'AxisContent'
+App/Sources/UI/Components/Charts.swift:306:16: error: type 'PlainAxis' does not conform to protocol 'AxisContent'
+App/Sources/Buddy/OnDeviceBrain.swift:44:77: error: value of type 'ContextBudget' has no member 'estimatedTokens'
+App/Sources/Buddy/OnDeviceBrain.swift:73:34: error: value of type 'ContextBudget' has no member 'estimatedTokens'
+App/Sources/Buddy/OnDeviceBrain.swift:73:67: error: value of type 'ContextBudget' has no member 'estimatedTokens'
+App/Sources/Buddy/OnDeviceBrain.swift:97:29: error: value of type 'ContextBudget' has no member 'estimatedTokens'
+App/Sources/Center/HealthCenter.swift:260:52: error: referencing property 'count' on 'ClosedRange' requires that 'DayKey' conform to 'Strideable'
+App/Sources/Center/HealthCenter.swift:260:52: error: referencing property 'count' on 'ClosedRange' requires that 'DayKey.Stride' conform to 'SignedInteger'
+App/Sources/Store/HeraStore+Plans.swift:66:13: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+error: The file “Hera.swiftmodule” couldn’t be opened because there is no such file. (in target 'HeraMac' from project 'Hera')
+error: The file “Hera.swiftdoc” couldn’t be opened because there is no such file. (in target 'HeraMac' from project 'Hera')
+error: The file “Hera.abi.json” couldn’t be opened because there is no such file. (in target 'HeraMac' from project 'Hera')
+error: The file “Hera.swiftsourceinfo” couldn’t be opened because there is no such file. (in target 'HeraMac' from project 'Hera')
+App/Sources/Buddy/BuddyCenter.swift:121:27: error: value of type 'MetricID' has no member 'group'
+** BUILD FAILED **
+The following build commands failed:
+

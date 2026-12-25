@@ -1,0 +1,44 @@
+== build-ios ==
+Packages/HeraCore/Sources/HeraCore/Geometry.swift:64:15: error: type 'CurveStep' does not conform to protocol 'Equatable'
+error: The file “HeraCore.swiftmodule” couldn’t be opened because there is no such file. (in target 'HeraCore' from project 'HeraCore')
+error: The file “HeraCore.swiftdoc” couldn’t be opened because there is no such file. (in target 'HeraCore' from project 'HeraCore')
+error: The file “HeraCore.abi.json” couldn’t be opened because there is no such file. (in target 'HeraCore' from project 'HeraCore')
+error: The file “HeraCore.swiftsourceinfo” couldn’t be opened because there is no such file. (in target 'HeraCore' from project 'HeraCore')
+Shared/AppInfo.swift:2:8: error: unable to resolve module dependency: 'HeraCore'
+Shared/AppInfo.swift:2:8: error: Unable to resolve module dependency: 'HeraCore'
+error: The file “HeraWatchWidgets.swiftmodule” couldn’t be opened because there is no such file. (in target 'HeraWatchWidgets' from project 'Hera')
+error: The file “HeraWatchWidgets.swiftdoc” couldn’t be opened because there is no such file. (in target 'HeraWatchWidgets' from project 'Hera')
+error: The file “HeraWatchWidgets.abi.json” couldn’t be opened because there is no such file. (in target 'HeraWatchWidgets' from project 'Hera')
+error: The file “HeraWatchWidgets.swiftsourceinfo” couldn’t be opened because there is no such file. (in target 'HeraWatchWidgets' from project 'Hera')
+App/Sources/UI/Metric/AlcoholWeek.swift:2:8: error: unable to resolve module dependency: 'HeraCore'
+error: The file “HeraWidgets.swiftmodule” couldn’t be opened because there is no such file. (in target 'HeraWidgets' from project 'Hera')
+error: The file “HeraWidgets.swiftdoc” couldn’t be opened because there is no such file. (in target 'HeraWidgets' from project 'Hera')
+error: The file “HeraWidgets.abi.json” couldn’t be opened because there is no such file. (in target 'HeraWidgets' from project 'Hera')
+error: The file “HeraWidgets.swiftsourceinfo” couldn’t be opened because there is no such file. (in target 'HeraWidgets' from project 'Hera')
+error: The file “HeraWatch.swiftmodule” couldn’t be opened because there is no such file. (in target 'HeraWatch' from project 'Hera')
+error: The file “HeraWatch.swiftdoc” couldn’t be opened because there is no such file. (in target 'HeraWatch' from project 'Hera')
+error: The file “HeraWatch.abi.json” couldn’t be opened because there is no such file. (in target 'HeraWatch' from project 'Hera')
+error: The file “HeraWatch.swiftsourceinfo” couldn’t be opened because there is no such file. (in target 'HeraWatch' from project 'Hera')
+App/Sources/UI/Metric/AlcoholWeek.swift:2:8: error: Unable to resolve module dependency: 'HeraCore'
+error: The file “Hera.swiftmodule” couldn’t be opened because there is no such file. (in target 'Hera' from project 'Hera')
+error: The file “Hera.swiftdoc” couldn’t be opened because there is no such file. (in target 'Hera' from project 'Hera')
+error: The file “Hera.abi.json” couldn’t be opened because there is no such file. (in target 'Hera' from project 'Hera')
+error: The file “Hera.swiftsourceinfo” couldn’t be opened because there is no such file. (in target 'Hera' from project 'Hera')
+** BUILD FAILED **
+The following build commands failed:
+
+== build-mac ==
+Packages/HeraCore/Sources/HeraCore/Geometry.swift:64:15: error: type 'CurveStep' does not conform to protocol 'Equatable'
+error: The file “HeraCore.swiftmodule” couldn’t be opened because there is no such file. (in target 'HeraCore' from project 'HeraCore')
+error: The file “HeraCore.swiftdoc” couldn’t be opened because there is no such file. (in target 'HeraCore' from project 'HeraCore')
+error: The file “HeraCore.abi.json” couldn’t be opened because there is no such file. (in target 'HeraCore' from project 'HeraCore')
+error: The file “HeraCore.swiftsourceinfo” couldn’t be opened because there is no such file. (in target 'HeraCore' from project 'HeraCore')
+App/Sources/UI/Metric/AlcoholWeek.swift:2:8: error: unable to resolve module dependency: 'HeraCore'
+App/Sources/UI/Metric/AlcoholWeek.swift:2:8: error: Unable to resolve module dependency: 'HeraCore'
+error: The file “Hera.swiftmodule” couldn’t be opened because there is no such file. (in target 'HeraMac' from project 'Hera')
+error: The file “Hera.swiftdoc” couldn’t be opened because there is no such file. (in target 'HeraMac' from project 'Hera')
+error: The file “Hera.abi.json” couldn’t be opened because there is no such file. (in target 'HeraMac' from project 'Hera')
+error: The file “Hera.swiftsourceinfo” couldn’t be opened because there is no such file. (in target 'HeraMac' from project 'Hera')
+** BUILD FAILED **
+The following build commands failed:
+

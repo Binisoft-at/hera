@@ -1,0 +1,863 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-23 11:59:37.365 Df Hera[25204:12287] [com.apple.xpc:connection] [0x104d8c3d0] activating connection: mach=true listener=false peer=false name=com.apple.cfprefsd.daemon
+2026-12-23 11:59:37.368 Df Hera[25204:12287] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-23 11:59:37.369 Df Hera[25204:122e2] [com.apple.TipKit:TipKit • Log] Tips configuring shared environment
+2026-12-23 11:59:37.370 Df Hera[25204:12287] [com.apple.UserNotifications:Connections] [at.binisoft.hera] Creating a user notification center
+2026-12-23 11:59:37.578 Df Hera[25204:122f5] [com.apple.TipKit:TipKit • Datastore] MiniTipsDatastore(id: com.apple.tipkit.shared) did load at: /Users/runner/Library/Developer/CoreSimulator/Devices/74815C59-F2D8-41E2-BEEC-1E9FF785356A/data/Containers/Data/Application/130E95FF-82B5-47F3-94C8-442CF7F8C37C/Library/Application Support/.tipkit
+2026-12-23 11:59:39.402 Df Hera[25204:12287] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+2026-12-23 11:59:39.403 Df Hera[25204:12287] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+2026-12-23 11:59:39.407 Df Hera[25204:12287] [com.apple.runningboard:connection] Initializing connection
+2026-12-23 11:59:39.407 Df Hera[25204:12287] [com.apple.runningboard:process] Removing all cached process handles
+2026-12-23 11:59:39.407 Df Hera[25204:12340] [com.apple.runningboard:connection] Sending handshake request attempt #1 to server
+2026-12-23 11:59:39.407 Df Hera[25204:12340] [com.apple.runningboard:connection] Creating connection to com.apple.runningboard
+2026-12-23 11:59:39.407 Df Hera[25204:12340] [com.apple.xpc:connection] [0x1055c1e00] activating connection: mach=true listener=false peer=false name=com.apple.runningboard
+2026-12-23 11:59:39.415 A  Hera[25204:122f5] (RunningBoardServices) didChangeInheritances
+2026-12-23 11:59:39.416 Df Hera[25204:12340] [com.apple.runningboard:connection] Handshake succeeded
+2026-12-23 11:59:39.416 Df Hera[25204:12340] [com.apple.runningboard:connection] Identity resolved as app<at.binisoft.hera((null))>
+2026-12-23 11:59:39.454 A  Hera[25204:12340] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-23 11:59:39.459 Df Hera[25204:122f6] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-23 11:59:39.459 Df Hera[25204:122f6] [com.apple.xpc:connection] [0x1055c2300] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-23 11:59:39.463 Df Hera[25204:122f5] [com.apple.UIKit:BackgroundTask] Creating new assertion because there is no existing background assertion.
+2026-12-23 11:59:39.463 Df Hera[25204:122f5] [com.apple.UIKit:BackgroundTask] Creating new background assertion
+2026-12-23 11:59:39.464 Df Hera[25204:122f5] [com.apple.UIKit:BackgroundTask] Created new background assertion <BKSProcessAssertion: 0x1055c48c0>
+2026-12-23 11:59:39.466 Df Hera[25204:122f5] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x1055c48c0>
+2026-12-23 11:59:39.468 Df Hera[25204:122f5] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x109428e00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1146 (elapsed = 0).
+2026-12-23 11:59:39.468 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UIApplicationSceneKeyboardSettings on FBSSceneSettings
+2026-12-23 11:59:39.468 Df Hera[25204:12287] [com.apple.UIKit:Application] Deactivation reason added: 10; deactivation reasons: 0 -> 1024; animating application lifecycle event: 0
+2026-12-23 11:59:39.470 Df Hera[25204:12287] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.open
+2026-12-23 11:59:39.471 Df Hera[25204:12287] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.workspace-service
+2026-12-23 11:59:39.471 Df Hera[25204:12287] [com.apple.FrontBoard:Common] FBSWorkspace registering source: com.apple.frontboard.systemappservices
+2026-12-23 11:59:39.475 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneOcclusionSettings> on FBSSceneSettings
+2026-12-23 11:59:39.477 Df Hera[25204:12287] [com.apple.FrontBoard:Common] FBSWorkspace connected to endpoint : <BSServiceConnectionEndpoint: 0x10994c440; target: com.apple.frontboard.systemappservices; service: com.apple.frontboard.workspace-service>
+2026-12-23 11:59:39.477 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneInterfaceProtectionSettings> on FBSSceneSettings
+2026-12-23 11:59:39.477 Df Hera[25204:12287] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x105511540 com.apple.frontboard.systemappservices> attempting immediate handshake from activate
+2026-12-23 11:59:39.478 Df Hera[25204:12287] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x105511540 com.apple.frontboard.systemappservices> sent handshake
+2026-12-23 11:59:39.478 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferencesHostSettingsExtension on FBSSceneSettings
+2026-12-23 11:59:39.478 Df Hera[25204:12287] [com.apple.runningboard:general] Added observer for process assertions expiration warning: <_RBSExpirationWarningClient: 0x10994c9c0>
+2026-12-23 11:59:39.479 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneSafeAreaSettingsExtension on FBSSceneSettings
+2026-12-23 11:59:39.484 Df Hera[25204:12287] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x1055c2580> for initial
+2026-12-23 11:59:39.485 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferenceClientSettingsExtension on FBSSceneClientSettings
+2026-12-23 11:59:39.485 Df Hera[25204:12287] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x1055c2580> for CADisplay KVO
+2026-12-23 11:59:39.486 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UIHomeAffordanceHostSceneSettings> on FBSSceneSettings
+2026-12-23 11:59:39.486 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISystemShellSceneHostingEnvironmentSettings on FBSSceneSettings
+2026-12-23 11:59:39.487 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneRenderingEnvironmentSettings on FBSSceneSettings
+2026-12-23 11:59:39.488 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneRenderingEnvironmentClientSettings> on FBSSceneClientSettings
+2026-12-23 11:59:39.488 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneTransitioningHostSettings> on FBSSceneSettings
+2026-12-23 11:59:39.489 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneFocusSystemSettings> on FBSSceneSettings
+2026-12-23 11:59:39.489 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationSettingsExtension on FBSSceneSettings
+2026-12-23 11:59:39.489 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationClientSettingsExtension on FBSSceneClientSettings
+2026-12-23 11:59:39.490 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneWindowingControlClientSettings on FBSSceneClientSettings
+2026-12-23 11:59:39.490 Df Hera[25204:12287] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 1, category name = (null)
+2026-12-23 11:59:39.491 Df Hera[25204:12287] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 0, category name = (null)
+2026-12-23 11:59:39.491 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingContentSizePreferenceClientSettings> on FBSSceneClientSettings
+2026-12-23 11:59:39.493 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneHostingTraitCollectionPropagationSettings on FBSSceneSettings
+2026-12-23 11:59:39.498 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationSettings> on FBSSceneSettings
+2026-12-23 11:59:39.499 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationClientSettings> on FBSSceneClientSettings
+2026-12-23 11:59:39.499 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingEventDeferringSettings> on FBSSceneSettings
+2026-12-23 11:59:39.500 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneSettings
+2026-12-23 11:59:39.502 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneClientSettings
+2026-12-23 11:59:39.503 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingViewControllerPreferencePropagationClientSettings> on FBSSceneClientSettings
+2026-12-23 11:59:39.504 Df Hera[25204:122f5] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneZoomTransitionSettings> on FBSSceneSettings
+2026-12-23 11:59:39.506 Df Hera[25204:12354] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneSettingsCore on FBSSceneSettings
+2026-12-23 11:59:39.507 Df Hera[25204:12287] [com.apple.dt.xctest:Default] Registering for test daemon availability notify post.
+2026-12-23 11:59:39.508 Df Hera[25204:12287] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 11:59:39.508 Df Hera[25204:12287] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 11:59:39.508 Df Hera[25204:12287] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 11:59:39.510 Df Hera[25204:12354] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneClientSettingsCore on FBSSceneClientSettings
+2026-12-23 11:59:39.510 Df Hera[25204:12287] [com.apple.UIKit:Application] Deactivation reason added: 11; deactivation reasons: 1024 -> 3072; animating application lifecycle event: 0
+2026-12-23 11:59:39.514 Df Hera[25204:12287] [com.apple.UIKit:Application] Deactivation reason removed: 10; deactivation reasons: 3072 -> 2048; animating application lifecycle event: 0
+2026-12-23 11:59:39.515 Df Hera[25204:12287] [com.apple.UIKit:EventBus] Event Timing Profile for Touch: not found, path="/System/Library/EventTimingProfiles/Sim.Touch.plist"
+2026-12-23 11:59:39.516 Df Hera[25204:12354] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneSettings setting counterpart class: UIApplicationSceneSettings
+2026-12-23 11:59:39.516 Df Hera[25204:12287] [com.apple.UIKit:EventBus] Event Timing Profile for Pencil: not found, path="/System/Library/EventTimingProfiles/Sim.Pencil.plist"
+2026-12-23 11:59:39.516 Df Hera[25204:12287] [com.apple.UIKit:UpdateScheduler] Selected display: name=LCD (PurpleMain), id=1
+2026-12-23 11:59:39.516 Df Hera[25204:12354] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneClientSettings setting counterpart class: UIApplicationSceneClientSettings
+2026-12-23 11:59:39.517 Df Hera[25204:12354] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneTransitionContextCore on FBSSceneTransitionContext
+2026-12-23 11:59:39.524 Df Hera[25204:12287] [com.apple.xpc:connection] [0x1055c2bc0] activating connection: mach=true listener=false peer=false name=com.apple.lsd.mapdb
+2026-12-23 11:59:39.663 Df Hera[25204:12287] [com.apple.BoardServices:XPCErrors] [C:2] Alloc com.apple.backboard.hid-services.xpc
+2026-12-23 11:59:39.663 Df Hera[25204:12287] [com.apple.xpc:connection] [0x1055c2e40] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-23 11:59:39.669 Df Hera[25204:12354] [com.apple.BackBoard:EventDelivery] BKSHIDEventDeliveryManager - connection activation
+2026-12-23 11:59:39.672 Df Hera[25204:12287] [com.apple.app_launch_measurement:ApplicationLaunch] alm_acquire_pageins_recording_assertion: acquired pageins recording assertion!
+2026-12-23 11:59:39.675 Df Hera[25204:12287] [com.apple.UIKit:Application] Deactivation reason added: 5; deactivation reasons: 2048 -> 2080; animating application lifecycle event: 1
+2026-12-23 11:59:39.676 Df Hera[25204:12287] [com.apple.UIKit:InterfaceStyle] Should send trait collection or coordinate space update, interface style 1 -> 1, <UIWindowScene: 0x104d9db80> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:39.678 Df Hera[25204:12287] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104d9db80> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:39.679 Df Hera[25204:12287] [com.apple.UIKit:HomeAffordanceObservation] Initializing: <_UIHomeAffordanceSceneNotifier: 0x109ac1490>; with scene: <UIWindowScene: 0x104d9db80>
+2026-12-23 11:59:39.679 Df Hera[25204:12287] [com.apple.BacklightServices:scenes] 0x109af3f00 setDelegate:<0x109af3d80 _UIBacklightEnvironment> hasDelegate:YES for environment:sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:39.681 Df Hera[25204:12287] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104d9db80> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:39.681 Df Hera[25204:12287] [com.apple.UIKit:EventDeferring] [0x109ac1810] Initialized with scene: <UIWindowScene: 0x104d9db80>; behavior: <_UIEventDeferringBehavior_iOS: 0x1098c6ee0>; availableForProcess: 1, systemShellManagesKeyboardFocus: 1
+2026-12-23 11:59:39.687 Df Hera[25204:12287] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x109a53300; process scope; status: target> was:none
+2026-12-23 11:59:39.687 Df Hera[25204:12287] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to LastOneWins
+2026-12-23 11:59:39.687 Df Hera[25204:12354] [com.apple.BackBoard:EventDelivery] BKSHIDEventObserver - connection activation
+2026-12-23 11:59:39.687 Df Hera[25204:12287] [com.apple.UIKit:KeyWindow] Scene target of keyboard event deferring environment did change: 1; scene: UIWindowScene: 0x104d9db80; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:39.687 Df Hera[25204:12287] [com.apple.UIKit:EventDeferring] [0x109ac1810] Scene target of event deferring environments did update: scene: 0x104d9db80; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-23 11:59:39.687 Df Hera[25204:12287] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x104d9db80; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:39.688 Df Hera[25204:12287] [com.apple.UIKit:KeyWindow] Stack[KeyWindow] 0x10561bdb0: Taking no further action for migration from LastOneWins -> SystemShellManaged as there are no scenes
+2026-12-23 11:59:39.688 Df Hera[25204:12287] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to SystemShellManaged
+2026-12-23 11:59:39.688 Df Hera[25204:12287] [com.apple.UIKit:KeyWindow] Key window needs update: 0; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x104d9db80; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x0; reason: UIWindowScene: 0x104d9db80: Window scene became target of keyboard environment
+2026-12-23 11:59:39.688 Df Hera[25204:12287] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104d9db80> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:39.689 Df Hera[25204:12287] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104d9db80> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:39.692 Df Hera[25204:12287] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104d9db80> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:39.762 Df Hera[25204:12287] [com.apple.UIKit:Orientation] <UIWindowScene: 0x104d9db80> (4113098D-365D-4D28-A230-E22BBD7C8CCA) Scene updated orientation preferences: none -> ( Pu Ll Lr )
+2026-12-23 11:59:39.773 Df Hera[25204:12287] [com.apple.UIKit:KeyWindow] Key window API is scene-level: YES
+2026-12-23 11:59:39.773 Df Hera[25204:12287] [com.apple.UIKit:KeyWindow] UIWindowScene: 0x104d9db80: Window became key in scene: UIWindow: 0x109a40400; contextId: 0x78454CCC: reason: UIWindowScene: 0x104d9db80: Window requested to become key in scene: 0x109a40400
+2026-12-23 11:59:39.773 Df Hera[25204:12287] [com.apple.UIKit:KeyWindow] Key window needs update: 1; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x104d9db80; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x109a40400; reason: UIWindowScene: 0x104d9db80: Window requested to become key in scene: 0x109a40400
+2026-12-23 11:59:39.774 Df Hera[25204:12287] [com.apple.UIKit:KeyWindow] Window did become application key: UIWindow: 0x109a40400; contextId: 0x78454CCC; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:39.774 Df Hera[25204:12287] [com.apple.UIKit:EventDeferring] [0x109ac1810] Begin local event deferring requested for token: 0x109a517a0; environments: 1; reason: UIWindowScene: 0x104d9db80: Begin event deferring in keyboardFocus for window: 0x109a40400
+2026-12-23 11:59:39.777 Df Hera[25204:12287] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104d9db80> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:39.778 Df Hera[25204:12355] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x109a53300; token: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA; status: ancestor> was:target
+2026-12-23 11:59:39.778 Df Hera[25204:12287] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:39.779 Df Hera[25204:12287] [com.apple.UIKit:Application] Ignoring already applied deactivation reason: 5; deactivation reasons: 2080
+2026-12-23 11:59:39.779 Df Hera[25204:12287] [com.apple.UIKit:Application] Deactivation reason added: 12; deactivation reasons: 2080 -> 6176; animating application lifecycle event: 1
+2026-12-23 11:59:39.779 Df Hera[25204:12287] [com.apple.UIKit:Application] Deactivation reason removed: 11; deactivation reasons: 6176 -> 4128; animating application lifecycle event: 1
+2026-12-23 11:59:39.779 Df Hera[25204:12287] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneIntelligenceSupportSettings> on FBSSceneSettings
+2026-12-23 11:59:39.780 Df Hera[25204:12354] [com.apple.UIIntelligenceSupport:xpc] establishing connection to agent
+2026-12-23 11:59:39.780 Df Hera[25204:12287] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104d9db80> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:39.782 Df Hera[25204:12354] [com.apple.xpc:session] [0x1055c5bd0] Session created.
+2026-12-23 11:59:39.782 Df Hera[25204:12354] [com.apple.xpc:session] [0x1055c5bd0] Session created from connection [0x10a825040]
+2026-12-23 11:59:39.782 Df Hera[25204:12354] [com.apple.xpc:connection] [0x10a825040] activating connection: mach=true listener=false peer=false name=com.apple.uiintelligencesupport.agent
+2026-12-23 11:59:39.782 Df Hera[25204:12354] [com.apple.xpc:session] [0x1055c5bd0] Session activated
+2026-12-23 11:59:39.793 A  Hera[25204:12287] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-23 11:59:40.057 Df Hera[25204:12354] [com.apple.xpc:connection] [0x10a825400] activating connection: mach=true listener=false peer=false name=com.apple.fontservicesd
+2026-12-23 11:59:40.502 Df Hera[25204:12354] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 1
+2026-12-23 11:59:40.502 Df Hera[25204:12354] [com.apple.UIKit:BackgroundTask] Ending task with identifier 1 and description: <_UIBackgroundTaskInfo: 0x109428e00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1146 (elapsed = 1), _expireHandler: (null)
+2026-12-23 11:59:40.502 Df Hera[25204:12354] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x1055c48c0> (used by background task with identifier 1: <_UIBackgroundTaskInfo: 0x109428e00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1146 (elapsed = 1))
+2026-12-23 11:59:40.502 Df Hera[25204:12354] [com.apple.UIKit:BackgroundTask] Will invalidate assertion: <BKSProcessAssertion: 0x1055c48c0> for task identifier: 1
+2026-12-23 11:59:40.797 Df Hera[25204:12287] [PrototypeTools:domain] Not observing PTDefaults on customer install.
+2026-12-23 11:59:41.106 Df Hera[25204:12287] [com.apple.xpc:connection] [0x10bf46bc0] activating connection: mach=true listener=false peer=false name=com.apple.IOSurface.Remote
+2026-12-23 11:59:41.129 Df Hera[25204:12287] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [842E77D8-53D2-473A-8D6E-06A477B877CE] (reporting strategy default)>
+2026-12-23 11:59:41.129 Df Hera[25204:12287] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [39C4A219-F305-4C65-8F7E-DC762FDEEAEF] (reporting strategy default)>
+2026-12-23 11:59:41.129 Df Hera[25204:12287] [com.apple.network:activity] Set activity <nw_activity 50:1 [842E77D8-53D2-473A-8D6E-06A477B877CE] (reporting strategy default)> as the global parent
+2026-12-23 11:59:41.130 A  Hera[25204:12355] (RunningBoardServices) didChangeInheritances
+2026-12-23 11:59:41.131 Df Hera[25204:12287] [com.apple.BackgroundTasks:Framework] Handling app launch
+2026-12-23 11:59:41.137 Df Hera[25204:12287] [com.apple.UIKit:EventDeferring] [0x109ac1810] Scene target of event deferring environments did update: scene: 0x104d9db80; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-23 11:59:41.137 Df Hera[25204:12287] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x104d9db80; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:41.137 Df Hera[25204:12287] [com.apple.Accessibility:AXCommon] Read Per-App on Init: Smart invert = (null)
+2026-12-23 11:59:41.138 Df Hera[25204:12287] [com.apple.UIKit:UpdateScheduler] Target list changed: <CADisplay:LCD PurpleMain>
+2026-12-23 11:59:41.140 Df Hera[25204:12287] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:41.143 Df Hera[25204:12287] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104d9db80> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:41.144 Df Hera[25204:12287] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104d9db80> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:41.147 Df Hera[25204:12287] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:41.147 Df Hera[25204:12287] [com.apple.UIKit:Application] Deactivation reason removed: 12; deactivation reasons: 4128 -> 32; animating application lifecycle event: 1
+2026-12-23 11:59:41.147 Df Hera[25204:12287] [com.apple.KeyboardArbiter:Client] Send setDeactivating: N (-DeactivationReason:SuspendedEventsOnly)
+2026-12-23 11:59:41.154 Df Hera[25204:12287] [com.apple.UIKit:Application] Deactivation reason removed: 5; deactivation reasons: 32 -> 0; animating application lifecycle event: 0
+2026-12-23 11:59:41.552 Df Hera[25204:12287] [com.apple.KeyboardArbiter:Client] startConnection
+2026-12-23 11:59:41.555 Df Hera[25204:12287] [com.apple.xpc:connection] [0x10bf443c0] activating connection: mach=true listener=false peer=false name=com.apple.UIKit.KeyboardManagement.hosted
+2026-12-23 11:59:42.646 Df Hera[25204:12287] [com.apple.xpc:connection] [0x10aa06080] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 11:59:42.647 Df Hera[25204:12287] [com.apple.xpc:connection] [0x10aa05f40] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 11:59:42.647 Df Hera[25204:12287] [com.apple.xpc:connection] [0x10aa05b80] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 11:59:42.771 Df Hera[25204:12287] [com.apple.renderbox:misc] RBDevice: initialized bg state: false
+2026-12-23 11:59:42.911 Df Hera[25204:12287] [com.apple.KeyboardArbiter:Client] handleKeyboardChange: set currentKeyboard:N (wasKeyboard:N)
+2026-12-23 11:59:42.921 Df Hera[25204:12287] [com.apple.UIKit:KeyboardSceneDelegate] forceReloadInputViews
+2026-12-23 11:59:42.921 Df Hera[25204:12287] [com.apple.UIKit:KeyboardSceneDelegate] Reloading input views for key-window scene responder: <(null): 0x0; > force:Y
+2026-12-23 11:59:42.922 Df Hera[25204:12287] [com.apple.UIKit:KeyboardArbiterClientLog] isWritingToolsHandlingKeyboardTracking:Y (WT ready:Y, Arbiter ready:Y)
+2026-12-23 11:59:45.207 Df Hera[25204:12287] [com.apple.network:activity] <nw_activity 50:1 [842E77D8-53D2-473A-8D6E-06A477B877CE] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 9442ms
+2026-12-23 11:59:45.207 Df Hera[25204:12287] [com.apple.network:activity] <nw_activity 50:2 [39C4A219-F305-4C65-8F7E-DC762FDEEAEF] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 9442ms
+2026-12-23 11:59:45.207 Df Hera[25204:12287] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [842E77D8-53D2-473A-8D6E-06A477B877CE] (global parent) (reporting strategy default) complete (reason success)>
+2026-12-23 11:59:45.207 Df Hera[25204:12287] [com.apple.network:activity] Unset the global parent activity
+2026-12-23 11:59:45.208 Df Hera[25204:12287] [com.apple.app_launch_measurement:ApplicationLaunch] alm_release_pageins_recording_assertion: releasing pageins recording assertion
+2026-12-23 11:59:50.534 A  Hera[25204:12355] (RunningBoardServices) didChangeInheritances
+2026-12-23 11:59:55.731 Df Hera[25864:128b9] [com.apple.xpc:connection] [0x1056286d0] activating connection: mach=true listener=false peer=false name=com.apple.cfprefsd.daemon
+2026-12-23 11:59:55.735 Df Hera[25864:128b9] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-23 11:59:55.736 Df Hera[25864:128c3] [com.apple.TipKit:TipKit • Log] Tips configuring shared environment
+2026-12-23 11:59:55.736 Df Hera[25864:128b9] [com.apple.UserNotifications:Connections] [at.binisoft.hera] Creating a user notification center
+2026-12-23 11:59:55.900 Df Hera[25864:128c3] [com.apple.TipKit:TipKit • Datastore] MiniTipsDatastore(id: com.apple.tipkit.shared) did load at: /Users/runner/Library/Developer/CoreSimulator/Devices/74815C59-F2D8-41E2-BEEC-1E9FF785356A/data/Containers/Data/Application/130E95FF-82B5-47F3-94C8-442CF7F8C37C/Library/Application Support/.tipkit
+2026-12-23 11:59:57.140 Df Hera[25864:128b9] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+2026-12-23 11:59:57.140 Df Hera[25864:128b9] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+2026-12-23 11:59:57.143 Df Hera[25864:128b9] [com.apple.runningboard:connection] Initializing connection
+2026-12-23 11:59:57.143 Df Hera[25864:128b9] [com.apple.runningboard:process] Removing all cached process handles
+2026-12-23 11:59:57.144 Df Hera[25864:128d2] [com.apple.runningboard:connection] Sending handshake request attempt #1 to server
+2026-12-23 11:59:57.144 Df Hera[25864:128d2] [com.apple.runningboard:connection] Creating connection to com.apple.runningboard
+2026-12-23 11:59:57.144 Df Hera[25864:128d2] [com.apple.xpc:connection] [0x105dbde00] activating connection: mach=true listener=false peer=false name=com.apple.runningboard
+2026-12-23 11:59:57.145 A  Hera[25864:128c6] (RunningBoardServices) didChangeInheritances
+2026-12-23 11:59:57.145 Df Hera[25864:128d2] [com.apple.runningboard:connection] Handshake succeeded
+2026-12-23 11:59:57.145 Df Hera[25864:128d2] [com.apple.runningboard:connection] Identity resolved as app<at.binisoft.hera((null))>
+2026-12-23 11:59:57.167 A  Hera[25864:128d2] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-23 11:59:57.170 Df Hera[25864:128c3] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-23 11:59:57.171 Df Hera[25864:128c3] [com.apple.xpc:connection] [0x105dbe300] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-23 11:59:57.172 Df Hera[25864:128c6] [com.apple.UIKit:BackgroundTask] Creating new assertion because there is no existing background assertion.
+2026-12-23 11:59:57.172 Df Hera[25864:128c6] [com.apple.UIKit:BackgroundTask] Creating new background assertion
+2026-12-23 11:59:57.172 Df Hera[25864:128c6] [com.apple.UIKit:BackgroundTask] Created new background assertion <BKSProcessAssertion: 0x105dc08c0>
+2026-12-23 11:59:57.173 Df Hera[25864:128c6] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x105dc08c0>
+2026-12-23 11:59:57.173 Df Hera[25864:128c6] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x109c24c40>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1163 (elapsed = 0).
+2026-12-23 11:59:57.174 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UIApplicationSceneKeyboardSettings on FBSSceneSettings
+2026-12-23 11:59:57.174 Df Hera[25864:128b9] [com.apple.UIKit:Application] Deactivation reason added: 10; deactivation reasons: 0 -> 1024; animating application lifecycle event: 0
+2026-12-23 11:59:57.174 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneOcclusionSettings> on FBSSceneSettings
+2026-12-23 11:59:57.175 Df Hera[25864:128b9] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.open
+2026-12-23 11:59:57.175 Df Hera[25864:128b9] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.workspace-service
+2026-12-23 11:59:57.175 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneInterfaceProtectionSettings> on FBSSceneSettings
+2026-12-23 11:59:57.175 Df Hera[25864:128b9] [com.apple.FrontBoard:Common] FBSWorkspace registering source: com.apple.frontboard.systemappservices
+2026-12-23 11:59:57.176 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferencesHostSettingsExtension on FBSSceneSettings
+2026-12-23 11:59:57.176 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneSafeAreaSettingsExtension on FBSSceneSettings
+2026-12-23 11:59:57.176 Df Hera[25864:128b9] [com.apple.FrontBoard:Common] FBSWorkspace connected to endpoint : <BSServiceConnectionEndpoint: 0x10a0911e0; target: com.apple.frontboard.systemappservices; service: com.apple.frontboard.workspace-service>
+2026-12-23 11:59:57.176 Df Hera[25864:128b9] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x105d15720 com.apple.frontboard.systemappservices> attempting immediate handshake from activate
+2026-12-23 11:59:57.176 Df Hera[25864:128b9] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x105d15720 com.apple.frontboard.systemappservices> sent handshake
+2026-12-23 11:59:57.176 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferenceClientSettingsExtension on FBSSceneClientSettings
+2026-12-23 11:59:57.177 Df Hera[25864:128b9] [com.apple.runningboard:general] Added observer for process assertions expiration warning: <_RBSExpirationWarningClient: 0x10a091660>
+2026-12-23 11:59:57.177 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UIHomeAffordanceHostSceneSettings> on FBSSceneSettings
+2026-12-23 11:59:57.177 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISystemShellSceneHostingEnvironmentSettings on FBSSceneSettings
+2026-12-23 11:59:57.178 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneRenderingEnvironmentSettings on FBSSceneSettings
+2026-12-23 11:59:57.178 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneRenderingEnvironmentClientSettings> on FBSSceneClientSettings
+2026-12-23 11:59:57.178 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneTransitioningHostSettings> on FBSSceneSettings
+2026-12-23 11:59:57.178 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneFocusSystemSettings> on FBSSceneSettings
+2026-12-23 11:59:57.178 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationSettingsExtension on FBSSceneSettings
+2026-12-23 11:59:57.178 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationClientSettingsExtension on FBSSceneClientSettings
+2026-12-23 11:59:57.179 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneWindowingControlClientSettings on FBSSceneClientSettings
+2026-12-23 11:59:57.179 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingContentSizePreferenceClientSettings> on FBSSceneClientSettings
+2026-12-23 11:59:57.179 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneHostingTraitCollectionPropagationSettings on FBSSceneSettings
+2026-12-23 11:59:57.179 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationSettings> on FBSSceneSettings
+2026-12-23 11:59:57.180 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationClientSettings> on FBSSceneClientSettings
+2026-12-23 11:59:57.180 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingEventDeferringSettings> on FBSSceneSettings
+2026-12-23 11:59:57.181 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneSettings
+2026-12-23 11:59:57.181 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneClientSettings
+2026-12-23 11:59:57.181 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingViewControllerPreferencePropagationClientSettings> on FBSSceneClientSettings
+2026-12-23 11:59:57.181 Df Hera[25864:128c6] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneZoomTransitionSettings> on FBSSceneSettings
+2026-12-23 11:59:57.182 Df Hera[25864:128d2] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneSettingsCore on FBSSceneSettings
+2026-12-23 11:59:57.182 Df Hera[25864:128b9] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x105dbe580> for initial
+2026-12-23 11:59:57.182 Df Hera[25864:128b9] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x105dbe580> for CADisplay KVO
+2026-12-23 11:59:57.183 Df Hera[25864:128d2] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneClientSettingsCore on FBSSceneClientSettings
+2026-12-23 11:59:57.184 Df Hera[25864:128b9] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 1, category name = (null)
+2026-12-23 11:59:57.185 Df Hera[25864:128b9] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 0, category name = (null)
+2026-12-23 11:59:57.185 Df Hera[25864:128d2] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneSettings setting counterpart class: UIApplicationSceneSettings
+2026-12-23 11:59:57.186 Df Hera[25864:128d2] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneClientSettings setting counterpart class: UIApplicationSceneClientSettings
+2026-12-23 11:59:57.186 Df Hera[25864:128d2] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneTransitionContextCore on FBSSceneTransitionContext
+2026-12-23 11:59:57.190 Df Hera[25864:128b9] [com.apple.dt.xctest:Default] Registering for test daemon availability notify post.
+2026-12-23 11:59:57.190 Df Hera[25864:128b9] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 11:59:57.191 Df Hera[25864:128b9] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 11:59:57.192 Df Hera[25864:128b9] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 11:59:57.192 Df Hera[25864:128b9] [com.apple.UIKit:Application] Deactivation reason added: 11; deactivation reasons: 1024 -> 3072; animating application lifecycle event: 0
+2026-12-23 11:59:57.194 Df Hera[25864:128b9] [com.apple.UIKit:Application] Deactivation reason removed: 10; deactivation reasons: 3072 -> 2048; animating application lifecycle event: 0
+2026-12-23 11:59:57.195 Df Hera[25864:128b9] [com.apple.UIKit:EventBus] Event Timing Profile for Touch: not found, path="/System/Library/EventTimingProfiles/Sim.Touch.plist"
+2026-12-23 11:59:57.195 Df Hera[25864:128b9] [com.apple.UIKit:EventBus] Event Timing Profile for Pencil: not found, path="/System/Library/EventTimingProfiles/Sim.Pencil.plist"
+2026-12-23 11:59:57.195 Df Hera[25864:128b9] [com.apple.UIKit:UpdateScheduler] Selected display: name=LCD (PurpleMain), id=1
+2026-12-23 11:59:57.200 Df Hera[25864:128b9] [com.apple.xpc:connection] [0x105dbebc0] activating connection: mach=true listener=false peer=false name=com.apple.lsd.mapdb
+2026-12-23 11:59:57.262 Df Hera[25864:128b9] [com.apple.BoardServices:XPCErrors] [C:2] Alloc com.apple.backboard.hid-services.xpc
+2026-12-23 11:59:57.262 Df Hera[25864:128b9] [com.apple.xpc:connection] [0x105dbee40] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-23 11:59:57.264 Df Hera[25864:128d1] [com.apple.BackBoard:EventDelivery] BKSHIDEventDeliveryManager - connection activation
+2026-12-23 11:59:57.264 Df Hera[25864:128b9] [com.apple.app_launch_measurement:ApplicationLaunch] alm_acquire_pageins_recording_assertion: acquired pageins recording assertion!
+2026-12-23 11:59:57.266 Df Hera[25864:128b9] [com.apple.UIKit:BackgroundTask] Will add backgroundTask with taskName: Persistent SceneSession Map Update, expirationHandler: <__NSGlobalBlock__: 0x1e7aac398>
+2026-12-23 11:59:57.267 Df Hera[25864:128b9] [com.apple.UIKit:BackgroundTask] Reusing background assertion <BKSProcessAssertion: 0x105dc08c0>
+2026-12-23 11:59:57.267 Df Hera[25864:128b9] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x105dc08c0>
+2026-12-23 11:59:57.267 Df Hera[25864:128b9] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x10a231cc0>: taskID = 2, taskName = Persistent SceneSession Map Update, creationTime = 1163 (elapsed = 0).
+2026-12-23 11:59:57.267 Df Hera[25864:128b9] [com.apple.UIKit:Application] Deactivation reason added: 5; deactivation reasons: 2048 -> 2080; animating application lifecycle event: 1
+2026-12-23 11:59:57.267 Df Hera[25864:128b9] [com.apple.UIKit:InterfaceStyle] Should send trait collection or coordinate space update, interface style 1 -> 1, <UIWindowScene: 0x10562af70> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:57.268 Df Hera[25864:128b9] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10562af70> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:57.268 Df Hera[25864:128b9] [com.apple.UIKit:HomeAffordanceObservation] Initializing: <_UIHomeAffordanceSceneNotifier: 0x10a22d340>; with scene: <UIWindowScene: 0x10562af70>
+2026-12-23 11:59:57.268 Df Hera[25864:128b9] [com.apple.BacklightServices:scenes] 0x10a37ced0 setDelegate:<0x10a37c060 _UIBacklightEnvironment> hasDelegate:YES for environment:sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:57.269 Df Hera[25864:128b9] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10562af70> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:57.269 Df Hera[25864:128b9] [com.apple.UIKit:EventDeferring] [0x10a22c5b0] Initialized with scene: <UIWindowScene: 0x10562af70>; behavior: <_UIEventDeferringBehavior_iOS: 0x10a0e5640>; availableForProcess: 1, systemShellManagesKeyboardFocus: 1
+2026-12-23 11:59:57.270 Df Hera[25864:128d1] [com.apple.BackBoard:EventDelivery] BKSHIDEventObserver - connection activation
+2026-12-23 11:59:57.270 Df Hera[25864:128b9] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x10a1cab20; process scope; status: target> was:none
+2026-12-23 11:59:57.270 Df Hera[25864:128b9] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to LastOneWins
+2026-12-23 11:59:57.270 Df Hera[25864:128b9] [com.apple.UIKit:KeyWindow] Scene target of keyboard event deferring environment did change: 1; scene: UIWindowScene: 0x10562af70; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:57.270 Df Hera[25864:128b9] [com.apple.UIKit:EventDeferring] [0x10a22c5b0] Scene target of event deferring environments did update: scene: 0x10562af70; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-23 11:59:57.270 Df Hera[25864:128b9] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x10562af70; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:57.270 Df Hera[25864:128b9] [com.apple.UIKit:KeyWindow] Stack[KeyWindow] 0x10a37cf90: Taking no further action for migration from LastOneWins -> SystemShellManaged as there are no scenes
+2026-12-23 11:59:57.270 Df Hera[25864:128b9] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to SystemShellManaged
+2026-12-23 11:59:57.270 Df Hera[25864:128b9] [com.apple.UIKit:KeyWindow] Key window needs update: 0; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x10562af70; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x0; reason: UIWindowScene: 0x10562af70: Window scene became target of keyboard environment
+2026-12-23 11:59:57.270 Df Hera[25864:128b9] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10562af70> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:57.270 Df Hera[25864:128b9] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10562af70> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:57.271 Df Hera[25864:128b9] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10562af70> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:57.299 Df Hera[25864:128b9] [com.apple.UIKit:Orientation] <UIWindowScene: 0x10562af70> (4113098D-365D-4D28-A230-E22BBD7C8CCA) Scene updated orientation preferences: none -> ( Pu Ll Lr )
+2026-12-23 11:59:57.306 Df Hera[25864:128b9] [com.apple.UIKit:KeyWindow] Key window API is scene-level: YES
+2026-12-23 11:59:57.306 Df Hera[25864:128b9] [com.apple.UIKit:KeyWindow] UIWindowScene: 0x10562af70: Window became key in scene: UIWindow: 0x10a1cc400; contextId: 0xA8E38FB2: reason: UIWindowScene: 0x10562af70: Window requested to become key in scene: 0x10a1cc400
+2026-12-23 11:59:57.306 Df Hera[25864:128b9] [com.apple.UIKit:KeyWindow] Key window needs update: 1; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x10562af70; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x10a1cc400; reason: UIWindowScene: 0x10562af70: Window requested to become key in scene: 0x10a1cc400
+2026-12-23 11:59:57.306 Df Hera[25864:128b9] [com.apple.UIKit:KeyWindow] Window did become application key: UIWindow: 0x10a1cc400; contextId: 0xA8E38FB2; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:57.306 Df Hera[25864:128b9] [com.apple.UIKit:EventDeferring] [0x10a22c5b0] Begin local event deferring requested for token: 0x10a1c8360; environments: 1; reason: UIWindowScene: 0x10562af70: Begin event deferring in keyboardFocus for window: 0x10a1cc400
+2026-12-23 11:59:57.308 Df Hera[25864:128d9] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x10a1cab20; token: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA; status: ancestor> was:target
+2026-12-23 11:59:57.308 Df Hera[25864:128b9] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10562af70> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:57.308 Df Hera[25864:128b9] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:57.309 Df Hera[25864:128b9] [com.apple.UIKit:Application] Ignoring already applied deactivation reason: 5; deactivation reasons: 2080
+2026-12-23 11:59:57.309 Df Hera[25864:128b9] [com.apple.UIKit:Application] Deactivation reason added: 12; deactivation reasons: 2080 -> 6176; animating application lifecycle event: 1
+2026-12-23 11:59:57.309 Df Hera[25864:128b9] [com.apple.UIKit:Application] Deactivation reason removed: 11; deactivation reasons: 6176 -> 4128; animating application lifecycle event: 1
+2026-12-23 11:59:57.309 Df Hera[25864:128b9] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneIntelligenceSupportSettings> on FBSSceneSettings
+2026-12-23 11:59:57.309 Df Hera[25864:128d9] [com.apple.UIIntelligenceSupport:xpc] establishing connection to agent
+2026-12-23 11:59:57.310 Df Hera[25864:128b9] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10562af70> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:57.310 Df Hera[25864:128d9] [com.apple.xpc:session] [0x105dc1db0] Session created.
+2026-12-23 11:59:57.310 Df Hera[25864:128d9] [com.apple.xpc:session] [0x105dc1db0] Session created from connection [0x10a3bd040]
+2026-12-23 11:59:57.310 Df Hera[25864:128d9] [com.apple.xpc:connection] [0x10a3bd040] activating connection: mach=true listener=false peer=false name=com.apple.uiintelligencesupport.agent
+2026-12-23 11:59:57.310 Df Hera[25864:128d9] [com.apple.xpc:session] [0x105dc1db0] Session activated
+2026-12-23 11:59:57.313 A  Hera[25864:128b9] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-23 11:59:57.406 Df Hera[25864:128d9] [com.apple.xpc:connection] [0x10a3bd400] activating connection: mach=true listener=false peer=false name=com.apple.fontservicesd
+2026-12-23 11:59:57.469 Df Hera[25864:128b9] [com.apple.UIKit:Orientation] <UIWindowScene: 0x10562af70> (4113098D-365D-4D28-A230-E22BBD7C8CCA) Scene updated orientation preferences: ( Pu Ll Lr ) -> ( Pu )
+2026-12-23 11:59:57.651 Df Hera[25864:128b9] [PrototypeTools:domain] Not observing PTDefaults on customer install.
+2026-12-23 11:59:57.791 Df Hera[25864:128d2] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 2
+2026-12-23 11:59:57.791 Df Hera[25864:128d2] [com.apple.UIKit:BackgroundTask] Ending task with identifier 2 and description: <_UIBackgroundTaskInfo: 0x10a231cc0>: taskID = 2, taskName = Persistent SceneSession Map Update, creationTime = 1163 (elapsed = 1), _expireHandler: <__NSGlobalBlock__: 0x1e7aac398>
+2026-12-23 11:59:57.792 Df Hera[25864:128d2] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x105dc08c0> (used by background task with identifier 2: <_UIBackgroundTaskInfo: 0x10a231cc0>: taskID = 2, taskName = Persistent SceneSession Map Update, creationTime = 1163 (elapsed = 1))
+2026-12-23 11:59:57.848 Df Hera[25864:128b9] [com.apple.xpc:connection] [0x10c674140] activating connection: mach=true listener=false peer=false name=com.apple.IOSurface.Remote
+2026-12-23 11:59:57.856 Df Hera[25864:128b9] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [83806E88-1DDF-48F9-AF54-4EDD924D6BC8] (reporting strategy default)>
+2026-12-23 11:59:57.856 Df Hera[25864:128b9] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [8255E016-8213-4F35-AE24-7CE7B431EFB9] (reporting strategy default)>
+2026-12-23 11:59:57.856 Df Hera[25864:128b9] [com.apple.network:activity] Set activity <nw_activity 50:1 [83806E88-1DDF-48F9-AF54-4EDD924D6BC8] (reporting strategy default)> as the global parent
+2026-12-23 11:59:57.856 Df Hera[25864:128b9] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 1
+2026-12-23 11:59:57.857 Df Hera[25864:128b9] [com.apple.UIKit:BackgroundTask] Ending task with identifier 1 and description: <_UIBackgroundTaskInfo: 0x109c24c40>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1163 (elapsed = 1), _expireHandler: (null)
+2026-12-23 11:59:57.857 Df Hera[25864:128b9] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x105dc08c0> (used by background task with identifier 1: <_UIBackgroundTaskInfo: 0x109c24c40>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1163 (elapsed = 1))
+2026-12-23 11:59:57.857 Df Hera[25864:128b9] [com.apple.UIKit:BackgroundTask] Will invalidate assertion: <BKSProcessAssertion: 0x105dc08c0> for task identifier: 1
+2026-12-23 11:59:57.858 A  Hera[25864:128d2] (RunningBoardServices) didChangeInheritances
+2026-12-23 11:59:57.862 A  Hera[25864:128c3] (RunningBoardServices) didChangeInheritances
+2026-12-23 11:59:57.941 A  Hera[25864:128d2] (RunningBoardServices) didChangeInheritances
+2026-12-23 11:59:58.331 A  Hera[25864:128d2] (RunningBoardServices) didChangeInheritances
+2026-12-23 11:59:59.435 Df Hera[25864:128b9] [com.apple.UIKit:UpdateScheduler] Target list changed: <CADisplay:LCD PurpleMain>
+2026-12-23 11:59:59.533 Df Hera[25864:128b9] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:59.533 Df Hera[25864:128b9] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10562af70> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:59.534 Df Hera[25864:128b9] [com.apple.BackgroundTasks:Framework] Handling app launch
+2026-12-23 11:59:59.541 Df Hera[25864:128b9] [com.apple.UIKit:EventDeferring] [0x10a22c5b0] Scene target of event deferring environments did update: scene: 0x10562af70; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-23 11:59:59.541 Df Hera[25864:128b9] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x10562af70; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:59.542 Df Hera[25864:128b9] [com.apple.Accessibility:AXCommon] Read Per-App on Init: Smart invert = (null)
+2026-12-23 11:59:59.585 Df Hera[25864:128b9] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10562af70> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 11:59:59.587 Df Hera[25864:128b9] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 11:59:59.588 Df Hera[25864:128b9] [com.apple.UIKit:Application] Deactivation reason removed: 12; deactivation reasons: 4128 -> 32; animating application lifecycle event: 1
+2026-12-23 11:59:59.588 Df Hera[25864:128b9] [com.apple.KeyboardArbiter:Client] Send setDeactivating: N (-DeactivationReason:SuspendedEventsOnly)
+2026-12-23 11:59:59.596 Df Hera[25864:128b9] [com.apple.UIKit:Application] Deactivation reason removed: 5; deactivation reasons: 32 -> 0; animating application lifecycle event: 0
+2026-12-23 12:00:00.137 Df Hera[25864:128b9] [com.apple.KeyboardArbiter:Client] startConnection
+2026-12-23 12:00:00.139 Df Hera[25864:128b9] [com.apple.xpc:connection] [0x10b1b1180] activating connection: mach=true listener=false peer=false name=com.apple.UIKit.KeyboardManagement.hosted
+2026-12-23 12:00:00.816 E  Hera[25864:128b9] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
+2026-12-23 12:00:00.817 F  Hera[25864:128b9] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
+2026-12-23 12:00:00.817 A  Hera[25864:128b9] (libsystem_trace.dylib) Activity for state dumps
+2026-12-23 12:00:01.046 Df Hera[25864:128b9] [com.apple.xpc:connection] [0x10ec23980] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 12:00:01.048 Df Hera[25864:128b9] [com.apple.xpc:connection] [0x10ec23c00] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 12:00:01.048 Df Hera[25864:128b9] [com.apple.xpc:connection] [0x10ec23e80] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 12:00:01.209 Df Hera[25864:128b9] [com.apple.renderbox:misc] RBDevice: initialized bg state: false
+2026-12-23 12:00:01.257 Sd Hera[25864:0] (5D2EB44C-B19F-33B2-80E2-49E58992F4C5) IOHIDManager State
+{
+    DispatchQueue = 0;
+    RunLoop = 1;
+    createOptions = 0;
+    isOpen = 0;
+    openOptions = 0;
+}
+2026-12-23 12:00:01.261 Df Hera[25864:128b9] [com.apple.UIKit:Orientation] <UIWindowScene: 0x10562af70> (4113098D-365D-4D28-A230-E22BBD7C8CCA) Scene updated orientation preferences: ( Pu ) -> ( Pu Ll Lr )
+2026-12-23 12:00:01.267 Df Hera[25864:128b9] [com.apple.KeyboardArbiter:Client] handleKeyboardChange: set currentKeyboard:N (wasKeyboard:N)
+2026-12-23 12:00:01.281 Df Hera[25864:128b9] [com.apple.UIKit:KeyboardSceneDelegate] forceReloadInputViews
+2026-12-23 12:00:01.282 Df Hera[25864:128b9] [com.apple.UIKit:KeyboardSceneDelegate] Reloading input views for key-window scene responder: <(null): 0x0; > force:Y
+2026-12-23 12:00:01.284 Df Hera[25864:128b9] [com.apple.UIKit:KeyboardArbiterClientLog] isWritingToolsHandlingKeyboardTracking:Y (WT ready:Y, Arbiter ready:Y)
+2026-12-23 12:00:01.315 Sd Hera[25864:0] (3A614B37-C503-3708-A995-9351FFFFCEB7) UAUserActivity
+UAUserActivityManager supportsActivityContinuation=YES isEnabled=YES serverPid=0 PROJECT:UserActivity-551
+2026-12-23 12:00:03.238 Df Hera[25864:128b9] [com.apple.network:activity] <nw_activity 50:1 [83806E88-1DDF-48F9-AF54-4EDD924D6BC8] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 8551ms
+2026-12-23 12:00:03.238 Df Hera[25864:128b9] [com.apple.network:activity] <nw_activity 50:2 [8255E016-8213-4F35-AE24-7CE7B431EFB9] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 8551ms
+2026-12-23 12:00:03.238 Df Hera[25864:128b9] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [83806E88-1DDF-48F9-AF54-4EDD924D6BC8] (global parent) (reporting strategy default) complete (reason success)>
+2026-12-23 12:00:03.238 Df Hera[25864:128b9] [com.apple.network:activity] Unset the global parent activity
+2026-12-23 12:00:03.238 Df Hera[25864:128b9] [com.apple.app_launch_measurement:ApplicationLaunch] alm_release_pageins_recording_assertion: releasing pageins recording assertion
+2026-12-23 12:00:48.936 Df Hera[25864:128b9] [com.apple.KeyboardArbiter:Client] RX sceneBecameFocused:(null)
+2026-12-23 12:02:11.423 Df Hera[28379:146eb] [com.apple.xpc:connection] [0x103848670] activating connection: mach=true listener=false peer=false name=com.apple.cfprefsd.daemon
+2026-12-23 12:02:11.437 Df Hera[28379:146eb] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-23 12:02:11.446 Df Hera[28379:146eb] [com.apple.UserNotifications:Connections] [at.binisoft.hera] Creating a user notification center
+2026-12-23 12:02:11.446 Df Hera[28379:14704] [com.apple.TipKit:TipKit • Log] Tips configuring shared environment
+2026-12-23 12:02:11.753 Df Hera[28379:14707] [com.apple.TipKit:TipKit • Datastore] MiniTipsDatastore(id: com.apple.tipkit.shared) did load at: /Users/runner/Library/Developer/CoreSimulator/Devices/74815C59-F2D8-41E2-BEEC-1E9FF785356A/data/Containers/Data/Application/130E95FF-82B5-47F3-94C8-442CF7F8C37C/Library/Application Support/.tipkit
+2026-12-23 12:02:13.548 Df Hera[28379:146eb] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+2026-12-23 12:02:13.549 Df Hera[28379:146eb] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+2026-12-23 12:02:13.574 Df Hera[28379:146eb] [com.apple.runningboard:connection] Initializing connection
+2026-12-23 12:02:13.575 Df Hera[28379:146eb] [com.apple.runningboard:process] Removing all cached process handles
+2026-12-23 12:02:13.576 Df Hera[28379:14721] [com.apple.runningboard:connection] Sending handshake request attempt #1 to server
+2026-12-23 12:02:13.576 Df Hera[28379:14721] [com.apple.runningboard:connection] Creating connection to com.apple.runningboard
+2026-12-23 12:02:13.577 Df Hera[28379:14721] [com.apple.xpc:connection] [0x1041bde00] activating connection: mach=true listener=false peer=false name=com.apple.runningboard
+2026-12-23 12:02:13.580 A  Hera[28379:14708] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:02:13.582 Df Hera[28379:14721] [com.apple.runningboard:connection] Handshake succeeded
+2026-12-23 12:02:13.582 Df Hera[28379:14721] [com.apple.runningboard:connection] Identity resolved as app<at.binisoft.hera((null))>
+2026-12-23 12:02:13.695 A  Hera[28379:14721] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-23 12:02:13.698 Df Hera[28379:14708] [com.apple.UIKit:BackgroundTask] Creating new assertion because there is no existing background assertion.
+2026-12-23 12:02:13.698 Df Hera[28379:14707] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-23 12:02:13.698 Df Hera[28379:14708] [com.apple.UIKit:BackgroundTask] Creating new background assertion
+2026-12-23 12:02:13.699 Df Hera[28379:14708] [com.apple.UIKit:BackgroundTask] Created new background assertion <BKSProcessAssertion: 0x1041c4820>
+2026-12-23 12:02:13.699 Df Hera[28379:14707] [com.apple.xpc:connection] [0x1041be300] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-23 12:02:13.699 Df Hera[28379:14708] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x1041c4820>
+2026-12-23 12:02:13.700 Df Hera[28379:14708] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x108028b00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1300 (elapsed = 0).
+2026-12-23 12:02:13.700 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UIApplicationSceneKeyboardSettings on FBSSceneSettings
+2026-12-23 12:02:13.701 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneOcclusionSettings> on FBSSceneSettings
+2026-12-23 12:02:13.701 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneInterfaceProtectionSettings> on FBSSceneSettings
+2026-12-23 12:02:13.702 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferencesHostSettingsExtension on FBSSceneSettings
+2026-12-23 12:02:13.703 Df Hera[28379:146eb] [com.apple.UIKit:Application] Deactivation reason added: 10; deactivation reasons: 0 -> 1024; animating application lifecycle event: 0
+2026-12-23 12:02:13.705 Df Hera[28379:146eb] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.open
+2026-12-23 12:02:13.707 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneSafeAreaSettingsExtension on FBSSceneSettings
+2026-12-23 12:02:13.707 Df Hera[28379:146eb] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.workspace-service
+2026-12-23 12:02:13.708 Df Hera[28379:146eb] [com.apple.FrontBoard:Common] FBSWorkspace registering source: com.apple.frontboard.systemappservices
+2026-12-23 12:02:13.709 Df Hera[28379:146eb] [com.apple.FrontBoard:Common] FBSWorkspace connected to endpoint : <BSServiceConnectionEndpoint: 0x1084e9900; target: com.apple.frontboard.systemappservices; service: com.apple.frontboard.workspace-service>
+2026-12-23 12:02:13.709 Df Hera[28379:146eb] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x104114fa0 com.apple.frontboard.systemappservices> attempting immediate handshake from activate
+2026-12-23 12:02:13.709 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferenceClientSettingsExtension on FBSSceneClientSettings
+2026-12-23 12:02:13.709 Df Hera[28379:146eb] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x104114fa0 com.apple.frontboard.systemappservices> sent handshake
+2026-12-23 12:02:13.710 Df Hera[28379:146eb] [com.apple.runningboard:general] Added observer for process assertions expiration warning: <_RBSExpirationWarningClient: 0x1084e9ca0>
+2026-12-23 12:02:13.710 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UIHomeAffordanceHostSceneSettings> on FBSSceneSettings
+2026-12-23 12:02:13.710 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISystemShellSceneHostingEnvironmentSettings on FBSSceneSettings
+2026-12-23 12:02:13.711 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneRenderingEnvironmentSettings on FBSSceneSettings
+2026-12-23 12:02:13.712 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneRenderingEnvironmentClientSettings> on FBSSceneClientSettings
+2026-12-23 12:02:13.713 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneTransitioningHostSettings> on FBSSceneSettings
+2026-12-23 12:02:13.713 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneFocusSystemSettings> on FBSSceneSettings
+2026-12-23 12:02:13.715 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationSettingsExtension on FBSSceneSettings
+2026-12-23 12:02:13.715 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationClientSettingsExtension on FBSSceneClientSettings
+2026-12-23 12:02:13.715 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneWindowingControlClientSettings on FBSSceneClientSettings
+2026-12-23 12:02:13.715 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingContentSizePreferenceClientSettings> on FBSSceneClientSettings
+2026-12-23 12:02:13.716 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneHostingTraitCollectionPropagationSettings on FBSSceneSettings
+2026-12-23 12:02:13.717 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationSettings> on FBSSceneSettings
+2026-12-23 12:02:13.718 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationClientSettings> on FBSSceneClientSettings
+2026-12-23 12:02:13.718 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingEventDeferringSettings> on FBSSceneSettings
+2026-12-23 12:02:13.719 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneSettings
+2026-12-23 12:02:13.720 Df Hera[28379:146eb] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x1041be580> for initial
+2026-12-23 12:02:13.720 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneClientSettings
+2026-12-23 12:02:13.720 Df Hera[28379:146eb] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x1041be580> for CADisplay KVO
+2026-12-23 12:02:13.721 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingViewControllerPreferencePropagationClientSettings> on FBSSceneClientSettings
+2026-12-23 12:02:13.721 Df Hera[28379:14708] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneZoomTransitionSettings> on FBSSceneSettings
+2026-12-23 12:02:13.723 Df Hera[28379:14721] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneSettingsCore on FBSSceneSettings
+2026-12-23 12:02:13.724 Df Hera[28379:14721] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneClientSettingsCore on FBSSceneClientSettings
+2026-12-23 12:02:13.726 Df Hera[28379:146eb] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 1, category name = (null)
+2026-12-23 12:02:13.727 Df Hera[28379:146eb] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 0, category name = (null)
+2026-12-23 12:02:13.729 Df Hera[28379:14721] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneSettings setting counterpart class: UIApplicationSceneSettings
+2026-12-23 12:02:13.730 Df Hera[28379:14721] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneClientSettings setting counterpart class: UIApplicationSceneClientSettings
+2026-12-23 12:02:13.731 Df Hera[28379:14721] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneTransitionContextCore on FBSSceneTransitionContext
+2026-12-23 12:02:13.734 Df Hera[28379:146eb] [com.apple.dt.xctest:Default] Registering for test daemon availability notify post.
+2026-12-23 12:02:13.734 Df Hera[28379:146eb] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 12:02:13.734 Df Hera[28379:146eb] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 12:02:13.735 Df Hera[28379:146eb] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 12:02:13.738 Df Hera[28379:146eb] [com.apple.UIKit:Application] Deactivation reason added: 11; deactivation reasons: 1024 -> 3072; animating application lifecycle event: 0
+2026-12-23 12:02:13.747 Df Hera[28379:146eb] [com.apple.UIKit:Application] Deactivation reason removed: 10; deactivation reasons: 3072 -> 2048; animating application lifecycle event: 0
+2026-12-23 12:02:13.748 Df Hera[28379:146eb] [com.apple.UIKit:EventBus] Event Timing Profile for Touch: not found, path="/System/Library/EventTimingProfiles/Sim.Touch.plist"
+2026-12-23 12:02:13.749 Df Hera[28379:146eb] [com.apple.UIKit:EventBus] Event Timing Profile for Pencil: not found, path="/System/Library/EventTimingProfiles/Sim.Pencil.plist"
+2026-12-23 12:02:13.749 Df Hera[28379:146eb] [com.apple.UIKit:UpdateScheduler] Selected display: name=LCD (PurpleMain), id=1
+2026-12-23 12:02:13.758 Df Hera[28379:146eb] [com.apple.xpc:connection] [0x1041bebc0] activating connection: mach=true listener=false peer=false name=com.apple.lsd.mapdb
+2026-12-23 12:02:13.969 Df Hera[28379:146eb] [com.apple.BoardServices:XPCErrors] [C:2] Alloc com.apple.backboard.hid-services.xpc
+2026-12-23 12:02:13.969 Df Hera[28379:146eb] [com.apple.xpc:connection] [0x1041bee40] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-23 12:02:13.971 Df Hera[28379:1472f] [com.apple.BackBoard:EventDelivery] BKSHIDEventDeliveryManager - connection activation
+2026-12-23 12:02:13.973 Df Hera[28379:146eb] [com.apple.app_launch_measurement:ApplicationLaunch] alm_acquire_pageins_recording_assertion: acquired pageins recording assertion!
+2026-12-23 12:02:13.979 Df Hera[28379:146eb] [com.apple.UIKit:Application] Deactivation reason added: 5; deactivation reasons: 2048 -> 2080; animating application lifecycle event: 1
+2026-12-23 12:02:13.980 Df Hera[28379:146eb] [com.apple.UIKit:InterfaceStyle] Should send trait collection or coordinate space update, interface style 1 -> 1, <UIWindowScene: 0x10383cae0> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:02:13.981 Df Hera[28379:146eb] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10383cae0> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:02:13.981 Df Hera[28379:146eb] [com.apple.UIKit:HomeAffordanceObservation] Initializing: <_UIHomeAffordanceSceneNotifier: 0x108680620>; with scene: <UIWindowScene: 0x10383cae0>
+2026-12-23 12:02:13.981 Df Hera[28379:146eb] [com.apple.BacklightServices:scenes] 0x1087d0d20 setDelegate:<0x1087d0ba0 _UIBacklightEnvironment> hasDelegate:YES for environment:sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:02:13.982 Df Hera[28379:146eb] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10383cae0> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:02:13.983 Df Hera[28379:146eb] [com.apple.UIKit:EventDeferring] [0x1086817a0] Initialized with scene: <UIWindowScene: 0x10383cae0>; behavior: <_UIEventDeferringBehavior_iOS: 0x108539720>; availableForProcess: 1, systemShellManagesKeyboardFocus: 1
+2026-12-23 12:02:13.986 Df Hera[28379:14707] [com.apple.BackBoard:EventDelivery] BKSHIDEventObserver - connection activation
+2026-12-23 12:02:13.986 Df Hera[28379:146eb] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x1086713e0; process scope; status: target> was:none
+2026-12-23 12:02:13.986 Df Hera[28379:146eb] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to LastOneWins
+2026-12-23 12:02:13.987 Df Hera[28379:146eb] [com.apple.UIKit:KeyWindow] Scene target of keyboard event deferring environment did change: 1; scene: UIWindowScene: 0x10383cae0; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:02:13.987 Df Hera[28379:146eb] [com.apple.UIKit:EventDeferring] [0x1086817a0] Scene target of event deferring environments did update: scene: 0x10383cae0; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-23 12:02:13.987 Df Hera[28379:146eb] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x10383cae0; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:02:13.987 Df Hera[28379:146eb] [com.apple.UIKit:KeyWindow] Stack[KeyWindow] 0x1087d0f90: Taking no further action for migration from LastOneWins -> SystemShellManaged as there are no scenes
+2026-12-23 12:02:13.987 Df Hera[28379:146eb] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to SystemShellManaged
+2026-12-23 12:02:13.987 Df Hera[28379:146eb] [com.apple.UIKit:KeyWindow] Key window needs update: 0; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x10383cae0; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x0; reason: UIWindowScene: 0x10383cae0: Window scene became target of keyboard environment
+2026-12-23 12:02:13.988 Df Hera[28379:146eb] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10383cae0> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:02:13.988 Df Hera[28379:146eb] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10383cae0> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:02:13.991 Df Hera[28379:146eb] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10383cae0> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:02:14.067 Df Hera[28379:146eb] [com.apple.UIKit:Orientation] <UIWindowScene: 0x10383cae0> (4113098D-365D-4D28-A230-E22BBD7C8CCA) Scene updated orientation preferences: none -> ( Pu Ll Lr )
+2026-12-23 12:02:14.075 Df Hera[28379:146eb] [com.apple.UIKit:KeyWindow] Key window API is scene-level: YES
+2026-12-23 12:02:14.077 Df Hera[28379:146eb] [com.apple.UIKit:KeyWindow] UIWindowScene: 0x10383cae0: Window became key in scene: UIWindow: 0x108624400; contextId: 0x793A29C4: reason: UIWindowScene: 0x10383cae0: Window requested to become key in scene: 0x108624400
+2026-12-23 12:02:14.077 Df Hera[28379:146eb] [com.apple.UIKit:KeyWindow] Key window needs update: 1; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x10383cae0; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x108624400; reason: UIWindowScene: 0x10383cae0: Window requested to become key in scene: 0x108624400
+2026-12-23 12:02:14.077 Df Hera[28379:146eb] [com.apple.UIKit:KeyWindow] Window did become application key: UIWindow: 0x108624400; contextId: 0x793A29C4; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:02:14.077 Df Hera[28379:146eb] [com.apple.UIKit:EventDeferring] [0x1086817a0] Begin local event deferring requested for token: 0x1086701e0; environments: 1; reason: UIWindowScene: 0x10383cae0: Begin event deferring in keyboardFocus for window: 0x108624400
+2026-12-23 12:02:14.079 Df Hera[28379:146eb] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10383cae0> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:02:14.080 Df Hera[28379:14708] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x1086713e0; token: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA; status: ancestor> was:target
+2026-12-23 12:02:14.083 Df Hera[28379:146eb] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:02:14.084 Df Hera[28379:146eb] [com.apple.UIKit:Application] Ignoring already applied deactivation reason: 5; deactivation reasons: 2080
+2026-12-23 12:02:14.084 Df Hera[28379:146eb] [com.apple.UIKit:Application] Deactivation reason added: 12; deactivation reasons: 2080 -> 6176; animating application lifecycle event: 1
+2026-12-23 12:02:14.084 Df Hera[28379:146eb] [com.apple.UIKit:Application] Deactivation reason removed: 11; deactivation reasons: 6176 -> 4128; animating application lifecycle event: 1
+2026-12-23 12:02:14.084 Df Hera[28379:146eb] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneIntelligenceSupportSettings> on FBSSceneSettings
+2026-12-23 12:02:14.087 Df Hera[28379:146eb] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10383cae0> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:02:14.091 Df Hera[28379:14708] [com.apple.UIIntelligenceSupport:xpc] establishing connection to agent
+2026-12-23 12:02:14.094 Df Hera[28379:14708] [com.apple.xpc:session] [0x1041c5db0] Session created.
+2026-12-23 12:02:14.094 Df Hera[28379:14708] [com.apple.xpc:session] [0x1041c5db0] Session created from connection [0x109410a00]
+2026-12-23 12:02:14.094 Df Hera[28379:14708] [com.apple.xpc:connection] [0x109410a00] activating connection: mach=true listener=false peer=false name=com.apple.uiintelligencesupport.agent
+2026-12-23 12:02:14.094 A  Hera[28379:146eb] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-23 12:02:14.094 Df Hera[28379:14708] [com.apple.xpc:session] [0x1041c5db0] Session activated
+2026-12-23 12:02:14.446 Df Hera[28379:14707] [com.apple.xpc:connection] [0x109411400] activating connection: mach=true listener=false peer=false name=com.apple.fontservicesd
+2026-12-23 12:02:14.720 Df Hera[28379:14708] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 1
+2026-12-23 12:02:14.720 Df Hera[28379:14708] [com.apple.UIKit:BackgroundTask] Ending task with identifier 1 and description: <_UIBackgroundTaskInfo: 0x108028b00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1300 (elapsed = 1), _expireHandler: (null)
+2026-12-23 12:02:14.721 Df Hera[28379:14708] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x1041c4820> (used by background task with identifier 1: <_UIBackgroundTaskInfo: 0x108028b00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1300 (elapsed = 1))
+2026-12-23 12:02:14.721 Df Hera[28379:14708] [com.apple.UIKit:BackgroundTask] Will invalidate assertion: <BKSProcessAssertion: 0x1041c4820> for task identifier: 1
+2026-12-23 12:02:14.772 Df Hera[28379:146eb] [com.apple.UIKit:Orientation] <UIWindowScene: 0x10383cae0> (4113098D-365D-4D28-A230-E22BBD7C8CCA) Scene updated orientation preferences: ( Pu Ll Lr ) -> ( Pu )
+2026-12-23 12:02:14.827 A  Hera[28379:14707] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:02:15.444 Df Hera[28379:146eb] [PrototypeTools:domain] Not observing PTDefaults on customer install.
+2026-12-23 12:02:15.867 Df Hera[28379:146eb] [com.apple.xpc:connection] [0x10aac0140] activating connection: mach=true listener=false peer=false name=com.apple.IOSurface.Remote
+2026-12-23 12:02:15.884 A  Hera[28379:14708] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:02:15.885 Df Hera[28379:146eb] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [633CA47A-F36E-427B-901A-0096EE65E6D3] (reporting strategy default)>
+2026-12-23 12:02:15.885 Df Hera[28379:146eb] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [1BE79BF6-57A2-43F5-8F1A-81156A94C5C4] (reporting strategy default)>
+2026-12-23 12:02:15.885 Df Hera[28379:146eb] [com.apple.network:activity] Set activity <nw_activity 50:1 [633CA47A-F36E-427B-901A-0096EE65E6D3] (reporting strategy default)> as the global parent
+2026-12-23 12:02:15.891 A  Hera[28379:14708] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:02:16.230 A  Hera[28379:14708] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:02:17.213 Df Hera[28379:146eb] [com.apple.UIKit:UpdateScheduler] Target list changed: <CADisplay:LCD PurpleMain>
+2026-12-23 12:02:17.293 Df Hera[28379:146eb] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:02:17.294 Df Hera[28379:146eb] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10383cae0> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:02:17.294 Df Hera[28379:146eb] [com.apple.BackgroundTasks:Framework] Handling app launch
+2026-12-23 12:02:17.296 Df Hera[28379:146eb] [com.apple.UIKit:EventDeferring] [0x1086817a0] Scene target of event deferring environments did update: scene: 0x10383cae0; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-23 12:02:17.296 Df Hera[28379:146eb] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x10383cae0; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:02:17.297 Df Hera[28379:146eb] [com.apple.Accessibility:AXCommon] Read Per-App on Init: Smart invert = (null)
+2026-12-23 12:02:17.333 Df Hera[28379:146eb] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10383cae0> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:02:17.335 Df Hera[28379:146eb] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:02:17.335 Df Hera[28379:146eb] [com.apple.UIKit:Application] Deactivation reason removed: 12; deactivation reasons: 4128 -> 32; animating application lifecycle event: 1
+2026-12-23 12:02:17.335 Df Hera[28379:146eb] [com.apple.KeyboardArbiter:Client] Send setDeactivating: N (-DeactivationReason:SuspendedEventsOnly)
+2026-12-23 12:02:17.341 Df Hera[28379:146eb] [com.apple.UIKit:Application] Deactivation reason removed: 5; deactivation reasons: 32 -> 0; animating application lifecycle event: 0
+2026-12-23 12:02:17.852 Df Hera[28379:146eb] [com.apple.KeyboardArbiter:Client] startConnection
+2026-12-23 12:02:17.853 Df Hera[28379:146eb] [com.apple.xpc:connection] [0x109671f40] activating connection: mach=true listener=false peer=false name=com.apple.UIKit.KeyboardManagement.hosted
+2026-12-23 12:02:18.748 E  Hera[28379:146eb] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
+2026-12-23 12:02:18.749 F  Hera[28379:146eb] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
+2026-12-23 12:02:18.749 A  Hera[28379:146eb] (libsystem_trace.dylib) Activity for state dumps
+2026-12-23 12:02:19.034 Df Hera[28379:146eb] [com.apple.xpc:connection] [0x10d0ced00] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 12:02:19.035 Df Hera[28379:146eb] [com.apple.xpc:connection] [0x10d0cc140] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 12:02:19.035 Df Hera[28379:146eb] [com.apple.xpc:connection] [0x10d0cf200] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 12:02:19.220 Df Hera[28379:146eb] [com.apple.renderbox:misc] RBDevice: initialized bg state: false
+2026-12-23 12:02:19.314 Sd Hera[28379:0] (5D2EB44C-B19F-33B2-80E2-49E58992F4C5) IOHIDManager State
+{
+    DispatchQueue = 0;
+    RunLoop = 1;
+    createOptions = 0;
+    isOpen = 0;
+    openOptions = 0;
+}
+2026-12-23 12:02:19.316 Df Hera[28379:146eb] [com.apple.UIKit:Orientation] <UIWindowScene: 0x10383cae0> (4113098D-365D-4D28-A230-E22BBD7C8CCA) Scene updated orientation preferences: ( Pu ) -> ( Pu Ll Lr )
+2026-12-23 12:02:19.678 Df Hera[28379:146eb] [com.apple.KeyboardArbiter:Client] handleKeyboardChange: set currentKeyboard:N (wasKeyboard:N)
+2026-12-23 12:02:19.687 Df Hera[28379:146eb] [com.apple.UIKit:KeyboardSceneDelegate] forceReloadInputViews
+2026-12-23 12:02:19.687 Df Hera[28379:146eb] [com.apple.UIKit:KeyboardSceneDelegate] Reloading input views for key-window scene responder: <(null): 0x0; > force:Y
+2026-12-23 12:02:19.690 Df Hera[28379:146eb] [com.apple.UIKit:KeyboardArbiterClientLog] isWritingToolsHandlingKeyboardTracking:Y (WT ready:Y, Arbiter ready:Y)
+2026-12-23 12:02:19.713 Sd Hera[28379:0] (3A614B37-C503-3708-A995-9351FFFFCEB7) UAUserActivity
+UAUserActivityManager supportsActivityContinuation=YES isEnabled=YES serverPid=0 PROJECT:UserActivity-551
+2026-12-23 12:02:22.074 Df Hera[28379:146eb] [com.apple.network:activity] <nw_activity 50:1 [633CA47A-F36E-427B-901A-0096EE65E6D3] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 12380ms
+2026-12-23 12:02:22.074 Df Hera[28379:146eb] [com.apple.network:activity] <nw_activity 50:2 [1BE79BF6-57A2-43F5-8F1A-81156A94C5C4] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 12377ms
+2026-12-23 12:02:22.074 Df Hera[28379:146eb] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [633CA47A-F36E-427B-901A-0096EE65E6D3] (global parent) (reporting strategy default) complete (reason success)>
+2026-12-23 12:02:22.074 Df Hera[28379:146eb] [com.apple.network:activity] Unset the global parent activity
+2026-12-23 12:02:22.074 Df Hera[28379:146eb] [com.apple.app_launch_measurement:ApplicationLaunch] alm_release_pageins_recording_assertion: releasing pageins recording assertion
+2026-12-23 12:03:01.689 Df Hera[29802:15547] [com.apple.xpc:connection] [0x104fa08f0] activating connection: mach=true listener=false peer=false name=com.apple.cfprefsd.daemon
+2026-12-23 12:03:01.693 Df Hera[29802:15547] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-23 12:03:01.694 Df Hera[29802:15585] [com.apple.TipKit:TipKit • Log] Tips configuring shared environment
+2026-12-23 12:03:01.697 Df Hera[29802:15547] [com.apple.UserNotifications:Connections] [at.binisoft.hera] Creating a user notification center
+2026-12-23 12:03:01.894 Df Hera[29802:15589] [com.apple.TipKit:TipKit • Datastore] MiniTipsDatastore(id: com.apple.tipkit.shared) did load at: /Users/runner/Library/Developer/CoreSimulator/Devices/74815C59-F2D8-41E2-BEEC-1E9FF785356A/data/Containers/Data/Application/130E95FF-82B5-47F3-94C8-442CF7F8C37C/Library/Application Support/.tipkit
+2026-12-23 12:03:03.173 Df Hera[29802:15547] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+2026-12-23 12:03:03.174 Df Hera[29802:15547] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+2026-12-23 12:03:03.179 Df Hera[29802:15547] [com.apple.runningboard:connection] Initializing connection
+2026-12-23 12:03:03.179 Df Hera[29802:15547] [com.apple.runningboard:process] Removing all cached process handles
+2026-12-23 12:03:03.180 Df Hera[29802:1558a] [com.apple.runningboard:connection] Sending handshake request attempt #1 to server
+2026-12-23 12:03:03.180 Df Hera[29802:1558a] [com.apple.runningboard:connection] Creating connection to com.apple.runningboard
+2026-12-23 12:03:03.180 Df Hera[29802:1558a] [com.apple.xpc:connection] [0x1055bde00] activating connection: mach=true listener=false peer=false name=com.apple.runningboard
+2026-12-23 12:03:03.182 A  Hera[29802:155ff] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:03:03.184 Df Hera[29802:1558a] [com.apple.runningboard:connection] Handshake succeeded
+2026-12-23 12:03:03.184 Df Hera[29802:1558a] [com.apple.runningboard:connection] Identity resolved as app<at.binisoft.hera((null))>
+2026-12-23 12:03:03.210 A  Hera[29802:1558a] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-23 12:03:03.212 Df Hera[29802:15589] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-23 12:03:03.214 Df Hera[29802:15589] [com.apple.xpc:connection] [0x1055bdf40] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-23 12:03:07.570 Df Hera[29802:155ff] [com.apple.UIKit:BackgroundTask] Creating new assertion because there is no existing background assertion.
+2026-12-23 12:03:07.570 Df Hera[29802:155ff] [com.apple.UIKit:BackgroundTask] Creating new background assertion
+2026-12-23 12:03:07.570 Df Hera[29802:155ff] [com.apple.UIKit:BackgroundTask] Created new background assertion <BKSProcessAssertion: 0x1055c4780>
+2026-12-23 12:03:07.571 Df Hera[29802:155ff] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x1055c4780>
+2026-12-23 12:03:07.571 Df Hera[29802:155ff] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x109424b00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1354 (elapsed = 0).
+2026-12-23 12:03:07.572 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UIApplicationSceneKeyboardSettings on FBSSceneSettings
+2026-12-23 12:03:07.575 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneOcclusionSettings> on FBSSceneSettings
+2026-12-23 12:03:07.576 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneInterfaceProtectionSettings> on FBSSceneSettings
+2026-12-23 12:03:07.577 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferencesHostSettingsExtension on FBSSceneSettings
+2026-12-23 12:03:07.578 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneSafeAreaSettingsExtension on FBSSceneSettings
+2026-12-23 12:03:07.579 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferenceClientSettingsExtension on FBSSceneClientSettings
+2026-12-23 12:03:07.579 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UIHomeAffordanceHostSceneSettings> on FBSSceneSettings
+2026-12-23 12:03:07.580 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISystemShellSceneHostingEnvironmentSettings on FBSSceneSettings
+2026-12-23 12:03:07.580 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneRenderingEnvironmentSettings on FBSSceneSettings
+2026-12-23 12:03:07.581 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneRenderingEnvironmentClientSettings> on FBSSceneClientSettings
+2026-12-23 12:03:07.582 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneTransitioningHostSettings> on FBSSceneSettings
+2026-12-23 12:03:07.582 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneFocusSystemSettings> on FBSSceneSettings
+2026-12-23 12:03:07.582 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationSettingsExtension on FBSSceneSettings
+2026-12-23 12:03:07.582 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationClientSettingsExtension on FBSSceneClientSettings
+2026-12-23 12:03:07.582 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneWindowingControlClientSettings on FBSSceneClientSettings
+2026-12-23 12:03:07.582 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingContentSizePreferenceClientSettings> on FBSSceneClientSettings
+2026-12-23 12:03:07.583 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneHostingTraitCollectionPropagationSettings on FBSSceneSettings
+2026-12-23 12:03:07.583 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationSettings> on FBSSceneSettings
+2026-12-23 12:03:07.583 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationClientSettings> on FBSSceneClientSettings
+2026-12-23 12:03:07.584 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingEventDeferringSettings> on FBSSceneSettings
+2026-12-23 12:03:07.584 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneSettings
+2026-12-23 12:03:07.584 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneClientSettings
+2026-12-23 12:03:07.584 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingViewControllerPreferencePropagationClientSettings> on FBSSceneClientSettings
+2026-12-23 12:03:07.584 Df Hera[29802:155ff] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneZoomTransitionSettings> on FBSSceneSettings
+2026-12-23 12:03:07.919 Df Hera[29802:15547] [com.apple.UIKit:Application] Deactivation reason added: 10; deactivation reasons: 0 -> 1024; animating application lifecycle event: 0
+2026-12-23 12:03:07.919 Df Hera[29802:15547] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.open
+2026-12-23 12:03:07.920 Df Hera[29802:15547] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.workspace-service
+2026-12-23 12:03:07.920 Df Hera[29802:15547] [com.apple.FrontBoard:Common] FBSWorkspace registering source: com.apple.frontboard.systemappservices
+2026-12-23 12:03:07.921 Df Hera[29802:15547] [com.apple.FrontBoard:Common] FBSWorkspace connected to endpoint : <BSServiceConnectionEndpoint: 0x10984e280; target: com.apple.frontboard.systemappservices; service: com.apple.frontboard.workspace-service>
+2026-12-23 12:03:07.921 Df Hera[29802:15547] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x105515040 com.apple.frontboard.systemappservices> attempting immediate handshake from activate
+2026-12-23 12:03:07.921 Df Hera[29802:15547] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x105515040 com.apple.frontboard.systemappservices> sent handshake
+2026-12-23 12:03:07.922 Df Hera[29802:15547] [com.apple.runningboard:general] Added observer for process assertions expiration warning: <_RBSExpirationWarningClient: 0x1098d0040>
+2026-12-23 12:03:08.602 Df Hera[29802:15c34] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 1
+2026-12-23 12:03:08.603 Df Hera[29802:15c34] [com.apple.UIKit:BackgroundTask] Ending task with identifier 1 and description: <_UIBackgroundTaskInfo: 0x109424b00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1354 (elapsed = 1), _expireHandler: (null)
+2026-12-23 12:03:08.604 Df Hera[29802:15c34] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x1055c4780> (used by background task with identifier 1: <_UIBackgroundTaskInfo: 0x109424b00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1354 (elapsed = 1))
+2026-12-23 12:03:08.604 Df Hera[29802:15c34] [com.apple.UIKit:BackgroundTask] Will invalidate assertion: <BKSProcessAssertion: 0x1055c4780> for task identifier: 1
+2026-12-23 12:03:09.818 Df Hera[29802:15547] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x1055be580> for initial
+2026-12-23 12:03:09.818 Df Hera[29802:15547] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x1055be580> for CADisplay KVO
+2026-12-23 12:03:09.823 Df Hera[29802:15547] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 1, category name = (null)
+2026-12-23 12:03:09.823 Df Hera[29802:15547] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 0, category name = (null)
+2026-12-23 12:03:09.853 Df Hera[29802:15547] [com.apple.dt.xctest:Default] Registering for test daemon availability notify post.
+2026-12-23 12:03:09.853 Df Hera[29802:15547] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 12:03:09.853 Df Hera[29802:15547] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 12:03:09.853 Df Hera[29802:15547] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 12:03:09.854 Df Hera[29802:15547] [com.apple.UIKit:Application] Deactivation reason added: 11; deactivation reasons: 1024 -> 3072; animating application lifecycle event: 0
+2026-12-23 12:03:09.932 Df Hera[29802:15547] [com.apple.UIKit:Application] Deactivation reason removed: 10; deactivation reasons: 3072 -> 2048; animating application lifecycle event: 0
+2026-12-23 12:03:09.933 Df Hera[29802:15547] [com.apple.UIKit:EventBus] Event Timing Profile for Touch: not found, path="/System/Library/EventTimingProfiles/Sim.Touch.plist"
+2026-12-23 12:03:09.933 Df Hera[29802:15547] [com.apple.UIKit:EventBus] Event Timing Profile for Pencil: not found, path="/System/Library/EventTimingProfiles/Sim.Pencil.plist"
+2026-12-23 12:03:09.934 Df Hera[29802:15547] [com.apple.UIKit:UpdateScheduler] Selected display: name=LCD (PurpleMain), id=1
+2026-12-23 12:03:09.934 Df Hera[29802:15547] [com.apple.BackgroundTasks:Framework] Handling app launch
+2026-12-23 12:03:11.391 Df Hera[29802:15547] [com.apple.xpc:connection] [0x1055bebc0] activating connection: mach=true listener=false peer=false name=com.apple.lsd.mapdb
+2026-12-23 12:03:12.621 A  Hera[29802:15b9f] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:03:12.626 A  Hera[29802:1558a] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:03:12.629 Df Hera[29802:15b9f] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneSettingsCore on FBSSceneSettings
+2026-12-23 12:03:12.630 Df Hera[29802:15b9f] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneClientSettingsCore on FBSSceneClientSettings
+2026-12-23 12:03:12.632 Df Hera[29802:15b9f] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneSettings setting counterpart class: UIApplicationSceneSettings
+2026-12-23 12:03:12.633 Df Hera[29802:15b9f] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneClientSettings setting counterpart class: UIApplicationSceneClientSettings
+2026-12-23 12:03:12.633 Df Hera[29802:15b9f] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneTransitionContextCore on FBSSceneTransitionContext
+2026-12-23 12:03:15.567 Df Hera[29802:15547] [com.apple.BoardServices:XPCErrors] [C:2] Alloc com.apple.backboard.hid-services.xpc
+2026-12-23 12:03:15.567 Df Hera[29802:15547] [com.apple.xpc:connection] [0x1055bee40] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-23 12:03:15.571 Df Hera[29802:15547] [com.apple.app_launch_measurement:ApplicationLaunch] alm_acquire_pageins_recording_assertion: acquired pageins recording assertion!
+2026-12-23 12:03:15.572 A  Hera[29802:15bcb] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:03:15.573 Df Hera[29802:15547] [com.apple.UIKit:Application] Deactivation reason added: 5; deactivation reasons: 2048 -> 2080; animating application lifecycle event: 1
+2026-12-23 12:03:15.574 Df Hera[29802:15547] [com.apple.UIKit:InterfaceStyle] Should send trait collection or coordinate space update, interface style 1 -> 1, <UIWindowScene: 0x104faf830> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:15.576 Df Hera[29802:15547] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104faf830> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:15.576 Df Hera[29802:15547] [com.apple.UIKit:HomeAffordanceObservation] Initializing: <_UIHomeAffordanceSceneNotifier: 0x10a8a5c70>; with scene: <UIWindowScene: 0x104faf830>
+2026-12-23 12:03:15.576 Df Hera[29802:15547] [com.apple.BacklightServices:scenes] 0x10a89e940 setDelegate:<0x10a89e7f0 _UIBacklightEnvironment> hasDelegate:YES for environment:sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:15.577 Df Hera[29802:15547] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104faf830> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:15.577 Df Hera[29802:15547] [com.apple.UIKit:EventDeferring] [0x10a8a5ce0] Initialized with scene: <UIWindowScene: 0x104faf830>; behavior: <_UIEventDeferringBehavior_iOS: 0x1098d3680>; availableForProcess: 1, systemShellManagesKeyboardFocus: 1
+2026-12-23 12:03:16.563 Df Hera[29802:15c34] [com.apple.BackBoard:EventDelivery] BKSHIDEventDeliveryManager - connection activation
+2026-12-23 12:03:16.565 Df Hera[29802:15bcb] [com.apple.BackBoard:EventDelivery] BKSHIDEventObserver - connection activation
+2026-12-23 12:03:16.565 Df Hera[29802:15547] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x1099c1740; process scope; status: target> was:none
+2026-12-23 12:03:16.565 Df Hera[29802:15547] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to LastOneWins
+2026-12-23 12:03:16.565 Df Hera[29802:15547] [com.apple.UIKit:KeyWindow] Scene target of keyboard event deferring environment did change: 1; scene: UIWindowScene: 0x104faf830; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:16.565 Df Hera[29802:15547] [com.apple.UIKit:EventDeferring] [0x10a8a5ce0] Scene target of event deferring environments did update: scene: 0x104faf830; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-23 12:03:16.566 Df Hera[29802:15547] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x104faf830; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:16.566 Df Hera[29802:15547] [com.apple.UIKit:KeyWindow] Stack[KeyWindow] 0x10a89ebe0: Taking no further action for migration from LastOneWins -> SystemShellManaged as there are no scenes
+2026-12-23 12:03:16.566 Df Hera[29802:15547] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to SystemShellManaged
+2026-12-23 12:03:16.566 Df Hera[29802:15547] [com.apple.UIKit:KeyWindow] Key window needs update: 0; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x104faf830; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x0; reason: UIWindowScene: 0x104faf830: Window scene became target of keyboard environment
+2026-12-23 12:03:16.566 Df Hera[29802:15547] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104faf830> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:16.567 Df Hera[29802:15547] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104faf830> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:16.568 Df Hera[29802:15547] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104faf830> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:17.730 Df Hera[29802:15547] [com.apple.UIKit:Orientation] <UIWindowScene: 0x104faf830> (4113098D-365D-4D28-A230-E22BBD7C8CCA) Scene updated orientation preferences: none -> ( Pu Ll Lr )
+2026-12-23 12:03:17.749 Df Hera[29802:15547] [com.apple.UIKit:KeyWindow] Key window API is scene-level: YES
+2026-12-23 12:03:17.750 Df Hera[29802:15547] [com.apple.UIKit:KeyWindow] UIWindowScene: 0x104faf830: Window became key in scene: UIWindow: 0x1099bc400; contextId: 0xC07FA07: reason: UIWindowScene: 0x104faf830: Window requested to become key in scene: 0x1099bc400
+2026-12-23 12:03:17.750 Df Hera[29802:15547] [com.apple.UIKit:KeyWindow] Key window needs update: 1; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x104faf830; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x1099bc400; reason: UIWindowScene: 0x104faf830: Window requested to become key in scene: 0x1099bc400
+2026-12-23 12:03:17.750 Df Hera[29802:15547] [com.apple.UIKit:KeyWindow] Window did become application key: UIWindow: 0x1099bc400; contextId: 0xC07FA07; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:17.750 Df Hera[29802:15547] [com.apple.UIKit:EventDeferring] [0x10a8a5ce0] Begin local event deferring requested for token: 0x1099c15c0; environments: 1; reason: UIWindowScene: 0x104faf830: Begin event deferring in keyboardFocus for window: 0x1099bc400
+2026-12-23 12:03:17.753 Df Hera[29802:15547] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104faf830> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:17.754 Df Hera[29802:15c34] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x1099c1740; token: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA; status: ancestor> was:target
+2026-12-23 12:03:17.754 Df Hera[29802:15547] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:17.754 Df Hera[29802:15547] [com.apple.UIKit:Application] Ignoring already applied deactivation reason: 5; deactivation reasons: 2080
+2026-12-23 12:03:17.755 Df Hera[29802:15547] [com.apple.UIKit:Application] Deactivation reason added: 12; deactivation reasons: 2080 -> 6176; animating application lifecycle event: 1
+2026-12-23 12:03:17.755 Df Hera[29802:15547] [com.apple.UIKit:Application] Deactivation reason removed: 11; deactivation reasons: 6176 -> 4128; animating application lifecycle event: 1
+2026-12-23 12:03:17.756 Df Hera[29802:15547] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneIntelligenceSupportSettings> on FBSSceneSettings
+2026-12-23 12:03:17.761 Df Hera[29802:15c34] [com.apple.UIIntelligenceSupport:xpc] establishing connection to agent
+2026-12-23 12:03:17.762 Df Hera[29802:15c34] [com.apple.xpc:session] [0x1055c7020] Session created.
+2026-12-23 12:03:17.762 Df Hera[29802:15c34] [com.apple.xpc:session] [0x1055c7020] Session created from connection [0x10a9a0a00]
+2026-12-23 12:03:17.762 Df Hera[29802:15c34] [com.apple.xpc:connection] [0x10a9a0a00] activating connection: mach=true listener=false peer=false name=com.apple.uiintelligencesupport.agent
+2026-12-23 12:03:17.762 Df Hera[29802:15c34] [com.apple.xpc:session] [0x1055c7020] Session activated
+2026-12-23 12:03:17.763 Df Hera[29802:15547] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104faf830> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:17.770 A  Hera[29802:15547] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-23 12:03:20.490 Df Hera[29802:15ba2] [com.apple.xpc:connection] [0x10a9a1400] activating connection: mach=true listener=false peer=false name=com.apple.fontservicesd
+2026-12-23 12:03:20.650 Df Hera[29802:15547] [com.apple.UIKit:Orientation] <UIWindowScene: 0x104faf830> (4113098D-365D-4D28-A230-E22BBD7C8CCA) Scene updated orientation preferences: ( Pu Ll Lr ) -> ( Pu )
+2026-12-23 12:03:21.630 Df Hera[29802:15547] [PrototypeTools:domain] Not observing PTDefaults on customer install.
+2026-12-23 12:03:21.692 Df Hera[29802:15c34] [com.apple.xpc:connection] [0x10bc34780] activating connection: mach=true listener=false peer=false name=com.apple.IOSurface.Remote
+2026-12-23 12:03:22.039 Df Hera[29802:15547] [com.apple.xpc:connection] [0x10e054500] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 12:03:22.041 Df Hera[29802:15547] [com.apple.xpc:connection] [0x10e054640] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 12:03:22.042 Df Hera[29802:15547] [com.apple.xpc:connection] [0x10e054780] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 12:03:22.127 Df Hera[29802:15547] [com.apple.renderbox:misc] RBDevice: initialized bg state: false
+2026-12-23 12:03:22.206 Df Hera[29802:15547] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [BAEB3A50-E609-4CD9-B1B8-087A7251F158] (reporting strategy default)>
+2026-12-23 12:03:22.207 Df Hera[29802:15547] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [70E3DA76-ADFC-456D-A982-EAFFE629A391] (reporting strategy default)>
+2026-12-23 12:03:22.207 Df Hera[29802:15ba2] [com.apple.CoreAnalytics:client] No XPC connection in Simulator
+2026-12-23 12:03:22.207 Df Hera[29802:15547] [com.apple.network:activity] Set activity <nw_activity 50:1 [BAEB3A50-E609-4CD9-B1B8-087A7251F158] (reporting strategy default)> as the global parent
+2026-12-23 12:03:22.207 E  Hera[29802:15ba2] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-23 12:03:22.215 A  Hera[29802:15ba2] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:03:22.234 A  Hera[29802:15c34] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:03:22.505 A  Hera[29802:15c34] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:03:22.947 E  Hera[29802:15547] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
+2026-12-23 12:03:22.948 F  Hera[29802:15547] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
+2026-12-23 12:03:22.948 A  Hera[29802:15547] (libsystem_trace.dylib) Activity for state dumps
+2026-12-23 12:03:23.722 Df Hera[29802:15547] [com.apple.Accessibility:AXCommon] Read Per-App on Init: Smart invert = (null)
+2026-12-23 12:03:23.730 Df Hera[29802:15547] [com.apple.UIKit:EventDeferring] [0x10a8a5ce0] Scene target of event deferring environments did update: scene: 0x104faf830; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-23 12:03:23.730 Df Hera[29802:15547] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x104faf830; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:23.786 Sd Hera[29802:0] (5D2EB44C-B19F-33B2-80E2-49E58992F4C5) IOHIDManager State
+{
+    DispatchQueue = 0;
+    RunLoop = 1;
+    createOptions = 0;
+    isOpen = 0;
+    openOptions = 0;
+}
+2026-12-23 12:03:23.818 Df Hera[29802:15547] [com.apple.UIKit:UpdateScheduler] Target list changed: <CADisplay:LCD PurpleMain>
+2026-12-23 12:03:23.820 Df Hera[29802:15547] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:23.821 Df Hera[29802:15547] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104faf830> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:23.901 Df Hera[29802:15547] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x104faf830> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:23.905 Df Hera[29802:15547] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:23.905 Df Hera[29802:15547] [com.apple.UIKit:Application] Deactivation reason removed: 12; deactivation reasons: 4128 -> 32; animating application lifecycle event: 1
+2026-12-23 12:03:23.905 Df Hera[29802:15547] [com.apple.KeyboardArbiter:Client] Send setDeactivating: N (-DeactivationReason:SuspendedEventsOnly)
+2026-12-23 12:03:23.910 Df Hera[29802:15547] [com.apple.UIKit:Application] Deactivation reason removed: 5; deactivation reasons: 32 -> 0; animating application lifecycle event: 0
+2026-12-23 12:03:24.445 Df Hera[29802:15547] [com.apple.UIKit:Orientation] <UIWindowScene: 0x104faf830> (4113098D-365D-4D28-A230-E22BBD7C8CCA) Scene updated orientation preferences: ( Pu ) -> ( Pu Ll Lr )
+2026-12-23 12:03:24.454 Df Hera[29802:15547] [com.apple.KeyboardArbiter:Client] startConnection
+2026-12-23 12:03:24.455 Df Hera[29802:15547] [com.apple.xpc:connection] [0x10ab8f0c0] activating connection: mach=true listener=false peer=false name=com.apple.UIKit.KeyboardManagement.hosted
+2026-12-23 12:03:24.564 Df Hera[29802:15547] [com.apple.KeyboardArbiter:Client] handleKeyboardChange: set currentKeyboard:N (wasKeyboard:N)
+2026-12-23 12:03:24.575 Df Hera[29802:15547] [com.apple.UIKit:KeyboardSceneDelegate] forceReloadInputViews
+2026-12-23 12:03:24.575 Df Hera[29802:15547] [com.apple.UIKit:KeyboardSceneDelegate] Reloading input views for key-window scene responder: <(null): 0x0; > force:Y
+2026-12-23 12:03:24.576 Df Hera[29802:15547] [com.apple.UIKit:KeyboardArbiterClientLog] isWritingToolsHandlingKeyboardTracking:Y (WT ready:Y, Arbiter ready:Y)
+2026-12-23 12:03:24.591 Sd Hera[29802:0] (3A614B37-C503-3708-A995-9351FFFFCEB7) UAUserActivity
+UAUserActivityManager supportsActivityContinuation=YES isEnabled=YES serverPid=0 PROJECT:UserActivity-551
+2026-12-23 12:03:25.772 Df Hera[29802:15547] [com.apple.network:activity] <nw_activity 50:1 [BAEB3A50-E609-4CD9-B1B8-087A7251F158] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 25631ms
+2026-12-23 12:03:25.772 Df Hera[29802:15547] [com.apple.network:activity] <nw_activity 50:2 [70E3DA76-ADFC-456D-A982-EAFFE629A391] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 25631ms
+2026-12-23 12:03:25.772 Df Hera[29802:15547] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [BAEB3A50-E609-4CD9-B1B8-087A7251F158] (global parent) (reporting strategy default) complete (reason success)>
+2026-12-23 12:03:25.772 Df Hera[29802:15547] [com.apple.network:activity] Unset the global parent activity
+2026-12-23 12:03:25.773 Df Hera[29802:15547] [com.apple.app_launch_measurement:ApplicationLaunch] alm_release_pageins_recording_assertion: releasing pageins recording assertion
+2026-12-23 12:03:25.773 E  Hera[29802:15c34] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+2026-12-23 12:03:54.357 Df Hera[32322:16d53] [com.apple.xpc:connection] [0x103bac8d0] activating connection: mach=true listener=false peer=false name=com.apple.cfprefsd.daemon
+2026-12-23 12:03:54.364 Df Hera[32322:16d53] (libMobileGestalt.dylib) No persisted cache on this platform.
+2026-12-23 12:03:54.366 Df Hera[32322:16d60] [com.apple.TipKit:TipKit • Log] Tips configuring shared environment
+2026-12-23 12:03:54.368 Df Hera[32322:16d53] [com.apple.UserNotifications:Connections] [at.binisoft.hera] Creating a user notification center
+2026-12-23 12:03:54.584 Df Hera[32322:16d61] [com.apple.TipKit:TipKit • Datastore] MiniTipsDatastore(id: com.apple.tipkit.shared) did load at: /Users/runner/Library/Developer/CoreSimulator/Devices/74815C59-F2D8-41E2-BEEC-1E9FF785356A/data/Containers/Data/Application/130E95FF-82B5-47F3-94C8-442CF7F8C37C/Library/Application Support/.tipkit
+2026-12-23 12:03:55.899 Df Hera[32322:16d53] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+2026-12-23 12:03:55.899 Df Hera[32322:16d53] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+2026-12-23 12:03:55.901 Df Hera[32322:16d53] [com.apple.runningboard:connection] Initializing connection
+2026-12-23 12:03:55.902 Df Hera[32322:16d53] [com.apple.runningboard:process] Removing all cached process handles
+2026-12-23 12:03:55.902 Df Hera[32322:16d7b] [com.apple.runningboard:connection] Sending handshake request attempt #1 to server
+2026-12-23 12:03:55.902 Df Hera[32322:16d7b] [com.apple.runningboard:connection] Creating connection to com.apple.runningboard
+2026-12-23 12:03:55.902 Df Hera[32322:16d7b] [com.apple.xpc:connection] [0x1041bde00] activating connection: mach=true listener=false peer=false name=com.apple.runningboard
+2026-12-23 12:03:55.903 A  Hera[32322:16d60] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:03:55.904 Df Hera[32322:16d7b] [com.apple.runningboard:connection] Handshake succeeded
+2026-12-23 12:03:55.904 Df Hera[32322:16d7b] [com.apple.runningboard:connection] Identity resolved as app<at.binisoft.hera((null))>
+2026-12-23 12:03:55.931 A  Hera[32322:16d7b] (CoreFoundation) Loading Preferences From User Session CFPrefsD
+2026-12-23 12:03:55.935 Df Hera[32322:16d7a] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-23 12:03:55.936 Df Hera[32322:16d7a] [com.apple.xpc:connection] [0x1041be300] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-23 12:03:55.939 Df Hera[32322:16d53] [com.apple.UIKit:Application] Deactivation reason added: 10; deactivation reasons: 0 -> 1024; animating application lifecycle event: 0
+2026-12-23 12:03:55.939 Df Hera[32322:16d53] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.open
+2026-12-23 12:03:55.939 Df Hera[32322:16d53] [com.apple.BoardServices:Injection] activating monitor for service com.apple.frontboard.workspace-service
+2026-12-23 12:03:55.940 Df Hera[32322:16d53] [com.apple.FrontBoard:Common] FBSWorkspace registering source: com.apple.frontboard.systemappservices
+2026-12-23 12:03:55.940 Df Hera[32322:16d60] [com.apple.UIKit:BackgroundTask] Creating new assertion because there is no existing background assertion.
+2026-12-23 12:03:55.940 Df Hera[32322:16d60] [com.apple.UIKit:BackgroundTask] Creating new background assertion
+2026-12-23 12:03:55.940 Df Hera[32322:16d60] [com.apple.UIKit:BackgroundTask] Created new background assertion <BKSProcessAssertion: 0x1041c4c80>
+2026-12-23 12:03:55.941 Df Hera[32322:16d60] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x1041c4c80>
+2026-12-23 12:03:55.941 Df Hera[32322:16d60] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x108038f00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1402 (elapsed = 0).
+2026-12-23 12:03:55.941 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UIApplicationSceneKeyboardSettings on FBSSceneSettings
+2026-12-23 12:03:55.942 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneOcclusionSettings> on FBSSceneSettings
+2026-12-23 12:03:55.942 Df Hera[32322:16d53] [com.apple.FrontBoard:Common] FBSWorkspace connected to endpoint : <BSServiceConnectionEndpoint: 0x108501c20; target: com.apple.frontboard.systemappservices; service: com.apple.frontboard.workspace-service>
+2026-12-23 12:03:55.943 Df Hera[32322:16d53] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x1041197c0 com.apple.frontboard.systemappservices> attempting immediate handshake from activate
+2026-12-23 12:03:55.943 Df Hera[32322:16d53] [com.apple.FrontBoard:Common] <FBSWorkspaceScenesClient:0x1041197c0 com.apple.frontboard.systemappservices> sent handshake
+2026-12-23 12:03:55.943 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneInterfaceProtectionSettings> on FBSSceneSettings
+2026-12-23 12:03:55.943 Df Hera[32322:16d53] [com.apple.runningboard:general] Added observer for process assertions expiration warning: <_RBSExpirationWarningClient: 0x1085011a0>
+2026-12-23 12:03:55.944 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferencesHostSettingsExtension on FBSSceneSettings
+2026-12-23 12:03:55.946 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneSafeAreaSettingsExtension on FBSSceneSettings
+2026-12-23 12:03:55.949 Df Hera[32322:16d53] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x1041be580> for initial
+2026-12-23 12:03:55.949 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneLayoutPreferenceClientSettingsExtension on FBSSceneClientSettings
+2026-12-23 12:03:55.949 Df Hera[32322:16d53] [com.apple.UIKit:UIScreen] Evaluated capturing state as 0 on <UIScreen: 0x1041be580> for CADisplay KVO
+2026-12-23 12:03:55.950 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UIHomeAffordanceHostSceneSettings> on FBSSceneSettings
+2026-12-23 12:03:55.951 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISystemShellSceneHostingEnvironmentSettings on FBSSceneSettings
+2026-12-23 12:03:55.951 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneRenderingEnvironmentSettings on FBSSceneSettings
+2026-12-23 12:03:55.952 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneRenderingEnvironmentClientSettings> on FBSSceneClientSettings
+2026-12-23 12:03:55.952 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneTransitioningHostSettings> on FBSSceneSettings
+2026-12-23 12:03:55.953 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneFocusSystemSettings> on FBSSceneSettings
+2026-12-23 12:03:55.953 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationSettingsExtension on FBSSceneSettings
+2026-12-23 12:03:55.953 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneOrientationClientSettingsExtension on FBSSceneClientSettings
+2026-12-23 12:03:55.954 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneWindowingControlClientSettings on FBSSceneClientSettings
+2026-12-23 12:03:55.954 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingContentSizePreferenceClientSettings> on FBSSceneClientSettings
+2026-12-23 12:03:55.955 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension _UISceneHostingTraitCollectionPropagationSettings on FBSSceneSettings
+2026-12-23 12:03:55.955 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationSettings> on FBSSceneSettings
+2026-12-23 12:03:55.955 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingSheetPresentationClientSettings> on FBSSceneClientSettings
+2026-12-23 12:03:55.955 Df Hera[32322:16d53] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 1, category name = (null)
+2026-12-23 12:03:55.956 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingEventDeferringSettings> on FBSSceneSettings
+2026-12-23 12:03:55.956 Df Hera[32322:16d53] [com.apple.Accessibility:AXSupportCommon] Read CategoryName: per-app = 0, category name = (null)
+2026-12-23 12:03:55.956 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneSettings
+2026-12-23 12:03:55.957 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIKit__UITypedKeyValueSceneSettings> on FBSSceneClientSettings
+2026-12-23 12:03:55.957 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneHostingViewControllerPreferencePropagationClientSettings> on FBSSceneClientSettings
+2026-12-23 12:03:55.958 Df Hera[32322:16d60] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneZoomTransitionSettings> on FBSSceneSettings
+2026-12-23 12:03:55.959 Df Hera[32322:16d61] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneSettingsCore on FBSSceneSettings
+2026-12-23 12:03:55.959 Df Hera[32322:16d61] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneClientSettingsCore on FBSSceneClientSettings
+2026-12-23 12:03:55.964 Df Hera[32322:16d61] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneSettings setting counterpart class: UIApplicationSceneSettings
+2026-12-23 12:03:55.965 Df Hera[32322:16d61] [com.apple.FrontBoard:SceneExtension] UIMutableApplicationSceneClientSettings setting counterpart class: UIApplicationSceneClientSettings
+2026-12-23 12:03:55.965 Df Hera[32322:16d61] [com.apple.FrontBoard:SceneExtension] Realizing settings extension FBSSceneTransitionContextCore on FBSSceneTransitionContext
+2026-12-23 12:03:55.965 Df Hera[32322:16d53] [com.apple.dt.xctest:Default] Registering for test daemon availability notify post.
+2026-12-23 12:03:55.966 Df Hera[32322:16d53] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 12:03:55.967 Df Hera[32322:16d53] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 12:03:55.967 Df Hera[32322:16d53] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-23 12:03:55.968 Df Hera[32322:16d53] [com.apple.UIKit:Application] Deactivation reason added: 11; deactivation reasons: 1024 -> 3072; animating application lifecycle event: 0
+2026-12-23 12:03:55.970 Df Hera[32322:16d53] [com.apple.UIKit:Application] Deactivation reason removed: 10; deactivation reasons: 3072 -> 2048; animating application lifecycle event: 0
+2026-12-23 12:03:55.971 Df Hera[32322:16d53] [com.apple.UIKit:EventBus] Event Timing Profile for Touch: not found, path="/System/Library/EventTimingProfiles/Sim.Touch.plist"
+2026-12-23 12:03:55.971 Df Hera[32322:16d53] [com.apple.UIKit:EventBus] Event Timing Profile for Pencil: not found, path="/System/Library/EventTimingProfiles/Sim.Pencil.plist"
+2026-12-23 12:03:55.971 Df Hera[32322:16d53] [com.apple.UIKit:UpdateScheduler] Selected display: name=LCD (PurpleMain), id=1
+2026-12-23 12:03:55.977 Df Hera[32322:16d53] [com.apple.xpc:connection] [0x1041bebc0] activating connection: mach=true listener=false peer=false name=com.apple.lsd.mapdb
+2026-12-23 12:03:56.068 Df Hera[32322:16d53] [com.apple.BoardServices:XPCErrors] [C:2] Alloc com.apple.backboard.hid-services.xpc
+2026-12-23 12:03:56.068 Df Hera[32322:16d53] [com.apple.xpc:connection] [0x1041bee40] activating connection: mach=false listener=false peer=false name=(anonymous)
+2026-12-23 12:03:56.070 Df Hera[32322:16d61] [com.apple.BackBoard:EventDelivery] BKSHIDEventDeliveryManager - connection activation
+2026-12-23 12:03:56.071 Df Hera[32322:16d53] [com.apple.app_launch_measurement:ApplicationLaunch] alm_acquire_pageins_recording_assertion: acquired pageins recording assertion!
+2026-12-23 12:03:56.075 Df Hera[32322:16d53] [com.apple.UIKit:Application] Deactivation reason added: 5; deactivation reasons: 2048 -> 2080; animating application lifecycle event: 1
+2026-12-23 12:03:56.075 Df Hera[32322:16d53] [com.apple.UIKit:InterfaceStyle] Should send trait collection or coordinate space update, interface style 2 -> 2, <UIWindowScene: 0x103baf470> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:56.076 Df Hera[32322:16d53] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x103baf470> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:56.076 Df Hera[32322:16d53] [com.apple.UIKit:HomeAffordanceObservation] Initializing: <_UIHomeAffordanceSceneNotifier: 0x1086b17a0>; with scene: <UIWindowScene: 0x103baf470>
+2026-12-23 12:03:56.076 Df Hera[32322:16d53] [com.apple.BacklightServices:scenes] 0x1087f8ab0 setDelegate:<0x1087f8c90 _UIBacklightEnvironment> hasDelegate:YES for environment:sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:56.077 Df Hera[32322:16d53] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x103baf470> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:56.077 Df Hera[32322:16d53] [com.apple.UIKit:EventDeferring] [0x1086b04d0] Initialized with scene: <UIWindowScene: 0x103baf470>; behavior: <_UIEventDeferringBehavior_iOS: 0x10856ac80>; availableForProcess: 1, systemShellManagesKeyboardFocus: 1
+2026-12-23 12:03:56.079 Df Hera[32322:16d61] [com.apple.BackBoard:EventDelivery] BKSHIDEventObserver - connection activation
+2026-12-23 12:03:56.079 Df Hera[32322:16d53] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x108640480; process scope; status: target> was:none
+2026-12-23 12:03:56.079 Df Hera[32322:16d53] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to LastOneWins
+2026-12-23 12:03:56.079 Df Hera[32322:16d53] [com.apple.UIKit:KeyWindow] Scene target of keyboard event deferring environment did change: 1; scene: UIWindowScene: 0x103baf470; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:56.079 Df Hera[32322:16d53] [com.apple.UIKit:EventDeferring] [0x1086b04d0] Scene target of event deferring environments did update: scene: 0x103baf470; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-23 12:03:56.079 Df Hera[32322:16d53] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x103baf470; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:56.079 Df Hera[32322:16d53] [com.apple.UIKit:KeyWindow] Stack[KeyWindow] 0x1087f8f90: Taking no further action for migration from LastOneWins -> SystemShellManaged as there are no scenes
+2026-12-23 12:03:56.079 Df Hera[32322:16d53] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to SystemShellManaged
+2026-12-23 12:03:56.079 Df Hera[32322:16d53] [com.apple.UIKit:KeyWindow] Key window needs update: 0; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x103baf470; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x0; reason: UIWindowScene: 0x103baf470: Window scene became target of keyboard environment
+2026-12-23 12:03:56.080 Df Hera[32322:16d53] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x103baf470> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:56.080 Df Hera[32322:16d53] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x103baf470> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:56.081 Df Hera[32322:16d53] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x103baf470> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:56.117 Df Hera[32322:16d53] [com.apple.UIKit:Orientation] <UIWindowScene: 0x103baf470> (4113098D-365D-4D28-A230-E22BBD7C8CCA) Scene updated orientation preferences: none -> ( Pu Ll Lr )
+2026-12-23 12:03:56.124 Df Hera[32322:16d53] [com.apple.UIKit:KeyWindow] Key window API is scene-level: YES
+2026-12-23 12:03:56.124 Df Hera[32322:16d53] [com.apple.UIKit:KeyWindow] UIWindowScene: 0x103baf470: Window became key in scene: UIWindow: 0x108648400; contextId: 0xD254F5FF: reason: UIWindowScene: 0x103baf470: Window requested to become key in scene: 0x108648400
+2026-12-23 12:03:56.124 Df Hera[32322:16d53] [com.apple.UIKit:KeyWindow] Key window needs update: 1; currentKeyWindowScene: 0x0; evaluatedKeyWindowScene: 0x103baf470; currentApplicationKeyWindow: 0x0; evaluatedApplicationKeyWindow: 0x108648400; reason: UIWindowScene: 0x103baf470: Window requested to become key in scene: 0x108648400
+2026-12-23 12:03:56.124 Df Hera[32322:16d53] [com.apple.UIKit:KeyWindow] Window did become application key: UIWindow: 0x108648400; contextId: 0xD254F5FF; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:56.124 Df Hera[32322:16d53] [com.apple.UIKit:EventDeferring] [0x1086b04d0] Begin local event deferring requested for token: 0x108642520; environments: 1; reason: UIWindowScene: 0x103baf470: Begin event deferring in keyboardFocus for window: 0x108648400
+2026-12-23 12:03:56.125 Df Hera[32322:16d53] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x103baf470> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:56.126 Df Hera[32322:16d53] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:56.126 Df Hera[32322:16d61] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x108640480; token: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA; status: ancestor> was:target
+2026-12-23 12:03:56.126 Df Hera[32322:16d53] [com.apple.UIKit:Application] Ignoring already applied deactivation reason: 5; deactivation reasons: 2080
+2026-12-23 12:03:56.126 Df Hera[32322:16d53] [com.apple.UIKit:Application] Deactivation reason added: 12; deactivation reasons: 2080 -> 6176; animating application lifecycle event: 1
+2026-12-23 12:03:56.126 Df Hera[32322:16d53] [com.apple.UIKit:Application] Deactivation reason removed: 11; deactivation reasons: 6176 -> 4128; animating application lifecycle event: 1
+2026-12-23 12:03:56.126 Df Hera[32322:16d53] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <_UISceneIntelligenceSupportSettings> on FBSSceneSettings
+2026-12-23 12:03:56.127 Df Hera[32322:16d7f] [com.apple.UIIntelligenceSupport:xpc] establishing connection to agent
+2026-12-23 12:03:56.127 Df Hera[32322:16d53] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x103baf470> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:56.128 Df Hera[32322:16d7f] [com.apple.xpc:session] [0x1041c60d0] Session created.
+2026-12-23 12:03:56.128 Df Hera[32322:16d7f] [com.apple.xpc:session] [0x1041c60d0] Session created from connection [0x10943c000]
+2026-12-23 12:03:56.128 Df Hera[32322:16d7f] [com.apple.xpc:connection] [0x10943c000] activating connection: mach=true listener=false peer=false name=com.apple.uiintelligencesupport.agent
+2026-12-23 12:03:56.128 Df Hera[32322:16d7f] [com.apple.xpc:session] [0x1041c60d0] Session activated
+2026-12-23 12:03:56.130 A  Hera[32322:16d53] (CoreFoundation) Updating Key-Value Observers Of Preferences
+2026-12-23 12:03:56.238 Df Hera[32322:16d61] [com.apple.xpc:connection] [0x10943d400] activating connection: mach=true listener=false peer=false name=com.apple.fontservicesd
+2026-12-23 12:03:56.688 Df Hera[32322:16d53] [com.apple.UIKit:Orientation] <UIWindowScene: 0x103baf470> (4113098D-365D-4D28-A230-E22BBD7C8CCA) Scene updated orientation preferences: ( Pu Ll Lr ) -> ( Pu )
+2026-12-23 12:03:56.934 Df Hera[32322:16d53] [PrototypeTools:domain] Not observing PTDefaults on customer install.
+2026-12-23 12:03:56.957 Df Hera[32322:16d61] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 1
+2026-12-23 12:03:56.957 Df Hera[32322:16d61] [com.apple.UIKit:BackgroundTask] Ending task with identifier 1 and description: <_UIBackgroundTaskInfo: 0x108038f00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1402 (elapsed = 1), _expireHandler: (null)
+2026-12-23 12:03:56.957 Df Hera[32322:16d61] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x1041c4c80> (used by background task with identifier 1: <_UIBackgroundTaskInfo: 0x108038f00>: taskID = 1, taskName = Launch Background Task for Coalescing, creationTime = 1402 (elapsed = 1))
+2026-12-23 12:03:56.957 Df Hera[32322:16d61] [com.apple.UIKit:BackgroundTask] Will invalidate assertion: <BKSProcessAssertion: 0x1041c4c80> for task identifier: 1
+2026-12-23 12:03:57.063 A  Hera[32322:16d61] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:03:57.181 Df Hera[32322:16d53] [com.apple.xpc:connection] [0x10ab30140] activating connection: mach=true listener=false peer=false name=com.apple.IOSurface.Remote
+2026-12-23 12:03:57.190 Df Hera[32322:16d53] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [F0668E92-0264-4694-B06A-F1BC0E646A92] (reporting strategy default)>
+2026-12-23 12:03:57.190 Df Hera[32322:16d53] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [878ADF86-7248-4A25-A7E2-4047776CD18E] (reporting strategy default)>
+2026-12-23 12:03:57.190 Df Hera[32322:16d53] [com.apple.network:activity] Set activity <nw_activity 50:1 [F0668E92-0264-4694-B06A-F1BC0E646A92] (reporting strategy default)> as the global parent
+2026-12-23 12:03:57.193 A  Hera[32322:16d61] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:03:57.196 A  Hera[32322:16d7d] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:03:57.347 A  Hera[32322:16d61] (RunningBoardServices) didChangeInheritances
+2026-12-23 12:03:58.259 Df Hera[32322:16d53] [com.apple.UIKit:UpdateScheduler] Target list changed: <CADisplay:LCD PurpleMain>
+2026-12-23 12:03:58.304 Df Hera[32322:16d53] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:58.305 Df Hera[32322:16d53] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x103baf470> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:58.305 Df Hera[32322:16d53] [com.apple.BackgroundTasks:Framework] Handling app launch
+2026-12-23 12:03:58.311 Df Hera[32322:16d53] [com.apple.UIKit:EventDeferring] [0x1086b04d0] Scene target of event deferring environments did update: scene: 0x103baf470; current systemShellManagesKeyboardFocus: 1; systemShellManagesKeyboardFocusForScene: 1; eligibleForRecordRemoval: 1;
+2026-12-23 12:03:58.311 Df Hera[32322:16d53] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x103baf470; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aat.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:58.312 Df Hera[32322:16d53] [com.apple.Accessibility:AXCommon] Read Per-App on Init: Smart invert = (null)
+2026-12-23 12:03:58.337 Df Hera[32322:16d53] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 2, <UIWindowScene: 0x103baf470> (4113098D-365D-4D28-A230-E22BBD7C8CCA)
+2026-12-23 12:03:58.341 Df Hera[32322:16d53] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:at.binisoft.hera-4113098D-365D-4D28-A230-E22BBD7C8CCA  persistentID: 4113098D-365D-4D28-A230-E22BBD7C8CCA
+2026-12-23 12:03:58.342 Df Hera[32322:16d53] [com.apple.UIKit:Application] Deactivation reason removed: 12; deactivation reasons: 4128 -> 32; animating application lifecycle event: 1
+2026-12-23 12:03:58.342 Df Hera[32322:16d53] [com.apple.KeyboardArbiter:Client] Send setDeactivating: N (-DeactivationReason:SuspendedEventsOnly)
+2026-12-23 12:03:58.349 Df Hera[32322:16d53] [com.apple.UIKit:Application] Deactivation reason removed: 5; deactivation reasons: 32 -> 0; animating application lifecycle event: 0
+2026-12-23 12:03:59.589 E  Hera[32322:16d53] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
+2026-12-23 12:03:59.591 F  Hera[32322:16d53] [com.apple.coreui:framework] CoreUI: CUIThemeStore: No theme registered with id=0
+2026-12-23 12:03:59.591 A  Hera[32322:16d53] (libsystem_trace.dylib) Activity for state dumps
+2026-12-23 12:03:59.696 Df Hera[32322:16d53] [com.apple.xpc:connection] [0x10d08db80] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 12:03:59.698 Df Hera[32322:16d53] [com.apple.xpc:connection] [0x10d08de00] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 12:03:59.699 Df Hera[32322:16d53] [com.apple.xpc:connection] [0x10d08e080] activating connection: mach=true listener=false peer=false name=com.apple.metal.simulator
+2026-12-23 12:03:59.737 Df Hera[32322:16d53] [com.apple.renderbox:misc] RBDevice: initialized bg state: false
+2026-12-23 12:03:59.766 Df Hera[32322:16d53] [com.apple.KeyboardArbiter:Client] startConnection
+2026-12-23 12:03:59.767 Df Hera[32322:16d53] [com.apple.xpc:connection] [0x109691540] activating connection: mach=true listener=false peer=false name=com.apple.UIKit.KeyboardManagement.hosted
+2026-12-23 12:03:59.780 Df Hera[32322:16d53] [com.apple.UIKit:Orientation] <UIWindowScene: 0x103baf470> (4113098D-365D-4D28-A230-E22BBD7C8CCA) Scene updated orientation preferences: ( Pu ) -> ( Pu Ll Lr )
+2026-12-23 12:03:59.782 Sd Hera[32322:0] (5D2EB44C-B19F-33B2-80E2-49E58992F4C5) IOHIDManager State
+{
+    DispatchQueue = 0;
+    RunLoop = 1;
+    createOptions = 0;
+    isOpen = 0;
+    openOptions = 0;
+}
+2026-12-23 12:03:59.809 Df Hera[32322:16d53] [com.apple.KeyboardArbiter:Client] handleKeyboardChange: set currentKeyboard:N (wasKeyboard:N)
+2026-12-23 12:03:59.823 Df Hera[32322:16d53] [com.apple.UIKit:KeyboardSceneDelegate] forceReloadInputViews
+2026-12-23 12:03:59.823 Df Hera[32322:16d53] [com.apple.UIKit:KeyboardSceneDelegate] Reloading input views for key-window scene responder: <(null): 0x0; > force:Y
+2026-12-23 12:03:59.824 Df Hera[32322:16d53] [com.apple.UIKit:KeyboardArbiterClientLog] isWritingToolsHandlingKeyboardTracking:Y (WT ready:Y, Arbiter ready:Y)
+2026-12-23 12:03:59.824 Sd Hera[32322:0] (3A614B37-C503-3708-A995-9351FFFFCEB7) UAUserActivity
+UAUserActivityManager supportsActivityContinuation=YES isEnabled=YES serverPid=0 PROJECT:UserActivity-551
+2026-12-23 12:04:01.743 Df Hera[32322:16d53] [com.apple.network:activity] <nw_activity 50:1 [F0668E92-0264-4694-B06A-F1BC0E646A92] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 8823ms
+2026-12-23 12:04:01.743 Df Hera[32322:16d53] [com.apple.network:activity] <nw_activity 50:2 [878ADF86-7248-4A25-A7E2-4047776CD18E] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 8823ms
+2026-12-23 12:04:01.744 Df Hera[32322:16d53] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [F0668E92-0264-4694-B06A-F1BC0E646A92] (global parent) (reporting strategy default) complete (reason success)>
+2026-12-23 12:04:01.744 Df Hera[32322:16d53] [com.apple.network:activity] Unset the global parent activity
+2026-12-23 12:04:01.744 Df Hera[32322:16d53] [com.apple.app_launch_measurement:ApplicationLaunch] alm_release_pageins_recording_assertion: releasing pageins recording assertion

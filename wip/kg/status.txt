@@ -1,0 +1,3 @@
+run 62 (push) commit 291ba594e43f7d3e36552eab5fb8d2e1731a6bff
+build=failure
+details: https://github.com/Binisoft-at/hera/actions/runs/51591558274
