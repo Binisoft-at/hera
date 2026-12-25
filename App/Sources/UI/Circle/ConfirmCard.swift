@@ -31,6 +31,8 @@ struct ConfirmCard: View {
                 Button(tr("Yes, that's \(name)", "Ja, das ist \(name)")) { confirm() }
                     .buttonStyle(HeraButtonStyle(isMain: true, isWide: true))
                     .controlSize(.large)
+                    // The device where somebody says yes is the one that sends, and without the consent it couldn't.
+                    .disabled(app.circle.needsConsent)
                 Button(tr("No, end it", "Nein, beenden")) { asksToEnd = true }
                     .buttonStyle(HeraButtonStyle(isWide: true, tint: Palette.danger))
             }

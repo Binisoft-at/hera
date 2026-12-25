@@ -23,8 +23,21 @@ watch, tap "There when you wake up" at the top and allow Apple Health there too.
 
 **There is a "≈" next to a number.** Then it can still change, for example because your night may not be over yet.
 
-**I shared something and nobody sees it.** For now you hand the numbers over yourself: Settings → Share with others → the person → Send how I'm
-doing. The other person opens it with Hera. The Mac doesn't send or show anything of this.
+**I shared something and nobody sees it.** Open Settings → Share with others → the person. If something is missing, it says so there:
+
+- "… has accepted": say yes first. Before that nothing goes out.
+- "Waiting for …": that person still has to say yes to your answer.
+- "Sending your answer": leave Hera open for a moment, with internet.
+- "Your yes is still missing": tap "Read and agree".
+- "Another device of yours sends this": open Hera there, or tap "Share from here from now on".
+
+After that Hera sends by herself when she is online: a new night at once, other numbers at most every half hour. Pull the page down to look
+for news. If nothing helps, choose "Send as a file" in the menu of that person; they open the file with Hera. The Mac shows what others
+share, but it never sends anything. If your Hera doesn't send by herself yet, tap "Send how I'm doing" on the page of that person, on your
+iPhone or iPad. The Mac then shows nothing of it.
+
+**An invitation opens a web page instead of Hera.** Tap "Open in Hera" there. If nothing happens, update Hera. You need her on an iPhone or
+iPad. An invitation is for one person and good for three days.
 
 **My chats are missing on my other device.** Every chat stays on the device you wrote it on.
 
@@ -84,8 +97,21 @@ oben auf „Beim Aufwachen schon da“ und erlaube Apple Health auch dort.
 
 **Neben einer Zahl steht „≈“.** Dann kann sie sich noch ändern, zum Beispiel weil deine Nacht vielleicht noch nicht vorbei ist.
 
-**Ich habe etwas geteilt, und niemand sieht es.** Im Moment gibst du die Werte selbst weiter: Einstellungen → Mit anderen teilen → die Person
-→ Meinen Stand schicken. Die andere Person öffnet sie mit Hera. Am Mac wird davon nichts geschickt oder gezeigt.
+**Ich habe etwas geteilt, und niemand sieht es.** Öffne Einstellungen → Mit anderen teilen → die Person. Fehlt noch etwas, steht es dort:
+
+- „… hat angenommen“: Sag zuerst Ja. Vorher geht nichts hinaus.
+- „Wartet auf …“: Diese Person muss noch Ja zu deiner Antwort sagen.
+- „Deine Antwort geht hinaus“: Lass Hera kurz offen, mit Internet.
+- „Dein Ja fehlt noch“: Tipp auf „Lesen und zustimmen“.
+- „Das schickt ein anderes Gerät von dir“: Öffne Hera dort, oder tipp auf „Ab jetzt von hier teilen“.
+
+Danach schickt Hera von selbst, wenn sie online ist: eine neue Nacht sofort, andere Werte höchstens jede halbe Stunde. Zieh die Seite nach
+unten, um nach Neuem zu sehen. Hilft das nicht, wähl im Menü dieser Person „Als Datei schicken“; sie öffnet die Datei mit Hera. Der Mac
+zeigt, was andere teilen, schickt aber nie etwas. Schickt deine Hera noch nichts von selbst, tipp am iPhone oder iPad auf der Seite dieser
+Person auf „Meinen Stand schicken“. Der Mac zeigt davon dann nichts.
+
+**Eine Einladung öffnet eine Webseite statt Hera.** Tipp dort auf „In Hera öffnen“. Passiert nichts, aktualisiere Hera. Du brauchst sie auf
+einem iPhone oder iPad. Eine Einladung gilt für eine Person und drei Tage.
 
 **Meine Chats fehlen auf dem anderen Gerät.** Jeder Chat bleibt auf dem Gerät, auf dem du ihn geschrieben hast.
 

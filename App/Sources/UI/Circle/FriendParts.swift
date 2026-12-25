@@ -41,6 +41,8 @@ private struct CircleLooking: ViewModifier {
         let isLooking = isWaiting && scenePhase == .active
         content.task(id: isLooking) {
             while isLooking, !Task.isCancelled {
+                // A yes that found no internet tries again, because the page says to leave Hera open.
+                if app.circle.friend(id)?.link.answer != nil { await app.circle.send() }
                 await app.circle.look(for: id)
                 try? await Task.sleep(for: .seconds(10))
             }

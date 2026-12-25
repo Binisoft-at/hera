@@ -20,7 +20,8 @@ Hera is not a medical device. Her numbers are careful estimates, and every one o
 - **Health Score**: Body, Mind and Soul over the last six weeks, with up to three next steps that fit your goals.
 - **Hera Buddy**: explains the page you are on and keeps every chat on the device. Works without the internet; Claude only with your own
   key and your consent.
-- **Together**: show people you trust the numbers you choose, end-to-end encrypted and handed over by yourself. Off until you use it.
+- **Together**: show people you trust the numbers you choose. Hera sends them by herself, encrypted end to end, through a small relay that
+  can't read them. A file by hand works too. Off until you use it.
 - **Apple Watch**: works out the night itself, also while the iPhone is still locked.
 - **One central +** for everything new, "Import my data" on every empty page, Undo on every change.
 - **Tour**, hints, "Where your data lives", an app log you can copy.
@@ -31,7 +32,8 @@ How the numbers are made: [docs/ALGORITHMS.md](docs/ALGORITHMS.md). What other B
 ## Privacy in short
 
 Apple Health data, scores and lab values stay in a database on the device, outside iCloud. Journal, programs and goals sync
-through the owner's private iCloud. Your own devices work out every number, not a server. There are no accounts and no analytics.
+through the owner's private iCloud. Your own devices work out every number, not a server. What somebody shares with a person lies on
+Binisoft's relay in the EU for 30 days at most, encrypted end to end. There are no accounts and no analytics.
 The whole text: [PRIVACY.md](PRIVACY.md). This repository contains no personal data; everything in demo mode is made up.
 
 Help: [SUPPORT.md](SUPPORT.md).
@@ -48,7 +50,7 @@ Help: [SUPPORT.md](SUPPORT.md).
 | `Shared/` | Design, charts, watch faces and the widget bridge: for the app, the watch and the widgets |
 | `Watch/`, `WatchWidgets/` | Apple Watch app (embedded in the iOS app) and its complications |
 | `Widgets/` | Home and Lock Screen widgets |
-| `relay/` | A small relay for sharing over the internet. Not in use: without `CIRCLE_HOST` people hand the files over themselves |
+| `relay/` | The relay for sharing over the internet: a letterbox for encrypted parcels at Cloudflare. `CIRCLE_HOST` in `Config/Base.xcconfig` is its address; without one people hand files over themselves |
 | `Packages/SerenaCore` | The sleep engine of the Binisoft app Serena: a copy, only changed by `scripts/hera/sync-serena.sh` |
 | `Vendor/BinisoftKit` | Shared Binisoft kit – synced from the handbook, never edited here |
 | `scripts/ci`, `.github/workflows` | CI – synced from the handbook, never edited here |
@@ -76,9 +78,10 @@ and set `DEVELOPMENT_TEAM`.
   entitlements, upload; build number = run number. Results on the `ci-testflight` branch.
 - **CloudKit schema** (manual): imports `cloudkit/schema.ckdb` into Development; then deploy to
   Production in the CloudKit Console.
+- **Relay** (manual): tests of `relay/`; with the tick it also puts the relay online.
 - **App Store Connect status** (manual): processing state of the latest builds.
 
-Setup (portal, App Store Connect, secrets, CloudKit): [docs/SETUP.md](docs/SETUP.md).
+Setup (portal, App Store Connect, secrets, CloudKit, relay): [docs/SETUP.md](docs/SETUP.md).
 
 ## Rights
 

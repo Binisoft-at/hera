@@ -62,7 +62,7 @@ struct FriendView: View {
 
     private func waiting(_ friend: CircleCenter.Friend) -> some View {
         let name = friend.link.shownName, isSending = circle.isSendingAnswer(to: friend)
-        // After a week the invitation has run out on the other side. Whoever has seen the answer by then can still say yes.
+        // After a week asking helps more than waiting. By hand an answer nobody has opened by then no longer counts.
         let isLate = Date().timeIntervalSince(friend.link.began) > 7 * 86_400
         return HeraCard {
             VStack(alignment: .leading, spacing: Space.medium) {
@@ -119,7 +119,7 @@ struct FriendView: View {
                         Button(link.isPaused ? tr("Send the break", "Pause schicken") : tr("Send how I'm doing", "Meinen Stand schicken")) { send() }
                             .buttonStyle(HeraButtonStyle(isWide: true))
                     }
-                    if !circle.sendsFromHere(link), circle.canSend {
+                    if goesOutByItself, circle.canSend, !circle.sendsFromHere(link) {
                         Button(tr("Share from here from now on", "Ab jetzt von hier teilen")) { attempt { try circle.takeOver(id) } }.buttonStyle(HeraButtonStyle(isWide: true))
                     }
                     // A break has nothing in it, not even a wave.

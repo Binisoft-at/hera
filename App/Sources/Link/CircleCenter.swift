@@ -71,6 +71,7 @@ final class CircleCenter {
 
     var isByHand: Bool { host == nil }
     var canSend: Bool { desk.canSend }
+    var isLoaded: Bool { desk.isLoaded }
     /// By hand every device of the person may send, because each file is a decision of its own. With a relay only one does.
     func sendsFromHere(_ link: CircleLink) -> Bool { canSend && (isByHand || link.sender == desk.device) }
 
