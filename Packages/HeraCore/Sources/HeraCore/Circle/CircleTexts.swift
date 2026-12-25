@@ -104,12 +104,14 @@ public enum CircleTexts {
     /// The person who invited sees this when a second one answers.
     public static let taken = LocalText("Somebody else already answered this invitation. Make a new one for every person.",
                                         "Diese Einladung hat schon jemand anderer angenommen. Mach für jede Person eine eigene.")
-    /// The second one sees this, and whoever answers an invitation that was taken back. The relay can't tell the two apart.
-    public static let alreadyTaken = LocalText("This invitation is no longer valid. Somebody else has answered it, or it was taken back. Tell the person who invited you.",
-                                               "Diese Einladung gilt nicht mehr. Jemand anderer hat sie angenommen, oder sie wurde zurückgezogen. Sag der Person Bescheid, die dich eingeladen hat.")
+    /// The second one sees this. Nobody else can notice that a stranger was faster.
+    public static func answeredByAnother(_ name: String) -> LocalText {
+        LocalText("Somebody else has already answered this invitation. Tell \(name).", "Jemand anderer hat diese Einladung schon angenommen. Sag es \(name).")
+    }
+    /// Whoever answers an invitation that was taken back or has run out.
+    public static let alreadyTaken = LocalText("This invitation is no longer valid. Ask for a new one.", "Diese Einladung gilt nicht mehr. Bitte um eine neue.")
     /// The person who invited sees this when something else than an answer lies in the box.
-    public static let brokenInvitation = LocalText("Your invitation no longer works. Make a new one and send it only to the person you mean.",
-                                                   "Deine Einladung geht nicht mehr. Mach eine neue und schick sie nur der Person, die du meinst.")
+    public static let brokenInvitation = LocalText("Your invitation no longer works. Make a new one for that person.", "Deine Einladung geht nicht mehr. Mach für die Person eine neue.")
     public static let notSaved = LocalText("This couldn't be saved in the keychain. Unlock the device and try again.",
                                            "Das ließ sich nicht im Schlüsselbund speichern. Entsperre das Gerät und versuch es noch einmal.")
 
@@ -123,7 +125,8 @@ public enum CircleTexts {
 
     /// By hand after a week: nobody knows whether the answer has arrived.
     public static func nothingYet(_ name: String) -> LocalText {
-        LocalText("Nothing has come from \(name) so far. Ask whether your answer has arrived.", "Von \(name) ist noch nichts gekommen. Frag nach, ob deine Antwort angekommen ist.")
+        LocalText("Nothing has come from \(name) so far. Ask whether your answer was opened. If not, it no longer counts: stop sharing here and ask for a new invitation.",
+                  "Von \(name) ist noch nichts gekommen. Frag nach, ob deine Antwort geöffnet wurde. Wenn nicht, gilt sie nicht mehr: Beende es hier und bitte um eine neue Einladung.")
     }
 
     /// While the answer waits for a yes: what the other person may ask about.
@@ -134,8 +137,7 @@ public enum CircleTexts {
     // MARK: Who sends, only with a relay
 
     /// The device that sends may no longer exist, and Hera can't know that.
-    public static let notFromHere = LocalText("Nothing goes out from here, another device of yours sends. If this one has replaced it, share from here.",
-                                              "Von hier geht nichts hinaus, das macht ein anderes Gerät von dir. Hat dieses hier das andere ersetzt, teile von hier.")
+    public static let notFromHere = LocalText("Your other device sends this. If you have none, share from here.", "Das schickt dein anderes Gerät. Hast du keines, teil ab jetzt von hier.")
     public static let shareFromHere = LocalText("Share from here from now on", "Ab jetzt von hier teilen")
 
     // MARK: How somebody is doing with me

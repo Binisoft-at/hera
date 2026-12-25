@@ -64,7 +64,8 @@ reads the folder.
 
 Your keys for Claude and ElevenLabs are in your iCloud Keychain. Other Binisoft apps on your devices can use them too, and each key only
 goes to the service it belongs to. If you share with somebody, the names of both of you, what you chose for them and the keys for it are in
-your iCloud Keychain too, so that your other devices know them. There are no health values in it.
+your iCloud Keychain too, so that your other devices know them. There are no health values in it. The keychain of the device itself keeps a
+random number by which Hera recognises it after a new installation. It stays on the device.
 
 What you export or share yourself goes where you send it.
 
@@ -230,7 +231,8 @@ ablegen, in der jeweiligen App. Hast du keine davon, liest nur Hera den Ordner.
 
 Deine Schlüssel für Claude und ElevenLabs liegen in deinem iCloud-Schlüsselbund. Andere Apps von Binisoft auf deinen Geräten können sie
 mitbenutzen, und jeder Schlüssel geht nur an den Dienst, zu dem er gehört. Teilst du mit jemandem, liegen dort auch eure Namen, deine
-Auswahl für die Person und die Schlüssel dafür, damit deine anderen Geräte sie kennen. Gesundheitswerte stehen nicht darin.
+Auswahl für die Person und die Schlüssel dafür, damit deine anderen Geräte sie kennen. Gesundheitswerte stehen nicht darin. Im Schlüsselbund
+des Geräts selbst liegt eine zufällige Nummer, an der Hera es nach einer neuen Installation wiedererkennt. Sie bleibt auf dem Gerät.
 
 Was du selbst exportierst oder teilst, geht dorthin, wohin du es schickst.
 

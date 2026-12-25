@@ -181,19 +181,20 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
 
     public static let shortestPause: TimeInterval = 30 * 60, renewAfter: TimeInterval = 7 * 86_400
 
-    /// Changes of a decision and a new night go out at once, ordinary numbers at most every half hour, and once a week a card goes
+    /// Decisions, a break and a new night go out at once, ordinary numbers at most every half hour, and once a week a card goes
     /// out even without news, so it doesn't run out on the relay.
     public static func isDue(_ card: CircleCard, last: CircleCard?, sentAt: Date?, decided: Bool, now: Date) -> Bool {
         guard let last, let sentAt else { return true }
         let since = now.timeIntervalSince(sentAt)
         var same = card
         same.made = last.made
-        if same == last { return since >= renewAfter || since < 0 }
+        // A decision counts even if this device has sent the same before: another one may have sent a break since.
+        if same == last { return decided || since >= renewAfter || since < 0 }
         let isNight = card.day != nil && (card.night?.day != last.night?.day || [MetricID.sleepScore, .recovery].contains { metric in
             guard let day = card.day else { return false }
             return card[metric][day] != nil && last[metric][day] == nil
         })
-        return decided || isNight || card.waved != last.waved || since >= shortestPause || since < 0
+        return decided || isNight || card.state != last.state || card.waved != last.waved || since >= shortestPause || since < 0
     }
 
     /// Kept old enough to agree by oneself. GDPR leaves 13 to 16 to each country, so the highest limit fits everywhere.

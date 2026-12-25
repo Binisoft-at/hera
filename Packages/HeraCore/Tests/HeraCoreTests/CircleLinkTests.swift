@@ -112,7 +112,8 @@ struct CircleLinkTests {
         func due(_ card: CircleCard, after: TimeInterval, decided: Bool = false) -> Bool { CircleLink.isDue(card, last: last, sentAt: now, decided: decided, now: now + after) }
         #expect(CircleLink.isDue(last, last: nil, sentAt: nil, decided: false, now: soon))
         #expect(!due(last, after: 86_400) && due(last, after: 7 * 86_400))
-        #expect(!due(last, after: 60, decided: true), "the same card again is no news")
+        #expect(due(last, after: 60, decided: true), "another device may have sent a break since")
+        #expect(due(CircleCard(state: .paused, name: "Lena", made: soon), after: 60))
         var moved = last
         moved.series["recovery"]?[CircleCardTests.today] = 11
         #expect(!due(moved, after: 60) && due(moved, after: 1_800) && due(moved, after: 60, decided: true))

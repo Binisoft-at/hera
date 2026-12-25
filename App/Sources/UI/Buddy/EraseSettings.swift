@@ -14,9 +14,10 @@ struct EraseSettingsView: View {
     @State private var done: String?
     /// What is still there after deleting.
     @State private var left: [String] = []
-    /// The people I share with haven't been told yet.
-    @State private var isGoodbyeOpen = false
     @State private var hasChatsInTrash = false
+
+    /// The people are out of sight at once, but they have to be told over the relay.
+    private var needsInternet: Bool { left.contains(CircleTexts.title) && app.circle.canSend && !app.circle.isByHand }
 
     var body: some View {
         SettingsForm(title: tr("Delete", "Löschen")) {
@@ -30,9 +31,9 @@ struct EraseSettingsView: View {
                     let list = left.joined(separator: ", ")
                     Section {
                         SettingsLabel(title: tr("Not everything could be deleted", "Nicht alles ließ sich löschen"), symbol: "exclamationmark.triangle.fill", tint: Palette.danger,
-                                      note: isGoodbyeOpen
-                                        ? tr("Still there: \(list). The others don't know yet. Open Hera once with internet before you delete the app.",
-                                             "Noch da: \(list). Die anderen wissen es noch nicht. Öffne Hera einmal mit Internet, bevor du die App löschst.")
+                                      note: needsInternet
+                                        ? tr("Still there: \(list). The others don't know yet. Go online and try again.",
+                                             "Noch da: \(list). Die anderen wissen es noch nicht. Geh online und versuch es noch einmal.")
                                         : tr("Still there: \(list). Try again.", "Noch da: \(list). Versuch es noch einmal."))
                     }
                 } else if let done {
@@ -196,8 +197,8 @@ struct EraseSettingsView: View {
                     SettingsFooter(app.circle.isByHand
                         ? tr("Sharing with others ends. They see your last numbers for 30 days at most. If they should go at once, first stop sharing with each person and send the goodbye.",
                              "Das Teilen mit anderen endet. Deinen letzten Stand sehen sie noch höchstens 30 Tage. Soll er gleich weg, beende es vorher bei jeder Person und schick die Abmeldung.")
-                        : tr("Sharing with others ends. Their Hera deletes your numbers the next time it opens, after 30 days at the latest. Stay online for this, so they learn of it.",
-                             "Das Teilen mit anderen endet. Ihre Hera löscht deine Werte beim nächsten Öffnen, spätestens nach 30 Tagen. Bleib dabei online, damit sie es erfahren."))
+                        : tr("Sharing with others ends. Their Hera deletes your numbers the next time it opens, after 30 days at the latest.",
+                             "Das Teilen mit anderen endet. Ihre Hera löscht deine Werte beim nächsten Öffnen, spätestens nach 30 Tagen."))
                 }
                 if !PlatformInfo.isMac, app.macLink?.isOn == true {
                     SettingsFooter(tr("Your Mac deletes its copies with the next transfer.", "Dein Mac löscht seine Kopien bei der nächsten Übertragung."))
@@ -220,11 +221,7 @@ struct EraseSettingsView: View {
         Task {
             // The health data go first: deleting the entries starts a calculation, and it must not find anything any more.
             var left: [String] = []
-            isGoodbyeOpen = false
-            if !(await app.circle.endAll()) {
-                left.append(CircleTexts.title)
-                isGoodbyeOpen = !app.circle.isByHand && app.circle.canSend
-            }
+            if !(await app.circle.endAll()) { left.append(CircleTexts.title) }
             if !(await app.health.eraseHealthData()) { left.append(Self.healthName) }
             if !(await app.health.eraseAppFiles()) { left.append(tr("values from your other apps", "Werte deiner anderen Apps")) }
             // Awaited: deleting the entries below removes the same rows from another side.

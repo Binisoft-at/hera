@@ -191,7 +191,7 @@ struct CircleDeskTests {
             _ = try phone.desk.accept(invite, name: name, choice: some)
             await phone.desk.send()
         }
-        #expect(clara.friend == nil && clara.farewells == [CircleTexts.alreadyTaken] && clara.keychain.links.isEmpty)
+        #expect(clara.friend == nil && clara.farewells == [CircleTexts.answeredByAnother("Lena")] && clara.keychain.links.isEmpty)
         await lena.look()
         #expect(lena.friend?.link.name == "Jonas" && jonas.friend != nil)
     }
@@ -384,6 +384,40 @@ struct CircleDeskTests {
         #expect(jonas.friend?.card?.state == .sharing)
     }
 
+    @Test("Sharing again after a break from the iPad reaches them, with the same numbers and a clock that runs behind")
+    func pauseAndOnElsewhere() async throws {
+        let (lena, jonas) = try await pair()
+        let id = try #require(lena.friend?.id), pad = await Phone(relay, keychain: lena.keychain)
+        relay.now += 60
+        try pad.desk.change(id) { $0.isPaused = true }
+        await pad.desk.send()
+        await jonas.look()
+        #expect(jonas.friend?.card?.state == .paused && pad.friend?.isUpToDate == true && pad.friend?.link.sender == lena.desk.device)
+        relay.now -= 30
+        try pad.desk.change(id) { $0.isPaused = false }
+        await lena.opened()
+        await jonas.look()
+        #expect(recovery(jonas) == 60)
+    }
+
+    @Test("A break that the sender learns of only after newer numbers have gone out doesn't wait for the half hour")
+    func pauseComesLate() async throws {
+        let (lena, jonas) = try await pair()
+        let id = try #require(lena.friend?.id), pad = await Phone(relay, keychain: Keychain())
+        pad.keychain.links = lena.keychain.links
+        await pad.desk.load()
+        relay.now += 3_600
+        try pad.desk.change(id) { $0.isPaused = true }
+        relay.now += 60
+        lena.recovery = 70
+        await lena.opened()
+        lena.keychain.links = pad.keychain.links
+        relay.now += 60
+        await lena.opened()
+        await jonas.look()
+        #expect(jonas.friend?.card?.state == .paused)
+    }
+
     @Test("Before the first unlock nothing is read. Afterwards the desk asks once who this device is, before anybody is shown")
     func firstUnlock() async throws {
         let (lena, _) = try await pair()
@@ -441,7 +475,7 @@ struct CircleDeskTests {
         #expect(jonas.friend?.card?[.sleepScore].isEmpty == true && lena.friend?.isUpToDate == true)
     }
 
-    @Test("Changed and changed back before anything went out: they have it already, and the page says so")
+    @Test("Changed and changed back before anything went out: it goes once more, and the page says that they have it")
     func nothingChanged() async throws {
         let (lena, _) = try await pair()
         let id = try #require(lena.friend?.id), before = relay.asked.count
@@ -449,7 +483,7 @@ struct CircleDeskTests {
         try lena.desk.change(id) { $0.isPaused = true }
         try lena.desk.change(id) { $0.isPaused = false }
         await lena.desk.send()
-        #expect(relay.asked.count == before && lena.friend?.isUpToDate == true)
+        #expect(relay.asked.count == before + 2 && lena.friend?.isUpToDate == true)
     }
 
     @Test("A decision made while the last card is on its way isn't lost")

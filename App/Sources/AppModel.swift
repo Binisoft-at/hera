@@ -109,7 +109,7 @@ final class AppModel {
                 await self?.circle.send()
                 self?.sharing = nil
             }
-            while self?.sharing != nil, UIApplication.shared.applicationState == .background { try? await Task.sleep(for: .milliseconds(300)) }
+            while self?.sharing != nil, !Task.isCancelled, UIApplication.shared.applicationState == .background { try? await Task.sleep(for: .milliseconds(300)) }
         }
         #endif
         circle.onFarewell = { [weak self] in
@@ -122,6 +122,7 @@ final class AppModel {
         guard !isSandbox else { return }
         #if os(iOS)
         NotificationDelegate.onMorning = { [weak self] in self?.showToday() }
+        endWithoutStore()
         #endif
         followTheClock()
         store.applyGlucoseUnit()
@@ -132,10 +133,29 @@ final class AppModel {
         }
     }
 
+    /// The database couldn't be opened, and an empty one in memory stands in for it.
+    private var isWithoutStore: Bool { if case .memory = mode { true } else { false } }
+
+    #if os(iOS)
+    /// iOS may start Hera after a restart before the first unlock, and then the database is still locked. Such a Hera ends as soon as the
+    /// device is unlocked and while nobody is looking, so that the next start finds everything.
+    private func endWithoutStore() {
+        guard isWithoutStore else { return }
+        NotificationCenter.default.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                guard UIApplication.shared.applicationState == .background else { return }
+                AppLog.notice("Ended after the first unlock, because the database couldn't be opened before it", category: "store")
+                exit(0)
+            }
+        }
+    }
+    #endif
+
     /// Reads what is stored and brings it up to date. Called once per launch.
     func start() async {
         // First: Hera may have been started by a file somebody sent.
-        circle.start(archive: health.realArchive) { [weak self] in self?.circleCard(for: $0) }
+        // Without the real database nobody is loaded, or people would get numbers made from an empty one.
+        circle.start(archive: isWithoutStore ? nil : health.realArchive) { [weak self] in self?.circleCard(for: $0) }
         #if os(iOS)
         if !isSandbox, !launch.isDemo {
             WidgetBridge.makeFolder()
@@ -179,7 +199,13 @@ final class AppModel {
         // The tour covers the whole screen. It says so afterwards.
         guard !isIntroducing else { return }
         let texts = circle.takeFarewells().map(\.text)
-        if !texts.isEmpty { toasts.show(texts.joined(separator: " "), symbol: "person.2.slash") }
+        Task {
+            for (index, text) in texts.enumerated() {
+                // Each one has to be read before the next takes its place.
+                if index > 0 { try? await Task.sleep(for: .seconds(2.5)) }
+                toasts.show(text, symbol: "person.2.slash")
+            }
+        }
     }
 
     /// Midnight or another time zone while Hera is open: "today" is another day then.

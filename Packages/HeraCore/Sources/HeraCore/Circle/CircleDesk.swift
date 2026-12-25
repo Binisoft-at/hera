@@ -537,19 +537,12 @@ public final class CircleDesk {
         guard let before = link(id), before.bond != nil else { return }
         let isDecided = before.isDecided(sentAt: states[id]?.sentAt)
         if !isDecided, let until = pausedUntil[id], until > shelf.now { return }
-        guard await deliverAnswer(id, relay), var link = link(id), let bond = link.bond, let card = card(for: link) else { return }
+        guard await deliverAnswer(id, relay), let link = link(id), let bond = link.bond, let card = card(for: link) else { return }
         var state = states[id] ?? CircleState(link: id)
         let now = shelf.now
-        guard CircleLink.isDue(card, last: state.sent, sentAt: state.sentAt, decided: isDecided, now: now) else {
-            // Changed and changed back: they already have it.
-            if link.changedAt != nil, isDecided {
-                link.changedAt = nil
-                try? keep(link)
-            }
-            return
-        }
+        guard CircleLink.isDue(card, last: state.sent, sentAt: state.sentAt, decided: isDecided, now: now) else { return }
         // Another device of this person may have sent the last one, with a clock that runs ahead. The other side takes only what is newer.
-        if state.sentSerial == nil || link.isEnding || link.isPaused, case .parcel(let last, _) = await ask(relay.get(bond.mine, known: nil)), let serial = CircleBond.serial(of: last) {
+        if state.sentSerial == nil || isDecided || link.isPaused, case .parcel(let last, _) = await ask(relay.get(bond.mine, known: nil)), let serial = CircleBond.serial(of: last) {
             state.sentSerial = max(state.sentSerial ?? 0, serial)
         }
         let serial = CircleBond.serial(after: state.sentSerial, now: now)
@@ -589,11 +582,14 @@ public final class CircleDesk {
     private func deliverAnswer(_ id: UUID, _ relay: CircleRelay) async -> Bool {
         guard let before = link(id), let answer = before.answer else { return true }
         // Ended before it arrived: then only an earlier try that did get through still matters.
-        var result = before.isEnding ? .taken : await ask(relay.put(answer.sealed, in: answer.box, first: true))
+        var result = before.isEnding ? .taken : await ask(relay.put(answer.sealed, in: answer.box, first: true)), isSomebodyElses = false
         if result == .taken {
             result = await ask(relay.get(answer.box, known: nil))
             // The reply to an earlier try may have got lost on the way. Then what lies there is mine, or closed after mine.
-            if case .parcel(let there, _) = result { result = [answer.sealed, CircleRelay.closed(after: answer.sealed)].contains(there) ? .done : .taken }
+            if case .parcel(let there, _) = result {
+                result = [answer.sealed, CircleRelay.closed(after: answer.sealed)].contains(there) ? .done : .taken
+                isSomebodyElses = there != CircleRelay.closed
+            }
         }
         guard var link = link(id) else { return false }
         switch result {
@@ -601,7 +597,7 @@ public final class CircleDesk {
             (link.delivered, link.answer) = (link.answer, nil)
             return (try? keep(link)) != nil
         case .taken, .nothing:
-            if !link.isEnding { onFarewell(CircleTexts.alreadyTaken) }
+            if !link.isEnding { onFarewell(isSomebodyElses ? CircleTexts.answeredByAnother(link.shownName) : CircleTexts.alreadyTaken) }
             forget(id)
             return false
         default: return false
