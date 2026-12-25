@@ -44,8 +44,9 @@ All identifiers are defined in [`Config/Base.xcconfig`](../Config/Base.xcconfig)
 With it, numbers people share go out by themselves (`relay/`, [ARCHITECTURE](ARCHITECTURE.md)). Without it Hera works the same, only that
 people hand files over. The order matters: signing fails when the entitlement in step 5 comes before the tick in step 4.
 
-1. **Cloudflare**: a free account at `dash.cloudflare.com`. Settings → API tokens → Create token → Start from scratch, for exactly this one
-   account, with **Workers Scripts: Edit**, **D1: Edit** and **Account Settings: Read**. The token is only shown once.
+1. **Cloudflare**: a free account at `dash.cloudflare.com`. Profile icon → Settings → API credentials → API tokens → Create token →
+   Start from scratch, for exactly this one account, with **Workers Scripts: Edit**, **D1: Edit** and **Account Settings: Read**. The token is
+   only shown once.
 2. **GitHub** → Settings → Secrets and variables → Actions → New repository secret → `CLOUDFLARE_API_TOKEN`. Never into a chat or a file.
 3. **Actions → Relay → Run workflow** on `main`, with the tick "Put the relay online". It makes the address and the database in the EU
    (once), uploads, and sends a parcel there and back. A notice then names the address, `hera-relay.<name>.workers.dev`. If something is

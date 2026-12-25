@@ -115,9 +115,9 @@ GDPR). We use nothing of this for advertising and sell nothing.
 
 ## What Binisoft receives
 
-Nothing we could read. If you share with somebody, the locked parcels described above lie on our relay, and we have no key for them. No
-other health data and no other entries reach us. Hera has no analytics and sends no reports by herself. The log in Hera stays on your device
-until you copy it. It contains no health values.
+No health data and no entries that we could read. If you share with somebody, the locked parcels described above lie on our relay, and we
+have no key for them. No other health data and no other entries reach us. Hera has no analytics and sends no reports by herself. The log in
+Hera stays on your device until you copy it. It contains no health values.
 
 Some things come from Apple: crash reports, if you share them with app developers in the iPhone's settings. While you test Hera through
 TestFlight, Apple also gives Binisoft crash reports, how often you opened the test version and on which device, the feedback you send, and
@@ -141,8 +141,8 @@ What was already sent to Anthropic or ElevenLabs you delete there.
 
 Under the GDPR you have the right to see, correct, take with you and delete your data, to withdraw consent and to object to its use. Your
 data is with you, so you can do all of this in Hera yourself. On our relay we can't tell which parcel is yours. When you remove a person in
-Hera, she replaces it there as soon as your device is online. If you think something is wrong, you can complain to a data protection
-authority, for example the one in your country.
+Hera, Hera replaces the parcel there as soon as your device is online. If you think something is wrong, you can complain to a data
+protection authority, for example the one in your country.
 
 ## Children
 
@@ -253,8 +253,8 @@ einzige Weg: Dann geht nichts von selbst hinaus, und nichts kommt zu Binisoft.
 **In einer Einladung** stehen nur dein Name und ein Schlüssel, keine Werte, und sie gilt drei Tage. Das alles steckt im Link, im QR-Code
 oder in der Datei, und diesen Teil des Links bekommt das Relay nie zu sehen. Die Antwort geht als verschlossenes Paket mit Name und
 Schlüssel der anderen Person über das Relay. Hat die Hera der Person, die eingeladen hat, sie abgeholt, bleibt dort nur ein kurzes Zeichen
-ohne Namen. Die erste Antwort zählt, und bis sie abgeholt ist, könnte den Namen darin auch lesen, wer den Link sonst noch hat. Gib ihn darum
-nur der Person, die du meinst.
+ohne Namen. Die erste Antwort zählt, und bis sie abgeholt ist, könnte den Namen darin auch lesen, wer den Link sonst noch hat. Gib den Link
+darum nur der Person, die du meinst.
 
 **Was das Relay speichert.** Zu jedem Postfach: eine Nummer, die nichts über dich sagt, einen Fingerabdruck des Passworts, das es öffnet,
 das neueste verschlossene Paket, ein zufälliges Zeichen, das sich mit jedem Paket ändert, die Zeit, zu der es gelöscht wird, und ob es zu
@@ -282,9 +282,9 @@ es unser Interesse, dass das Relay läuft (Art. 6 Abs. 1 lit. f DSGVO). Wir verw
 
 ## Was Binisoft bekommt
 
-Nichts, was wir lesen könnten. Teilst du mit jemandem, liegen auf unserem Relay die verschlossenen Pakete von oben, und wir haben keinen
-Schlüssel dafür. Andere Gesundheitsdaten oder Einträge kommen nicht zu uns. Hera hat keine Analyse und schickt von sich aus keine Berichte.
-Das Protokoll in Hera bleibt auf deinem Gerät, bis du es kopierst. Gesundheitswerte stehen nicht darin.
+Keine Gesundheitsdaten und keine Einträge, die wir lesen könnten. Teilst du mit jemandem, liegen auf unserem Relay die verschlossenen Pakete
+von oben, und wir haben keinen Schlüssel dafür. Andere Gesundheitsdaten oder Einträge kommen nicht zu uns. Hera hat keine Analyse und schickt
+von sich aus keine Berichte. Das Protokoll in Hera bleibt auf deinem Gerät, bis du es kopierst. Gesundheitswerte stehen nicht darin.
 
 Manches kommt von Apple: Absturzberichte, wenn du sie in den Einstellungen des iPhones mit App-Entwicklern teilst. Testest du Hera über
 TestFlight, gibt Apple außerdem Absturzberichte an Binisoft weiter, wie oft du die Testversion geöffnet hast und auf welchem Gerät, das
@@ -308,8 +308,8 @@ Was schon an Anthropic oder ElevenLabs gegangen ist, löschst du dort.
 
 Nach der DSGVO darfst du deine Daten ansehen, berichtigen, mitnehmen und löschen, eine Einwilligung widerrufen und der Nutzung
 widersprechen. Deine Daten sind bei dir, darum machst du das alles selbst in Hera. Auf unserem Relay können wir nicht erkennen, welches
-Paket deines ist. Entfernst du in Hera eine Person, ersetzt sie es dort, sobald dein Gerät online ist. Findest du, dass etwas nicht stimmt,
-kannst du dich bei einer Datenschutzbehörde beschweren, zum Beispiel bei der in deinem Land.
+Paket deines ist. Entfernst du in Hera eine Person, ersetzt Hera das Paket dort, sobald dein Gerät online ist. Findest du, dass etwas nicht
+stimmt, kannst du dich bei einer Datenschutzbehörde beschweren, zum Beispiel bei der in deinem Land.
 
 ## Kinder
 

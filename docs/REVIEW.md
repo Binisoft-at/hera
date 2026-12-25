@@ -68,7 +68,8 @@ it can't read it:
 > People can show each other values they pick, one person at a time (Settings > Share with others). Off by default, from 16, explicit consent
 > first. The device encrypts the values for that one person and sends them through our relay, a small server that keeps only the newest
 > encrypted parcel, for 30 days at most, and can't open it. Nothing of it goes into iCloud, to advertisers or to anybody else. There is no
-> public content and no messaging, and either side can end it at any time. To try it: two devices, or the tour, which has made-up people.
+> public content and no chat, only a wave once a day, and either side can end it at any time. To try it: two devices, or the tour, which has
+> made-up people.
 >
 > The watch app can read the night from HealthKit itself, if the user allows it there. It writes nothing.
 >
@@ -88,8 +89,10 @@ it can't read it:
 - **App Privacy** (App Store only), the careful answer: **Health**, **Fitness** and **Other User Content**, each with purpose App
   Functionality, linked to the person, no tracking. Two things lead to it. Facts about health can go to Anthropic when somebody connects their
   own key. And chosen values lie on Binisoft's relay for up to 30 days when somebody shares, among them workouts, steps and Strain
-  (**Fitness**), the name they typed and the titles of goals they picked (**Other User Content**). Apple doesn't say whether data nobody but
-  the receiver can open counts as collected, so Hera names it. `App/Resources/PrivacyInfo.xcprivacy` says the same. Change both together.
+  (**Fitness**), the name they typed and the titles of goals they picked (**Other User Content**). By Apple's
+  [definition](https://developer.apple.com/app-store/app-privacy-details/) data is collected when it is stored in a readable form. Binisoft
+  can't read the parcels, so naming them is more than Apple asks for. `App/Resources/PrivacyInfo.xcprivacy` says the same. Change both
+  together.
 - **Needed**: iPhone or iPad with iOS 26. Apple Watch with watchOS 26 and Mac with macOS 26 are optional.
 - **Pictures** only come from the demo (`-Demo`). Never real values, names or screenshots of a real person.
 
