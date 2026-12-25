@@ -379,12 +379,15 @@ public final class CircleDesk {
         return isLoaded && isGone && (links.isEmpty || !canSend)
     }
 
-    /// For "Delete health data": the people stay, every number of theirs and of mine goes.
+    /// For "Delete health data": the people stay, every number of theirs and of mine goes. Only when something went out is still known,
+    /// because the other side still sees it.
     public func eraseValues() {
         era += 1
-        for id in Array(states.keys) {
-            states[id] = nil
+        for (id, state) in states {
             shelf.deleteState(id)
+            let left = CircleState(link: id, sentAt: state.sentAt, handedOverAt: state.handedOverAt), isNeeded = left != CircleState(link: id) && link(id)?.isEnding == false
+            states[id] = isNeeded ? left : nil
+            if isNeeded { shelf.save(left) }
         }
         refresh()
     }

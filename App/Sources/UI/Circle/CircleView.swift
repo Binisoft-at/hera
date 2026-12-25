@@ -32,7 +32,8 @@ struct CircleView: View {
 
     @ViewBuilder private var people: some View {
         if circle.needsConsent { CircleConsentCard() }
-        ForEach(asking) { ConfirmCard(friend: $0, outgoing: $outgoing) }
+        // Somebody may answer the question on another device.
+        ForEach(asking) { ConfirmCard(friend: $0, outgoing: $outgoing).looks(for: $0.id) }
         if circle.friends.isEmpty, circle.invitations.isEmpty {
             if circle.canSend {
                 HeraCard {

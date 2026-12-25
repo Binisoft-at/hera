@@ -164,6 +164,18 @@ struct CircleDeskTests {
         return (lena, jonas)
     }
 
+    /// The same without a relay, only with files.
+    private func pairByHand() async throws -> (Phone, Phone) {
+        let lena = await Phone(relay, isByHand: true), jonas = await Phone(relay, isByHand: true), (_, invite) = try invited(lena)
+        let there = try jonas.desk.accept(invite, name: "Jonas", choice: some), answer = try jonas.desk.package(for: there)
+        jonas.desk.wasSent(answer, to: there)
+        _ = lena.desk.open(answer.letter.bytes)
+        let id = try lena.confirm(), numbers = try lena.desk.package(for: id)
+        lena.desk.wasSent(numbers, to: id)
+        _ = jonas.desk.open(numbers.letter.bytes)
+        return (lena, jonas)
+    }
+
     private func recovery(_ phone: Phone) -> Double? { phone.friend?.card?[.recovery][CircleCardTests.today] }
 
     @Test("From the invitation to numbers on both sides")
@@ -471,18 +483,49 @@ struct CircleDeskTests {
         let id = try #require(lena.friend?.id)
         relay.now += 3_600
         lena.recovery = 71
-        let before = relay.asked.count
+        let before = relay.asked.count, sent = try #require(lena.friend?.sentAt)
         lena.meanwhile = { lena.desk.eraseValues() }
         await lena.desk.send()
-        #expect(lena.kept[id] == nil && relay.asked.count == before + 1, "it had only looked, and sends nothing any more")
+        #expect(lena.kept[id] == CircleState(link: id, sentAt: sent) && relay.asked.count == before + 1, "it had only looked, and sends nothing any more")
         lena.meanwhile = { lena.meanwhile = { lena.desk.eraseValues() } }
         await lena.desk.send()
-        #expect(lena.kept[id] == nil && relay.asked.count == before + 3)
+        #expect(lena.kept[id] == CircleState(link: id, sentAt: sent) && relay.asked.count == before + 3)
         jonas.meanwhile = { jonas.desk.eraseValues() }
         await jonas.look()
-        #expect(jonas.kept.isEmpty && jonas.friend?.card == nil)
+        #expect(jonas.kept.values.allSatisfy { $0.received == nil && $0.sent == nil } && jonas.friend?.card == nil)
         await jonas.look()
         #expect(recovery(jonas) == 71)
+    }
+
+    @Test("After deleting the health data the page still says when the last numbers went out, and the next ones go out at once", arguments: [true, false])
+    func erased(isByHand: Bool) async throws {
+        let (lena, jonas) = isByHand ? try await pairByHand() : try await pair()
+        let sent = try #require(lena.friend?.sentAt)
+        lena.desk.eraseValues()
+        #expect(lena.friend?.sentAt == sent && lena.friend?.card == nil && jonas.friend?.card != nil)
+        #expect(lena.kept.values.allSatisfy { $0 == CircleState(link: $0.link, sentAt: sent) })
+        guard !isByHand else { return }
+        relay.now += 60
+        lena.recovery = 71
+        await lena.desk.send()
+        await jonas.look()
+        #expect(recovery(jonas) == 71)
+    }
+
+    @Test("The question who answered is answered on the iPhone: the page on the Mac hears of it")
+    func questionOnTheMac() async throws {
+        let lena = await Phone(relay), jonas = await Phone(relay), (id, invite) = try invited(lena)
+        let mac = await Phone(relay, keychain: lena.keychain, isMac: true)
+        _ = try jonas.desk.accept(invite, name: "Jonas", choice: some)
+        await jonas.desk.send()
+        await lena.desk.look(for: id)
+        await mac.desk.look(for: id)
+        let person = try #require(mac.friend?.id)
+        #expect(mac.friend?.link.step(at: relay.now) == .toConfirm)
+        try lena.desk.confirm(person)
+        await lena.desk.send()
+        await mac.desk.look(for: person)
+        #expect(mac.friend?.link.step(at: relay.now) == .linked)
     }
 
     @Test("Somebody with the link puts rubbish into the box: the person who invited hears of it once, and the invitation is gone")

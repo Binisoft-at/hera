@@ -48,7 +48,7 @@ struct FriendView: View {
         .toolbar { if circle.canSend, step != .toConfirm { ToolbarItem(placement: .primaryAction) { menu(friend).toolbarMenu() } } }
         .refreshable { await circle.look(every: 0) }
         .task { await circle.look(every: 20) }
-        .looks(for: id, while: step == .waiting)
+        .looks(for: id, while: step == .waiting || step == .toConfirm)
         .sharesCircleFile($outgoing) { file in
             app.circleFileWasSent(file)
             // After a goodbye there is nobody left to show.
