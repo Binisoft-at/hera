@@ -12,9 +12,9 @@ struct CircleTextsTests {
     /// Everything a person can read, in the language that is on.
     private static var all: [String] {
         let errors: [CircleError] = [.unreadable, .newerVersion, .otherApp, .expired, .wrongKey, .old, .tooLarge]
-        let fixed = [CircleTexts.ownInvitation, CircleTexts.ownFile, CircleTexts.unknown, CircleTexts.taken, CircleTexts.alreadyTaken, CircleTexts.answeredByAnother("Jonas"), CircleTexts.brokenInvitation, CircleTexts.notSaved, CircleTexts.ended("Jonas"),
+        let fixed = [CircleTexts.ownInvitation, CircleTexts.ownFile, CircleTexts.unknown, CircleTexts.taken, CircleTexts.alreadyTaken("Jonas"), CircleTexts.answeredBefore("Jonas"), CircleTexts.brokenInvitation, CircleTexts.notSaved, CircleTexts.ended("Jonas"),
                      CircleTexts.sendingAnswer, CircleTexts.sendingAnswerHint, CircleTexts.codeHint("Jonas"), CircleTexts.nothingYet("Jonas"), CircleTexts.waiting(for: "Jonas"),
-                     CircleTexts.notFromHere, CircleTexts.shareFromHere]
+                     CircleTexts.notFromHere, CircleTexts.shareFromHere, CircleTexts.silent, CircleTexts.silentHint]
         return CircleTopic.allCases.map(\.title) + CircleTopic.allCases.compactMap(\.note) + CircleTopic.Group.allCases.map(\.title)
             + CircleSpan.allCases.flatMap { [$0.title, $0.spokenTitle] } + errors.map(\.text.text) + fixed.map(\.text)
             + CircleTexts.steps.map(\.text) + [true, false].flatMap(CircleTexts.consent).map(\.text.text) + [CircleTexts.title]

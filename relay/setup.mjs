@@ -35,12 +35,15 @@ accounts.forEach(({ id, name }) => { hide(id); hide(name); });
 if (accounts.length !== 1) stop(`The token sees ${accounts.length} accounts. It has to be made for exactly one.`);
 const account = `/accounts/${accounts[0].id}`;
 
-let subdomain = (await call("GET", `${account}/workers/subdomain`)).result?.subdomain;
+let subdomain = (await call("GET", `${account}/workers/subdomain`)).result?.subdomain, last;
+// Cloudflare likes to make it from the owner's e-mail, and it would stand in every invitation. Not printed, for the same reason.
+if (subdomain && !/^(binisoft|hera)/.test(subdomain)) stop("The account's workers.dev address has a name that doesn't start with binisoft or hera. It would be public in every invitation, and it's often made from the e-mail. Change it at Cloudflare: Workers & Pages, Your subdomain, Change. Then start again.");
 for (const name of subdomain ? [] : NAMES) {
-  subdomain = (await call("PUT", `${account}/workers/subdomain`, { subdomain: name })).result?.subdomain;
+  last = await call("PUT", `${account}/workers/subdomain`, { subdomain: name });
+  subdomain = last.result?.subdomain;
   if (subdomain) break;
 }
-if (!subdomain) stop("The account has no workers.dev address, and none could be made. Open Workers & Pages at Cloudflare once and choose one there.");
+if (!subdomain) stop(`The account has no workers.dev address, and none could be made (HTTP ${last.status}, code ${last.code ?? "none"}). Is its e-mail confirmed, and does the token have Workers Scripts: Edit? If so, choose a name at Cloudflare under Workers & Pages that starts with binisoft or hera.`);
 
 const find = async () => (await need("Looking for the database", "GET", `${account}/d1/database?name=${NAME}&per_page=50`)).find((one) => one.name === NAME);
 const database = await find() ?? await need("Making the database", "POST", `${account}/d1/database`, { name: NAME, jurisdiction: "eu" });

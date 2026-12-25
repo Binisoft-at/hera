@@ -301,7 +301,11 @@ private final class CircleDeviceShelf: CircleShelf {
     init(isDemo: Bool) { self.isDemo = isDemo }
 
     var now: Date { Date() }
-    func opened() { onOpened() }
+    func opened() {
+        onOpened()
+        // Written back, so nobody is remembered for longer than promised.
+        if !ended.isEmpty || UserDefaults.standard.object(forKey: Self.endedKey) != nil { ended = ended }
+    }
     func links() -> (links: [CircleLink], ids: Set<UUID>)? { CircleKeychain.all().map { ($0.links, $0.ids) } }
     func save(_ link: CircleLink) -> Bool { isDemo || CircleKeychain.save(link) }
     func delete(_ id: UUID) { if !isDemo { CircleKeychain.delete(id) } }
@@ -313,11 +317,13 @@ private final class CircleDeviceShelf: CircleShelf {
         get { isDemo ? [] : Set(kept.keys.compactMap(UUID.init(uuidString:))) }
         set {
             guard !isDemo else { return }
-            let now = Date(), known = kept.filter { $0.value > now - 90 * 86_400 }
+            let now = Date(), known = kept
             UserDefaults.standard.set(Dictionary(newValue.map { ($0.uuidString, known[$0.uuidString] ?? now) }) { first, _ in first }, forKey: Self.endedKey)
         }
     }
-    private var kept: [String: Date] { UserDefaults.standard.dictionary(forKey: Self.endedKey) as? [String: Date] ?? [:] }
+    private var kept: [String: Date] {
+        (UserDefaults.standard.dictionary(forKey: Self.endedKey) as? [String: Date] ?? [:]).filter { $0.value > Date() - 90 * 86_400 }
+    }
 
     func states() async -> [CircleState]? {
         guard let archive else { return nil }

@@ -104,12 +104,14 @@ public enum CircleTexts {
     /// The person who invited sees this when a second one answers.
     public static let taken = LocalText("Somebody else already answered this invitation. Make a new one for every person.",
                                         "Diese Einladung hat schon jemand anderer angenommen. Mach für jede Person eine eigene.")
-    /// The second one sees this. Nobody else can notice that a stranger was faster.
-    public static func answeredByAnother(_ name: String) -> LocalText {
-        LocalText("Somebody else has already answered this invitation. Tell \(name).", "Jemand anderer hat diese Einladung schon angenommen. Sag es \(name).")
+    /// The second one sees this. Nobody else can notice that a stranger was faster, but it may have been the same person, some time ago.
+    public static func answeredBefore(_ name: String) -> LocalText {
+        LocalText("This invitation has already been answered. If that wasn't you, tell \(name).", "Diese Einladung ist schon angenommen. Warst das nicht du, sag es \(name).")
     }
     /// Whoever answers an invitation that was taken back or has run out.
-    public static let alreadyTaken = LocalText("This invitation is no longer valid. Ask for a new one.", "Diese Einladung gilt nicht mehr. Bitte um eine neue.")
+    public static func alreadyTaken(_ name: String) -> LocalText {
+        LocalText("The invitation from \(name) is no longer valid. Ask for a new one.", "Die Einladung von \(name) gilt nicht mehr. Bitte um eine neue.")
+    }
     /// The person who invited sees this when something else than an answer lies in the box.
     public static let brokenInvitation = LocalText("Your invitation no longer works. Make a new one for that person.", "Deine Einladung geht nicht mehr. Mach für die Person eine neue.")
     public static let notSaved = LocalText("This couldn't be saved in the keychain. Unlock the device and try again.",

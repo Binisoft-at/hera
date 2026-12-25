@@ -50,7 +50,8 @@ people hand files over. The order matters: signing fails when the entitlement in
 2. **GitHub** → Settings → Secrets and variables → Actions → New repository secret → `CLOUDFLARE_API_TOKEN`. Never into a chat or a file.
 3. **Actions → Relay → Run workflow** on `main`, with the tick "Put the relay online". It makes the address and the database in the EU
    (once), uploads, and sends a parcel there and back. A notice then names the address, `hera-relay.<name>.workers.dev`. If something is
-   missing, it says what and puts nothing online.
+   missing, it says what and puts nothing online. Only when it says "is uploaded but doesn't answer yet" everything is done, and the new
+   address just isn't known everywhere: start it again after an hour.
 4. **Portal** → Identifiers → `at.binisoft.hera` → tick **Associated Domains** → Save. Then Actions → App IDs, until it says
    `ASSOCIATED_DOMAINS on at.binisoft.hera: yes`.
 5. **In one commit**: `CIRCLE_HOST` in `Config/Base.xcconfig` = the address from step 3 without `https://`, and in

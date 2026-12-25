@@ -63,10 +63,11 @@ reads the folder.
   person. What that means is below under [Sharing with people you invite](#sharing-with-people-you-invite).
 
 Your keys for Claude and ElevenLabs are in your iCloud Keychain. Other Binisoft apps on your devices can use them too, and each key only
-goes to the service it belongs to. If you share with somebody, the names of both of you, what you chose for them and the keys for it are in
-your iCloud Keychain too, so that your other devices know them. There are no health values in it. The keychain of the device itself keeps a
-random number by which Hera recognises it after a new installation. It stays on the device. When you stop sharing with somebody, Hera
-remembers that for three months, with a random number and the day and without a name.
+goes to the service it belongs to. If you share with somebody, the names of both of you, what you chose for them and when, a break, the day
+you last waved and the keys for it are in your iCloud Keychain too, so that your other devices know them. There are no health values in it.
+Hera gives every device a random number, to know which of yours sends. It is in the device's keychain, in its backup and, once you share, in
+your iCloud Keychain. Neither we nor the people you share with get it. When you stop sharing with somebody, Hera remembers that for three
+months, with a random number and the day and without a name.
 
 What you export or share yourself goes where you send it.
 
@@ -231,10 +232,12 @@ ablegen, in der jeweiligen App. Hast du keine davon, liest nur Hera den Ordner.
   einlädst](#teilen-mit-menschen-die-du-einlädst).
 
 Deine Schlüssel für Claude und ElevenLabs liegen in deinem iCloud-Schlüsselbund. Andere Apps von Binisoft auf deinen Geräten können sie
-mitbenutzen, und jeder Schlüssel geht nur an den Dienst, zu dem er gehört. Teilst du mit jemandem, liegen dort auch eure Namen, deine
-Auswahl für die Person und die Schlüssel dafür, damit deine anderen Geräte sie kennen. Gesundheitswerte stehen nicht darin. Im Schlüsselbund
-des Geräts selbst liegt eine zufällige Nummer, an der Hera es nach einer neuen Installation wiedererkennt. Sie bleibt auf dem Gerät. Teilst
-du mit jemandem nicht mehr, merkt sich Hera das drei Monate lang, mit einer zufälligen Nummer und dem Tag und ohne Namen.
+mitbenutzen, und jeder Schlüssel geht nur an den Dienst, zu dem er gehört. Teilst du mit jemandem, liegen dort auch eure Namen, was du für
+die Person ausgewählt hast und wann, eine Pause, der Tag, an dem du zuletzt gewinkt hast, und die Schlüssel dafür, damit deine anderen
+Geräte sie kennen. Gesundheitswerte stehen nicht darin. Hera gibt jedem Gerät eine zufällige Nummer, damit klar ist, welches von deinen
+schickt. Sie liegt im Schlüsselbund des Geräts, in seinem Backup und, sobald du teilst, in deinem iCloud-Schlüsselbund. Weder wir noch die
+Menschen, mit denen du teilst, bekommen sie. Teilst du mit jemandem nicht mehr, merkt sich Hera das drei Monate lang, mit einer zufälligen
+Nummer und dem Tag und ohne Namen.
 
 Was du selbst exportierst oder teilst, geht dorthin, wohin du es schickst.
 

@@ -77,7 +77,7 @@ enum CircleKeychain {
     }
 
     /// What this device is called among the person's own. It stays when Hera is deleted, so the same iPhone goes on sending after a new
-    /// installation, and it never leaves the device. nil: the keychain didn't answer.
+    /// installation. The person's other devices learn it as `CircleLink.sender`, nobody else does. nil: the keychain didn't answer.
     static func device(known: UUID?) -> UUID? {
         let item: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "at.binisoft.hera.device", kSecAttrAccount as String: "circle",
                                    kSecUseDataProtectionKeychain as String: true]

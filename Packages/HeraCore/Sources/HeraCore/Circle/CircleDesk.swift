@@ -180,7 +180,7 @@ public final class CircleDesk {
             }
             if link != found { _ = shelf.save(link) }
             // Either this device or another one didn't know of a decision, and whatever went out since may be from before it.
-            if relay != nil, let mine = known[found.id], !(link.shows(sameAs: found) && link.shows(sameAs: mine)) { unsure(found.id) }
+            if relay != nil, let mine = known[found.id], !(link.shows(sameAs: found) && link.shows(sameAs: mine)) { unsure(link) }
             return link
         }
         // Ended on another device of the person.
@@ -189,10 +189,12 @@ public final class CircleDesk {
     }
 
     /// Nobody here knows any more what the other side has, so the next `send()` looks and sends.
-    private func unsure(_ id: UUID) {
-        guard var state = states[id], state.sentAt != nil || state.sent != nil else { return }
-        (state.sent, state.sentSerial, state.sentAt) = (nil, nil, nil)
-        states[id] = state
+    private func unsure(_ link: CircleLink) {
+        guard var state = states[link.id], state.sentAt != nil || state.sent != nil else { return }
+        (state.sent, state.sentSerial) = (nil, nil)
+        // The page goes on saying when something went out, only that it was before the decision.
+        state.sentAt = state.sentAt.flatMap { sent in link.changedAt.map { min(sent, $0 - 0.001) } }
+        states[link.id] = state
         shelf.save(state)
     }
 
@@ -210,7 +212,7 @@ public final class CircleDesk {
             let state = states[link.id], asks = link.step(at: now) == .toConfirm
             // Nothing of a person is shown before the yes, not even that something came along.
             return Friend(link: link, card: asks ? nil : state?.received, lookedAt: state?.lookedAt, problem: problems[link.id], sentAt: state?.sentAt,
-                          isSilent: state?.received == nil && state?.receivedSerial != nil)
+                          isSilent: !asks && state?.received == nil && state?.receivedSerial != nil && hasLooked(link.id))
         }.sorted { first, second in
             let asks = (first.link.isConfirmed || !first.link.isHost, second.link.isConfirmed || !second.link.isHost)
             if asks.0 != asks.1 { return !asks.0 }
@@ -219,6 +221,12 @@ public final class CircleDesk {
         }
         invitations = open.filter { $0.bond == nil && !$0.isOver(at: now) }.sorted { $0.began > $1.began }
         onChange()
+    }
+
+    /// Whether "nothing has come" is about them, and not about this device. By hand there is nowhere to look.
+    private func hasLooked(_ id: UUID) -> Bool {
+        guard relay != nil else { return true }
+        return hasConsent && problems[id] == nil && states[id]?.lookedAt.map { abs(shelf.now.timeIntervalSince($0)) < 86_400 } ?? false
     }
 
     public func link(_ id: UUID) -> CircleLink? { links.first { $0.id == id } }
@@ -306,7 +314,7 @@ public final class CircleDesk {
     public func takeOver(_ id: UUID) throws {
         try change(id) { $0.sender = device }
         // Whatever this device sent before, the other one has sent something since.
-        unsure(id)
+        link(id).map(unsure)
         refresh()
     }
 
@@ -558,7 +566,7 @@ public final class CircleDesk {
                 shelf.note("A parcel on the relay couldn't be opened")
             }
         case .nothing where link(id)?.isTooLate(at: shelf.now) == true:
-            onFarewell(CircleTexts.alreadyTaken)
+            onFarewell(CircleTexts.alreadyTaken(link(id)?.shownName ?? ""))
             end(id)
         case .unchanged, .nothing:
             problems[id] = nil
@@ -589,13 +597,20 @@ public final class CircleDesk {
         let all = Task {
             repeat {
                 sendsOnceMore = false
-                // Any iPhone or iPad says goodbye or takes the break: the one that sent may no longer exist, and there is no number in either.
-                for id in links.filter({ $0.isEnding || ($0.sender == device || $0.isPaused) && $0.maySend && hasConsent }).map(\.id) where !Task.isCancelled { await send(to: id, relay) }
+                for id in links.filter(goesOut).map(\.id) where !Task.isCancelled { await send(to: id, relay) }
             } while sendsOnceMore && !Task.isCancelled
             sending = nil
         }
         sending = all
         await all.value
+    }
+
+    /// Any iPhone or iPad says goodbye or takes the break, also without the yes to the relay: the one that sent may no longer exist, and
+    /// there is no number in either.
+    private func goesOut(_ link: CircleLink) -> Bool {
+        if link.isEnding { return true }
+        guard link.maySend, hasConsent || link.answer == nil else { return false }
+        return link.isPaused || link.sender == device && hasConsent
     }
 
     private func send(to id: UUID, _ relay: CircleRelay) async {
@@ -650,10 +665,8 @@ public final class CircleDesk {
             return refresh()
         }
         if latest != link { sendsOnceMore = true }
-        if isDone, link.isEnding {
-            _ = await ask(relay.delete(bond.theirs))
-            return finish(id)
-        }
+        // Their parcel stays where it is. It may be their goodbye, and another device of mine may not have seen it yet.
+        if isDone, link.isEnding { return finish(id) }
         guard era == self.era else { return }
         // Something may have come in while this went out.
         state = states[id] ?? CircleState(link: id)
@@ -685,7 +698,7 @@ public final class CircleDesk {
     private func deliverAnswer(_ id: UUID, _ relay: CircleRelay) async -> Bool {
         guard let before = link(id), let answer = before.answer else { return true }
         if before.isTooLate(at: shelf.now), !before.isEnding {
-            onFarewell(CircleTexts.alreadyTaken)
+            onFarewell(CircleTexts.alreadyTaken(before.shownName))
             end(id)
             sendsOnceMore = true
             return false
@@ -709,7 +722,7 @@ public final class CircleDesk {
         // Too long ago to say whether somebody has picked it up, so the goodbye goes out in any case.
         case .nothing where link.isEnding && link.isTooLate(at: shelf.now): return true
         case .taken, .nothing:
-            if !link.isEnding { onFarewell(isSomebodyElses ? CircleTexts.answeredByAnother(link.shownName) : CircleTexts.alreadyTaken) }
+            if !link.isEnding { onFarewell(isSomebodyElses ? CircleTexts.answeredBefore(link.shownName) : CircleTexts.alreadyTaken(link.shownName)) }
             finish(id)
             return false
         default: return false

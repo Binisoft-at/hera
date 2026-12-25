@@ -11,12 +11,12 @@ const name = { "User-Agent": "Binisoft-Circle/1" }, token = () => ({ Authorizati
 const mine = token(), signal = () => AbortSignal.timeout(20_000);
 const call = (box, method, headers = {}, body) => fetch(box, { method, body, headers: { ...mine, ...headers }, redirect: "error", signal: signal() });
 
-// A new address needs a few minutes until everybody knows it.
-const until = Date.now() + Number(process.env.RELAY_WAIT ?? 600) * 1000;
+// A new address needs a few minutes until everybody knows it. Whoever asked too early may be told "no such name" for half an hour.
+const until = Date.now() + Number(process.env.RELAY_WAIT ?? 2400) * 1000;
 for (;;) {
   const status = await fetch(`${base}/i`, { headers: name, signal: signal() }).then((answer) => answer.status, () => 0);
   if (status === 200) break;
-  if (Date.now() > until) { console.log(`::error title=Relay::${host} doesn't answer (HTTP ${status}).`); process.exit(1); }
+  if (Date.now() > until) { console.log(`::error title=Relay::${host} is uploaded but doesn't answer yet (HTTP ${status}). A new address can take a while: start this again in an hour.`); process.exit(1); }
   await new Promise((done) => setTimeout(done, 10_000));
 }
 

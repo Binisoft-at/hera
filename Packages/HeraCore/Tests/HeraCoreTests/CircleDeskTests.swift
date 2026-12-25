@@ -198,7 +198,7 @@ struct CircleDeskTests {
             _ = try phone.desk.accept(invite, name: name, choice: some)
             await phone.desk.send()
         }
-        #expect(clara.friend == nil && clara.farewells == [CircleTexts.answeredByAnother("Lena")] && clara.keychain.links.isEmpty)
+        #expect(clara.friend == nil && clara.farewells == [CircleTexts.answeredBefore("Lena")] && clara.keychain.links.isEmpty)
         await lena.look()
         #expect(lena.friend?.link.name == "Jonas" && jonas.friend != nil)
     }
@@ -233,7 +233,7 @@ struct CircleDeskTests {
         #expect(lena.keychain.links.isEmpty)
         _ = try jonas.desk.accept(invite, name: "Jonas", choice: some)
         await jonas.desk.send()
-        #expect(jonas.friend == nil && jonas.farewells == [CircleTexts.alreadyTaken])
+        #expect(jonas.friend == nil && jonas.farewells == [CircleTexts.alreadyTaken("Lena")])
     }
 
     @Test("Taken back after somebody answered: they are told and stop sending")
@@ -242,12 +242,13 @@ struct CircleDeskTests {
         let (id, invite) = try invited(lena)
         _ = try jonas.desk.accept(invite, name: "Jonas", choice: some)
         await jonas.desk.send()
+        let bond = try #require(jonas.friend?.link.bond)
         lena.desk.end(id)
         await lena.desk.send()
         #expect(lena.keychain.links.isEmpty && lena.friend == nil && lena.farewells.isEmpty)
         await jonas.look()
         #expect(jonas.friend == nil && jonas.farewells == [CircleTexts.ended("Lena")] && jonas.kept.isEmpty)
-        #expect(relay.parcels == 1, "only a goodbye, without a name or a number, for the other devices of the same person")
+        #expect(relay.parcels == 2 && lies(bond.mine, bond) == .ended && lies(bond.theirs, bond) == .ended, "two goodbyes without a number, for the other devices of both")
     }
 
     @Test("An answer that came in time is still found after more than a week, and one without an answer is closed")
@@ -279,10 +280,17 @@ struct CircleDeskTests {
 
     // MARK: Ending
 
+    /// What the relay holds there, opened with the key of one of the two.
+    private func lies(_ box: CircleBox, _ bond: CircleBond) -> CircleCard.State? {
+        guard let parcel = relay.boxes[box.id.hex]?.body else { return nil }
+        let opened = try? box.id == bond.mine.id ? bond.openOwn(parcel, crypto: ToyCrypto()) : bond.open(parcel, after: nil, crypto: ToyCrypto())
+        return opened.flatMap { try? CircleCard.read($0.content, now: relay.now) }?.state
+    }
+
     @Test("Ending tells the other side and leaves no number on the relay")
     func ending() async throws {
         let (lena, jonas) = try await pair()
-        let id = try #require(lena.friend?.id)
+        let id = try #require(lena.friend?.id), bond = try #require(jonas.friend?.link.bond)
         lena.desk.end(id)
         #expect(lena.friend == nil && lena.kept[id]?.received == nil)
         await lena.desk.send()
@@ -291,7 +299,7 @@ struct CircleDeskTests {
         relay.now += 3_600
         await jonas.opened()
         #expect(jonas.friend == nil && jonas.farewells == [CircleTexts.ended("Lena")] && jonas.keychain.links.isEmpty)
-        #expect(relay.parcels == 1, "only a goodbye, without a name or a number, for the other devices of the same person")
+        #expect(relay.parcels == 2 && lies(bond.mine, bond) == .ended && lies(bond.theirs, bond) == .ended, "two goodbyes without a number, for the other devices of both")
     }
 
     @Test("After a new installation or from another iPhone the goodbye still goes out, from the Mac with the iPhone")
@@ -703,7 +711,7 @@ struct CircleDeskTests {
         await jonas.opened()
         await clara.opened()
         #expect(jonas.friend?.link.answer == nil && jonas.farewells.isEmpty)
-        #expect(clara.friend == nil && clara.farewells == [CircleTexts.answeredByAnother("Lena")])
+        #expect(clara.friend == nil && clara.farewells == [CircleTexts.answeredBefore("Lena")])
         try lena.desk.confirm(id)
         await lena.desk.send()
         relay.now += 60
@@ -735,8 +743,30 @@ struct CircleDeskTests {
         lena.desk.end(try #require(lena.friend?.id))
         await lena.desk.send()
         relay.now += 40 * 86_400
+        jonas.isOffline = true
+        await jonas.opened()
+        #expect(jonas.friend?.card == nil && jonas.friend?.isSilent == false, "without internet it is about this device")
+        jonas.isOffline = false
         await jonas.opened()
         #expect(jonas.friend?.card == nil && jonas.friend?.isSilent == true)
+    }
+
+    @Test("The other device of the person who got the goodbye finds it too, also without iCloud, and the page goes on saying when something was sent")
+    func goodbyeForEverybody() async throws {
+        let (phone, pad, jonas, id) = try await apart()
+        try pad.desk.change(id) { $0.isPaused = true }
+        phone.keychain.links = pad.keychain.links
+        phone.isOffline = true
+        await phone.opened()
+        #expect(phone.friend?.link.isPaused == true && phone.friend?.sentAt != nil && phone.friend?.isUpToDate == false)
+        phone.isOffline = false
+        jonas.desk.end(try #require(jonas.friend?.id))
+        await jonas.desk.send()
+        await phone.opened()
+        #expect(phone.friend == nil)
+        relay.now += 600
+        await pad.opened()
+        #expect(pad.friend == nil && pad.farewells == [CircleTexts.ended("Jonas")])
     }
 
     @Test("An iPad from the drawer still knows the invitation as open: it doesn't delete whom the iPhone has let in since", arguments: [8, 24, 40])
@@ -778,7 +808,7 @@ struct CircleDeskTests {
         #expect(await phone.desk.endAll())
         _ = try jonas.desk.accept(invite, name: "Jonas", choice: some)
         await jonas.desk.send()
-        #expect(jonas.friend == nil && jonas.farewells == [CircleTexts.alreadyTaken])
+        #expect(jonas.friend == nil && jonas.farewells == [CircleTexts.alreadyTaken("Lena")])
     }
 
     @Test("A yes that nobody has picked up is over when the relay has forgotten it")
@@ -791,7 +821,7 @@ struct CircleDeskTests {
         #expect(jonas.friend != nil && jonas.farewells.isEmpty)
         relay.now += 2 * 86_400
         await jonas.opened()
-        #expect(jonas.friend == nil && jonas.farewells == [CircleTexts.alreadyTaken])
+        #expect(jonas.friend == nil && jonas.farewells == [CircleTexts.alreadyTaken("Lena")])
     }
 
     @Test("The answer is found by any iPhone of the person, and whoever says yes there sends from there")
@@ -847,7 +877,7 @@ struct CircleDeskTests {
 
     // MARK: Consent and how often
 
-    @Test("Without a yes to the relay nothing is fetched or sent, except a goodbye")
+    @Test("Without a yes to the relay nothing is fetched or sent, except a break and a goodbye")
     func consent() async throws {
         let (lena, jonas) = try await pair()
         let id = try #require(lena.friend?.id)
@@ -856,6 +886,15 @@ struct CircleDeskTests {
         await lena.opened()
         await lena.desk.look(for: id)
         #expect(relay.asked.count == before && lena.desk.friends.count == 1)
+        try lena.desk.change(id) { $0.isPaused = true }
+        await lena.desk.send()
+        await jonas.look()
+        #expect(jonas.friend?.card?.state == .paused && jonas.friend?.card?[.recovery].isEmpty != false)
+        try lena.desk.change(id) { $0.isPaused = false }
+        await lena.desk.send()
+        relay.now += 600
+        await jonas.look()
+        #expect(jonas.friend?.card?.state == .paused, "numbers need the yes")
         lena.desk.end(id)
         await lena.desk.send()
         await jonas.look()

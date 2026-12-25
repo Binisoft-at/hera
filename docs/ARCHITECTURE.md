@@ -112,7 +112,7 @@ bar says so until it was opened.
 | Profile photo | `ProfileRow.photo`: square, at most 512 pixels, without place and time | No, not even to the Mac |
 | Chats | `ChatRow`, one per chat, device only. In the trash for 30 days | No. With Claude the last exchanges of the chat that goes on |
 | People somebody shares with: names, keys, what they may see | iCloud Keychain (`CircleKeychain`), one item per person, never a health value | The owner's devices, end-to-end encrypted |
-| Which device this is, a random number | The device's own keychain. It stays after deleting Hera, so the same iPhone goes on sending after a reinstall | No |
+| Which device this is, a random number | The device's own keychain and `UserDefaults`. It stays after deleting Hera, so the same iPhone goes on sending after a reinstall | The owner's devices, as the one that sends (`CircleLink.sender`), and the device's backup |
 | Who is over and done with: a random number and a day each, for 90 days | `UserDefaults` | No |
 | The newest numbers of a friend, what was sent last | `CircleRow`, device only, at most 30 days | Own ones as a parcel sealed for one friend: through the relay, or as a file the person hands over |
 | The newest parcel for each friend | The relay: Cloudflare D1, bound to the EU, 30 days at most with the copies for restoring. No name, no IP address, no log | It is already out; only the friend's Hera can open it |
@@ -172,7 +172,7 @@ What holds:
 - `CircleCard` has no field for a chat, a note, a journal answer or a lab value, and none for the photo, a place or a device. New things
   can only be shared by adding a field there.
 - Consent first, from 16, on every device, and again when its text changes (`CircleTexts.consentVersion`). Without it a device neither fetches
-  nor sends numbers. An end goes out all the same.
+  nor sends numbers. An end and a break go out all the same.
 - Only the device in `CircleLink.sender` sends numbers, because two devices with different data must not overwrite each other's cards. It is
   the one where somebody said yes, or the one they chose later. A goodbye and a break have no numbers in them and may go from any iPhone or
   iPad, so both also get through after a reinstall. The Mac fetches and shows, and never sends.
