@@ -29,8 +29,7 @@ watch, tap "There when you wake up" at the top and allow Apple Health there too.
 - "Waiting for …": that person still has to say yes to your answer. They can ask you for the code there; both of you see the same one.
 - "Sending your answer": leave Hera open for a moment, with internet.
 - "Your yes is still missing": tap "Read and agree".
-- "Nothing goes out from here": open Hera on the device that sends. If you have reinstalled Hera or have a new iPhone, tap "Share from here
-  from now on".
+- "Nothing goes out from here": open Hera on the device that sends. If you have a new iPhone, tap "Share from here from now on".
 
 After that Hera sends by herself when she is online: a new night at once, other numbers at most every half hour. Pull the page down to look
 for news. If nothing helps, choose "Send as a file" in the menu of that person; they open the file with Hera. The Mac shows what others
@@ -104,8 +103,7 @@ oben auf „Beim Aufwachen schon da“ und erlaube Apple Health auch dort.
 - „Du wartest auf …“: Diese Person muss noch Ja zu deiner Antwort sagen. Sie kann dich nach dem Code dort fragen, ihr seht beide denselben.
 - „Deine Antwort geht hinaus“: Lass Hera kurz offen, mit Internet.
 - „Dein Ja fehlt noch“: Tipp auf „Lesen und zustimmen“.
-- „Von hier geht nichts hinaus“: Öffne Hera auf dem Gerät, das schickt. Hast du Hera neu installiert oder ein neues iPhone, tipp auf „Ab
-  jetzt von hier teilen“.
+- „Von hier geht nichts hinaus“: Öffne Hera auf dem Gerät, das schickt. Hast du ein neues iPhone, tipp auf „Ab jetzt von hier teilen“.
 
 Danach schickt Hera von selbst, wenn sie online ist: eine neue Nacht sofort, andere Werte höchstens jede halbe Stunde. Zieh die Seite nach
 unten, um nach Neuem zu sehen. Hilft das nicht, wähl im Menü dieser Person „Als Datei schicken“; sie öffnet die Datei mit Hera. Der Mac

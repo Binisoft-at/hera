@@ -76,6 +76,25 @@ enum CircleKeychain {
         return kept.ids.subtracting(ids).map { delete($0) }.allSatisfy { $0 }
     }
 
+    /// What this device is called among the person's own. It stays when Hera is deleted, so the same iPhone goes on sending after a new
+    /// installation, and it never leaves the device. nil: the keychain didn't answer.
+    static func device(known: UUID?) -> UUID? {
+        let item: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "at.binisoft.hera.device", kSecAttrAccount as String: "circle",
+                                   kSecUseDataProtectionKeychain as String: true]
+        var found: CFTypeRef?
+        let status = SecItemCopyMatching(item.merging([kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]) { _, new in new } as CFDictionary, &found)
+        if status == errSecSuccess, let device = (found as? Data).flatMap({ String(data: $0, encoding: .utf8) }).flatMap(UUID.init(uuidString:)) { return device }
+        let device = known ?? UUID()
+        guard status == errSecItemNotFound else {
+            AppLog.notice("Keychain: reading this device gave \(status)", category: "circle")
+            return known
+        }
+        let added = SecItemAdd(item.merging([kSecValueData as String: Data(device.uuidString.utf8), kSecAttrLabel as String: "Hera – this device",
+                                             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]) { _, new in new } as CFDictionary, nil)
+        if added != errSecSuccess { AppLog.warning("Keychain: saving this device gave \(added)", category: "circle") }
+        return device
+    }
+
     private static var base: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrSynchronizable as String: true, kSecUseDataProtectionKeychain as String: true]
     }

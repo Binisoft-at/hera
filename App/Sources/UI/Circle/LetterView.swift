@@ -58,11 +58,10 @@ private struct AcceptView: View {
             AnswerReady(friend: friend)
         } else if accepted != nil {
             // Somebody was faster, the invitation was taken back, or the other side has ended it.
-            CircleMessage(text: (farewell ?? app.circle.farewell ?? CircleTexts.alreadyTaken).text)
+            CircleMessage(text: (farewell ?? app.circle.farewells.last ?? CircleTexts.alreadyTaken).text)
                 .onAppear {
                     // Told here, so no message has to say it again.
-                    farewell = app.circle.farewell
-                    app.circle.farewell = nil
+                    farewell = app.circle.takeFarewells(newest: true).first
                 }
         } else {
             form

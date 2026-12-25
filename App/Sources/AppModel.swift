@@ -63,6 +63,8 @@ final class AppModel {
     @ObservationIgnored private var freeAt = ContinuousClock.now
     /// What comes up as soon as the last sheet has gone.
     @ObservationIgnored private var opening: Task<Void, Never>?
+    /// Fetching and sending after a calculation.
+    @ObservationIgnored private var sharing: Task<Void, Never>?
     /// A link or file that waits until somebody new has been shown around.
     @ObservationIgnored private var waitingLink: Task<Void, Never>?
     /// The practice page's model while the tour is open: menu commands act there.
@@ -102,11 +104,12 @@ final class AppModel {
             await self?.morning.look()
             await self?.sendNight()
             // Weak reception must not hold up the next calculation. In the background iOS stops Hera as soon as this returns.
-            let sharing = Task { [weak self] in
+            self?.sharing = Task { [weak self] in
                 await self?.circle.look()
                 await self?.circle.send()
+                self?.sharing = nil
             }
-            if UIApplication.shared.applicationState == .background { await sharing.value }
+            while self?.sharing != nil, UIApplication.shared.applicationState == .background { try? await Task.sleep(for: .milliseconds(300)) }
         }
         #endif
         circle.onFarewell = { [weak self] in
@@ -173,9 +176,10 @@ final class AppModel {
         #else
         guard NSApplication.shared.isActive else { return }
         #endif
-        guard let text = circle.farewell?.text else { return }
-        toasts.show(text, symbol: "person.2.slash")
-        circle.farewell = nil
+        // The tour covers the whole screen. It says so afterwards.
+        guard !isIntroducing else { return }
+        let texts = circle.takeFarewells().map(\.text)
+        if !texts.isEmpty { toasts.show(texts.joined(separator: " "), symbol: "person.2.slash") }
     }
 
     /// Midnight or another time zone while Hera is open: "today" is another day then.
@@ -423,6 +427,7 @@ final class AppModel {
         TourSchedule().markSeen(HeraTour.catalog())
         tour = nil
         tourModel = nil
+        sayFarewell()
     }
 
     // MARK: Links

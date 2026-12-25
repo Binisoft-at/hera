@@ -71,10 +71,11 @@ struct FriendView: View {
                 Text(waitingText(name, isLate: isLate, isSending: isSending))
                     .font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
                 if !isSending, let code = friend.link.bond?.code { AskedForCode(name: name, code: code) }
+                if circle.isByHand, circle.canSend {
+                    Button(tr("Send answer", "Antwort schicken")) { send() }.buttonStyle(HeraButtonStyle(isMain: true, isWide: true)).controlSize(.large)
+                }
                 if isLate {
                     Button(tr("Stop sharing", "Nicht mehr teilen")) { asks = .end }.buttonStyle(HeraButtonStyle(isWide: true, tint: Palette.danger))
-                } else if circle.isByHand, circle.canSend {
-                    Button(tr("Send answer", "Antwort schicken")) { send() }.buttonStyle(HeraButtonStyle(isMain: true, isWide: true)).controlSize(.large)
                 }
             }
         }
@@ -82,6 +83,8 @@ struct FriendView: View {
 
     private func waitingText(_ name: String, isLate: Bool, isSending: Bool) -> String {
         if isLate {
+            // By hand their numbers would come as a file, so whoever shows none has perhaps said yes long ago.
+            if circle.isByHand { return CircleTexts.nothingYet(name).text }
             return tr("\(name) hasn't confirmed so far. Ask about it, or stop sharing here and ask for a new invitation.",
                       "\(name) hat bis jetzt nicht bestätigt. Frag nach, oder beende es hier und bitte um eine neue Einladung.")
         }

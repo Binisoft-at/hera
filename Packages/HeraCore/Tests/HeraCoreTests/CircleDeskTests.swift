@@ -54,6 +54,9 @@ private final class Phone: CircleShelf {
     /// The next request arrives, but its answer doesn't come back.
     var losesAnswers = false
     var isOffline = false
+    /// Not unlocked since the restart: the keychain says nothing.
+    var isLocked = false
+    var openings = 0
     /// Runs while a request is on its way.
     var meanwhile: (() async -> Void)?
 
@@ -80,7 +83,8 @@ private final class Phone: CircleShelf {
     func opened() async { await look(); await desk.send() }
 
     var now: Date { relay.now }
-    func links() -> (links: [CircleLink], ids: Set<UUID>)? { (Array(keychain.links.values), Set(keychain.links.keys)) }
+    func opened() { openings += 1 }
+    func links() -> (links: [CircleLink], ids: Set<UUID>)? { isLocked ? nil : (Array(keychain.links.values), Set(keychain.links.keys)) }
     func save(_ link: CircleLink) -> Bool { keychain.links[link.id] = link; return true }
     func delete(_ id: UUID) { keychain.links[id] = nil }
     func deleteAll(except ids: Set<UUID>) -> Bool { keychain.links = keychain.links.filter { ids.contains($0.key) }; return true }
@@ -378,6 +382,35 @@ struct CircleDeskTests {
         await new.desk.send()
         await jonas.look()
         #expect(jonas.friend?.card?.state == .sharing)
+    }
+
+    @Test("Before the first unlock nothing is read. Afterwards the desk asks once who this device is, before anybody is shown")
+    func firstUnlock() async throws {
+        let (lena, _) = try await pair()
+        lena.isLocked = true
+        lena.openings = 0
+        await lena.restart()
+        #expect(lena.openings == 0 && !lena.desk.isLoaded && lena.desk.friends.isEmpty)
+        lena.isLocked = false
+        await lena.opened()
+        await lena.opened()
+        #expect(lena.openings == 1 && lena.desk.isLoaded && lena.desk.friends.count == 1)
+    }
+
+    @Test("Health data deleted while a card is on its way, in either direction: nothing comes back")
+    func erasedMeanwhile() async throws {
+        let (lena, jonas) = try await pair()
+        let id = try #require(lena.friend?.id)
+        relay.now += 3_600
+        lena.recovery = 71
+        lena.meanwhile = { lena.desk.eraseValues() }
+        await lena.desk.send()
+        #expect(lena.kept[id] == nil)
+        jonas.meanwhile = { jonas.desk.eraseValues() }
+        await jonas.look()
+        #expect(jonas.kept.isEmpty && jonas.friend?.card == nil)
+        await jonas.look()
+        #expect(recovery(jonas) == 71)
     }
 
     @Test("Somebody with the link puts rubbish into the box: the person who invited hears of it once, and the invitation is gone")

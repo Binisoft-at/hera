@@ -38,6 +38,9 @@ public struct CircleState: Equatable, Sendable {
 @MainActor
 public protocol CircleShelf: AnyObject {
     var now: Date { get }
+    /// The keychain has answered for the first time. Before the first unlock after a restart settings look empty as well, so whatever the
+    /// desk has to know about this device is set here and not earlier.
+    func opened()
     /// Everybody in the keychain, and the IDs also of those this version can't read. nil = it didn't answer, which says nothing about who is in it.
     func links() -> (links: [CircleLink], ids: Set<UUID>)?
     func save(_ link: CircleLink) -> Bool
@@ -91,7 +94,7 @@ public final class CircleDesk {
         public var isGoodbye = false
     }
 
-    public let device: UUID
+    public var device: UUID
     /// The Mac only looks. It has a copy of the numbers and never sends any.
     public let canSend: Bool
     public var hasConsent: Bool
@@ -109,7 +112,9 @@ public final class CircleDesk {
     private let crypto: any CircleCrypto
     private var links: [CircleLink] = []
     private var states: [UUID: CircleState] = [:]
-    private var hasStates = false
+    private var hasStates = false, isOpen = false
+    /// Counts up when the values are deleted, so that nothing on its way puts them back.
+    private var era = 0
     private var problems: [UUID: Problem] = [:]
     private var lastLook: Date?
     private var looking: Task<Void, Never>?
@@ -133,6 +138,11 @@ public final class CircleDesk {
     public func load() async {
         // Files are opened on the iPhone and iPad, so without a relay there is nobody to show on a Mac.
         guard canSend || relay != nil else { isLoaded = true; return }
+        if !isOpen {
+            guard shelf.links() != nil else { return }
+            isOpen = true
+            shelf.opened()
+        }
         if !hasStates {
             guard let kept = await shelf.states() else { return }
             // Somebody may have been faster while this one waited.
@@ -283,6 +293,7 @@ public final class CircleDesk {
 
     /// For "Delete health data": the people stay, every number of theirs and of mine goes.
     public func eraseValues() {
+        era += 1
         for id in Array(states.keys) {
             states[id] = nil
             shelf.deleteState(id)
@@ -462,8 +473,8 @@ public final class CircleDesk {
 
     private func lookForCard(_ id: UUID, _ relay: CircleRelay) async {
         guard let bond = link(id)?.bond else { return }
-        let answer = await ask(relay.get(bond.theirs, known: states[id]?.tag))
-        guard link(id)?.isEnding == false else { return }
+        let era = era, answer = await ask(relay.get(bond.theirs, known: states[id]?.tag))
+        guard link(id)?.isEnding == false, era == self.era else { return }
         var seen = states[id] ?? CircleState(link: id)
         seen.lookedAt = shelf.now
         switch answer {
@@ -543,13 +554,14 @@ public final class CircleDesk {
         }
         let serial = CircleBond.serial(after: state.sentSerial, now: now)
         guard let parcel = try? bond.seal(card.data(), serial: serial, crypto: crypto) else { return }
-        let isDone = await ask(relay.put(parcel, in: bond.mine)) == .done
+        let era = era, isDone = await ask(relay.put(parcel, in: bond.mine)) == .done
         // They ended it meanwhile.
         guard self.link(id) != nil else { _ = await ask(relay.delete(bond.mine)); return }
         if isDone, link.isEnding {
             _ = await ask(relay.delete(bond.theirs))
             return forget(id)
         }
+        guard era == self.era else { return }
         // Something may have come in while this went out.
         state = states[id] ?? CircleState(link: id)
         state.sentSerial = max(state.sentSerial ?? 0, serial)

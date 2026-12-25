@@ -29,13 +29,7 @@ final class CircleCenter {
     private(set) var invitations: [CircleLink] = []
     private(set) var hasConsent: Bool
     /// Who is gone without this person having done it. Kept until somebody has read it, because it may arrive while Hera runs in the background.
-    var farewell: LocalText? {
-        didSet {
-            guard !isDemo else { return }
-            UserDefaults.standard.set(farewell.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.farewellKey)
-            if farewell != nil { onFarewell() }
-        }
-    }
+    private(set) var farewells: [LocalText] = []
     @ObservationIgnored var onFarewell: () -> Void = {}
 
     /// Host of the relay, nil = by hand.
@@ -45,28 +39,56 @@ final class CircleCenter {
     @ObservationIgnored private var lastLetter: (bytes: Data, result: Received)?
     @ObservationIgnored private var sendingSoon: Task<Void, Never>?
 
-    private static let consentKey = "hera.circle.consent", consentDateKey = "hera.circle.consentDate", deviceKey = "hera.circle.install", farewellKey = "hera.circle.farewell"
+    private static let consentKey = "hera.circle.consent", consentDateKey = "hera.circle.consentDate", deviceKey = "hera.circle.install", farewellsKey = "hera.circle.farewells"
 
     init(isDemo: Bool) {
         self.isDemo = isDemo
-        let named = Bundle.main.object(forInfoDictionaryKey: "CircleHost") as? String, relay = CircleRelay(host: named), stored = UserDefaults.standard
+        let named = Bundle.main.object(forInfoDictionaryKey: "CircleHost") as? String, relay = CircleRelay(host: named)
         host = relay == nil ? nil : named
         shelf = CircleDeviceShelf(isDemo: isDemo)
-        var device = UUID(), isAgreed = LaunchOptions.current.screen != "consent"
-        if !isDemo {
-            if let known = stored.string(forKey: Self.deviceKey).flatMap(UUID.init(uuidString:)) { device = known } else { stored.set(device.uuidString, forKey: Self.deviceKey) }
-            isAgreed = stored.integer(forKey: Self.consentKey) >= CircleTexts.consentVersion(relay: relay != nil)
-        }
+        // On a real device both follow once the keychain has answered.
+        let isAgreed = isDemo && LaunchOptions.current.screen != "consent"
         hasConsent = isAgreed
         // The Mac only looks. It has a copy of the numbers and never sends any. The demo and the tour never reach the relay.
-        desk = CircleDesk(device: device, relay: isDemo ? nil : relay, canSend: !PlatformInfo.isMac, hasConsent: isAgreed, shelf: shelf, crypto: shelf.crypto)
+        desk = CircleDesk(device: UUID(), relay: isDemo ? nil : relay, canSend: !PlatformInfo.isMac, hasConsent: isAgreed, shelf: shelf, crypto: shelf.crypto)
         desk.onChange = { [weak self] in
             guard let self else { return }
             friends = desk.friends
             invitations = desk.invitations
         }
-        desk.onFarewell = { [weak self] in self?.farewell = $0 }
-        if isDemo { showDemo() } else { farewell = stored.data(forKey: Self.farewellKey).flatMap { try? JSONDecoder().decode(LocalText.self, from: $0) } }
+        desk.onFarewell = { [weak self] text in
+            guard let self else { return }
+            keep(farewells: farewells + [text])
+            onFarewell()
+        }
+        shelf.onOpened = { [weak self] in self?.readSettings() }
+        if isDemo { showDemo() }
+    }
+
+    /// The first moment in which the device has surely been unlocked once. Read earlier, this device would take itself for a new one.
+    private func readSettings() {
+        guard !isDemo else { return }
+        let stored = UserDefaults.standard
+        if let device = CircleKeychain.device(known: stored.string(forKey: Self.deviceKey).flatMap(UUID.init(uuidString:))) {
+            desk.device = device
+            stored.set(device.uuidString, forKey: Self.deviceKey)
+        }
+        hasConsent = stored.integer(forKey: Self.consentKey) >= CircleTexts.consentVersion(relay: !isByHand)
+        desk.hasConsent = hasConsent
+        farewells = (stored.data(forKey: Self.farewellsKey).flatMap { try? JSONDecoder().decode([LocalText].self, from: $0) } ?? []) + farewells
+    }
+
+    private func keep(farewells: [LocalText]) {
+        self.farewells = farewells
+        guard !isDemo else { return }
+        UserDefaults.standard.set(farewells.isEmpty ? nil : try? JSONEncoder().encode(farewells), forKey: Self.farewellsKey)
+    }
+
+    /// All of them for somebody who is looking now, or just the newest for the page it is about.
+    func takeFarewells(newest: Bool = false) -> [LocalText] {
+        let taken = newest ? Array(farewells.suffix(1)) : farewells
+        if !taken.isEmpty { keep(farewells: farewells.dropLast(taken.count)) }
+        return taken
     }
 
     var isByHand: Bool { host == nil }
@@ -146,7 +168,7 @@ final class CircleCenter {
         let isGone = await desk.endAll()
         await shelf.settled()
         hasConsent = false
-        farewell = nil
+        keep(farewells: [])
         if !isDemo {
             CircleFile.cleanUp()
             [Self.consentKey, Self.consentDateKey].forEach { UserDefaults.standard.removeObject(forKey: $0) }
@@ -270,6 +292,7 @@ private final class CircleDeviceShelf: CircleShelf {
     let crypto = KitCrypto()
     var archive: Archive?
     var cards: (CircleLink) -> CircleCard? = { _ in nil }
+    var onOpened: () -> Void = {}
     private let isDemo: Bool
     private let client = CircleClient()
     /// One write after the other, so an older state never replaces a newer one.
@@ -278,6 +301,7 @@ private final class CircleDeviceShelf: CircleShelf {
     init(isDemo: Bool) { self.isDemo = isDemo }
 
     var now: Date { Date() }
+    func opened() { onOpened() }
     func links() -> (links: [CircleLink], ids: Set<UUID>)? { CircleKeychain.all().map { ($0.links, $0.ids) } }
     func save(_ link: CircleLink) -> Bool { isDemo || CircleKeychain.save(link) }
     func delete(_ id: UUID) { if !isDemo { CircleKeychain.delete(id) } }

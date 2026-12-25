@@ -121,6 +121,11 @@ public enum CircleTexts {
     public static let sendingAnswerHint = LocalText("Leave Hera open for a moment. Without internet your answer goes out the next time you open Hera.",
                                                     "Lass Hera kurz offen. Ohne Internet geht deine Antwort hinaus, sobald du Hera das nächste Mal öffnest.")
 
+    /// By hand after a week: nobody knows whether the answer has arrived.
+    public static func nothingYet(_ name: String) -> LocalText {
+        LocalText("Nothing has come from \(name) so far. Ask whether your answer has arrived.", "Von \(name) ist noch nichts gekommen. Frag nach, ob deine Antwort angekommen ist.")
+    }
+
     /// While the answer waits for a yes: what the other person may ask about.
     public static func codeHint(_ name: String) -> LocalText {
         LocalText("\(name) can ask you for this code. You both see the same one.", "\(name) kann dich nach diesem Code fragen. Ihr seht beide denselben.")
@@ -128,9 +133,9 @@ public enum CircleTexts {
 
     // MARK: Who sends, only with a relay
 
-    /// After a new installation no device sends any more, and Hera can't know whether there is another one.
-    public static let notFromHere = LocalText("Nothing goes out from here. Another device of yours sends, or you have reinstalled Hera.",
-                                              "Von hier geht nichts hinaus. Das macht ein anderes Gerät von dir, oder du hast Hera neu installiert.")
+    /// The device that sends may no longer exist, and Hera can't know that.
+    public static let notFromHere = LocalText("Nothing goes out from here, another device of yours sends. If this one has replaced it, share from here.",
+                                              "Von hier geht nichts hinaus, das macht ein anderes Gerät von dir. Hat dieses hier das andere ersetzt, teile von hier.")
     public static let shareFromHere = LocalText("Share from here from now on", "Ab jetzt von hier teilen")
 
     // MARK: How somebody is doing with me
