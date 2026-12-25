@@ -144,9 +144,14 @@ public enum CircleTexts {
 
     public static func waiting(for name: String) -> LocalText { LocalText("Waiting for \(name)", "Du wartest auf \(name)") }
 
+    /// On the page of somebody from whom nothing has come any more. In the list there is only room for the first sentence.
+    public static let silent = LocalText("Nothing for more than 30 days", "Seit über 30 Tagen nichts")
+    public static let silentHint = LocalText("Nothing has come for more than 30 days. Ask about it, or stop sharing.", "Seit über 30 Tagen ist nichts gekommen. Frag nach, oder teil nicht mehr.")
+
     /// The line under a name. The time stands there only when there are numbers.
-    public static func status(_ step: CircleLink.Step, _ card: CircleCard?, name: String, now: Date, timeZone: TimeZone = .current) -> String {
+    public static func status(_ step: CircleLink.Step, _ card: CircleCard?, isSilent: Bool = false, name: String, now: Date, timeZone: TimeZone = .current) -> String {
         if step == .toConfirm { return tr("Has accepted. Was it \(name)?", "Hat angenommen. War es \(name)?") }
+        if isSilent, card == nil { return silent.text }
         guard let card else { return step == .waiting ? waiting(for: name).text : tr("Nothing here yet", "Noch nichts da") }
         if card.state == .paused { return tr("Taking a break", "Macht gerade Pause") }
         return card.showsNothing ? tr("Isn't showing you anything right now", "Zeigt dir gerade nichts") : ago(card.made, now: now, timeZone: timeZone)

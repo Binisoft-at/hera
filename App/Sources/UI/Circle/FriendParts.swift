@@ -139,7 +139,7 @@ struct FriendRow: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    private var status: String { CircleTexts.status(friend.link.step(at: Date()), friend.card, name: friend.link.shownName, now: Date()) }
+    private var status: String { CircleTexts.status(friend.link.step(at: Date()), friend.card, isSilent: friend.isSilent, name: friend.link.shownName, now: Date()) }
     private var shown: ArraySlice<CircleCard.Score> { (friend.card?.rings ?? []).prefix(3) }
 
     private var words: some View {

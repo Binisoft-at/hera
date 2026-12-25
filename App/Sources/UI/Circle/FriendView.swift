@@ -276,7 +276,8 @@ private struct FriendHead: View {
             ProfilePhoto(name: name, photo: nil, size: 56).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.title2.bold()).foregroundStyle(Palette.text)
-                Text(CircleTexts.status(friend.link.step(at: Date()), friend.card, name: name, now: Date())).font(.subheadline).foregroundStyle(Palette.label)
+                Text(friend.isSilent ? CircleTexts.silentHint.text : CircleTexts.status(friend.link.step(at: Date()), friend.card, name: name, now: Date()))
+                    .font(.subheadline).foregroundStyle(Palette.label)
                 if let waved = friend.card?.waved, DayKey(Date()) - waved <= 1 {
                     Label(tr("\(name) waves to you", "\(name) winkt dir"), systemImage: "hand.wave.fill").font(.subheadline).foregroundStyle(Palette.body)
                 }

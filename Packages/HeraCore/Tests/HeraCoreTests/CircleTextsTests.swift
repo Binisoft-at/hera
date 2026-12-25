@@ -77,6 +77,7 @@ struct CircleTextsTests {
             #expect(status(.linked, CircleCard(state: .sharing, name: "Jonas", made: Self.now)) == "Zeigt dir gerade nichts")
             #expect(status(.paused, CircleCardTests.card(CircleChoice(topics: [.sleep]))) == "gerade eben")
             #expect(status(.toConfirm, nil).contains("Jonas"))
+            #expect(CircleTexts.status(.linked, nil, isSilent: true, name: "Jonas", now: Self.now) == "Seit über 30 Tagen nichts")
         }
     }
 }
