@@ -1,5 +1,6 @@
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { Miniflare } from "miniflare";
 
@@ -105,4 +106,13 @@ test("links belong to Hera, and the page keeps the secret in the browser", async
   assert.match(page.headers.get("content-security-policy"), /default-src 'none'.*script-src 'sha256-/);
   assert.equal(page.headers.get("referrer-policy"), "no-referrer");
   assert.ok(html.includes("hera://circle/") && html.includes("https://example.org/hera"));
+});
+
+test("the check for the relay that is online passes", async () => {
+  const address = await relay.ready, script = new URL("../check.mjs", import.meta.url).pathname;
+  const env = { PATH: process.env.PATH, RELAY_HOST: "relay.test", RELAY_BASE: address.origin, RELAY_WAIT: "1", APP_ID: "TEAM123456.at.binisoft.hera" };
+  const { code, out } = await new Promise((done) => execFile(process.execPath, [script], { env }, (error, out, err) => done({ code: error?.code ?? 0, out: out + err })));
+  assert.equal(code, 0, out);
+  assert.match(out, /relay\.test is online/);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM box").first()).n, 0);
 });

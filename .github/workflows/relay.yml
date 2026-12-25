@@ -1,15 +1,16 @@
 name: Relay
 
-# Hera only (not synced from the handbook). Never starts by itself. The button runs the tests of relay/. Only with the tick, on main,
-# and once the environment "relay" is filled in does it also put the relay online: secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID,
-# variables RELAY_DATABASE_ID, RELAY_APP_ID, RELAY_APP_LINK. Without them that part stops with a message and changes nothing.
+# Hera only (not synced from the handbook). Never starts by itself. The button runs the tests of relay/. Only with the tick and on main
+# does it also put the relay online: setup.mjs makes the address and the database in the EU (once), wrangler uploads, check.mjs tries it.
+# Needs one repository secret, CLOUDFLARE_API_TOKEN; without it that part stops with a message and changes nothing. APPLE_TEAM_ID is
+# there already. The variable RELAY_APP_LINK (where to get Hera) may stay empty.
 # Hera itself uses no relay as long as CIRCLE_HOST in Config/Base.xcconfig is empty.
 
 on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: Put the relay online (needs the environment "relay")
+        description: Put the relay online (needs the secret CLOUDFLARE_API_TOKEN)
         type: boolean
         default: false
 
@@ -44,27 +45,25 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: relay
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      DATABASE_ID: ${{ vars.RELAY_DATABASE_ID }}
-      APP_ID: ${{ vars.RELAY_APP_ID }}
-      APP_LINK: ${{ vars.RELAY_APP_LINK }}
     steps:
       - uses: actions/checkout@v5
-      - name: Is everything there?
-        run: |
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DATABASE_ID APP_ID; do
-            [ -n "${!name}" ] || { echo "::error::$name is missing in the environment \"relay\". Nothing was put online."; exit 1; }
-          done
-          [[ "$DATABASE_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::RELAY_DATABASE_ID is no database ID. Nothing was put online."; exit 1; }
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm ci
-      # The IDs aren't secret, but they belong to one account and not to the repository.
-      - run: |
-          sed -i "s/\"database_id\": \"\"/\"database_id\": \"$DATABASE_ID\"/" wrangler.jsonc
-      - run: npx wrangler d1 migrations apply hera-relay --remote
-      - run: npx wrangler deploy --var "APP_ID:$APP_ID" --var "APP_LINK:$APP_LINK"
+      - name: Address and database
+        run: node setup.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Upload
+        run: |
+          npx wrangler d1 migrations apply hera-relay --remote
+          npx wrangler deploy --var "APP_ID:$TEAM_ID.at.binisoft.hera" --var "APP_LINK:$APP_LINK"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_LINK: ${{ vars.RELAY_APP_LINK }}
+      - name: Try it
+        run: APP_ID="$TEAM_ID.at.binisoft.hera" node check.mjs
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
