@@ -447,7 +447,7 @@ final class AppModel {
         }
         let parts = [url.host()].compactMap { $0 } + url.pathComponents.filter { $0 != "/" }
         switch parts.first {
-        case "home": show(.home)
+        case "home", "yeshome": show(.home)
         case "score": if let kind = parts.dropFirst().first.flatMap(ScoreKind.init(rawValue:)) { open(.metric(kind.metric)) }
         case "metric": if let metric = parts.dropFirst().first.flatMap(MetricID.init(rawValue:)) { open(.metric(metric)) }
         case "journal": show(.journal)

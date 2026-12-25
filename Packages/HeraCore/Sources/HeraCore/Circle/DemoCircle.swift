@@ -26,6 +26,12 @@ public enum DemoCircle {
         var people = [Friend(link: try link("Jonas", some, days: 40), card: jonas(now, timeZone)),
                       Friend(link: try link("Mia", CircleChoice(topics: [.steps], span: .today), days: 12), card: mia(now, timeZone)),
                       Friend(link: try link("Paul", some, days: 75), card: CircleCard(state: .paused, name: "Paul", made: now - 2 * 86_400))]
+        for (name, days, isThere) in [("Nora", 0, true), ("Emil", 9, true), ("Olga", 0, false)] {
+            let then = now - Double(days) * 86_400
+            var link = try CircleLink.accept(try CircleInvite.make(app: .hera, name: name, until: then + CircleLink.openFor, crypto: crypto).invite, ownName: ownName, choice: some, sender: sender, now: then, crypto: crypto)
+            if isThere { link.answer = nil }
+            people.append(Friend(link: link, card: nil))
+        }
         if asksFirst { people.append(Friend(link: try link("Clara", some, days: 0, isConfirmed: false), card: nil)) }
         return people
     }

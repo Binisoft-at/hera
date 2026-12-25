@@ -77,7 +77,7 @@ final class CircleCenter {
     func friend(_ id: UUID) -> Friend? { friends.first { $0.id == id } }
 
     /// With a relay: there are people, but on this device nobody has said yes to it. Until then nothing is fetched or sent.
-    var needsConsent: Bool { !isByHand && !isDemo && !hasConsent && !(friends.isEmpty && invitations.isEmpty) }
+    var needsConsent: Bool { isDemo ? ["yes", "yeshome"].contains(LaunchOptions.current.screen) : !isByHand && !hasConsent && !(friends.isEmpty && invitations.isEmpty) }
 
     func agree() {
         hasConsent = true
@@ -253,6 +253,7 @@ final class CircleCenter {
         func id(_ name: String?) -> UUID? { (friends.first { $0.link.name == name } ?? friends.first)?.id }
         let parts = screen.split(separator: ":").map(String.init)
         return switch parts.first {
+        case "yes": .circle
         case "people", "confirm": .circle
         case "person": id(parts.dropFirst().first ?? "Jonas").map(AppPlace.friend)
         case "sharechoice": id("Jonas").map(AppPlace.circleChoice)
