@@ -9,7 +9,8 @@ extension Archive {
             guard let id = UUID(uuidString: row.link) else { return nil }
             func card(_ data: Data?) -> CircleCard? { data.flatMap { try? CircleCard.read($0, now: now) } }
             return CircleState(link: id, received: card(row.received), receivedSerial: row.receivedSerial > 0 ? UInt64(row.receivedSerial) : nil, tag: row.tag,
-                               lookedAt: row.lookedAt, sent: card(row.sent), sentSerial: row.sentSerial > 0 ? UInt64(row.sentSerial) : nil, sentAt: row.sentAt)
+                               lookedAt: row.lookedAt, sent: card(row.sent), sentSerial: row.sentSerial > 0 ? UInt64(row.sentSerial) : nil, sentAt: row.sentAt,
+                               handedOverAt: row.handedOverAt)
         }
     }
 
@@ -29,6 +30,7 @@ extension Archive {
         row.sent = try state.sent?.data()
         row.sentSerial = Int64(clamping: state.sentSerial ?? 0)
         row.sentAt = state.sentAt
+        row.handedOverAt = state.handedOverAt
         try modelContext.save()
     }
 

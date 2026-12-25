@@ -188,8 +188,8 @@ What holds:
   only for the one it was meant for. The invitation itself is over with the first answer, and deleting it anywhere takes nobody with it.
 - An invitation that ran out stays in the list for four more days, because an answer by hand may come late. Then it is out of sight. It is
   deleted as soon as the relay says that nobody has answered, and after 25 days in any case.
-- An answer that was handed over as a file counts when the file is opened, whoever else has answered over the relay. The guest waits a week
-  for the first card.
+- An answer that was handed over as a file counts on every device where the invitation is still open, whoever else has answered over the
+  relay. Where somebody has been let in already, the file is turned down with a word. The guest waits a week for the first card.
 - Decisions and a new night go out at once, other numbers at most every half hour, and once a week a card goes out without news, so it doesn't
   run out on the relay (`CircleLink.isDue`).
 - An invitation is open for three days, and its answer has a box of its own on the relay. The first answer counts: that box takes one and

@@ -191,6 +191,7 @@ final class CircleRow {
     var sent: Data?
     var sentSerial: Int64 = 0
     var sentAt: Date?
+    var handedOverAt: Date?
 
     init(link: String) { self.link = link }
 }

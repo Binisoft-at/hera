@@ -7,6 +7,7 @@ struct CircleChoiceEditor: View {
     let id: UUID
 
     @Environment(AppModel.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
     @State private var outgoing: CircleCenter.Outgoing?
     /// Only what was typed here. Otherwise a page left open would put the old name back over one from another device.
     @State private var typedName: String?
@@ -37,7 +38,9 @@ struct CircleChoiceEditor: View {
                     }
                 }
             }
+            .onSubmit { saveName() }
             .onDisappear { saveName() }
+            .onChange(of: scenePhase) { _, phase in if phase != .active { saveName() } }
             .sharesCircleFile($outgoing) { app.circleFileWasSent($0) }
         } else {
             CircleGone()

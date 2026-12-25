@@ -92,7 +92,9 @@ private final class Phone: CircleShelf {
 
     var now: Date { relay.now }
     func opened() { openings += 1 }
-    func links() -> (links: [CircleLink], ids: Set<UUID>)? { isLocked ? nil : (Array(keychain.links.values), Set(keychain.links.keys)) }
+    /// In the keychain, but not to be read right now.
+    var unreadable: Set<UUID> = []
+    func links() -> (links: [CircleLink], ids: Set<UUID>)? { isLocked ? nil : (keychain.links.values.filter { !unreadable.contains($0.id) }, Set(keychain.links.keys)) }
     func save(_ link: CircleLink) -> Bool {
         if !keychain.isFull { keychain.links[link.id] = link }
         return !keychain.isFull
@@ -852,6 +854,46 @@ struct CircleDeskTests {
         #expect(clara.keychain.links.isEmpty && pad.farewells == [CircleTexts.ended("Clara")] && pad.friend == nil)
     }
 
+    @Test("The list keeps its order when one of two people with the same name gets a break")
+    func sameName() async throws {
+        let (phone, pad, _, _) = try await both()
+        pad.keychain.links.merge(phone.keychain.links) { one, _ in one }
+        await caughtUp(phone, pad)
+        for friend in phone.desk.friends {
+            try phone.desk.confirm(friend.id)
+            try phone.desk.change(friend.id) { $0.name = "Anna" }
+        }
+        let before = phone.desk.friends.map(\.id)
+        for id in before {
+            try phone.desk.change(id) { $0.isPaused.toggle() }
+            #expect(phone.desk.friends.map(\.id) == before && before.count == 2)
+        }
+    }
+
+    @Test("A Mac that waits in front of the invitation sees whom the iPhone has let in")
+    func macWaits() async throws {
+        let lena = await Phone(relay), jonas = await Phone(relay), (id, invite) = try invited(lena), mac = await Phone(relay, keychain: lena.keychain, isMac: true)
+        _ = try jonas.desk.accept(invite, name: "Jonas", choice: some)
+        await jonas.desk.send()
+        await mac.desk.look(for: id)
+        #expect(mac.desk.invitations.count == 1 && mac.friend == nil)
+        await lena.look()
+        await mac.desk.look(for: id)
+        #expect(mac.desk.invitations.isEmpty && mac.friend?.link.name == "Jonas")
+    }
+
+    @Test("The page knows when a file went out, and the relay still gets the numbers")
+    func knowsOfTheFile() async throws {
+        let (lena, _) = try await pair(), id = try #require(lena.friend?.id), before = lena.friend?.sentAt
+        #expect(lena.friend?.handedOverAt == nil)
+        relay.now += 3_600
+        lena.recovery = 71
+        lena.desk.wasSent(try lena.desk.package(for: id), to: id)
+        #expect(lena.friend?.handedOverAt == relay.now && lena.friend?.sentAt == before)
+        await lena.desk.send()
+        #expect(try #require(lena.friend?.sentAt) >= relay.now)
+    }
+
     @Test("A file nobody has opened: after a week it is over, and somebody else was faster")
     func neverOpened() async throws {
         let lena = await Phone(relay), jonas = await Phone(relay), clara = await Phone(relay), (_, invite) = try invited(lena)
@@ -926,6 +968,133 @@ struct CircleDeskTests {
         await phone.desk.send()
         await jonas.look()
         #expect(recovery(jonas) == 77)
+    }
+
+    @Test("The iPad takes over while a parcel of the iPhone is on its way: the older numbers don't stay on top, and once more is enough")
+    func overtaken() async throws {
+        let (phone, pad, jonas, id) = try await apart()
+        relay.now += 3_600
+        (phone.recovery, pad.recovery) = (11, 77)
+        phone.meanwhile = {
+            await pad.desk.load()
+            try? pad.desk.takeOver(id)
+            await pad.desk.send()
+            self.relay.now += 1
+        }
+        await phone.desk.send()
+        for _ in 0..<3 {
+            phone.keychain.links = pad.keychain.links
+            relay.now += 60
+            await phone.opened()
+            pad.keychain.links = phone.keychain.links
+            relay.now += 60
+            await pad.opened()
+        }
+        await jonas.look()
+        #expect(recovery(jonas) == 77)
+        let before = relay.asked.filter { $0.method == "PUT" }.count
+        for phone in [phone, pad, phone] { await phone.opened() }
+        #expect(relay.asked.filter { $0.method == "PUT" }.count == before)
+    }
+
+    @Test("A break sent twice within a minute, and only then numbers from before it arrive: the break goes out once more")
+    func lateNumbers() async throws {
+        let (lena, jonas) = try await pair(), id = try #require(lena.friend?.id), bond = try #require(lena.friend?.link.bond)
+        relay.now += 3_600
+        lena.recovery = 71
+        lena.meanwhile = { lena.meanwhile = { lena.losesAnswers = true } }
+        await lena.desk.send()
+        let old = try #require(relay.boxes[bond.mine.id.hex])
+        relay.now += 5
+        try lena.desk.change(id) { $0.isPaused = true }
+        for _ in 0..<2 { await lena.desk.send(); relay.now += 5 }
+        relay.boxes[bond.mine.id.hex] = old
+        relay.now += 3_600
+        await lena.opened()
+        await jonas.look()
+        #expect(jonas.friend?.card?.state == .paused)
+    }
+
+    @Test("Her file was opened, and the first numbers come in while her Hera finds somebody else's answer: she stays", arguments: [true, false])
+    func yesMeanwhile(isAtOnce: Bool) async throws {
+        let (_, pad, _, clara) = try await both()
+        try pad.desk.confirm(try #require(pad.friend?.id))
+        await pad.desk.send()
+        let id = try #require(clara.friend?.id)
+        // The page that waits sends before it looks. After a week without a look the yes may have been there for long.
+        if isAtOnce { clara.meanwhile = { await clara.desk.look(for: id) } } else { relay.now += 8 * 86_400 }
+        await clara.desk.send()
+        await clara.opened()
+        await pad.opened()
+        #expect(clara.friend?.link.isConfirmed == true && clara.farewells.isEmpty && pad.friend?.link.name == "Clara")
+    }
+
+    @Test("No to an answer that came as a file, and the box can't be closed at once: Hera keeps at it, so nobody answers into the void")
+    func closesLater() async throws {
+        let lena = await Phone(relay), jonas = await Phone(relay), clara = await Phone(relay), (_, invite) = try invited(lena)
+        let his = try jonas.desk.accept(invite, name: "Jonas", choice: some), file = try jonas.desk.package(for: his)
+        jonas.desk.wasSent(file, to: his)
+        lena.isOffline = true
+        _ = lena.desk.open(file.letter.bytes)
+        lena.desk.end(try #require(lena.friend?.id))
+        await lena.desk.send()
+        (lena.isOffline, lena.losesAnswers) = (false, true)
+        await lena.desk.send()
+        #expect(lena.friend == nil && lena.keychain.links.count == 1)
+        relay.now += 600
+        await lena.opened()
+        _ = try clara.desk.accept(invite, name: "Clara", choice: some)
+        await clara.opened()
+        #expect(lena.keychain.links.isEmpty && clara.friend == nil && clara.farewells.count == 1)
+    }
+
+    @Test("Somebody the keychain can't read for a moment is no invitation, and stays")
+    func unreadable() async throws {
+        let (lena, _) = try await pair(), clara = await Phone(relay), (id, invite) = try invited(lena)
+        _ = try clara.desk.accept(invite, name: "Clara", choice: some)
+        await clara.desk.send()
+        await lena.desk.look(for: id)
+        try lena.desk.confirm(try #require(lena.desk.friends.first { $0.link.origin == id }).id)
+        lena.meanwhile = { lena.unreadable = Set(lena.keychain.links.keys) }
+        await lena.desk.send()
+        lena.unreadable = []
+        await lena.opened()
+        #expect(lena.desk.friends.count == 2 && lena.farewells.isEmpty)
+    }
+
+    @Test("His answer is given up and arrives after he has ended it: she never waits for somebody who is gone")
+    func lateAnswer() async throws {
+        let lena = await Phone(relay), jonas = await Phone(relay), (_, invite) = try invited(lena)
+        let his = try jonas.desk.accept(invite, name: "Jonas", choice: some), box = invite.replyBox(ToyCrypto()).id.hex
+        jonas.losesAnswers = true
+        await jonas.desk.send()
+        let late = try #require(relay.boxes[box])
+        relay.boxes[box] = nil
+        jonas.desk.end(his)
+        await jonas.desk.send()
+        relay.boxes[box] = late
+        relay.now += 600
+        for phone in [jonas, lena, jonas] { await phone.opened() }
+        #expect(lena.friend == nil && lena.keychain.links.isEmpty && jonas.keychain.links.isEmpty)
+    }
+
+    @Test("Numbers nobody heard back from arrive after the goodbye: it is said once more, and then Hera forgets")
+    func afterTheGoodbye() async throws {
+        let (lena, jonas) = try await pair(), id = try #require(lena.friend?.id), bond = try #require(lena.friend?.link.bond)
+        relay.now += 3_600
+        lena.recovery = 71
+        lena.meanwhile = { lena.meanwhile = { lena.losesAnswers = true } }
+        await lena.desk.send()
+        let old = try #require(relay.boxes[bond.mine.id.hex])
+        relay.now += 5
+        lena.desk.end(id)
+        await lena.desk.send()
+        relay.boxes[bond.mine.id.hex] = old
+        #expect(lena.friend == nil && lena.keychain.links.count == 1, "out of sight, but not forgotten")
+        relay.now += 600
+        await lena.desk.send()
+        await jonas.look()
+        #expect(lena.keychain.links.isEmpty && jonas.friend == nil && jonas.farewells == [CircleTexts.ended("Lena")])
     }
 
     @Test("Without the yes to the relay a break goes out, and nothing else when it is over in that very moment")
@@ -1033,7 +1202,7 @@ struct CircleDeskTests {
 
     @Test("His answer comes as a file while hers lies on the relay: his counts on both sides, and she is told")
     func fileFirst() async throws {
-        let lena = await Phone(relay), jonas = await Phone(relay), clara = await Phone(relay), (id, invite) = try invited(lena)
+        let lena = await Phone(relay), jonas = await Phone(relay), clara = await Phone(relay), (_, invite) = try invited(lena)
         jonas.isOffline = true
         let mine = try jonas.desk.accept(invite, name: "Jonas", choice: some)
         await jonas.desk.send()

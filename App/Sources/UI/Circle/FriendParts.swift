@@ -20,8 +20,12 @@ extension AppModel {
 }
 
 extension CircleCenter {
-    /// With a relay my yes goes out by itself, but it can take until there is internet. By hand the person does it, and the demo sends nothing.
-    func isSendingAnswer(to friend: Friend) -> Bool { !isByHand && !isDemo && !needsConsent && sendsFromHere(friend.link) && friend.link.answer != nil }
+    /// With a relay my yes goes out by itself, but it can take until there is internet. By hand or as a file the person does it, and the demo
+    /// sends nothing.
+    func isSendingAnswer(to friend: Friend) -> Bool {
+        guard !isByHand, !isDemo, !needsConsent, sendsFromHere(friend.link), let answer = friend.link.answer else { return false }
+        return answer.isHandedOver != true
+    }
 }
 
 extension View {

@@ -140,6 +140,9 @@ struct FriendView: View {
         guard circle.sendsFromHere(friend.link) || circle.canSend && friend.link.isPaused else {
             return circle.canSend ? CircleTexts.notFromHere.text : tr("Your iPhone or iPad sends this.", "Das schickt dein iPhone oder iPad.")
         }
+        if let file = friend.handedOverAt, file > friend.sentAt ?? .distantPast, file >= friend.link.changedAt ?? .distantPast {
+            return tr("Last sent as a file: \(CircleTexts.ago(file, now: Date()))", "Zuletzt als Datei geschickt: \(CircleTexts.ago(file, now: Date()))")
+        }
         guard let sentAt = friend.sentAt else { return tr("Nothing sent from here yet", "Von hier noch nichts geschickt") }
         let ago = CircleTexts.ago(sentAt, now: Date())
         guard !friend.isUpToDate else { return tr("Last sent: \(ago)", "Zuletzt geschickt: \(ago)") }

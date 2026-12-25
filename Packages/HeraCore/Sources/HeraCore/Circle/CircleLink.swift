@@ -145,6 +145,7 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
         if let there = known.changedAt { link.changedAt = max(there, changedAt ?? there) }
         if let day = known.waved { link.waved = max(day, waved ?? day) }
         if !isHost {
+            if known.answer?.isHandedOver == true { link.answer?.isHandedOver = true }
             if link.isConfirmed { (link.answer, link.delivered) = (nil, nil) } else if answer != nil, let there = known.delivered { (link.answer, link.delivered) = (nil, there) }
         }
         return link
