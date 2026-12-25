@@ -81,8 +81,8 @@ public struct CircleLink: Codable, Equatable, Identifiable, Sendable {
     public static let openFor: TimeInterval = 3 * 86_400
     /// The answer may come by hand and late, so the key stays a little longer than the invitation.
     private static let answerGrace: TimeInterval = 4 * 86_400
-    /// How long the relay keeps an answer.
-    private static let relayGrace: TimeInterval = 30 * 86_400
+    /// How long the relay keeps an answer (`KEEP` in relay/src/index.js).
+    private static let relayGrace: TimeInterval = 22 * 86_400
 
     public var invite: CircleInvite? { invitation.flatMap { try? CircleInvite(bytes: $0.bytes, for: .hera) } }
 

@@ -29,7 +29,7 @@ private final class MadeUpRelay {
             if box != nil, known == "*" { return .taken }
             if let box, box.token != token || box.isAnswered && body.count > 13 { return .nothing }
             tags += 1
-            boxes[id] = Box(token: token, body: body, tag: "\"\(tags)\"", isAnswered: box?.isAnswered ?? (known == "*"), until: now + 30 * 86_400)
+            boxes[id] = Box(token: token, body: body, tag: "\"\(tags)\"", isAnswered: box?.isAnswered ?? (known == "*"), until: now + 22 * 86_400)
             return .done
         default:
             if let box, box.token == token, !box.isAnswered { boxes[id] = nil }
@@ -257,7 +257,7 @@ struct CircleDeskTests {
         lena.keychain.links[old.id] = old
         lena.isOffline = true
         await lena.look()
-        #expect(lena.keychain.links[old.id] == nil, "after a month there is nothing to look after")
+        #expect(lena.keychain.links[old.id] == nil, "later there is nothing left to look after")
     }
 
     // MARK: Ending
