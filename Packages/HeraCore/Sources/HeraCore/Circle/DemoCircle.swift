@@ -32,6 +32,10 @@ public enum DemoCircle {
             if isThere { link.answer = nil }
             people.append(Friend(link: link, card: nil))
         }
+        people.append(Friend(link: try link("Vera", some, days: 60), card: nil))
+        var ida = try link("Ida", some, days: 20)
+        ida.sender = UUID()
+        people.append(Friend(link: ida, card: jonas(now, timeZone)))
         if asksFirst { people.append(Friend(link: try link("Clara", some, days: 0, isConfirmed: false), card: nil)) }
         return people
     }

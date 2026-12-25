@@ -100,7 +100,7 @@ final class CircleCenter {
     func friend(_ id: UUID) -> Friend? { friends.first { $0.id == id } }
 
     /// With a relay: there are people, but on this device nobody has said yes to it. Until then nothing is fetched or sent.
-    var needsConsent: Bool { isDemo ? ["yes", "yeshome"].contains(LaunchOptions.current.screen) : !isByHand && !hasConsent && !(friends.isEmpty && invitations.isEmpty) }
+    var needsConsent: Bool { isDemo ? ["yes", "yeshome", "yesperson"].contains(LaunchOptions.current.screen) : !isByHand && !hasConsent && !(friends.isEmpty && invitations.isEmpty) }
 
     func agree() {
         hasConsent = true
@@ -263,8 +263,9 @@ final class CircleCenter {
         #endif
         do {
             let now = Date()
+            desk.hasConsent = true
             desk.show(try DemoCircle.friends(ownName: "Alex", sender: desk.device, now: now, asksFirst: LaunchOptions.current.screen == "confirm", crypto: shelf.crypto).map {
-                ($0.link, CircleState(link: $0.link.id, received: $0.card, lookedAt: now, sentAt: $0.link.isConfirmed ? now - 26 * 3_600 : nil))
+                ($0.link, CircleState(link: $0.link.id, received: $0.card, receivedSerial: $0.link.name == "Vera" ? 1 : nil, lookedAt: now, sentAt: $0.link.isConfirmed ? now - 26 * 3_600 : nil))
             })
         } catch {
             AppLog.error("The demo circle couldn't be made: \(error)", category: "circle")
@@ -277,9 +278,10 @@ final class CircleCenter {
         let parts = screen.split(separator: ":").map(String.init)
         return switch parts.first {
         case "yes": .circle
+        case "yesperson": id("Jonas").map(AppPlace.friend)
         case "people", "confirm": .circle
         case "person": id(parts.dropFirst().first ?? "Jonas").map(AppPlace.friend)
-        case "sharechoice": id("Jonas").map(AppPlace.circleChoice)
+        case "sharechoice": id(parts.dropFirst().first ?? "Jonas").map(AppPlace.circleChoice)
         case "invite", "consent": .invite
         case "accept": (try? DemoCircle.invitation(now: Date(), crypto: shelf.crypto)).map { .letter($0.bytes) }
         default: nil
