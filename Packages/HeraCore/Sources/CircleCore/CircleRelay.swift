@@ -13,7 +13,7 @@ public struct CircleRelay: Sendable {
         case done
         case parcel(Data, tag: String?)
         case unchanged
-        /// Never written, deleted or older than 30 days.
+        /// Never written, deleted or run out. Also when only a closing is taken there.
         case nothing
         /// An invitation that somebody has already answered.
         case taken
