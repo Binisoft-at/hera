@@ -347,8 +347,10 @@ public final class CircleDesk {
     /// Ends it, or takes an open invitation back. By hand it is over at once, and whoever wants to say goodbye does it before.
     /// With a relay the other side is told first.
     public func end(_ id: UUID) {
+        let shown = link(id)
         reread()
-        guard relay != nil, var link = link(id) else { return finish(id) }
+        // Somebody the keychain can't read for a moment is told all the same.
+        guard relay != nil, var link = link(id) ?? (shelf.links()?.ids.contains(id) == true ? shown : nil) else { return finish(id) }
         link.isEnding = true
         if (try? keep(link)) == nil { hold(link) }
         if var state = states[id] {

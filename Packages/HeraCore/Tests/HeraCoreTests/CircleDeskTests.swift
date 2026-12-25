@@ -1106,6 +1106,26 @@ struct CircleDeskTests {
         #expect(lena.desk.friends.count == 2 && lena.farewells.isEmpty)
     }
 
+    @Test("Somebody the keychain can't read in that very moment: numbers on their way end nothing, and an end is told")
+    func unreadableOnTheWay() async throws {
+        let (lena, jonas) = try await pair(), id = try #require(lena.friend?.id)
+        relay.now += 3_600
+        lena.recovery = 71
+        lena.meanwhile = { lena.meanwhile = { lena.unreadable = [id] } }
+        await lena.desk.send()
+        lena.unreadable = []
+        await lena.opened()
+        await jonas.look()
+        #expect(lena.friend != nil && recovery(jonas) == 71 && jonas.farewells.isEmpty)
+        lena.unreadable = [id]
+        lena.desk.end(id)
+        lena.unreadable = []
+        #expect(lena.friend == nil)
+        await lena.desk.send()
+        await jonas.look()
+        #expect(lena.keychain.links.isEmpty && jonas.friend == nil && jonas.farewells == [CircleTexts.ended("Lena")])
+    }
+
     @Test("His answer is given up and arrives after he has ended it: she never waits for somebody who is gone")
     func lateAnswer() async throws {
         let lena = await Phone(relay), jonas = await Phone(relay), (_, invite) = try invited(lena)
