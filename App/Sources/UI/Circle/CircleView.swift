@@ -62,7 +62,8 @@ struct CircleView: View {
                     VStack(spacing: 0) {
                         ForEach(circle.invitations) { link in
                             if link.id != circle.invitations.first?.id { Hairline() }
-                            InvitationRow(link: link, outgoing: $outgoing)
+                            // Whoever has just shown the code waits here for the answer.
+                            InvitationRow(link: link, outgoing: $outgoing).looks(for: link.id, while: link.id == circle.invitations.first?.id)
                         }
                     }
                 }

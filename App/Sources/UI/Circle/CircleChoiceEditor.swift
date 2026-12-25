@@ -21,11 +21,7 @@ struct CircleChoiceEditor: View {
                 if !app.circle.canSend {
                     Section { SettingsLabel(title: tr("You set this on your iPhone.", "Das stellst du auf deinem iPhone ein."), symbol: "iphone", tint: Palette.label) }
                 } else if !app.circle.sendsFromHere(friend.link) {
-                    Section {
-                        SettingsLabel(title: tr("Another device of yours sends this. On the page of \(friend.link.shownName) you can share from here instead.",
-                                                "Das schickt ein anderes Gerät von dir. Auf der Seite von \(friend.link.shownName) kannst du stattdessen von hier teilen."),
-                                      symbol: "iphone", tint: Palette.label)
-                    }
+                    Section { SettingsLabel(title: tr("Another device of yours sends this.", "Das schickt ein anderes Gerät von dir."), symbol: "iphone", tint: Palette.label) }
                 } else if app.circle.isByHand {
                     Section {
                         Button { send() } label: { SettingsActionLabel(tr("Send how I'm doing", "Meinen Stand schicken"), symbol: "square.and.arrow.up") }

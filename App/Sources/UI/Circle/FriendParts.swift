@@ -21,7 +21,7 @@ extension AppModel {
 
 extension CircleCenter {
     /// With a relay my yes goes out by itself, but it can take until there is internet. By hand the person does it, and the demo sends nothing.
-    func isSendingAnswer(to friend: Friend) -> Bool { !isByHand && !isDemo && sendsFromHere(friend.link) && friend.link.answer != nil }
+    func isSendingAnswer(to friend: Friend) -> Bool { !isByHand && !isDemo && !needsConsent && sendsFromHere(friend.link) && friend.link.answer != nil }
 }
 
 extension View {
@@ -41,6 +41,8 @@ private struct CircleLooking: ViewModifier {
         let isLooking = isWaiting && scenePhase == .active
         content.task(id: isLooking) {
             while isLooking, !Task.isCancelled {
+                // A yes that found no internet tries again, because the page says to leave Hera open.
+                if app.circle.friend(id)?.link.answer != nil { await app.circle.send() }
                 await app.circle.look(for: id)
                 try? await Task.sleep(for: .seconds(10))
             }
