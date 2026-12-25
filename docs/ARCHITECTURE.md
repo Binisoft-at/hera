@@ -113,6 +113,7 @@ bar says so until it was opened.
 | Chats | `ChatRow`, one per chat, device only. In the trash for 30 days | No. With Claude the last exchanges of the chat that goes on |
 | People somebody shares with: names, keys, what they may see | iCloud Keychain (`CircleKeychain`), one item per person, never a health value | The owner's devices, end-to-end encrypted |
 | Which device this is, a random number | The device's own keychain. It stays after deleting Hera, so the same iPhone goes on sending after a reinstall | No |
+| Who is over and done with: a random number and a day each, for 90 days | `UserDefaults` | No |
 | The newest numbers of a friend, what was sent last | `CircleRow`, device only, at most 30 days | Own ones as a parcel sealed for one friend: through the relay, or as a file the person hands over |
 | The newest parcel for each friend | The relay: Cloudflare D1, bound to the EU, 30 days at most with the copies for restoring. No name, no IP address, no log | It is already out; only the friend's Hera can open it |
 | Journal, programs, goals, arrangement | SwiftData in the private database of `iCloud.at.binisoft.hera` | The owner's iCloud |
@@ -176,6 +177,10 @@ What holds:
   the one where somebody said yes, or the one they chose later. A goodbye and a break have no numbers in them and may go from any iPhone or
   iPad, so both also get through after a reinstall. The Mac fetches and shows, and never sends.
 - An end or a withdrawn invitation is out of sight at once and stays in the keychain (`isEnding`) until the other side has been told.
+- iCloud Keychain keeps what was written last, also from a device that didn't know the newest. So every decision has its own time
+  (`CircleLink.times`), each device puts what it reads together with what it knows (`joined`), and before every parcel it looks at its own box:
+  nothing goes on top of a goodbye. Whoever is over and done with stays so for 90 days, whatever another device puts back. An invitation that
+  ran out is deleted only after iCloud had ten minutes to say that another device has let somebody in.
 - Decisions and a new night go out at once, other numbers at most every half hour, and once a week a card goes out without news, so it doesn't
   run out on the relay (`CircleLink.isDue`).
 - An invitation is open for three days, and its answer has a box of its own on the relay. The first answer counts: that box takes one and

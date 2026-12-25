@@ -307,6 +307,18 @@ private final class CircleDeviceShelf: CircleShelf {
     func delete(_ id: UUID) { if !isDemo { CircleKeychain.delete(id) } }
     func deleteAll(except ids: Set<UUID>) -> Bool { isDemo || CircleKeychain.deleteAll(except: ids) }
 
+    private static let endedKey = "hera.circle.ended"
+    /// Random numbers and a day. Three months are longer than a device in use stays away from iCloud.
+    var ended: Set<UUID> {
+        get { isDemo ? [] : Set(kept.keys.compactMap(UUID.init(uuidString:))) }
+        set {
+            guard !isDemo else { return }
+            let now = Date(), known = kept.filter { $0.value > now - 90 * 86_400 }
+            UserDefaults.standard.set(Dictionary(newValue.map { ($0.uuidString, known[$0.uuidString] ?? now) }) { first, _ in first }, forKey: Self.endedKey)
+        }
+    }
+    private var kept: [String: Date] { UserDefaults.standard.dictionary(forKey: Self.endedKey) as? [String: Date] ?? [:] }
+
     func states() async -> [CircleState]? {
         guard let archive else { return nil }
         do { return try await archive.circleStates() } catch {
