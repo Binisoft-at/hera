@@ -134,6 +134,13 @@ struct CircleTests {
         #expect(!put.url.absoluteString.contains(V.tokenHost.hex))
     }
 
+    @Test func aParcelNamesWhatLayThere() throws {
+        let relay = try #require(CircleRelay(host: "circle.example.org")), box = CircleBox(id: V.boxHost, token: V.tokenHost)
+        let next = relay.put(Data([1]), in: box, after: .parcel(Data([2]), tag: "\"5\"")), first = relay.put(Data([1]), in: box, after: .nothing)
+        #expect(next.method == "PUT" && next.headers["Hera-After"] == "\"5\"" && next.headers["If-None-Match"] == nil && next.body == Data([1]))
+        #expect(first.headers["Hera-After"] == "none" && first.headers["If-None-Match"] == nil)
+    }
+
     @Test func answersHaveOneMeaning() {
         #expect(CircleRelay.answer(status: 200, tag: "a", body: Data([1])) == .parcel(Data([1]), tag: "a"))
         #expect(CircleRelay.answer(status: 412, tag: nil, body: Data()) == .taken)

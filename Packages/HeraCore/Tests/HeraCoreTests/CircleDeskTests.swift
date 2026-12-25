@@ -27,6 +27,7 @@ private final class MadeUpRelay {
         case "PUT":
             let body = request.body ?? Data()
             if box != nil, known == "*" { return .taken }
+            if let after = request.headers["Hera-After"], after != (box?.tag ?? "none") || box.map({ $0.token != token }) == true { return .taken }
             if let box, box.token != token || box.isAnswered && body.count > 13 { return .nothing }
             tags += 1
             boxes[id] = Box(token: token, body: body, tag: "\"\(tags)\"", isAnswered: box?.isAnswered ?? (known == "*"), until: now + 22 * 86_400)
@@ -749,7 +750,7 @@ struct CircleDeskTests {
         #expect(pad.friend?.link.isPaused == true && pad.keychain.links[id]?.isPaused == true)
     }
 
-    @Test("An old choice got on top in the same second: the device that sends hears of it and sends once more")
+    @Test("A choice from before can't get on top of the new one, not even in the same second")
     func onTop() async throws {
         let (phone, pad, jonas, id) = try await apart()
         relay.now += 3_600
@@ -764,7 +765,7 @@ struct CircleDeskTests {
         }
         await phone.desk.send()
         await jonas.look()
-        #expect(recovery(jonas) == 71)
+        #expect(recovery(jonas) == nil && jonas.friend?.card != nil)
         phone.keychain.links = pad.keychain.links
         relay.now += 60
         await phone.opened()
@@ -910,25 +911,25 @@ struct CircleDeskTests {
         #expect(clara.keychain.links.isEmpty && clara.farewells == [CircleTexts.answeredBefore("Lena")])
     }
 
-    @Test("A parcel nobody heard back from arrives after the next one: the right one goes out once more")
+    @Test("A parcel nobody heard back from arrives after the next one: it comes too late, and nothing goes out again")
     func straggler() async throws {
         let (lena, jonas) = try await pair(), id = try #require(lena.friend?.id), bond = try #require(lena.friend?.link.bond)
         relay.now += 3_600
         lena.recovery = 71
         lena.meanwhile = { lena.meanwhile = { lena.losesAnswers = true } }
         await lena.desk.send()
-        let old = try #require(relay.boxes[bond.mine.id.hex])
+        let old = try #require(relay.asked.last { $0.method == "PUT" }), before = relay.boxes[bond.mine.id.hex]?.tag
         relay.now += 5
         try lena.desk.change(id) { $0.isPaused = true }
         await lena.desk.send()
-        relay.boxes[bond.mine.id.hex] = old
+        #expect(relay.answer(old) == .taken && relay.boxes[bond.mine.id.hex]?.tag != before, "it comes too late")
         relay.now += 600
         await lena.desk.send()
         await jonas.look()
         #expect(jonas.friend?.card?.state == .paused)
-        let before = relay.asked.count
+        let asked = relay.asked.count
         await lena.desk.send()
-        #expect(relay.asked.count == before, "once is enough")
+        #expect(relay.asked.count == asked, "once is enough")
     }
 
     @Test("An invitation tidied away on an iPad that lags behind takes nobody with it, whether it has run out or not", arguments: [1, 5])
@@ -997,18 +998,18 @@ struct CircleDeskTests {
         #expect(relay.asked.filter { $0.method == "PUT" }.count == before)
     }
 
-    @Test("A break sent twice within a minute, and only then numbers from before it arrive: the break goes out once more")
+    @Test("Numbers from before a break arrive after it: they come too late")
     func lateNumbers() async throws {
         let (lena, jonas) = try await pair(), id = try #require(lena.friend?.id), bond = try #require(lena.friend?.link.bond)
         relay.now += 3_600
         lena.recovery = 71
         lena.meanwhile = { lena.meanwhile = { lena.losesAnswers = true } }
         await lena.desk.send()
-        let old = try #require(relay.boxes[bond.mine.id.hex])
+        let old = try #require(relay.asked.last { $0.method == "PUT" }), before = relay.boxes[bond.mine.id.hex]?.tag
         relay.now += 5
         try lena.desk.change(id) { $0.isPaused = true }
         for _ in 0..<2 { await lena.desk.send(); relay.now += 5 }
-        relay.boxes[bond.mine.id.hex] = old
+        #expect(relay.answer(old) == .taken && relay.boxes[bond.mine.id.hex]?.tag != before, "it comes too late")
         relay.now += 3_600
         await lena.opened()
         await jonas.look()
@@ -1078,19 +1079,18 @@ struct CircleDeskTests {
         #expect(lena.friend == nil && lena.keychain.links.isEmpty && jonas.keychain.links.isEmpty)
     }
 
-    @Test("Numbers nobody heard back from arrive after the goodbye: it is said once more, and then Hera forgets")
+    @Test("Numbers nobody heard back from arrive after the goodbye: they come too late, and Hera has forgotten")
     func afterTheGoodbye() async throws {
         let (lena, jonas) = try await pair(), id = try #require(lena.friend?.id), bond = try #require(lena.friend?.link.bond)
         relay.now += 3_600
         lena.recovery = 71
         lena.meanwhile = { lena.meanwhile = { lena.losesAnswers = true } }
         await lena.desk.send()
-        let old = try #require(relay.boxes[bond.mine.id.hex])
+        let old = try #require(relay.asked.last { $0.method == "PUT" }), before = relay.boxes[bond.mine.id.hex]?.tag
         relay.now += 5
         lena.desk.end(id)
         await lena.desk.send()
-        relay.boxes[bond.mine.id.hex] = old
-        #expect(lena.friend == nil && lena.keychain.links.count == 1, "out of sight, but not forgotten")
+        #expect(relay.answer(old) == .taken && relay.boxes[bond.mine.id.hex]?.tag != before, "it comes too late")
         relay.now += 600
         await lena.desk.send()
         await jonas.look()

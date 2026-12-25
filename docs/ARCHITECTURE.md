@@ -181,8 +181,10 @@ What holds:
   (`CircleLink.times`), each device keeps its own copy of what it knows (`CircleShelf.known`), and puts together what it reads and what it
   knows (`joined`). Whoever is over and done with stays so for 90 days, whatever another device puts back.
 - Every card also carries a note that only the person's own devices can open (`CircleLink.note`): what was decided and when. Before every
-  parcel a device looks at its own box. So it learns of a break, a smaller choice or another sender even while iCloud is late or off, and
-  nothing goes on top of them. A goodbye stays on the relay until it runs out, so every other device finds it too.
+  parcel a device looks at its own box. So it learns of a break, a smaller choice or another sender even while iCloud is late or off. The
+  parcel then names what the device saw there (`Hera-After`), and the relay takes it only in that place. So nothing that comes late, or
+  from another device in the same second, covers what came after it. A goodbye stays on the relay until it runs out, so every other
+  device finds it too.
 - Whoever answers an invitation becomes an entry of their own (`CircleLink.origin`), with an ID that every device works out alike from the
   invitation and the person. So two people who answered the same invitation on two devices are both there, and a yes, a choice or an end is
   only for the one it was meant for. The invitation itself is over with the first answer, and deleting it anywhere takes nobody with it.

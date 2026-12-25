@@ -15,7 +15,7 @@ public struct CircleRelay: Sendable {
         case unchanged
         /// Never written, deleted or run out. Also when only a closing is taken there.
         case nothing
-        /// An invitation that somebody has already answered.
+        /// An invitation that somebody has already answered, or something else came in since the look.
         case taken
         /// Too many requests, or the free day is used up. Try again later.
         case busy
@@ -46,6 +46,14 @@ public struct CircleRelay: Sendable {
     /// - Parameter first: only when nothing is there yet.
     public func put(_ data: Data, in box: CircleBox, first: Bool = false) -> Request {
         request("PUT", box, ["Content-Type": "application/octet-stream"].merging(first ? ["If-None-Match": "*"] : [:]) { a, _ in a }, body: data)
+    }
+
+    /// Only in the place of what a look has just found there. So a parcel that comes late, or from a device that hasn't seen the newest, never
+    /// covers what came after it.
+    public func put(_ data: Data, in box: CircleBox, after look: Answer) -> Request {
+        var more = ["Content-Type": "application/octet-stream"]
+        if case .parcel(_, let tag) = look { more["Hera-After"] = tag } else { more["Hera-After"] = "none" }
+        return request("PUT", box, more, body: data)
     }
 
     public func get(_ box: CircleBox, known tag: String?) -> Request { request("GET", box, tag.map { ["If-None-Match": $0] } ?? [:]) }

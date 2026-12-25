@@ -38,7 +38,7 @@ test("a parcel can be stored, read, replaced and deleted", async () => {
   const answer = await call("GET");
   assert.equal(answer.status, 200);
   assert.equal(text(await answer.arrayBuffer()), "two");
-  assert.equal(answer.headers.get("cache-control"), "no-store");
+  assert.equal(answer.headers.get("cache-control"), "no-store, no-transform");
   assert.equal((await db.prepare("SELECT count(*) AS n FROM box").first()).n, 1);
   assert.equal((await call("DELETE")).status, 204);
   assert.equal((await call("GET")).status, 404);
@@ -95,9 +95,48 @@ test("the inviter can close an answered invitation, and it stays closed", async 
   }
 });
 
+test("a parcel goes only where its sender has looked: nothing late covers what came after it", async () => {
+  const put = (body, after, more = {}) => call("PUT", { body, headers: { "Hera-After": after }, ...more }), there = async () => text(await (await call("GET")).arrayBuffer());
+  const one = await put("one", "none"), first = one.headers.get("etag");
+  assert.equal(one.status, 204);
+  assert.equal((await put("late", "none")).status, 412, "it isn't empty any more");
+  assert.equal((await put("two", first)).status, 204);
+  for (const after of [first, "none", '"something"']) assert.equal((await put("late", after)).status, 412);
+  assert.equal(await there(), "two");
+  const second = (await call("GET")).headers.get("etag");
+  assert.equal((await put("theirs", second, { token: OTHER })).status, 412, "the wrong token looks the same");
+  assert.equal((await put("three", `W/${second}`)).status, 204, "somebody on the way has made the tag a weak one");
+  assert.equal(await there(), "three");
+  assert.equal((await put("alone", second, { id: "01".repeat(16) })).status, 412, "nothing is there");
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM box").first()).n, 1);
+});
+
+test("with a look first, the answer to an invitation is as safe as without", async () => {
+  await call("PUT", { body: "Jonas has said yes", headers: { "If-None-Match": "*" } });
+  const tag = (await call("GET")).headers.get("etag");
+  assert.equal((await call("PUT", { body: "Mallory, who is late", headers: { "Hera-After": tag } })).status, 412);
+  assert.equal((await call("PUT", { body: "Mallory", headers: { "Hera-After": "none" } })).status, 412);
+  assert.equal((await call("PUT", { body: "\0", headers: { "Hera-After": tag } })).status, 204, "closing it");
+  assert.equal((await call("PUT", { body: "Mallory, who is late" })).status, 404, "it stays the box of an invitation");
+});
+
+test("what has run out is no longer there, also before the daily job", async () => {
+  for (const headers of [{ "Hera-After": "none" }, { "If-None-Match": "*" }, {}]) {
+    await call("PUT", { body: "old, and long enough", headers: { "If-None-Match": "*" }, token: OTHER });
+    const tag = (await call("GET", { token: OTHER })).headers.get("etag");
+    await db.prepare("UPDATE box SET until = 1").run();
+    assert.equal((await call("PUT", { body: "late", headers: { "Hera-After": tag }, token: OTHER })).status, 412);
+    assert.equal((await call("PUT", { body: "new, and long enough", headers })).status, 204);
+    assert.equal(text(await (await call("GET")).arrayBuffer()), "new, and long enough");
+    assert.equal((await db.prepare("SELECT once FROM box").first()).once, headers["If-None-Match"] ? 1 : 0);
+    await db.prepare("DELETE FROM box").run();
+  }
+});
+
 test("nothing new costs no download", async () => {
   const tag = (await call("PUT", { body: "one" })).headers.get("etag");
   assert.equal((await call("GET", { headers: { "If-None-Match": tag } })).status, 304);
+  assert.equal((await call("GET", { headers: { "If-None-Match": `W/${tag}` } })).status, 304);
   await call("PUT", { body: "two" });
   assert.equal((await call("GET", { headers: { "If-None-Match": tag } })).status, 200);
 });

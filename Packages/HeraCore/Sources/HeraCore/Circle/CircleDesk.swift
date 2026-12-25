@@ -136,8 +136,8 @@ public final class CircleDesk {
     private var sendsOnceMore = false
     /// Ordinary numbers wait a little after a try that failed. Decisions don't.
     private var pausedUntil: [UUID: Date] = [:]
-    /// When a parcel was last sent without a word back. It may still arrive, on top of the next one.
-    private var unanswered: [UUID: Date] = [:]
+    /// My yes was sent without a word back, so it may still arrive.
+    private var unanswered: Set<UUID> = []
     /// Since when this device sees that nobody has taken my yes.
     private var late: [UUID: Date] = [:]
 
@@ -190,19 +190,12 @@ public final class CircleDesk {
         links = kept.links.compactMap { found in
             var link = known[found.id].map(found.joined) ?? found
             if ended.contains(found.id) {
-                // Whoever put them back may also have sent something on top of the goodbye.
+                // Whoever put them back may not have heard of the goodbye, and it may not have gone out.
                 guard relay != nil, link.bond != nil else { shelf.delete(found.id); return nil }
                 link.isEnding = true
             }
             // Either this device or another one didn't know of a decision, and whatever went out since may be from before it.
-            if relay != nil, let mine = known[found.id], !(link.shows(sameAs: found) && link.shows(sameAs: mine) && link.sender == mine.sender) {
-                // Then it may lie on top of the right one, and this device may not replace it. The one that sends takes this for a new decision.
-                // A parcel can be a minute on its way.
-                if !goesOut(link), let decided = link.changedAt, let serial = states[link.id]?.sentSerial, Double(serial) / 1_000 + 60 > decided.timeIntervalSince1970 {
-                    link.changedAt = max(shelf.now, decided + 0.001)
-                }
-                unsure(link)
-            }
+            if relay != nil, let mine = known[found.id], !(link.shows(sameAs: found) && link.shows(sameAs: mine)) { unsure(link) }
             if link != found { _ = shelf.save(link) }
             if link != known[found.id] { shelf.remember(link) }
             return link
@@ -645,7 +638,7 @@ public final class CircleDesk {
         let all = Task {
             repeat {
                 sendsOnceMore = false
-                for id in links.filter({ $0.closing != nil }).map(\.id) where hasConsent && !Task.isCancelled { await shut(id, relay) }
+                for id in links.filter({ $0.closing != nil && (hasConsent || $0.isEnding) }).map(\.id) where !Task.isCancelled { await shut(id, relay) }
                 for id in links.filter(goesOut).map(\.id) where !Task.isCancelled { await send(to: id, relay) }
             } while sendsOnceMore && !Task.isCancelled
             sending = nil
@@ -662,7 +655,7 @@ public final class CircleDesk {
         return link.isPaused || link.sender == device && hasConsent
     }
 
-    private func send(to id: UUID, _ relay: CircleRelay) async {
+    private func send(to id: UUID, _ relay: CircleRelay, attempt: Int = 1) async {
         reread()
         // Somebody the keychain can't read for a moment is no invitation.
         if let link = link(id), link.bond == nil { await close(id, relay) }
@@ -714,36 +707,27 @@ public final class CircleDesk {
         // If Hera is stopped before the reply, nobody knows afterwards whether it arrived.
         (state.sent, state.sentSerial) = (nil, serial)
         keep(state)
-        let isDone = await ask(relay.put(parcel, in: bond.mine)) == .done
+        let reply = await ask(relay.put(parcel, in: bond.mine, after: there)), isDone = reply == .done
         reread()
-        // Ended meanwhile, perhaps from another device, and this parcel may now lie on top of its goodbye.
-        guard let latest = self.link(id) else {
-            if !link.isEnding, let goodbye = try? bond.seal(CircleCard(state: .ended, name: "", made: now).data(), serial: CircleBond.serial(after: serial, now: now), crypto: crypto) { _ = await ask(relay.put(goodbye, in: bond.mine)) }
-            return refresh()
-        }
+        guard let latest = self.link(id) else { return refresh() }
+        // Something came in since the look: from another device, perhaps a goodbye, or an earlier parcel of this one that was late.
+        if reply == .taken, attempt < 3 { return await send(to: id, relay, attempt: attempt + 1) }
         if latest != link { sendsOnceMore = true }
         // Their parcel stays where it is. It may be their goodbye, and another device of mine may not have seen it yet.
-        let isAlone = !mayStillArrive(id)
-        if isDone, link.isEnding {
-            // Otherwise numbers may still arrive on top of the goodbye, or somebody may still answer the invitation. The next `send()` goes on.
-            return isAlone && latest.closing == nil ? finish(id) : refresh()
-        }
+        // While the box of the invitation is still open somebody may answer it, so the next `send()` goes on.
+        if isDone, link.isEnding { return latest.closing == nil ? finish(id) : refresh() }
         guard era == self.era else { return }
         // Something may have come in while this went out.
         state = states[id] ?? CircleState(link: id)
         state.sentSerial = max(state.sentSerial ?? 0, serial)
         // A card that didn't get through may be there all the same, so whatever comes next is news. Also after something was decided meanwhile.
         let isLatest = isDone && latest.shows(sameAs: link)
-        state.sent = isLatest && isAlone ? card : nil
-        if !isDone { unanswered[id] = shelf.now } else if isAlone { unanswered[id] = nil }
+        state.sent = isLatest ? card : nil
         // The decision in it may carry the time of a device whose clock runs ahead.
         if isLatest { state.sentAt = max(now, link.changedAt ?? now) }
         pausedUntil[id] = isDone ? nil : now + Self.retryAfter
         keep(state)
     }
-
-    /// A parcel nobody heard back from can be a minute on its way.
-    private func mayStillArrive(_ id: UUID) -> Bool { unanswered[id].map { shelf.now.timeIntervalSince($0) <= 60 } ?? false }
 
     /// Somebody has answered, so nobody else may. Whoever answered on another device may have closed it already, and then it stays as it is.
     private func shut(_ id: UUID, _ relay: CircleRelay) async {
@@ -784,7 +768,7 @@ public final class CircleDesk {
         }
         // Ended before it arrived: then only an earlier try that did get through still matters.
         var result = before.isEnding ? .taken : await ask(relay.put(answer.sealed, in: answer.box, first: true)), isSomebodyElses = false
-        if result == .noNetwork { unanswered[id] = shelf.now }
+        if result == .noNetwork { unanswered.insert(id) }
         if result == .taken {
             result = await ask(relay.get(answer.box, known: nil))
             // The reply to an earlier try may have got lost on the way. Then what lies there is mine, or closed after mine.
@@ -799,12 +783,12 @@ public final class CircleDesk {
         guard link.answer != nil else { return true }
         switch result {
         case .done:
-            unanswered[id] = nil
+            unanswered.remove(id)
             (link.delivered, link.answer) = (link.answer, nil)
             return (try? keep(link)) != nil
         // They may have it all the same: it went out as a file, or somebody picked it up too long ago to say so. So the goodbye goes out in any case.
         case .nothing where link.isEnding && link.isTooLate(at: shelf.now): return true
-        case .nothing where link.isEnding && (link.answer?.isHandedOver == true || mayStillArrive(id)): return true
+        case .nothing where link.isEnding && (link.answer?.isHandedOver == true || unanswered.contains(id)): return true
         // The file counts where the invitation is still open, whoever else has answered over the relay. Their first card will say so, and after a week it won't.
         case .taken where link.answer?.isHandedOver == true:
             guard !link.isEnding, shelf.now >= link.began + CircleLink.openFor + CircleLink.answerGrace else { return link.isEnding }

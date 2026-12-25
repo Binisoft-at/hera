@@ -1,5 +1,5 @@
 // Tries the relay that is online, the way two phones use it, with two boxes nobody else can know. One is empty again afterwards, the one
-// with the answer keeps a single byte until it runs out. 7 PUTs, so it can run twice in a minute.
+// with the answer keeps a single byte until it runs out. 10 PUTs, so it can run twice in a minute.
 //   RELAY_HOST=hera-relay.example.workers.dev node check.mjs
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
@@ -35,7 +35,12 @@ try {
   assert.equal((await call(invitation, "GET", { "If-None-Match": tag })).status, 304, "nothing new");
   assert.equal((await call(invitation, "GET", token())).status, 404, "somebody else");
   assert.equal((await call(invitation, "PUT", {}, Buffer.alloc(13))).status, 204, "closing the invitation");
-  assert.equal((await call(numbers, "PUT", {}, Buffer.alloc(65_536, 1))).status, 204, "the largest parcel");
+  const largest = await call(numbers, "PUT", { "Hera-After": "none" }, Buffer.alloc(65_536, 1));
+  assert.equal(largest.status, 204, "the largest parcel");
+  assert.equal((await call(numbers, "PUT", { "Hera-After": "none" }, "late")).status, 412, "a parcel that thinks the box is empty");
+  const seen = (await call(numbers, "GET")).headers.get("etag");
+  assert.equal((await call(numbers, "PUT", { "Hera-After": seen }, "next")).status, 204, "the next one, by whoever has seen the last");
+  assert.equal((await call(numbers, "PUT", { "Hera-After": seen }, "late")).status, 412, "the next one, by whoever hasn't");
   assert.equal((await call(numbers, "PUT", {}, Buffer.alloc(65_537, 1))).status, 413, "too large");
 } finally {
   assert.equal((await call(invitation, "PUT", {}, Buffer.alloc(1))).status, 204, "leaving one byte");

@@ -11,6 +11,9 @@ in the EU (once), and `check.mjs` sends a real parcel there and back. Tests on y
 One row per box: the newest parcel, the hash of the word that opens it, and when it runs out. A parcel nobody renews can't be fetched any more after
 22 days, the daily job deletes it, and for 7 more days Cloudflare could bring the row back (free plan). Together that is 30 days at most.
 
+A parcel can be a minute on its way, and one person may use two devices. So a device looks first and says with its parcel what it saw
+(`Hera-After`). If something else lies there by now the relay turns the parcel down, and the device looks again.
+
 ## Invitations
 
 Whoever has an invitation link can compute the box of the answer and its word. So the first answer stays: nobody can replace or delete it. Only a body

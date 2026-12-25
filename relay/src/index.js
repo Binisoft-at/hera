@@ -1,6 +1,8 @@
 // Hera's relay: a letterbox for sealed parcels. It can't open them, knows no names and keeps only the newest one per box.
 //
-//   PUT    /v1/box/<id>   store; with "If-None-Match: *" only if the box is empty, and from then on at most 13 bytes may replace it
+//   PUT    /v1/box/<id>   store; with "If-None-Match: *" only if the box is empty, and from then on at most 13 bytes may replace it;
+//                         with "Hera-After: <ETag>" only in the place of that parcel, with "Hera-After: none" only if the box is empty.
+//                         So nothing that comes late, or from a device that hasn't seen the newest, ever covers what came after it
 //   GET    /v1/box/<id>   the parcel, or 304 with a known ETag
 //   DELETE /v1/box/<id>   leaves a box stored with "If-None-Match: *" as it is
 //   GET    /i             page behind an invitation when the link doesn't open Hera by itself; the secret stands behind "#" and never gets here
@@ -15,7 +17,9 @@ const DAY = 86_400, KEEP = 22 * DAY, LARGEST = 65_536;
 const CLOSING = 13;
 const now = () => Math.floor(Date.now() / 1000);
 const bytes = (hex) => Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16));
-const answer = (status, body = null, headers = {}) => new Response(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
+/** Something on the way may have made a tag a weak one. */
+const named = (tag) => tag?.replace(/^W\//, "");
+const answer = (status, body = null, headers = {}) => new Response(body, { status, headers: { "Cache-Control": "no-store, no-transform", ...headers } });
 
 export default {
   async fetch(request, env) {
@@ -55,18 +59,23 @@ async function box(request, db, id, lock) {
       const row = await db.prepare("SELECT body, tag FROM box WHERE id = ? AND lock = ? AND until > ?").bind(id, lock, now()).first();
       // The same answer for "empty" and "wrong token", so nobody can find out which boxes exist.
       if (!row) return answer(404);
-      if (request.headers.get("If-None-Match") === row.tag) return answer(304, null, { ETag: row.tag });
+      if (named(request.headers.get("If-None-Match")) === row.tag) return answer(304, null, { ETag: row.tag });
       return answer(200, new Uint8Array(row.body), { ETag: row.tag, "Content-Type": "application/octet-stream" });
     }
     case "PUT": {
       const body = await read(request);
       if (!body) return answer(413);
-      const first = request.headers.get("If-None-Match") === "*", tag = `"${crypto.randomUUID()}"`;
-      const change = first ? "DO NOTHING" : `DO UPDATE SET body = excluded.body, tag = excluded.tag, until = excluded.until
-        WHERE lock = excluded.lock AND (once = 0 OR length(excluded.body) <= ${CLOSING})`;
-      const done = await db.prepare(`INSERT INTO box (id, lock, body, tag, until, once) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) ${change}`)
-        .bind(id, lock, body, tag, now() + KEEP, first ? 1 : 0).run();
-      if (done.meta.changes === 0) return answer(first ? 412 : 404);
+      const first = request.headers.get("If-None-Match") === "*", after = named(request.headers.get("Hera-After"));
+      const tag = `"${crypto.randomUUID()}"`, until = now() + KEEP;
+      const done = await (after && after !== "none"
+        ? db.prepare(`UPDATE box SET body = ?1, tag = ?2, until = ?3 WHERE id = ?4 AND lock = ?5 AND tag = ?6 AND until > ?7 AND (once = 0 OR length(?1) <= ${CLOSING})`)
+          .bind(body, tag, until, id, lock, after, now())
+        // What has run out is no longer there, also before the daily job has been by.
+        : db.prepare(`INSERT INTO box (id, lock, body, tag, until, once) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (id) DO UPDATE
+          SET lock = excluded.lock, body = excluded.body, tag = excluded.tag, until = excluded.until, once = iif(box.until <= ?7, excluded.once, box.once)
+          WHERE box.until <= ?7 ${first || after ? "" : `OR box.lock = excluded.lock AND (box.once = 0 OR length(excluded.body) <= ${CLOSING})`}`)
+          .bind(id, lock, body, tag, until, first ? 1 : 0, now())).run();
+      if (done.meta.changes === 0) return answer(first || after ? 412 : 404);
       return answer(204, null, { ETag: tag });
     }
     case "DELETE":
