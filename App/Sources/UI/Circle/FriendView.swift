@@ -15,6 +15,8 @@ struct FriendView: View {
     private enum Question { case pause, end, rename, code }
 
     private var circle: CircleCenter { app.circle }
+    /// There is a relay, and the person has agreed to it.
+    private var goesOutByItself: Bool { !circle.isByHand && !circle.needsConsent }
 
     var body: some View {
         if let friend = circle.friend(id) {
@@ -29,13 +31,14 @@ struct FriendView: View {
         return ScrollViewReader { proxy in
             HeraPage(spacing: Space.section, topOnMac: Space.large) {
                 FriendHead(friend: friend)
+                if circle.needsConsent { CircleConsentCard() }
                 if step == .toConfirm {
                     ConfirmCard(friend: friend, outgoing: $outgoing)
                 } else {
                     if let card = friend.card, card.state == .sharing, !card.showsNothing {
                         FriendNumbers(card: card) { withAnimation(.snappy) { proxy.scrollTo(FriendTrend.place, anchor: .top) } }
                     }
-                    if step == .waiting { waiting(name) }
+                    if step == .waiting { waiting(friend) }
                     own(friend)
                 }
             }
@@ -43,7 +46,9 @@ struct FriendView: View {
         .navigationTitle(name)
         .inlineNavigationTitle()
         .toolbar { if circle.canSend, step != .toConfirm { ToolbarItem(placement: .primaryAction) { menu(friend).toolbarMenu() } } }
-        .refreshable { await circle.look(force: true) }
+        .refreshable { await circle.look(every: 0) }
+        .task { await circle.look(every: 20) }
+        .looks(for: id, while: step == .waiting)
         .sharesCircleFile($outgoing) { file in
             app.circleFileWasSent(file)
             // After a goodbye there is nobody left to show.
@@ -55,20 +60,34 @@ struct FriendView: View {
 
     // MARK: What they see
 
-    private func waiting(_ name: String) -> some View {
-        HeraCard {
+    private func waiting(_ friend: CircleCenter.Friend) -> some View {
+        let name = friend.link.shownName, isSending = circle.isSendingAnswer(to: friend)
+        // After a week the invitation has run out on the other side. Whoever has seen the answer by then can still say yes.
+        let isLate = Date().timeIntervalSince(friend.link.began) > 7 * 86_400
+        return HeraCard {
             VStack(alignment: .leading, spacing: Space.medium) {
-                Text(tr("Waiting for \(name)", "Wartet auf \(name)")).font(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
-                Text(circle.isByHand
-                    ? tr("\(name) needs your answer, confirms it and then sends you a file. Open it with Hera and you see the numbers here.",
-                         "\(name) braucht deine Antwort, bestätigt sie und schickt dir danach eine Datei. Öffne sie mit Hera, dann siehst du die Werte hier.")
-                    : tr("As soon as \(name) confirms, you see the numbers here.", "Sobald \(name) bestätigt, siehst du hier die Werte."))
+                Text(isSending && !isLate ? CircleTexts.sendingAnswer.text : tr("Waiting for \(name)", "Wartet auf \(name)"))
+                    .font(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
+                Text(waitingText(name, isLate: isLate, isSending: isSending))
                     .font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
-                if circle.isByHand, circle.canSend {
+                if isLate {
+                    Button(tr("Stop sharing", "Nicht mehr teilen")) { asks = .end }.buttonStyle(HeraButtonStyle(isWide: true, tint: Palette.danger))
+                } else if circle.isByHand, circle.canSend {
                     Button(tr("Send answer", "Antwort schicken")) { send() }.buttonStyle(HeraButtonStyle(isMain: true, isWide: true)).controlSize(.large)
                 }
             }
         }
+    }
+
+    private func waitingText(_ name: String, isLate: Bool, isSending: Bool) -> String {
+        if isLate {
+            return tr("\(name) hasn't confirmed so far. Ask about it, or stop sharing here and ask for a new invitation.",
+                      "\(name) hat bis jetzt nicht bestätigt. Frag nach, oder beende es hier und bitte um eine neue Einladung.")
+        }
+        if isSending { return CircleTexts.sendingAnswerHint.text }
+        guard circle.isByHand else { return tr("As soon as \(name) confirms, you see the numbers here.", "Sobald \(name) bestätigt, siehst du hier die Werte.") }
+        return tr("\(name) needs your answer, confirms it and then sends you a file. Open it with Hera and you see the numbers here.",
+                  "\(name) braucht deine Antwort, bestätigt sie und schickt dir danach eine Datei. Öffne sie mit Hera, dann siehst du die Werte hier.")
     }
 
     private func own(_ friend: CircleCenter.Friend) -> some View {
@@ -96,27 +115,31 @@ struct FriendView: View {
                     if link.isPaused, circle.canSend {
                         Button(tr("Share again", "Weiter teilen")) { pause(false) }.buttonStyle(HeraButtonStyle(isWide: true))
                     }
-                    if circle.isByHand, circle.canSend, link.step(at: Date()) != .waiting, !link.isPaused || !isUpToDate(friend) {
+                    if circle.isByHand, circle.canSend, link.step(at: Date()) != .waiting, !link.isPaused || !friend.isUpToDate {
                         Button(link.isPaused ? tr("Send the break", "Pause schicken") : tr("Send how I'm doing", "Meinen Stand schicken")) { send() }
                             .buttonStyle(HeraButtonStyle(isWide: true))
                     }
                     if !circle.sendsFromHere(link), circle.canSend {
-                        Text(tr("You share from another device.", "Du teilst von einem anderen Gerät.")).font(.footnote).foregroundStyle(Palette.label)
                         Button(tr("Share from here from now on", "Ab jetzt von hier teilen")) { attempt { try circle.takeOver(id) } }.buttonStyle(HeraButtonStyle(isWide: true))
                     }
-                    if !circle.isByHand, circle.sendsFromHere(link) { wave(link) }
+                    // A break has nothing in it, not even a wave.
+                    if goesOutByItself, circle.sendsFromHere(link), !link.isPaused { wave(link) }
                 }
             }
         }
     }
 
-    private func isUpToDate(_ friend: CircleCenter.Friend) -> Bool { friend.sentAt.map { $0 >= friend.link.changedAt ?? .distantPast } ?? false }
-
     private func sentLine(_ friend: CircleCenter.Friend) -> String {
+        // Only the device that sends knows when it did.
+        guard circle.sendsFromHere(friend.link) else {
+            return circle.canSend ? tr("Another device of yours sends this.", "Das schickt ein anderes Gerät von dir.") : tr("Your iPhone or iPad sends this.", "Das schickt dein iPhone oder iPad.")
+        }
         guard let sentAt = friend.sentAt else { return tr("Nothing sent yet", "Noch nichts geschickt") }
         let ago = CircleTexts.ago(sentAt, now: Date())
-        guard circle.isByHand, !isUpToDate(friend) else { return tr("Last sent: \(ago)", "Zuletzt geschickt: \(ago)") }
-        return tr("Changed, but not sent yet. Last sent: \(ago)", "Geändert, aber noch nicht geschickt. Zuletzt: \(ago)")
+        guard !friend.isUpToDate else { return tr("Last sent: \(ago)", "Zuletzt geschickt: \(ago)") }
+        guard goesOutByItself, !circle.isDemo else { return tr("Changed, but not sent yet. Last sent: \(ago)", "Geändert, aber noch nicht geschickt. Zuletzt: \(ago)") }
+        return tr("Changed, but not sent yet. Without internet Hera tries again when you open her. Last sent: \(ago)",
+                  "Geändert, aber noch nicht geschickt. Ohne Internet versucht Hera es wieder, wenn du sie öffnest. Zuletzt: \(ago)")
     }
 
     /// The only reaction there is: once a day, without words and without a counter.
@@ -143,6 +166,8 @@ struct FriendView: View {
             } else {
                 Button(tr("Take a break", "Pause machen"), systemImage: "pause") { asks = .pause }
             }
+            // By hand the page has a button for it.
+            if goesOutByItself { Button(tr("Send as a file", "Als Datei schicken"), systemImage: "square.and.arrow.up") { send() } }
             Divider()
             Button(tr("Stop sharing", "Nicht mehr teilen"), systemImage: "person.2.slash", role: .destructive) { asks = .end }
         } label: {

@@ -8,9 +8,7 @@ struct CircleGate<Content: View>: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        if CirclePhoneHint.isNeeded(app) {
-            HeraPage(topOnMac: Space.large) { CirclePhoneHint() }
-        } else if let age = app.store.person.profile.age(on: DayKey(Date())), age < CircleLink.youngest {
+        if let age = app.store.person.profile.age(on: DayKey(Date())), age < CircleLink.youngest {
             HeraPage(topOnMac: Space.large) {
                 HeraCard {
                     EmptyHint(hera: .idle, symbol: "person.2.fill", title: tr("Sharing starts at \(CircleLink.youngest)", "Teilen geht ab \(CircleLink.youngest)"),
@@ -22,6 +20,75 @@ struct CircleGate<Content: View>: View {
         } else {
             CircleConsentView()
         }
+    }
+}
+
+/// With a relay numbers come and go by themselves, and that needs a yes on every device. Stands where somebody looks for the numbers.
+struct CircleConsentCard: View {
+    /// One row, for Home.
+    var isRow = false
+
+    @Environment(AppModel.self) private var app
+    @State private var isAsking = false
+
+    private var title: String { tr("Your yes is still missing", "Dein Ja fehlt noch") }
+
+    var body: some View {
+        Group {
+            if isRow { row } else { card }
+        }
+        .sheet(isPresented: $isAsking) { CircleConsentSheet().environment(app).tint(Palette.accent) }
+    }
+
+    private var card: some View {
+        HeraCard {
+            VStack(alignment: .leading, spacing: Space.medium) {
+                Text(title).font(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
+                Text(tr("Hera sends and fetches these numbers by herself. Read how, then agree. Until then nothing goes out or comes in on this device.",
+                        "Hera schickt und holt diese Werte von selbst. Lies kurz, wie, und stimm zu. Bis dahin geht auf diesem Gerät nichts hinaus und nichts herein."))
+                    .font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+                Button(tr("Read and agree", "Lesen und zustimmen")) { isAsking = true }.buttonStyle(HeraButtonStyle(isMain: true, isWide: true)).controlSize(.large)
+            }
+        }
+    }
+
+    private var row: some View {
+        RowCard {
+            Button { isAsking = true } label: {
+                HStack(spacing: Space.medium) {
+                    SymbolBadge(symbol: "hand.raised.fill")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(.headline).foregroundStyle(Palette.text)
+                        Text(tr("Until then nothing goes out or comes in here.", "Bis dahin geht hier nichts hinaus und nichts herein.")).font(.footnote).foregroundStyle(Palette.label)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: Space.small)
+                    OpensPage()
+                }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+private struct CircleConsentSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            // After the yes there is nothing left to ask.
+            CircleGate { Color.clear.onAppear { dismiss() } }
+                .sheetTitleColour()
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button(tr("Close", "Schließen"), systemImage: "xmark") { dismiss() } }
+                }
+        }
+        .sheetFrame(minWidth: 500, minHeight: 640)
+        .sheetEdgeColour()
     }
 }
 

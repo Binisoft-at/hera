@@ -10,6 +10,11 @@ struct InviteView: View {
     @State private var made: UUID?
 
     var body: some View {
+        // The Mac never sends, so an invitation made there would lead nowhere.
+        if app.circle.canSend || app.circle.isDemo { page } else { HeraPage(topOnMac: Space.large) { CirclePhoneHint() } }
+    }
+
+    private var page: some View {
         CircleGate {
             if let link = app.circle.invitations.first(where: { $0.id == made }) {
                 InvitationReady(link: link)
@@ -72,9 +77,14 @@ private struct InvitationReady: View {
     @Environment(\.dismiss) private var dismiss
     @State private var outgoing: CircleCenter.Outgoing?
 
+    /// In the demo only the relay's own page: nobody could ever answer an invitation from there.
+    private var address: URL? {
+        app.circle.isDemo ? app.circle.host.flatMap { URL(string: "https://\($0)/i") } : app.circle.address(of: link.id)
+    }
+
     var body: some View {
         SettingsForm(title: tr("Your invitation", "Deine Einladung")) {
-            if let address = app.circle.address(of: link.id) { onTheWay(address) } else { byHand }
+            if let address { onTheWay(address) } else { byHand }
             Section {
                 Button(role: .destructive) { withdraw() } label: { SettingsActionLabel(tr("Withdraw", "Zurückziehen"), symbol: "xmark", isDanger: true) }
             } footer: {
@@ -85,6 +95,7 @@ private struct InvitationReady: View {
             if app.circle.isByHand { CircleBottomButton(title: tr("Send invitation", "Einladung schicken")) { outgoing = app.circleFile(for: link.id) }.barGround() }
         }
         .sharesCircleFile($outgoing) { app.circleFileWasSent($0) }
+        .looks(for: link.id)
     }
 
     private var byHand: some View {
@@ -109,15 +120,24 @@ private struct InvitationReady: View {
         Section {
             VStack(spacing: Space.medium) {
                 QRCode(text: address.absoluteString)
-                Text(tr("For somebody next to you: camera on, done.", "Für jemanden neben dir: Kamera drauf, fertig.")).font(.footnote).foregroundStyle(Palette.label)
+                Text(tr("For somebody next to you: point the camera at it and tap “Open in Hera”.", "Für jemanden neben dir: Kamera darauf halten und „In Hera öffnen“ tippen."))
+                    .font(.footnote).foregroundStyle(Palette.label).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, Space.small)
-            ShareLink(item: address, message: Text(tr("I'd like to show you a few of my numbers in Hera. Open this on your iPhone:", "Ich möchte dir in Hera ein paar Werte von mir zeigen. Öffne das auf deinem iPhone:"))) {
-                SettingsActionLabel(tr("Send link", "Link schicken"), symbol: "square.and.arrow.up")
+            if app.circle.isDemo {
+                // Says that the demo sends nothing.
+                Button { outgoing = app.circleFile(for: link.id) } label: { sendLink }
+            } else {
+                ShareLink(item: address, message: Text(tr("I'd like to show you a few of my numbers in Hera. Open this on your iPhone:", "Ich möchte dir in Hera ein paar Werte von mir zeigen. Öffne das auf deinem iPhone:"))) { sendLink }
             }
+        } footer: {
+            SettingsFooter(tr("The other person needs Hera on an iPhone or iPad. The invitation holds your name, but no numbers. Once somebody has accepted, you confirm it under Together. Then your numbers go out by themselves.",
+                              "Die andere Person braucht Hera auf einem iPhone oder iPad. In der Einladung steht dein Name, aber kein Wert. Hat jemand angenommen, bestätigst du das unter Miteinander. Danach gehen deine Werte von selbst hinaus."))
         }
     }
+
+    private var sendLink: some View { SettingsActionLabel(tr("Send link", "Link schicken"), symbol: "square.and.arrow.up") }
 
     private var validity: String {
         guard case .invited(let until) = link.step(at: Date()) else { return tr("It has run out. Make a new one.", "Sie ist abgelaufen. Mach eine neue.") }

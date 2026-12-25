@@ -13,7 +13,7 @@ struct LetterView: View {
         Group {
             switch received {
             case .invitation(let invite)?: CircleGate { AcceptView(invite: invite) }
-            case .message(let text)?: message(text.text)
+            case .message(let text)?: CircleMessage(text: text.text)
             case .friend(let id)?: Color.clear.onAppear { app.open(.friend(id)) }
             case nil: Color.clear
             }
@@ -22,8 +22,15 @@ struct LetterView: View {
         // Two letters in a row are two pages.
         .id(data)
     }
+}
 
-    private func message(_ text: String) -> some View {
+/// Why something that arrived leads nowhere.
+private struct CircleMessage: View {
+    let text: String
+
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
         HeraPage(topOnMac: Space.large) {
             HeraCard {
                 EmptyHint(hera: .explaining, symbol: "envelope.badge.shield.half.filled", title: CircleTexts.title, message: text,
@@ -42,11 +49,24 @@ private struct AcceptView: View {
     @State private var choice = CircleChoice.nothing
     @State private var name = ""
     @State private var accepted: UUID?
+    @State private var farewell: LocalText?
 
     private var host: String { invite.name.isEmpty ? tr("Somebody", "Jemand") : invite.name }
 
     var body: some View {
-        if let accepted, let friend = app.circle.friend(accepted) { AnswerReady(friend: friend) } else { form }
+        if let accepted, let friend = app.circle.friend(accepted) {
+            AnswerReady(friend: friend)
+        } else if accepted != nil {
+            // Somebody was faster, the invitation was taken back, or the other side has ended it.
+            CircleMessage(text: (farewell ?? app.circle.farewell ?? CircleTexts.alreadyTaken).text)
+                .onAppear {
+                    // Told here, so no message has to say it again.
+                    farewell = app.circle.farewell
+                    app.circle.farewell = nil
+                }
+        } else {
+            form
+        }
     }
 
     private var form: some View {
@@ -100,7 +120,7 @@ private struct AcceptView: View {
     }
 }
 
-/// By hand the answer still has to go out, and that is the step people forget.
+/// By hand the answer still has to go out, and that is the step people forget. With a relay it goes by itself, but not without internet.
 private struct AnswerReady: View {
     let friend: CircleCenter.Friend
 
@@ -109,24 +129,40 @@ private struct AnswerReady: View {
     @State private var outgoing: CircleCenter.Outgoing?
     @State private var isSent = false
 
+    private enum Stage { case toSend, sending, sent, confirmed }
+
     private var name: String { friend.link.shownName }
-    private var isDone: Bool { isSent || !app.circle.isByHand }
+    private var stage: Stage {
+        if friend.link.isConfirmed { return .confirmed }
+        if app.circle.isByHand { return isSent ? .sent : .toSend }
+        return app.circle.isSendingAnswer(to: friend) ? .sending : .sent
+    }
 
     var body: some View {
         HeraPage(topOnMac: Space.large) {
             HeraCard {
-                EmptyHint(hera: isDone ? .celebrating : .explaining, symbol: isDone ? "checkmark.circle" : "envelope.fill",
-                          title: isDone ? tr("Done", "Fertig") : tr("Now send your answer", "Jetzt noch die Antwort schicken"), message: message)
+                switch stage {
+                case .toSend: EmptyHint(hera: .explaining, symbol: "envelope.fill", title: tr("Now send your answer", "Jetzt noch die Antwort schicken"), message: message)
+                case .sending: EmptyHint(hera: .explaining, symbol: "paperplane.fill", title: CircleTexts.sendingAnswer.text, message: CircleTexts.sendingAnswerHint.text)
+                case .sent: EmptyHint(hera: .celebrating, symbol: "checkmark.circle", title: tr("Done", "Fertig"), message: message)
+                case .confirmed:
+                    EmptyHint(hera: .celebrating, symbol: "checkmark.circle", title: tr("\(name) has confirmed", "\(name) hat bestätigt"),
+                              message: tr("You find each other under Together.", "Ihr findet euch unter Miteinander."))
+                }
             }
-            if !isDone { CircleFootnote(symbol: "info.circle", text: tr("If you leave this for later, you find the answer on the page of \(name).", "Willst du das später machen, findest du die Antwort auf der Seite von \(name).")) }
+            if stage == .toSend { CircleFootnote(symbol: "info.circle", text: tr("If you leave this for later, you find the answer on the page of \(name).", "Willst du das später machen, findest du die Antwort auf der Seite von \(name).")) }
         }
         .navigationTitle(tr("Invitation", "Einladung"))
         .inlineNavigationTitle()
         .safeAreaBar(edge: .bottom, spacing: 0) {
-            if isDone { CircleBottomButton(title: tr("Close", "Schließen")) { dismiss() } } else {
-                CircleBottomButton(title: tr("Send answer", "Antwort schicken")) { outgoing = app.circleFile(for: friend.id) }
+            switch stage {
+            case .toSend: CircleBottomButton(title: tr("Send answer", "Antwort schicken")) { outgoing = app.circleFile(for: friend.id) }
+            case .sending, .sent: CircleBottomButton(title: tr("Close", "Schließen")) { dismiss() }
+            case .confirmed: CircleBottomButton(title: tr("Show", "Ansehen")) { app.open(.friend(friend.id)) }
             }
         }
+        .looks(for: friend.id, while: stage != .confirmed)
+        .animation(.snappy, value: stage)
         .sharesCircleFile($outgoing) { file in
             app.circleFileWasSent(file)
             withAnimation(.snappy) { isSent = true }

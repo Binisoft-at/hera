@@ -155,10 +155,16 @@ struct DataPlacesView: View {
                  text: tr("Off until you switch it on and agree. Then your question, the last ones from the same chat and the numbers needed go to Anthropic, with your own key. Settings show exactly what is sent.",
                           "Aus, bis du es einschaltest und zustimmst. Dann gehen deine Frage, die letzten aus demselben Chat und die dafür nötigen Werte an Anthropic, mit deinem eigenen Schlüssel. In den Einstellungen siehst du genau, was gesendet wird.")),
             Fact(id: "waveform", title: "ElevenLabs", text: tr("Only if you add a key: the spoken text of a session goes there, never your health values.", "Nur wenn du einen Schlüssel einträgst: Der Sprechtext einer Einheit geht dorthin, nie deine Gesundheitswerte.")),
-            Fact(id: "person.2.fill", title: tr("People you share with", "Menschen, mit denen du teilst"),
-                 text: tr("Off until you invite somebody and choose what they see. Your device locks the numbers, only their Hera can open them.",
-                          "Aus, bis du jemanden einlädst und auswählst, was die Person sieht. Dein Gerät verschließt die Werte, nur ihre Hera kann sie öffnen.")),
+            Fact(id: "person.2.fill", title: tr("People you share with", "Menschen, mit denen du teilst"), text: sharing),
         ]
+    }
+
+    private var sharing: String {
+        let text = tr("Off until you invite somebody and choose what they see. Your device locks the numbers, only their Hera can open them.",
+                      "Aus, bis du jemanden einlädst und auswählst, was die Person sieht. Dein Gerät verschließt die Werte, nur ihre Hera kann sie öffnen.")
+        guard !app.circle.isByHand else { return text }
+        return text + " " + tr("On the way the locked parcel lies on a Binisoft server at Cloudflare in the EU, for 30 days at most.",
+                               "Unterwegs liegt das verschlossene Paket auf einem Server von Binisoft bei Cloudflare in der EU, höchstens 30 Tage.")
     }
 
     private var deleting: [Fact] {

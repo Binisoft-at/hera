@@ -12,7 +12,8 @@ struct CircleTextsTests {
     /// Everything a person can read, in the language that is on.
     private static var all: [String] {
         let errors: [CircleError] = [.unreadable, .newerVersion, .otherApp, .expired, .wrongKey, .old, .tooLarge]
-        let fixed = [CircleTexts.ownInvitation, CircleTexts.ownFile, CircleTexts.unknown, CircleTexts.taken, CircleTexts.alreadyTaken, CircleTexts.notSaved, CircleTexts.ended("Jonas")]
+        let fixed = [CircleTexts.ownInvitation, CircleTexts.ownFile, CircleTexts.unknown, CircleTexts.taken, CircleTexts.alreadyTaken, CircleTexts.notSaved, CircleTexts.ended("Jonas"),
+                     CircleTexts.sendingAnswer, CircleTexts.sendingAnswerHint]
         return CircleTopic.allCases.map(\.title) + CircleTopic.allCases.compactMap(\.note) + CircleTopic.Group.allCases.map(\.title)
             + CircleSpan.allCases.flatMap { [$0.title, $0.spokenTitle] } + errors.map(\.text.text) + fixed.map(\.text)
             + CircleTexts.steps.map(\.text) + [true, false].flatMap(CircleTexts.consent).map(\.text.text) + [CircleTexts.title]
@@ -33,6 +34,15 @@ struct CircleTextsTests {
         #expect(names(relay: true) && !names(relay: false))
         #expect(CircleTexts.consentVersion(relay: true) > CircleTexts.consentVersion(relay: false))
         #expect(CircleTexts.consent(relay: false).contains { $0.text.de.contains("Geist und Seele") && $0.text.de.contains("Tagebuch") })
+    }
+
+    @Test("What goes out by itself, where it lies and for how long is said before the yes")
+    func consentWithRelay() {
+        let points = CircleTexts.consent(relay: true)
+        #expect(points.contains { ["by herself", "Binisoft", "Cloudflare", "EU", "30 days"].allSatisfy($0.text.en.contains) })
+        #expect(points.contains { ["von selbst", "Binisoft", "Cloudflare", "EU", "30 Tage"].allSatisfy($0.text.de.contains) })
+        // Picking a parcel up deletes nothing on the relay.
+        #expect(!points.contains { $0.text.en.contains("picked up") || $0.text.de.contains("abgeholt") })
     }
 
     @Test("A choice in one line")
