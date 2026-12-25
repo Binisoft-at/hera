@@ -12,8 +12,9 @@ struct CircleTextsTests {
     /// Everything a person can read, in the language that is on.
     private static var all: [String] {
         let errors: [CircleError] = [.unreadable, .newerVersion, .otherApp, .expired, .wrongKey, .old, .tooLarge]
-        let fixed = [CircleTexts.ownInvitation, CircleTexts.ownFile, CircleTexts.unknown, CircleTexts.taken, CircleTexts.alreadyTaken, CircleTexts.notSaved, CircleTexts.ended("Jonas"),
-                     CircleTexts.sendingAnswer, CircleTexts.sendingAnswerHint]
+        let fixed = [CircleTexts.ownInvitation, CircleTexts.ownFile, CircleTexts.unknown, CircleTexts.taken, CircleTexts.alreadyTaken, CircleTexts.brokenInvitation, CircleTexts.notSaved, CircleTexts.ended("Jonas"),
+                     CircleTexts.sendingAnswer, CircleTexts.sendingAnswerHint, CircleTexts.codeHint("Jonas"), CircleTexts.waiting(for: "Jonas"),
+                     CircleTexts.notFromHere, CircleTexts.shareFromHere]
         return CircleTopic.allCases.map(\.title) + CircleTopic.allCases.compactMap(\.note) + CircleTopic.Group.allCases.map(\.title)
             + CircleSpan.allCases.flatMap { [$0.title, $0.spokenTitle] } + errors.map(\.text.text) + fixed.map(\.text)
             + CircleTexts.steps.map(\.text) + [true, false].flatMap(CircleTexts.consent).map(\.text.text) + [CircleTexts.title]
@@ -71,7 +72,7 @@ struct CircleTextsTests {
     func status() {
         func status(_ step: CircleLink.Step, _ card: CircleCard?) -> String { CircleTexts.status(step, card, name: "Jonas", now: Self.now, timeZone: Self.vienna) }
         HeraLanguage.$forced.withValue(true) {
-            #expect(status(.waiting, nil) == "Wartet auf Jonas" && status(.linked, nil) == "Noch nichts da")
+            #expect(status(.waiting, nil) == "Du wartest auf Jonas" && status(.linked, nil) == "Noch nichts da")
             #expect(status(.linked, CircleCard(state: .paused, name: "Jonas", made: Self.now)) == "Macht gerade Pause")
             #expect(status(.linked, CircleCard(state: .sharing, name: "Jonas", made: Self.now)) == "Zeigt dir gerade nichts")
             #expect(status(.paused, CircleCardTests.card(CircleChoice(topics: [.sleep]))) == "gerade eben")

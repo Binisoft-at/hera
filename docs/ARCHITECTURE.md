@@ -172,8 +172,8 @@ What holds:
 - Consent first, from 16, on every device, and again when its text changes (`CircleTexts.consentVersion`). Without it a device neither fetches
   nor sends numbers. An end goes out all the same.
 - Only the device in `CircleLink.sender` sends numbers, because two devices with different data must not overwrite each other's cards. It is
-  the one where somebody said yes, or the one they chose later. A goodbye may go from any iPhone or iPad, so an end also gets through after a
-  reinstall. The Mac fetches and shows, and never sends.
+  the one where somebody said yes, or the one they chose later. A goodbye and a break have no numbers in them and may go from any iPhone or
+  iPad, so both also get through after a reinstall. The Mac fetches and shows, and never sends.
 - An end or a withdrawn invitation is out of sight at once and stays in the keychain (`isEnding`) until the other side has been told.
 - Decisions and a new night go out at once, other numbers at most every half hour, and once a week a card goes out without news, so it doesn't
   run out on the relay (`CircleLink.isDue`).

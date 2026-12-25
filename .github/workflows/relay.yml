@@ -44,7 +44,8 @@ jobs:
     if: inputs.deploy && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # A new address can take ten minutes until it answers, and then the check still has to say what is wrong.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v4

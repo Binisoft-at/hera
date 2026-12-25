@@ -446,11 +446,17 @@ public final class CircleDesk {
             try keep(link)
             // The name is gone from there, and nobody else can answer. What stays tells the other side that it was theirs.
             _ = await ask(relay.put(CircleRelay.closed(after: reply), in: box))
-        } catch is CircleError {
+        } catch let error as CircleError {
             // Closed: perhaps another device of this person was faster, then the keychain knows who it is.
             shelf.note("An answer on the relay couldn't be opened")
             await load()
-            if let link = self.link(link.id), link.bond == nil, link.isEnding || link.isOver(at: shelf.now) { forget(link.id) }
+            guard let link = self.link(link.id), link.bond == nil else { return }
+            if link.isEnding || link.isOver(at: shelf.now) { return forget(link.id) }
+            // Longer than a closing and no answer: somebody with the link has put it there, and no other answer can get in any more.
+            if error != .newerVersion, reply.count > CircleRelay.longestClosing {
+                onFarewell(CircleTexts.brokenInvitation)
+                end(link.id)
+            }
         } catch {}
     }
 
@@ -506,8 +512,8 @@ public final class CircleDesk {
         let all = Task {
             repeat {
                 sendsOnceMore = false
-                // Any iPhone or iPad says goodbye: the one that sent may no longer exist.
-                for id in links.filter({ $0.isEnding || $0.sender == device && $0.maySend && hasConsent }).map(\.id) where !Task.isCancelled { await send(to: id, relay) }
+                // Any iPhone or iPad says goodbye or takes the break: the one that sent may no longer exist, and there is no number in either.
+                for id in links.filter({ $0.isEnding || ($0.sender == device || $0.isPaused) && $0.maySend && hasConsent }).map(\.id) where !Task.isCancelled { await send(to: id, relay) }
             } while sendsOnceMore && !Task.isCancelled
             sending = nil
         }
@@ -532,7 +538,7 @@ public final class CircleDesk {
             return
         }
         // Another device of this person may have sent the last one, with a clock that runs ahead. The other side takes only what is newer.
-        if state.sentSerial == nil || link.isEnding, case .parcel(let last, _) = await ask(relay.get(bond.mine, known: nil)), let serial = CircleBond.serial(of: last) {
+        if state.sentSerial == nil || link.isEnding || link.isPaused, case .parcel(let last, _) = await ask(relay.get(bond.mine, known: nil)), let serial = CircleBond.serial(of: last) {
             state.sentSerial = max(state.sentSerial ?? 0, serial)
         }
         let serial = CircleBond.serial(after: state.sentSerial, now: now)

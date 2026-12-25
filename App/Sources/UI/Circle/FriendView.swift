@@ -66,10 +66,11 @@ struct FriendView: View {
         let isLate = Date().timeIntervalSince(friend.link.began) > 7 * 86_400
         return HeraCard {
             VStack(alignment: .leading, spacing: Space.medium) {
-                Text(isSending && !isLate ? CircleTexts.sendingAnswer.text : tr("Waiting for \(name)", "Wartet auf \(name)"))
+                Text(isSending && !isLate ? CircleTexts.sendingAnswer.text : CircleTexts.waiting(for: name).text)
                     .font(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
                 Text(waitingText(name, isLate: isLate, isSending: isSending))
                     .font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+                if !isSending, let code = friend.link.bond?.code { AskedForCode(name: name, code: code) }
                 if isLate {
                     Button(tr("Stop sharing", "Nicht mehr teilen")) { asks = .end }.buttonStyle(HeraButtonStyle(isWide: true, tint: Palette.danger))
                 } else if circle.isByHand, circle.canSend {
@@ -120,7 +121,7 @@ struct FriendView: View {
                             .buttonStyle(HeraButtonStyle(isWide: true))
                     }
                     if goesOutByItself, circle.canSend, !circle.sendsFromHere(link) {
-                        Button(tr("Share from here from now on", "Ab jetzt von hier teilen")) { attempt { try circle.takeOver(id) } }.buttonStyle(HeraButtonStyle(isWide: true))
+                        Button(CircleTexts.shareFromHere.text) { attempt { try circle.takeOver(id) } }.buttonStyle(HeraButtonStyle(isWide: true))
                     }
                     // A break has nothing in it, not even a wave.
                     if goesOutByItself, circle.sendsFromHere(link), !link.isPaused { wave(link) }
@@ -130,9 +131,9 @@ struct FriendView: View {
     }
 
     private func sentLine(_ friend: CircleCenter.Friend) -> String {
-        // Only the device that sends knows when it did.
-        guard circle.sendsFromHere(friend.link) else {
-            return circle.canSend ? tr("Another device of yours sends this.", "Das schickt ein anderes Gerät von dir.") : tr("Your iPhone or iPad sends this.", "Das schickt dein iPhone oder iPad.")
+        // Only the device that sends knows when it did. A break goes out from every one.
+        guard circle.sendsFromHere(friend.link) || circle.canSend && friend.link.isPaused else {
+            return circle.canSend ? CircleTexts.notFromHere.text : tr("Your iPhone or iPad sends this.", "Das schickt dein iPhone oder iPad.")
         }
         guard let sentAt = friend.sentAt else { return tr("Nothing sent yet", "Noch nichts geschickt") }
         let ago = CircleTexts.ago(sentAt, now: Date())

@@ -360,6 +360,37 @@ struct CircleDeskTests {
         #expect(jonas.friend?.card?.state == .paused)
     }
 
+    @Test("A pause made after a new installation goes out, also with a clock that runs behind, and going on needs a device that sends")
+    func pauseAfterReinstall() async throws {
+        let (lena, jonas) = try await pair()
+        let id = try #require(lena.friend?.id), new = await Phone(relay, keychain: lena.keychain)
+        relay.now -= 300
+        try new.desk.change(id) { $0.isPaused = true }
+        await new.desk.send()
+        await jonas.look()
+        #expect(jonas.friend?.card?.state == .paused && new.friend?.isUpToDate == true)
+        relay.now += 600
+        try new.desk.change(id) { $0.isPaused = false }
+        await new.desk.send()
+        await jonas.look()
+        #expect(jonas.friend?.card?.state == .paused)
+        try new.desk.takeOver(id)
+        await new.desk.send()
+        await jonas.look()
+        #expect(jonas.friend?.card?.state == .sharing)
+    }
+
+    @Test("Somebody with the link puts rubbish into the box: the person who invited hears of it once, and the invitation is gone")
+    func rubbish() async throws {
+        let lena = await Phone(relay)
+        let (_, invite) = try invited(lena), box = invite.replyBox(ToyCrypto())
+        let address = try #require(CircleRelay(host: "relay.example.org"))
+        #expect(relay.answer(address.put(Data(repeating: 7, count: 90), in: box, first: true)) == .done)
+        await lena.opened()
+        await lena.opened()
+        #expect(lena.desk.invitations.isEmpty && lena.keychain.links.isEmpty && lena.farewells == [CircleTexts.brokenInvitation])
+    }
+
     @Test("Switched on and off again while the first card arrived without a word: the other side ends up with the last choice")
     func changedBack() async throws {
         let (lena, jonas) = try await pair()

@@ -88,7 +88,8 @@ Binisoft.
 **An invitation** has only your name and a key in it, no numbers, and is good for three days. All of it is in the link, the QR code or the
 file, and the relay never gets to see that part of the link. The answer goes through the relay as a locked parcel with the other person's
 name and key. Once the Hera of the person who invited has fetched it, only a short mark without a name stays there. The first answer counts,
-and until it is fetched, whoever else has the link could read the name in it. So give the link only to the person you mean.
+and until it is fetched, whoever else has the link could read the name in it. So give the link only to the person you mean. Before you say yes
+to an answer, both of you see the same code in Hera: compare it if you want to be sure who answered.
 
 **What the relay stores.** For each letterbox: a number that says nothing about you, a fingerprint of the password that opens it, the newest
 locked parcel, a random mark that changes with every parcel, the time when it is deleted, and whether it belongs to an invitation. Your two
@@ -254,7 +255,8 @@ einzige Weg: Dann geht nichts von selbst hinaus, und nichts kommt zu Binisoft.
 oder in der Datei, und diesen Teil des Links bekommt das Relay nie zu sehen. Die Antwort geht als verschlossenes Paket mit Name und
 Schlüssel der anderen Person über das Relay. Hat die Hera der Person, die eingeladen hat, sie abgeholt, bleibt dort nur ein kurzes Zeichen
 ohne Namen. Die erste Antwort zählt, und bis sie abgeholt ist, könnte den Namen darin auch lesen, wer den Link sonst noch hat. Gib den Link
-darum nur der Person, die du meinst.
+darum nur der Person, die du meinst. Bevor du Ja zu einer Antwort sagst, seht ihr beide in Hera denselben Code: Vergleicht ihn, wenn du
+sichergehen willst, wer geantwortet hat.
 
 **Was das Relay speichert.** Zu jedem Postfach: eine Nummer, die nichts über dich sagt, einen Fingerabdruck des Passworts, das es öffnet,
 das neueste verschlossene Paket, ein zufälliges Zeichen, das sich mit jedem Paket ändert, die Zeit, zu der es gelöscht wird, und ob es zu

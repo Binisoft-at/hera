@@ -10,6 +10,8 @@ struct CircleClient: Sendable {
         settings.httpShouldSetCookies = false
         settings.httpCookieStorage = nil
         settings.urlCache = nil
+        // Otherwise the languages of the phone go along.
+        settings.httpAdditionalHeaders = ["Accept-Language": "*"]
         settings.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: settings, delegate: NoRedirects(), delegateQueue: nil)
     }()

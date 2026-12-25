@@ -30,6 +30,7 @@ public struct CircleRelay: Sendable {
     public static let closed = Data([0])
     /// The same, with the first bytes of the answer that counted. They are random and tell only the person who sent it that it was theirs.
     public static func closed(after answer: Data) -> Data { closed + answer.prefix(12) }
+    public static let longestClosing = 13
 
     /// nil when the app was built without a relay.
     public init?(host: String?) {
