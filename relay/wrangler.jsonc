@@ -12,14 +12,16 @@
   "vars": {
     // "<Team ID>.at.binisoft.hera", so links open Hera. Empty = no universal links.
     "APP_ID": "",
-    // Where to get Hera, for people who don't have it yet. Empty = no link on the page.
+    // Where to get Hera, for people who don't have it yet. Empty = the page sends them to whoever invited them.
     "APP_LINK": ""
   },
   "d1_databases": [
     // Made once with: npx wrangler d1 create hera-relay --jurisdiction=eu
     { "binding": "DB", "database_name": "hera-relay", "database_id": "", "migrations_dir": "migrations" }
   ],
+  // Per caller. A new box writes two rows and deleting it a third, so one caller stays below the 100,000 rows a day that are free.
   "ratelimits": [
-    { "name": "LIMIT", "namespace_id": "4201", "simple": { "limit": 60, "period": 60 } }
+    { "name": "LIMIT", "namespace_id": "4201", "simple": { "limit": 60, "period": 60 } },
+    { "name": "LIMIT_PUT", "namespace_id": "4202", "simple": { "limit": 20, "period": 60 } }
   ]
 }
