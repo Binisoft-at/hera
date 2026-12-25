@@ -1,0 +1,1 @@
+ok: Hera.app has every entitlement from Config/macOS/Hera.entitlements
