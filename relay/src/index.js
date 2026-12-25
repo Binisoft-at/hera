@@ -1,13 +1,14 @@
 // Hera's relay: a letterbox for sealed parcels. It can't open them, knows no names and keeps only the newest one per box.
 //
-//   PUT    /v1/box/<id>   store; with "If-None-Match: *" only if the box is empty, and from then on only 13 bytes may replace it
+//   PUT    /v1/box/<id>   store; with "If-None-Match: *" only if the box is empty, and from then on at most 13 bytes may replace it
 //   GET    /v1/box/<id>   the parcel, or 304 with a known ETag
 //   DELETE /v1/box/<id>   leaves a box stored with "If-None-Match: *" as it is
 //   GET    /i             page behind an invitation when the link doesn't open Hera by itself; the secret stands behind "#" and never gets here
 //
 // The box and its token are random-looking numbers that both phones derive from their shared key ("Authorization: Bearer <64 hex>").
 
-// 22 days, up to one more until the daily job runs, and 7 in which Cloudflare can bring a deleted row back: never more than the promised 30.
+// 22 days, up to one more until the daily job runs, and 7 in which Cloudflare can bring a deleted row back (free plan):
+// never more than the promised 30.
 const DAY = 86_400, KEEP = 22 * DAY, LARGEST = 65_536;
 // Everybody with the invitation link has the key to its box. This is how much may still replace the answer in there: enough for the one
 // who invited to close it (a zero byte, and the first 12 bytes of the answer that counted), too little for another answer.
@@ -99,12 +100,14 @@ function association(env) {
 const OPEN = `document.getElementById("open").onclick=()=>{location.href="hera://circle/"+location.hash.slice(1)}`;
 
 const WORDS = {
-  de: { title: "Eine Einladung zu Hera", why: "Jemand möchte dir ausgewählte Werte zeigen.", open: "In Hera öffnen", nothing: "Passiert nichts? Dann aktualisiere Hera.",
-    without: "Du hast Hera noch nicht?", need: "Du brauchst Hera auf einem iPhone oder iPad.", get: "Hera laden", ask: "Frag die Person, die dich eingeladen hat, wie du sie bekommst.",
-    back: "Öffne danach dort wieder diese Seite und tippe auf „In Hera öffnen“." },
-  en: { title: "An invitation to Hera", why: "Someone would like to show you a few chosen numbers.", open: "Open in Hera", nothing: "Nothing happens? Then update Hera.",
-    without: "Don’t have Hera yet?", need: "You need Hera on an iPhone or iPad.", get: "Get Hera", ask: "Ask the person who invited you how to get it.",
-    back: "Then open this page there again and tap “Open in Hera”." },
+  de: { title: "Eine Einladung zu Hera", why: "Jemand möchte dir ausgewählte Werte zeigen. Dafür brauchst du Hera auf einem iPhone oder iPad.",
+    open: "In Hera öffnen", nothing: "Passiert nichts? Dann aktualisiere Hera.",
+    without: "Du hast Hera noch nicht?", get: "Hera laden", ask: "Frag die Person, die dich eingeladen hat, wie du Hera bekommst.",
+    back: "Komm danach auf diese Seite zurück und tippe auf „In Hera öffnen“." },
+  en: { title: "An invitation to Hera", why: "Someone would like to show you a few chosen numbers. You need Hera on an iPhone or iPad for this.",
+    open: "Open in Hera", nothing: "Nothing happens? Then update Hera.",
+    without: "Don’t have Hera yet?", get: "Get Hera", ask: "Ask the person who invited you how to get Hera.",
+    back: "Then come back to this page and tap “Open in Hera”." },
 };
 
 /** Can't know whether Hera is there, so it says both: open it, or get it first and come back. In the language the phone asks for. */
@@ -118,7 +121,7 @@ button{font:600 17px system-ui;padding:.9rem 1.6rem;border:0;border-radius:99px;
 <h1>${say.title}</h1><p>${say.why}</p>
 <p><button id="open">${say.open}</button></p><p>${say.nothing}</p>
 <h2>${say.without}</h2>
-<ol><li>${say.need} ${env.APP_LINK ? `<a href="${env.APP_LINK}">${say.get}</a>` : say.ask}</li><li>${say.back}</li></ol><script>${OPEN}</script></html>`;
+<ol><li>${env.APP_LINK ? `<a href="${env.APP_LINK}">${say.get}</a>` : say.ask}</li><li>${say.back}</li></ol><script>${OPEN}</script></html>`;
   return answer(200, html, {
     "Content-Type": "text/html; charset=utf-8",
     "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${sum}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,

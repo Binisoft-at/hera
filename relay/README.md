@@ -9,7 +9,7 @@ in the EU (once), and `check.mjs` sends a real parcel there and back. Tests on y
 ## What it keeps
 
 One row per box: the newest parcel, the hash of the word that opens it, and when it runs out. A parcel nobody renews can't be fetched any more after
-22 days, the daily job deletes it, and for 7 more days Cloudflare could bring the row back. Together that is 30 days at most.
+22 days, the daily job deletes it, and for 7 more days Cloudflare could bring the row back (free plan). Together that is 30 days at most.
 
 ## Invitations
 
@@ -38,4 +38,5 @@ The address of the relay is public, and a key inside the app wouldn't be a secre
   the relay doesn't answer at all.
 
 Nobody gets to read or change a parcel this way, and people can still send each other a file from Hera meanwhile. A paid plan lifts the daily
-limits. Firewall rules would need an own domain and a Hera that uses it, because `workers.dev` allows none.
+limits, but there Cloudflare can bring a row back for 30 days instead of 7, and the "30 days at most" that people agreed to would be untrue.
+Firewall rules would need an own domain and a Hera that uses it, because `workers.dev` allows none.

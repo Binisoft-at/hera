@@ -178,8 +178,8 @@ test("the page says what to do with and without Hera, in the language of the pho
   const without = start({ APP_ID: "", APP_LINK: "" });
   try {
     for (const [language, lang, words, get, ask] of [
-      ["de-AT,de;q=0.9,en;q=0.8", "de", ["In Hera öffnen", "Dann aktualisiere Hera", "iPhone oder iPad", "wieder diese Seite"], "Hera laden", "Frag die Person"],
-      ["en-US,en;q=0.9,de;q=0.8", "en", ["Open in Hera", "Then update Hera", "iPhone or iPad", "this page there again"], "Get Hera", "Ask the person"],
+      ["de-AT,de;q=0.9,en;q=0.8", "de", ["In Hera öffnen", "Dann aktualisiere Hera", "iPhone oder iPad", "auf diese Seite zurück"], "Hera laden", "Frag die Person"],
+      ["en-US,en;q=0.9,de;q=0.8", "en", ["Open in Hera", "Then update Hera", "iPhone or iPad", "back to this page"], "Get Hera", "Ask the person"],
       [null, "en", ["Open in Hera"], "Get Hera", "Ask the person"]]) {
       const linked = (await read(relay, language)).html, plain = (await read(without, language)).html;
       for (const html of [linked, plain]) for (const word of [`<html lang="${lang}">`, ...words]) assert.ok(html.includes(word), word);
