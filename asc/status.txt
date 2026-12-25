@@ -1,0 +1,23 @@
+App: Hera - Your Health Buddy (at.binisoft.hera), id 6850580172
+Platforms on the record: IOS (1.0 PREPARE_FOR_SUBMISSION), MAC_OS (1.0 PREPARE_FOR_SUBMISSION)
+
+Latest builds (10):
+- MAC_OS 1.0.0 (10) · uploaded 2026-12-24T16:08 · processing VALID · TestFlight IN_BETA_TESTING · expired False
+- IOS    1.0.0 (10) · uploaded 2026-12-24T15:54 · processing VALID · TestFlight IN_BETA_TESTING · expired False
+- MAC_OS 1.0.0 (9) · uploaded 2026-12-24T14:37 · processing VALID · TestFlight IN_BETA_TESTING · expired False
+- IOS    1.0.0 (9) · uploaded 2026-12-24T14:22 · processing VALID · TestFlight IN_BETA_TESTING · expired False
+- MAC_OS 1.0.0 (8) · uploaded 2026-12-23T02:48 · processing VALID · TestFlight IN_BETA_TESTING · expired False
+- IOS    1.0.0 (8) · uploaded 2026-12-23T02:33 · processing VALID · TestFlight IN_BETA_TESTING · expired False
+- MAC_OS 1.0.0 (7) · uploaded 2026-12-22T20:55 · processing VALID · TestFlight IN_BETA_TESTING · expired False
+- IOS    1.0.0 (7) · uploaded 2026-12-22T20:42 · processing VALID · TestFlight IN_BETA_TESTING · expired False
+- MAC_OS 1.0.0 (6) · uploaded 2026-12-22T17:46 · processing VALID · TestFlight IN_BETA_TESTING · expired False
+- IOS    1.0.0 (6) · uploaded 2026-12-22T17:38 · processing VALID · TestFlight IN_BETA_TESTING · expired False
+
+TestFlight groups (1):
+- Binisoft Team (internal, all builds): 1 tester(s) 1 INSTALLED · latest builds in it: 10, 10, 6, 6, 7, 7, 8, 8, 9, 9
+
+TestFlight crashes shared by testers (newest 5): none
+
+16 certificate(s) on the team: DEVELOPER_ID_APPLICATION 1, DEVELOPMENT 7, DISTRIBUTION 2, IOS_DISTRIBUTION 2, MAC_INSTALLER_DISTRIBUTION 1, PASS_TYPE_ID 3
+0 of them created by CI ("Created via API" development).
+(People's and other projects' certificates are counted, not named – this output may be public.)
