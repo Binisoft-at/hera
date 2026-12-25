@@ -16,6 +16,9 @@ struct EraseSettingsView: View {
     @State private var left: [String] = []
     @State private var hasChatsInTrash = false
 
+    /// The people are out of sight at once, but they have to be told over the relay.
+    private var needsInternet: Bool { left.contains(CircleTexts.title) && app.circle.canSend && !app.circle.isByHand }
+
     var body: some View {
         SettingsForm(title: tr("Delete", "Löschen")) {
             if app.buddy.isDemo {
@@ -28,7 +31,10 @@ struct EraseSettingsView: View {
                     let list = left.joined(separator: ", ")
                     Section {
                         SettingsLabel(title: tr("Not everything could be deleted", "Nicht alles ließ sich löschen"), symbol: "exclamationmark.triangle.fill", tint: Palette.danger,
-                                      note: tr("Still there: \(list). Try again.", "Noch da: \(list). Versuch es noch einmal."))
+                                      note: needsInternet
+                                        ? tr("Still there: \(list). The others don't know yet. Go online and try again.",
+                                             "Noch da: \(list). Die anderen wissen es noch nicht. Geh online und versuch es noch einmal.")
+                                        : tr("Still there: \(list). Try again.", "Noch da: \(list). Versuch es noch einmal."))
                     }
                 } else if let done {
                     Section { SettingsLabel(title: done, symbol: "checkmark.circle.fill", tint: Palette.better) }

@@ -56,6 +56,19 @@ struct ConfirmCard: View {
     }
 }
 
+/// The same code for whoever accepted, so there is something to compare when the other person asks.
+struct AskedForCode: View {
+    let name: String
+    let code: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.small) {
+            SecurityCode(code: code)
+            Text(CircleTexts.codeHint(name).text).font(.footnote).foregroundStyle(Palette.label).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 /// Twelve letters that both devices worked out by themselves.
 struct SecurityCode: View {
     let code: String

@@ -59,6 +59,8 @@ public struct CircleCard: Codable, Equatable, Sendable {
     public var goals: [Goal]
     /// The day somebody last waved.
     public var waved: DayKey?
+    /// For the sender's own other devices, and only they can open it: `CircleLink.note`.
+    public var note: Data?
 
     public init(state: State, name: String, made: Date) {
         self.state = state
@@ -139,6 +141,7 @@ public struct CircleCard: Codable, Equatable, Sendable {
         guard card.state == .sharing, let day = card.day else {
             var empty = CircleCard(state: card.state, name: card.name, made: card.made)
             empty.waved = card.state == .sharing ? card.waved : nil
+            empty.note = card.note
             return empty
         }
         let first = day - (CircleSpan.quarter.rawValue - 1)
@@ -157,7 +160,7 @@ public struct CircleCard: Codable, Equatable, Sendable {
         return card
     }
 
-    private enum Keys: String, CodingKey { case version, state, name, made, day, series, night, workouts, goals, waved }
+    private enum Keys: String, CodingKey { case version, state, name, made, day, series, night, workouts, goals, waved, note }
 
     /// What an older app doesn't know (a new kind of workout, a new number) is left out, the rest still shows.
     public init(from decoder: Decoder) throws {
@@ -176,6 +179,7 @@ public struct CircleCard: Codable, Equatable, Sendable {
         workouts = ((try? box.decodeIfPresent([Lenient<Workout>].self, forKey: .workouts)) ?? [])?.compactMap(\.value) ?? []
         goals = ((try? box.decodeIfPresent([Lenient<Goal>].self, forKey: .goals)) ?? [])?.compactMap(\.value) ?? []
         waved = try? box.decodeIfPresent(DayKey.self, forKey: .waved)
+        note = try? box.decodeIfPresent(Data.self, forKey: .note)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -190,6 +194,7 @@ public struct CircleCard: Codable, Equatable, Sendable {
         if !workouts.isEmpty { try box.encode(workouts, forKey: .workouts) }
         if !goals.isEmpty { try box.encode(goals, forKey: .goals) }
         try box.encodeIfPresent(waved, forKey: .waved)
+        try box.encodeIfPresent(note, forKey: .note)
     }
 }
 

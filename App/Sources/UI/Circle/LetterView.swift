@@ -58,11 +58,10 @@ private struct AcceptView: View {
             AnswerReady(friend: friend)
         } else if accepted != nil {
             // Somebody was faster, the invitation was taken back, or the other side has ended it.
-            CircleMessage(text: (farewell ?? app.circle.farewell ?? CircleTexts.alreadyTaken).text)
+            CircleMessage(text: (farewell ?? app.circle.farewells.last ?? CircleTexts.alreadyTaken(host)).text)
                 .onAppear {
                     // Told here, so no message has to say it again.
-                    farewell = app.circle.farewell
-                    app.circle.farewell = nil
+                    farewell = app.circle.takeFarewells(newest: true).first
                 }
         } else {
             form
@@ -150,6 +149,7 @@ private struct AnswerReady: View {
                               message: tr("You find each other under Together.", "Ihr findet euch unter Miteinander."))
                 }
             }
+            if stage == .sent, let code = friend.link.bond?.code { HeraCard { AskedForCode(name: name, code: code) } }
             if stage == .toSend { CircleFootnote(symbol: "info.circle", text: tr("If you leave this for later, you find the answer on the page of \(name).", "Willst du das später machen, findest du die Antwort auf der Seite von \(name).")) }
         }
         .navigationTitle(tr("Invitation", "Einladung"))

@@ -26,10 +26,10 @@ watch, tap "There when you wake up" at the top and allow Apple Health there too.
 **I shared something and nobody sees it.** Open Settings → Share with others → the person. If something is missing, it says so there:
 
 - "… has accepted": say yes first. Before that nothing goes out.
-- "Waiting for …": that person still has to say yes to your answer.
+- "Waiting for …": that person still has to say yes to your answer. They can ask you for the code there; both of you see the same one.
 - "Sending your answer": leave Hera open for a moment, with internet.
 - "Your yes is still missing": tap "Read and agree".
-- "Another device of yours sends this": open Hera there, or tap "Share from here from now on".
+- "Your other device sends this": open Hera there. If you have none, for example with a new iPhone, tap "Share from here from now on".
 
 After that Hera sends by herself when she is online: a new night at once, other numbers at most every half hour. Pull the page down to look
 for news. If nothing helps, choose "Send as a file" in the menu of that person; they open the file with Hera. The Mac shows what others
@@ -100,10 +100,11 @@ oben auf „Beim Aufwachen schon da“ und erlaube Apple Health auch dort.
 **Ich habe etwas geteilt, und niemand sieht es.** Öffne Einstellungen → Mit anderen teilen → die Person. Fehlt noch etwas, steht es dort:
 
 - „… hat angenommen“: Sag zuerst Ja. Vorher geht nichts hinaus.
-- „Wartet auf …“: Diese Person muss noch Ja zu deiner Antwort sagen.
+- „Du wartest auf …“: Diese Person muss noch Ja zu deiner Antwort sagen. Sie kann dich nach dem Code dort fragen, ihr seht beide denselben.
 - „Deine Antwort geht hinaus“: Lass Hera kurz offen, mit Internet.
 - „Dein Ja fehlt noch“: Tipp auf „Lesen und zustimmen“.
-- „Das schickt ein anderes Gerät von dir“: Öffne Hera dort, oder tipp auf „Ab jetzt von hier teilen“.
+- „Das schickt dein anderes Gerät“: Öffne Hera dort. Hast du keines, zum Beispiel mit einem neuen iPhone, tipp auf „Ab jetzt von hier
+  teilen“.
 
 Danach schickt Hera von selbst, wenn sie online ist: eine neue Nacht sofort, andere Werte höchstens jede halbe Stunde. Zieh die Seite nach
 unten, um nach Neuem zu sehen. Hilft das nicht, wähl im Menü dieser Person „Als Datei schicken“; sie öffnet die Datei mit Hera. Der Mac

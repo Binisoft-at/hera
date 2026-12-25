@@ -112,7 +112,8 @@ struct CircleLinkTests {
         func due(_ card: CircleCard, after: TimeInterval, decided: Bool = false) -> Bool { CircleLink.isDue(card, last: last, sentAt: now, decided: decided, now: now + after) }
         #expect(CircleLink.isDue(last, last: nil, sentAt: nil, decided: false, now: soon))
         #expect(!due(last, after: 86_400) && due(last, after: 7 * 86_400))
-        #expect(!due(last, after: 60, decided: true), "the same card again is no news")
+        #expect(due(last, after: 60, decided: true), "another device may have sent a break since")
+        #expect(due(CircleCard(state: .paused, name: "Lena", made: soon), after: 60))
         var moved = last
         moved.series["recovery"]?[CircleCardTests.today] = 11
         #expect(!due(moved, after: 60) && due(moved, after: 1_800) && due(moved, after: 60, decided: true))
@@ -158,7 +159,16 @@ struct CircleLinkTests {
 
     @Test("What is kept can be read again")
     func stored() throws {
-        let host = try CircleLink.invite(ownName: "Lena", choice: some, sender: device, now: now, crypto: crypto)
+        var host = try CircleLink.invite(ownName: "Lena", choice: some, sender: device, now: now, crypto: crypto)
+        let guest = try CircleLink.accept(#require(host.invite), ownName: "Jonas", choice: some, sender: device, now: now, crypto: crypto)
         #expect(try JSONDecoder().decode(CircleLink.self, from: JSONEncoder().encode(host)) == host)
+        // A note is only for the own devices, always of the same length, and an old one changes nothing.
+        let note = try #require(host.note(crypto: crypto)), before = host
+        #expect(host.heard(note, crypto: crypto) == host && guest.heard(note, crypto: crypto) == guest && host.heard(Data(), crypto: crypto) == host)
+        host.choice = CircleChoice(topics: Set(CircleTopic.allCases))
+        host.decided(since: before, at: now + 60)
+        let next = try #require(host.note(crypto: crypto))
+        #expect(next.count == note.count && next != note)
+        #expect(before.heard(next, crypto: crypto).choice == host.choice && host.heard(note, crypto: crypto) == host)
     }
 }

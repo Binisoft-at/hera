@@ -46,15 +46,12 @@ public struct CircleBond: Codable, Equatable, Sendable {
     public static let parcelVersion: UInt8 = 1
     /// Also the limit of the relay.
     public static let largestParcel = 65_536
-    private static let headLength = 1 + 8 + 12
     /// The size says a little about what is inside, so parcels only grow in steps.
     private static let step = 1_024
 
-    /// Milliseconds since 1970, and always more than the last one.
-    public static func serial(after last: UInt64?, now: Date) -> UInt64 { max(UInt64(max(0, now.timeIntervalSince1970) * 1_000), (last ?? 0) + 1) }
-
-    /// The serial stands in the clear. Nobody has vouched for it before the parcel is opened.
-    public static func serial(of parcel: Data) -> UInt64? { parcel.count > headLength ? Data(parcel.dropFirst().prefix(8)).bigEndianValue : nil }
+    /// Milliseconds since 1970, and always more than the last one. After the largest there is it starts again: only somebody with a program of
+    /// their own can have put that there.
+    public static func serial(after last: UInt64?, now: Date) -> UInt64 { max(UInt64(max(0, now.timeIntervalSince1970) * 1_000), (last ?? 0) &+ 1) }
 
     /// version, serial (8), nonce (12), sealed text with tag
     public func seal(_ content: Data, serial: UInt64, crypto: any CircleCrypto) throws -> Data {
@@ -68,13 +65,21 @@ public struct CircleBond: Codable, Equatable, Sendable {
 
     /// - Parameter last: the serial of the newest parcel that was opened. Whoever keeps the relay can't bring back an old one.
     public func open(_ parcel: Data, after last: UInt64?, crypto: any CircleCrypto) throws -> (content: Data, serial: UInt64) {
+        let (content, serial) = try open(parcel, key: receiveKey, from: theirs, crypto: crypto)
+        if let last, serial <= last { throw CircleError.old }
+        return (content, serial)
+    }
+
+    /// What this side has put on the relay, perhaps with another device of the same person.
+    public func openOwn(_ parcel: Data, crypto: any CircleCrypto) throws -> (content: Data, serial: UInt64) { try open(parcel, key: sendKey, from: mine, crypto: crypto) }
+
+    private func open(_ parcel: Data, key: Data, from box: CircleBox, crypto: any CircleCrypto) throws -> (content: Data, serial: UInt64) {
         guard parcel.count <= Self.largestParcel else { throw CircleError.tooLarge }
         guard let version = parcel.first else { throw CircleError.unreadable }
         guard version == Self.parcelVersion else { throw CircleError.newerVersion }
         var reader = ByteReader(parcel)
         let head = try reader.take(9), nonce = try reader.take(12), serial = Data(head.dropFirst()).bigEndianValue
-        var plain = ByteReader(try crypto.open(reader.all(), key: receiveKey, nonce: nonce, extra: head + theirs.id))
-        if let last, serial <= last { throw CircleError.old }
+        var plain = ByteReader(try crypto.open(reader.all(), key: key, nonce: nonce, extra: head + box.id))
         let length = Int(try plain.take(4).bigEndianValue)
         return (try plain.take(length), serial)
     }

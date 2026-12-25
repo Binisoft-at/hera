@@ -66,14 +66,16 @@ struct FriendView: View {
         let isLate = Date().timeIntervalSince(friend.link.began) > 7 * 86_400
         return HeraCard {
             VStack(alignment: .leading, spacing: Space.medium) {
-                Text(isSending && !isLate ? CircleTexts.sendingAnswer.text : tr("Waiting for \(name)", "Wartet auf \(name)"))
+                Text(isSending && !isLate ? CircleTexts.sendingAnswer.text : CircleTexts.waiting(for: name).text)
                     .font(.headline).foregroundStyle(Palette.text).accessibilityAddTraits(.isHeader)
                 Text(waitingText(name, isLate: isLate, isSending: isSending))
                     .font(.subheadline).foregroundStyle(Palette.body).fixedSize(horizontal: false, vertical: true)
+                if !isSending, let code = friend.link.bond?.code { AskedForCode(name: name, code: code) }
+                if circle.isByHand, circle.canSend {
+                    Button(tr("Send answer", "Antwort schicken")) { send() }.buttonStyle(HeraButtonStyle(isMain: true, isWide: true)).controlSize(.large)
+                }
                 if isLate {
                     Button(tr("Stop sharing", "Nicht mehr teilen")) { asks = .end }.buttonStyle(HeraButtonStyle(isWide: true, tint: Palette.danger))
-                } else if circle.isByHand, circle.canSend {
-                    Button(tr("Send answer", "Antwort schicken")) { send() }.buttonStyle(HeraButtonStyle(isMain: true, isWide: true)).controlSize(.large)
                 }
             }
         }
@@ -81,6 +83,8 @@ struct FriendView: View {
 
     private func waitingText(_ name: String, isLate: Bool, isSending: Bool) -> String {
         if isLate {
+            // By hand their numbers would come as a file, so whoever shows none has perhaps said yes long ago.
+            if circle.isByHand { return CircleTexts.nothingYet(name).text }
             return tr("\(name) hasn't confirmed so far. Ask about it, or stop sharing here and ask for a new invitation.",
                       "\(name) hat bis jetzt nicht bestätigt. Frag nach, oder beende es hier und bitte um eine neue Einladung.")
         }
@@ -95,6 +99,7 @@ struct FriendView: View {
         return HomeSection(title: tr("What you show", "Was du zeigst")) {
             HeraCard {
                 VStack(alignment: .leading, spacing: Space.medium) {
+                    // Without the yes to the relay nothing of it would reach the other side. A break and an end do.
                     Button { app.open(.circleChoice(id)) } label: {
                         HStack(spacing: Space.medium) {
                             SymbolBadge(symbol: link.isPaused ? "pause.fill" : "eye.fill", tint: Palette.info)
@@ -105,12 +110,13 @@ struct FriendView: View {
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: Space.small)
-                            OpensPage()
+                            if !circle.needsConsent { OpensPage() }
                         }
                         .frame(minHeight: 44)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .disabled(circle.needsConsent)
                     .accessibilityElement(children: .combine)
                     if link.isPaused, circle.canSend {
                         Button(tr("Share again", "Weiter teilen")) { pause(false) }.buttonStyle(HeraButtonStyle(isWide: true))
@@ -120,7 +126,7 @@ struct FriendView: View {
                             .buttonStyle(HeraButtonStyle(isWide: true))
                     }
                     if goesOutByItself, circle.canSend, !circle.sendsFromHere(link) {
-                        Button(tr("Share from here from now on", "Ab jetzt von hier teilen")) { attempt { try circle.takeOver(id) } }.buttonStyle(HeraButtonStyle(isWide: true))
+                        Button(CircleTexts.shareFromHere.text) { attempt { try circle.takeOver(id) } }.buttonStyle(HeraButtonStyle(isWide: true))
                     }
                     // A break has nothing in it, not even a wave.
                     if goesOutByItself, circle.sendsFromHere(link), !link.isPaused { wave(link) }
@@ -130,11 +136,11 @@ struct FriendView: View {
     }
 
     private func sentLine(_ friend: CircleCenter.Friend) -> String {
-        // Only the device that sends knows when it did.
-        guard circle.sendsFromHere(friend.link) else {
-            return circle.canSend ? tr("Another device of yours sends this.", "Das schickt ein anderes Gerät von dir.") : tr("Your iPhone or iPad sends this.", "Das schickt dein iPhone oder iPad.")
+        // Only the device that sends knows when it did. A break goes out from every one.
+        guard circle.sendsFromHere(friend.link) || circle.canSend && friend.link.isPaused else {
+            return circle.canSend ? CircleTexts.notFromHere.text : tr("Your iPhone or iPad sends this.", "Das schickt dein iPhone oder iPad.")
         }
-        guard let sentAt = friend.sentAt else { return tr("Nothing sent yet", "Noch nichts geschickt") }
+        guard let sentAt = friend.sentAt else { return tr("Nothing sent from here yet", "Von hier noch nichts geschickt") }
         let ago = CircleTexts.ago(sentAt, now: Date())
         guard !friend.isUpToDate else { return tr("Last sent: \(ago)", "Zuletzt geschickt: \(ago)") }
         guard goesOutByItself, !circle.isDemo else { return tr("Changed, but not sent yet. Last sent: \(ago)", "Geändert, aber noch nicht geschickt. Zuletzt: \(ago)") }
@@ -272,7 +278,8 @@ private struct FriendHead: View {
             ProfilePhoto(name: name, photo: nil, size: 56).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.title2.bold()).foregroundStyle(Palette.text)
-                Text(CircleTexts.status(friend.link.step(at: Date()), friend.card, name: name, now: Date())).font(.subheadline).foregroundStyle(Palette.label)
+                Text(friend.isSilent ? CircleTexts.silentHint.text : CircleTexts.status(friend.link.step(at: Date()), friend.card, name: name, now: Date()))
+                    .font(.subheadline).foregroundStyle(Palette.label)
                 if let waved = friend.card?.waved, DayKey(Date()) - waved <= 1 {
                     Label(tr("\(name) waves to you", "\(name) winkt dir"), systemImage: "hand.wave.fill").font(.subheadline).foregroundStyle(Palette.body)
                 }
