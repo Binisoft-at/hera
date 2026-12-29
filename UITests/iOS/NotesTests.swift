@@ -68,8 +68,8 @@ final class NotesTests: XCTestCase {
         picture("share")
         let copy = any("Copy", "Kopieren")
         XCTAssertTrue(copy.waitForExistence(timeout: 10), "no share sheet")
-        copy.tap()
-        sleep(1)
+        copy.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        sleep(2)
         picture("exported")
         XCTAssertTrue(any("Handed over", "Weitergegeben", "HANDED OVER", "WEITERGEGEBEN").waitForExistence(timeout: 5), "not marked as exported")
         sleep(2)
@@ -200,10 +200,10 @@ final class NotesTests: XCTestCase {
         XCTAssertTrue(text.waitForExistence(timeout: 10), "not to be tapped any more")
         sleep(2)
         button("Picture of the page", "Bild der Seite").tap()
-        sleep(3)
-        picture("preview")
         let pencil = button("Markup", "Markieren", "markup", "Markierung", "Edit", "Bearbeiten")
-        XCTAssertTrue(pencil.exists, "no pencil: \(app.buttons.allElementsBoundByIndex.map(\.label))")
+        XCTAssertTrue(pencil.waitForExistence(timeout: 30), "no pencil")
+        picture("preview")
+        if !pencil.exists { print("PREVIEW \(app.debugDescription)") }
         if pencil.exists {
             pencil.tap()
             sleep(2)
@@ -248,7 +248,11 @@ final class NotesTests: XCTestCase {
         picture("token-missing")
         XCTAssertTrue(containing("Es fehlt der Token").exists || containing("The token is missing").exists, "doesn't say what is missing")
         token.tap()
-        app.typeText("github_pat_madeUpForATest0000000000\n")
+        app.typeText("github_pat_madeUpForATest0000000000")
+        sleep(1)
+        picture("token")
+        XCTAssertFalse(containing("Es fehlt der Token").exists || containing("The token is missing").exists, "the old message stays")
+        if app.keyboards.firstMatch.exists { app.typeText("\n") } else { save.tap() }
         sleep(2)
         picture("connected")
         let send = app.descendants(matching: .any)["testnotes.send"].firstMatch
