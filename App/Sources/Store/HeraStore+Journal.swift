@@ -177,7 +177,9 @@ extension HeraStore {
 
     private func write(_ factor: JournalFactor, _ value: JournalValue?, on day: DayKey, source: JournalSource, at date: Date) {
         let id = factor.id, text = day.text
-        let known = fetch(#Predicate<JournalEntry> { $0.factorID == id && $0.day == text && $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)])
+        // In two steps, because in one the compiler needs too long for it on a slow Mac.
+        let same = #Predicate<JournalEntry> { $0.factorID == id && $0.day == text && $0.deletedAt == nil }
+        let known = fetch(same, sortBy: [SortDescriptor(\JournalEntry.modifiedAt, order: .reverse)])
         put(value.flatMap { factor.stored($0) }, factorID: id, on: day, source: source.rawValue, at: date, over: known)
     }
 
