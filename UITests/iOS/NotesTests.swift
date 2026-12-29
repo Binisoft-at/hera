@@ -1,0 +1,231 @@
+import XCTest
+
+final class NotesTests: XCTestCase {
+    private let app = XCUIApplication()
+    private var shot = 0
+
+    override func setUp() { continueAfterFailure = true }
+
+    private func start(_ arguments: String...) {
+        app.launchArguments = ["-Demo", "-DemoNotes", "YES"] + arguments
+        app.launch()
+        sleep(6)
+    }
+
+    private func picture(_ name: String) {
+        shot += 1
+        let file = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        file.name = "ui-\(self.name.split(separator: " ").last!.dropLast())-\(shot)-\(name)"
+        file.lifetime = .keepAlways
+        add(file)
+    }
+
+    private func any(_ labels: String...) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", labels)).firstMatch
+    }
+
+    private func containing(_ words: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+    }
+
+    private func button(_ labels: String...) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch }
+
+    private var notes: XCUIElement { app.descendants(matching: .any)["testnotes.button"].firstMatch }
+    private var text: XCUIElement { app.descendants(matching: .any)["testnotes.text"].firstMatch }
+
+    /// Over an open sheet: write, close, look at the list, open the note, export.
+    func testWriteAndExport() {
+        start("-DemoScreen", "settings")
+        XCTAssertTrue(notes.waitForExistence(timeout: 30), "no button")
+        XCTAssertTrue(notes.isHittable, "button is covered")
+        picture("sheet")
+        notes.tap()
+        XCTAssertTrue(text.waitForExistence(timeout: 10), "no editor")
+        sleep(2)
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "no keyboard")
+        app.typeText("Der Rand ist zu schmal")
+        picture("editor")
+        button("Done", "Fertig").tap()
+        sleep(2)
+        XCTAssertFalse(text.exists, "the note is still open")
+        XCTAssertTrue(any("Settings", "Einstellungen").exists, "the sheet below is gone")
+        picture("back")
+        notes.press(forDuration: 1.2)
+        sleep(2)
+        let row = containing("Der Rand ist zu schmal")
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "not in the list")
+        picture("list")
+        row.tap()
+        sleep(2)
+        XCTAssertEqual(text.value as? String, "Der Rand ist zu schmal")
+        picture("again")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        sleep(1)
+        app.descendants(matching: .any)["testnotes.export"].firstMatch.tap()
+        sleep(5)
+        picture("share")
+        let copy = any("Copy", "Kopieren")
+        XCTAssertTrue(copy.waitForExistence(timeout: 10), "no share sheet")
+        copy.tap()
+        sleep(1)
+        picture("exported")
+        XCTAssertTrue(any("Exported", "Exportiert", "EXPORTED", "EXPORTIERT").waitForExistence(timeout: 5), "not marked as exported")
+        sleep(2)
+        picture("exported-later")
+    }
+
+    /// Touches beside the button reach the app, an empty note leaves nothing, and swiping down keeps what was written.
+    func testBesideAndSwipe() {
+        start()
+        let journal = app.tabBars.buttons.matching(NSPredicate(format: "label == 'Journal'")).firstMatch
+        XCTAssertTrue(journal.waitForExistence(timeout: 20), "no tab bar")
+        journal.tap()
+        sleep(1)
+        XCTAssertTrue(journal.isSelected, "the tab wasn't reached")
+        app.swipeUp()
+        picture("journal")
+        notes.tap()
+        XCTAssertTrue(text.waitForExistence(timeout: 10))
+        sleep(2)
+        button("Done", "Fertig").tap()
+        sleep(2)
+        notes.press(forDuration: 1.2)
+        sleep(2)
+        picture("empty")
+        XCTAssertTrue(containing("Noch nichts notiert").exists || containing("Nothing noted yet").exists, "the empty note stayed")
+        button("Close", "Schließen").tap()
+        sleep(2)
+        notes.tap()
+        sleep(2)
+        app.typeText("Gewischt")
+        let bar = app.navigationBars.firstMatch
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        sleep(2)
+        XCTAssertFalse(text.exists, "swiping didn't close it")
+        notes.press(forDuration: 1.2)
+        sleep(2)
+        let row = containing("Gewischt")
+        XCTAssertTrue(row.exists, "swiping lost the note")
+        row.swipeLeft()
+        sleep(1)
+        picture("swiped")
+        button("Delete", "Löschen").tap()
+        sleep(1)
+        picture("deleted")
+        let undo = button("Undo", "Widerrufen")
+        XCTAssertTrue(undo.exists, "no undo")
+        if undo.exists { undo.tap() }
+        sleep(1)
+        XCTAssertTrue(row.exists, "undo didn't bring it back")
+    }
+
+    /// The keyboard goes back and forth between the two windows.
+    func testKeyboards() {
+        start("-DemoScreen", "buddy")
+        let line = app.textFields.firstMatch, area = app.textViews.firstMatch
+        let field = line.waitForExistence(timeout: 15) ? line : area
+        XCTAssertTrue(field.exists, "no field")
+        field.tap()
+        sleep(1)
+        app.typeText("Eins")
+        picture("below")
+        notes.tap()
+        XCTAssertTrue(text.waitForExistence(timeout: 10))
+        sleep(2)
+        app.typeText("Oben")
+        picture("above")
+        XCTAssertEqual(text.value as? String, "Oben")
+        button("Done", "Fertig").tap()
+        sleep(2)
+        field.tap()
+        sleep(1)
+        app.typeText("Zwei")
+        picture("below-again")
+        let written = field.value as? String ?? ""
+        XCTAssertTrue(written.contains("Eins") && written.contains("Zwei"), written)
+    }
+
+    /// It can be moved, and pictures can be drawn on.
+    func testMoveAndMark() {
+        start("-DemoScreen", "recovery")
+        XCTAssertTrue(notes.waitForExistence(timeout: 20))
+        let before = notes.frame
+        notes.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.4)))
+        sleep(2)
+        let after = notes.frame
+        XCTAssertLessThan(after.midX, 100, "\(before) \(after)")
+        XCTAssertLessThan(after.midY, before.midY - 50, "\(before) \(after)")
+        picture("moved")
+        notes.tap()
+        XCTAssertTrue(text.waitForExistence(timeout: 10), "not to be tapped any more")
+        sleep(2)
+        button("Picture of the page", "Bild der Seite").tap()
+        sleep(3)
+        picture("preview")
+        let pencil = button("Markup", "Markieren", "markup", "Markierung", "Edit", "Bearbeiten")
+        XCTAssertTrue(pencil.exists, "no pencil: \(app.buttons.allElementsBoundByIndex.map(\.label))")
+        if pencil.exists {
+            pencil.tap()
+            sleep(2)
+            let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4))
+            middle.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)))
+            sleep(1)
+            picture("drawn")
+        }
+        button("Done", "Fertig", "Close", "Schließen").tap()
+        sleep(3)
+        picture("after")
+        if !text.isHittable {
+            button("Done", "Fertig", "Close", "Schließen").tap()
+            sleep(3)
+            picture("after-2")
+        }
+        XCTAssertTrue(text.exists, "the note is gone")
+        // Only drawn on and without words: it stays.
+        button("Done", "Fertig").tap()
+        sleep(2)
+        notes.press(forDuration: 1.2)
+        sleep(2)
+        picture("marked")
+        XCTAssertTrue(containing("Ohne Text").exists || containing("Without words").exists, "the marked note is gone")
+    }
+
+    /// Hidden in the list, still to be reached from the settings.
+    func testHide() {
+        start("-DemoScreen", "home")
+        notes.press(forDuration: 1.2)
+        sleep(2)
+        flip()
+        button("Close", "Schließen").tap()
+        sleep(2)
+        XCTAssertFalse(notes.exists, "still there")
+        picture("hidden")
+        app.terminate()
+        start("-DemoScreen", "settings")
+        XCTAssertFalse(notes.exists, "back after a start")
+        let entry = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Testnotizen' OR label BEGINSWITH 'Test notes'")).firstMatch
+        for _ in 0..<8 where !(entry.exists && entry.isHittable) { app.swipeUp() }
+        entry.tap()
+        sleep(2)
+        picture("in-settings")
+        button("New note", "Neue Notiz").tap()
+        XCTAssertTrue(text.waitForExistence(timeout: 5))
+        sleep(2)
+        app.typeText("Aus den Einstellungen")
+        picture("editor-in-settings")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        sleep(1)
+        XCTAssertTrue(containing("Aus den Einstellungen").exists, "not in the list")
+        picture("list-in-settings")
+        flip()
+        XCTAssertTrue(notes.waitForExistence(timeout: 5), "doesn't come back")
+    }
+
+    private func flip() {
+        let toggle = app.switches.firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "no switch")
+        let inside = toggle.switches.firstMatch
+        if inside.exists { inside.tap() } else { toggle.tap() }
+        sleep(1)
+    }
+}

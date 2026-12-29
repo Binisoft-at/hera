@@ -41,6 +41,20 @@ packages:
 # One source tree (App/Sources + Shared) for iPhone/iPad and Mac. The watch app shares Shared/,
 # the widgets only the small snapshot bridge.
 targets:
+  NotesUI:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests/iOS]
+    dependencies: [{target: Hera}]
+    settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: at.binisoft.hera.uitests, GENERATE_INFOPLIST_FILE: YES, TEST_TARGET_NAME: Hera}}
+    scheme: {testTargets: [NotesUI]}
+  NotesUIMac:
+    type: bundle.ui-testing
+    platform: macOS
+    sources: [UITests/macOS]
+    dependencies: [{target: HeraMac}]
+    settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: at.binisoft.hera.uitests.mac, GENERATE_INFOPLIST_FILE: YES, TEST_TARGET_NAME: HeraMac}}
+    scheme: {testTargets: [NotesUIMac]}
   Hera:
     type: application
     platform: iOS

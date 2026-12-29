@@ -52,6 +52,10 @@ jobs:
           for word in $only; do case "$word" in *:*) screens="$screens $word" ;; *) parts="$parts $word" ;; esac; done
           [ -z "$screens" ] || { export PHONE="$screens"; parts="phone $parts"; }
           scripts/hera/pictures.sh $parts
+      - name: Use the test notes
+        if: contains(github.event.head_commit.message, '[ui]')
+        continue-on-error: true
+        run: UITests/run.sh
       - name: Keep logs and screenshots
         if: always()
         uses: actions/upload-artifact@v4
