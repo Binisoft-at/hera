@@ -190,7 +190,7 @@ final class NotesTests: XCTestCase {
         XCTAssertTrue(containing("Ohne Text").exists || containing("Without words").exists, "the marked note is gone")
     }
 
-    /// Connect once, then one tap sends. Notes with a picture of their own wait for the file.
+    /// Connect once, then one tap sends everything, pictures too.
     func testSend() {
         start("-DemoScreen", "testnotes")
         let connect = app.descendants(matching: .any)["testnotes.connect"].firstMatch
@@ -199,19 +199,16 @@ final class NotesTests: XCTestCase {
         connect.tap()
         sleep(2)
         picture("connect")
-        let address = app.descendants(matching: .any)["testnotes.address"].firstMatch
-        for _ in 0..<4 where !(address.exists && address.isHittable) { app.swipeUp() }
-        address.tap()
-        app.typeText("https://api.anthropic.com/v1/claude_code/routines/trig_01MADEUP99/fire")
-        let save = app.descendants(matching: .any)["testnotes.save"].firstMatch
-        if !save.isHittable { app.swipeUp() }
+        let repository = app.descendants(matching: .any)["testnotes.repository"].firstMatch
+        let token = app.descendants(matching: .any)["testnotes.token"].firstMatch, save = app.descendants(matching: .any)["testnotes.save"].firstMatch
+        for _ in 0..<4 where !(save.exists && save.isHittable) { app.swipeUp() }
+        XCTAssertEqual(repository.value as? String, "Binisoft-at/test-notes")
         save.tap()
         sleep(1)
         picture("token-missing")
         XCTAssertTrue(containing("Es fehlt der Token").exists || containing("The token is missing").exists, "doesn't say what is missing")
-        let token = app.descendants(matching: .any)["testnotes.token"].firstMatch
         token.tap()
-        app.typeText("sk-ant-oat01-made-up-for-a-test")
+        app.typeText("github_pat_madeUpForATest0000000000")
         if !save.isHittable { app.swipeUp() }
         save.tap()
         sleep(2)
@@ -223,6 +220,12 @@ final class NotesTests: XCTestCase {
         picture("sent")
         XCTAssertFalse(send.exists, "still something to send")
         XCTAssertTrue(any("Handed over", "Weitergegeben", "HANDED OVER", "WEITERGEGEBEN").exists, "not marked")
+        let line = containing("Verbindung zu Claude").exists ? containing("Verbindung zu Claude") : containing("Connection to Claude")
+        for _ in 0..<4 where !(line.exists && line.isHittable) { app.swipeUp() }
+        line.tap()
+        sleep(2)
+        picture("line")
+        XCTAssertTrue(any("Disconnect", "Verbindung trennen").exists || containing("Verbindung trennen").exists, "no way to disconnect")
     }
 
     /// Hidden in the list, still to be reached from the settings.
