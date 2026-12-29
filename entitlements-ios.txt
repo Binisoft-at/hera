@@ -1,0 +1,4 @@
+ok: Hera.app has every entitlement from Config/iOS/Hera.entitlements
+ok: Hera.app/Watch/HeraWatch.app has every entitlement from Config/watchOS/HeraWatch.entitlements
+ok: Hera.app/Watch/HeraWatch.app/PlugIns/HeraWatchWidgets.appex has every entitlement from Config/WatchWidgets/HeraWatchWidgets.entitlements
+ok: Hera.app/PlugIns/HeraWidgets.appex has every entitlement from Config/Widgets/HeraWidgets.entitlements
