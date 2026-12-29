@@ -60,7 +60,11 @@ private struct NotesWindowHost: UIViewRepresentable {
             desk.screen = { [weak main] in main?.factsForNote ?? [] }
             // The keyboard writes into the window that is "key".
             desk.onOpen = { [weak window] in window?.makeKey() }
-            desk.onClose = { [weak main] in main?.makeKey() }
+            // Not at once. After a swipe SwiftUI is still in the middle of closing the sheet here, and the keyboard that goes away with the
+            // old window makes it start over: that ends Hera.
+            desk.onClose = { [weak main, weak desk] in
+                Task { if desk?.isOpen == false { main?.makeKey() } }
+            }
             openDemo()
         }
 
