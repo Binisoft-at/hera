@@ -118,6 +118,7 @@ struct TestNoteTests {
         func answer(_ request: URLRequest) throws -> (status: Int, body: Data) {
             let path = request.url!.absoluteString.replacingOccurrences(of: "https://api.github.com/repos/Binisoft-at/test-notes", with: ""), key = "\(request.httpMethod!) \(path)"
             asked.append(key)
+            #expect(request.value(forHTTPHeaderField: "Content-Type") == (request.httpBody == nil ? nil : "application/json"))
             let body = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
             if let status = status[key] { return (status, Data(#"{"message":"Resource not accessible"}"#.utf8)) }
             func json(_ value: Any) throws -> (status: Int, body: Data) { (200, try JSONSerialization.data(withJSONObject: value)) }

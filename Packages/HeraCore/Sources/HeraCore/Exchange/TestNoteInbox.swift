@@ -116,6 +116,7 @@ public struct TestNoteInbox: Codable, Equatable, Sendable {
         for (name, value) in ["Authorization": "Bearer \(token)", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Hera"] {
             request.setValue(value, forHTTPHeaderField: name)
         }
+        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         guard let (status, data) = try? await carrier(request) else { throw Failure.offline }
         let answer = (try? JSONSerialization.jsonObject(with: data)) ?? [:]
         switch status {
