@@ -91,10 +91,10 @@ private struct DialTicks: View, Animatable {
     private func mix(_ share: Double) -> Color { share < 0.5 ? colors.first ?? Palette.accent : colors.last ?? Palette.accent }
 
     private func line(at degrees: Double, from inner: CGFloat, to outer: CGFloat, around middle: CGPoint) -> Path {
-        let angle = degrees * .pi / 180
+        let angle = degrees * .pi / 180, across: Double = cos(angle), down: Double = sin(angle)
         var path = Path()
-        path.move(to: CGPoint(x: middle.x + cos(angle) * inner, y: middle.y + sin(angle) * inner))
-        path.addLine(to: CGPoint(x: middle.x + cos(angle) * outer, y: middle.y + sin(angle) * outer))
+        path.move(to: CGPoint(x: middle.x + across * inner, y: middle.y + down * inner))
+        path.addLine(to: CGPoint(x: middle.x + across * outer, y: middle.y + down * outer))
         return path
     }
 }
