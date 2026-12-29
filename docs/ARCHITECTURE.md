@@ -62,6 +62,7 @@ a night stays Hera's, from Apple Health.
   the page of the connected apps.
 - Serena counts all nights with the clock of the device. Nights slept with another clock keep what was counted there.
 - A higher `scoreVersion` is taken for its nights, without points for the parts, and the page says so.
+  Nights that keep an earlier one are explained with the weights of that time (`SleepDriver.weight(formula:)`).
 - After "Delete health data" the file is left alone until the person lets Hera read Apple Health again.
 - Never in the demo, on the tour, in previews or on the Mac, which gets the finished nights from the iPhone.
 

@@ -187,8 +187,10 @@ public extension BedtimePlan {
 
 /// What the numbers are, for the info sheets.
 public enum SleepAbout {
-    public static var score: String {
-        func points(_ part: SleepDriver) -> String { HeraFormat.number(part.weight) }
+    public static var score: String { score(formula: SerenaFile.knownFormula) }
+
+    static func score(formula: Int) -> String {
+        func points(_ part: SleepDriver) -> String { HeraFormat.number(part.weight(formula: formula)) }
         return tr("The sleep score rates last night from 0 to 100. Duration counts \(points(.duration)) points, sleeping through \(points(.continuity)), timing \(points(.timing)), deep and REM sleep \(points(.depth)), falling asleep \(points(.latency)). When a part is unknown, the others share its points. Heart rate and HRV belong to Recovery and don't count here.",
                   "Der Schlafwert bewertet die letzte Nacht von 0 bis 100. Die Dauer zählt \(points(.duration)) Punkte, das Durchschlafen \(points(.continuity)), der Zeitpunkt \(points(.timing)), Tief- und REM-Schlaf \(points(.depth)), das Einschlafen \(points(.latency)). Ist ein Teil unbekannt, teilen sich die anderen seine Punkte. Puls und HRV gehören zur Erholung und zählen hier nicht.")
     }

@@ -175,8 +175,8 @@ extension MetricGuide {
                 "Die Stunden bis zum Morgen zu zählen macht nur wacher."),
         ],
         howFast: both("Some changes help at once, others need one to two weeks.", "Manches hilft sofort, anderes braucht ein bis zwei Wochen."),
-        howHeraGetsIt: both("Apple Health: awake time during the night from Apple Watch. It is part of the 25 points for sleeping through. Some apps only write one block of sleep. Then this value is missing, because nobody measured it.",
-                            "Apple Health: Wachzeit in der Nacht von der Apple Watch. Sie ist Teil der 25 Punkte fürs Durchschlafen. Manche Apps schreiben nur einen Block Schlaf. Dann fehlt dieser Wert, weil ihn niemand gemessen hat."),
+        howHeraGetsIt: both("Apple Health: awake time during the night from Apple Watch. It is part of the 20 points for sleeping through. Some apps only write one block of sleep. Then this value is missing, because nobody measured it.",
+                            "Apple Health: Wachzeit in der Nacht von der Apple Watch. Sie ist Teil der 20 Punkte fürs Durchschlafen. Manche Apps schreiben nur einen Block Schlaf. Dann fehlt dieser Wert, weil ihn niemand gemessen hat."),
         goodToKnow: both("Everyone wakes up briefly several times a night and forgets it. If you lie quite still, the watch takes it for sleep.",
                          "Jeder wacht pro Nacht mehrmals kurz auf und vergisst es wieder. Liegst du ganz still, hält die Uhr das für Schlaf."),
         sources: [.sleepQuality, .sleepNorms, .sleepWatchTest])

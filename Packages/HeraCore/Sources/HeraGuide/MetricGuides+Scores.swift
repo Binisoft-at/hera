@@ -72,8 +72,8 @@ extension MetricGuide {
                 "Duration is 40 of 100 points. Going to bed 30 minutes earlier helps most when you are short on sleep.",
                 "Die Dauer macht 40 von 100 Punkten aus. Eine halbe Stunde früher ins Bett bringt am meisten, wenn dir Schlaf fehlt."),
             tip("clock", "Keep your times steady", "Halte deine Zeiten ein",
-                "Get up at about the same time, on weekends too. The timing is 25 of 100 points, and your body clock likes it.",
-                "Steh ungefähr zur gleichen Zeit auf, auch am Wochenende. Der Zeitpunkt macht 25 von 100 Punkten aus, und deine innere Uhr mag das."),
+                "Get up at about the same time, on weekends too. The timing is 10 of 100 points, and your body clock likes it.",
+                "Steh ungefähr zur gleichen Zeit auf, auch am Wochenende. Der Zeitpunkt macht 10 von 100 Punkten aus, und deine innere Uhr mag das."),
             tip("thermometer.medium", "Cool, dark and quiet", "Kühl, dunkel und ruhig",
                 "A cool, dark bedroom makes it easier to sleep through.",
                 "In einem kühlen, dunklen Schlafzimmer schläfst du leichter durch."),
@@ -87,8 +87,8 @@ extension MetricGuide {
                             "Berechnet aus dem Schlaf, den deine Apple Watch in Apple Health schreibt, mit derselben Rechnung wie in Serena. Liefert Serena ihre Zahl, gilt diese, auch für Nächte ohne Uhr.", .serena,
                             alone: ("Calculated from the sleep your watch, ring or sleep app writes to Apple Health, or from the times you enter.",
                                     "Berechnet aus dem Schlaf, den Uhr, Ring oder Schlaf-App in Apple Health schreiben, oder aus deinen eigenen Zeiten.")),
-        goodToKnow: both("Deep and REM sleep only count 5 points, because a watch can only estimate them. Heart rate and HRV are not in this score. They belong to Recovery.",
-                         "Tief- und REM-Schlaf zählen nur 5 Punkte, weil eine Uhr sie nur schätzen kann. Puls und HRV sind nicht dabei. Sie gehören zur Erholung."),
+        goodToKnow: both("Deep and REM sleep count 25 points, but a watch can only estimate them. Look at several nights rather than at one. Heart rate and HRV are not in this score. They belong to Recovery.",
+                         "Tief- und REM-Schlaf zählen 25 Punkte, aber eine Uhr kann sie nur schätzen. Schau lieber auf mehrere Nächte als auf eine. Puls und HRV sind nicht dabei. Sie gehören zur Erholung."),
         sources: [.sleepQuality, .sleepByAge, .sleepStagesApple, .regularSleep])
 
     static let stress = MetricGuide(
