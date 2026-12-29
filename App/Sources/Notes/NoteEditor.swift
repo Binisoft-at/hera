@@ -86,7 +86,7 @@ struct NoteEditor: View {
     /// Whoever adds something to an exported note wants to hand it over again.
     private func save() {
         guard var note, note != shelf.note(id) else { return }
-        note.isNewAgain()
+        note.exportedAt = nil
         shelf.save(note)
         self.note = note
     }
@@ -171,7 +171,7 @@ struct NoteEditor: View {
         version += 1
         note?.isMarked = true
         // A picture that was marked before changes nothing else in the note, and so it would stay among the exported ones.
-        note?.isNewAgain()
+        note?.exportedAt = nil
     }
 }
 

@@ -80,10 +80,10 @@ Sources:
 
 | Part | Weight | How it counts |
 |---|---|---|
-| Duration | 40% | Full points from your sleep need up to two hours more. Every tenth that is missing costs 15 points of this part. |
-| Sleeping through | 25% | Efficiency from 85%, up to 20 minutes awake and at most one longer awakening are very good. If nobody recorded your awakenings, only the efficiency counts. If only the sleep itself is known, this part is left out. |
-| Timing | 25% | The middle of the night and your wake-up time against your usual ones, and your bedtime against the plan. The middle half an hour off gives 88, an hour 61. Waking up has 15 minutes for free. Earlier to bed costs nothing when you wake up as usual. |
-| Deep and REM sleep | 5% | Whether their shares are in the healthy range. Only 5 points, because a watch can't measure them exactly. |
+| Duration | 40% | Full points from your sleep need up to two hours more. Every tenth that is missing costs 20 points of this part. |
+| Sleeping through | 20% | Efficiency from 85%, up to 20 minutes awake and at most one longer awakening are very good. If nobody recorded your awakenings, only the efficiency counts. If only the sleep itself is known, this part is left out. |
+| Timing | 10% | The middle of the night and your wake-up time against your usual ones, and your bedtime against the plan. The middle half an hour off gives 88, an hour 61. Waking up has 15 minutes for free. Earlier to bed costs nothing when you wake up as usual. |
+| Deep and REM sleep | 25% | Whether their shares are in the healthy range, deep sleep 60% and REM sleep 40%. Below the range the points fall quickly: at three quarters of it 56 are left, at half 25. A watch only estimates both, so the trend says more than one night. |
 | Falling asleep | 5% | 5 to 20 minutes are ideal. With Apple Watch alone this is often unknown and then left out. |
 
 Not included, and why:
@@ -94,7 +94,7 @@ Not included, and why:
 
 Example: 7 h 30 min of sleep with a need of 8 h, 15 minutes awake and everything else as it should be give about 95%.
 
-Engine: `sleep.serena.v3`
+Engine: `sleep.serena.v4`
 
 Sources:
 

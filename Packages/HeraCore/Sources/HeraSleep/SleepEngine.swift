@@ -20,7 +20,7 @@ internal import SerenaCore
 /// The regularity index and the heart rate dip are still shown, each with its own chart, but don't enter the score.
 public enum SleepEngine {
     /// Goes into `ScoreResult.engine`.
-    public static let version = "sleep.serena.v3"
+    public static let version = "sleep.serena.v4"
     /// A night needs this many days before it to be judged like in Serena.
     public static let historyDays = SleepHistory.lookBackDays
     /// Nights before the usual middle of the night is known. Until then the score says it is still learning.

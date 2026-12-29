@@ -445,6 +445,16 @@ public enum SleepDriver: String, Codable, CaseIterable, Sendable, Identifiable {
     /// Points of 100 when every part is known.
     public var weight: Double { factor.weight }
 
+    /// The same for a night that Serena rated with an earlier formula and that is no longer in her file.
+    func weight(formula: Int) -> Double {
+        guard formula < 3 else { return weight }
+        return switch self {
+        case .duration: 40
+        case .continuity, .timing: 25
+        case .depth, .latency: 5
+        }
+    }
+
     /// The metric that opens when the row is tapped.
     public var metric: MetricID {
         switch self {

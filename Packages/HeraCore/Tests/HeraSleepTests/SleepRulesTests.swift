@@ -208,8 +208,8 @@ struct SleepRulesTests {
         #expect(alone.quality(.continuity) == nil && !alone.knowsTimeInBed && alone.driver(.continuity)?.value == nil)
         #expect(alone.metrics[.sleepEfficiency] == nil && alone.metrics[.timeInBed] == nil && inBed.metrics[.sleepEfficiency] != nil)
         #expect(alone.score.state == .partial(missing: ["continuity", "depth"]) && inBed.score.state == .partial(missing: ["depth"]))
-        // The parts that are left share its points: 40 for the duration and 25 for the timing.
-        let left = (40 * (alone.quality(.duration) ?? 0) + 25 * (alone.quality(.timing) ?? 0)) / 65
+        // The parts that are left share its points: 40 for the duration and 10 for the timing.
+        let left = (40 * (alone.quality(.duration) ?? 0) + 10 * (alone.quality(.timing) ?? 0)) / 50
         #expect(abs((alone.score.value ?? 0) - left) < 1.01)
         HeraLanguage.$forced.withValue(true) {
             #expect(inBed.text(for: .continuity).explanation.contains("hat niemand aufgezeichnet"))

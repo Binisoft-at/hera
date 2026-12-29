@@ -47,11 +47,11 @@ struct SerenaFileTests {
         #expect(delivery.firstDay == Self.day - 62)
         #expect(delivery.nights.map(\.day) == [Self.day - 1, Self.day] && delivery.nights.map(\.isDiary) == [true, false])
         let night = try #require(delivery.nights.last)
-        #expect(night.score == 81 && night.parts == ["duration": 82, "continuity": 78, "timing": 74, "depth": 95, "latency": 100])
+        #expect(night.score == 83 && night.parts == ["duration": 77, "continuity": 78, "timing": 74, "depth": 95, "latency": 100])
         #expect(night.asleepMinutes == 437 && night.needMinutes == 495 && night.baseNeedMinutes == 480 && night.debtMinutes == 148 && night.bankMinutes == -148)
         #expect(night.fellAsleep == F.at(Self.day - 1, "23:12") && night.wokeUp == F.at(Self.day, "06:49") && night.takenAt == Self.written)
         // What she couldn't judge is missing and not zero.
-        #expect(delivery.nights[0].parts == ["duration": 83, "timing": 86])
+        #expect(delivery.nights[0].parts == ["duration": 78, "timing": 86])
         #expect(delivery.tonight == SerenaTonight(day: Self.day + 1, needMinutes: 501, baseNeedMinutes: 480, debtMinutes: 148))
     }
 
@@ -146,10 +146,10 @@ struct SerenaFileTests {
 
     @Test func aPartSheLeftOutIsNotAZero() throws {
         let week = F.days((0..<7).flatMap { F.night(Self.day - $0) })
-        let night = try night(Self.changed(night: ["components": ["duration": 82, "timing": 74], "score": 79]), days: week)
-        #expect(night.score.value == 79 && night.quality(.continuity) == nil && night.quality(.depth) == nil)
+        let night = try night(Self.changed(night: ["components": ["duration": 82, "timing": 74], "score": 80]), days: week)
+        #expect(night.score.value == 80 && night.quality(.continuity) == nil && night.quality(.depth) == nil)
         #expect(night.score.drivers.filter(\.isAvailable).map(\.id) == ["duration", "timing"] && night.score.state == .partial(missing: ["continuity", "depth"]))
-        #expect(night.driver(.duration)?.weight == 40.0 / 65 && night.driver(.continuity)?.effect == 0)
+        #expect(night.driver(.duration)?.weight == 40.0 / 50 && night.driver(.continuity)?.effect == 0)
         HeraLanguage.$forced.withValue(true) {
             #expect(night.text(for: .depth).explanation == "Diesen Teil hat Serena nicht bewertet.")
             // Nobody knows this one, and Hera's own words say why.
@@ -159,7 +159,7 @@ struct SerenaFileTests {
 
     @Test func aNightOnlyInHerDiaryBecomesANight() throws {
         let night = try night(Self.fixture(), days: [], on: Self.day - 1)
-        #expect(night.score.value == 84 && night.asleepMinutes == 435 && night.bank.debtMinutes == 105 && night.need.totalMinutes == 489)
+        #expect(night.score.value == 80 && night.asleepMinutes == 435 && night.bank.debtMinutes == 105 && night.need.totalMinutes == 489)
         #expect(night.serena?.isAlone == true && night.serena?.isDiary == true && !night.usesNote && night.sourceName == nil && !night.chartDiffers)
         // Nobody knows the time in bed, the stages or whether there were breaks.
         #expect(night.metrics[.timeInBed] == nil && night.metrics[.sleepEfficiency] == nil && night.awakeMinutes == nil && night.stages == nil && night.latencyMinutes == nil)
@@ -188,9 +188,15 @@ struct SerenaFileTests {
             #expect(night.formulaNote(newest: known + 1)?.contains("zählt schon so") == true)
             #expect(earlier.formulaNote(newest: known + 1)?.contains("früheren Rechnung") == true && earlier.formulaNote(newest: known) == nil)
         }
-        // A Serena that wasn't updated yet: the same weights, so her points can be explained.
-        let before = try self.night(Self.changed(top: ["scoreVersion": known - 1]))
-        #expect(before.score == earlier.score && before.pointsLine != nil && before.formulaNote(newest: known - 1) == nil)
+        // A Serena that wasn't updated yet, or a night that is no longer in her file: explained with the weights it was rated with.
+        let grades = ["duration": 82, "continuity": 78, "timing": 74, "depth": 95, "latency": 100]
+        let before = try self.night(Self.changed(night: ["components": grades, "score": 81], top: ["scoreVersion": 2]))
+        #expect(before.score.value == 81 && before.formulaNote(newest: 2) == nil)
+        #expect(SleepDriver.allCases.map { before.driver($0)?.weight } == [0.4, 0.25, 0.25, 0.05, 0.05])
+        #expect(SleepDriver.allCases.map { earlier.driver($0)?.weight } == [0.4, 0.2, 0.1, 0.25, 0.05])
+        HeraLanguage.$forced.withValue(true) {
+            #expect(before.pointsLine?.contains("der Zeitpunkt 25,") == true && earlier.pointsLine?.contains("der Zeitpunkt 10,") == true)
+        }
         // The version she has now, but the parts don't lead to the score: no made-up points either.
         #expect(odd.driver(.duration)?.weight == 0)
     }

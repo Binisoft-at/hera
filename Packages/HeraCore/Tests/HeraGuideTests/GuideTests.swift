@@ -71,7 +71,7 @@ struct GuideTests {
 
     @Test("The Sleep score is the one Serena shows")
     func sleepWeights() {
-        #expect(ScoreGuide.sleep.parts.map(\.weight) == [40, 25, 25, 5, 5])
+        #expect(ScoreGuide.sleep.parts.map(\.weight) == [40, 20, 10, 25, 5])
         #expect(ScoreGuide.sleep.parts.map(\.id) == ["duration", "continuity", "timing", "depth", "latency"])
     }
 

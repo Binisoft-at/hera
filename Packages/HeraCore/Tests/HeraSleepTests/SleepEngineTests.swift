@@ -56,7 +56,7 @@ struct SleepEngineTests {
         #expect(night.stages == nil && night.score.state == .partial(missing: ["depth"]))
         #expect(night.score.confidence == .medium && night.metrics[.deepMinutes] == nil)
         #expect(night.text(for: .depth).value == "–")
-        #expect(abs((night.driver(.duration)?.weight ?? 0) - 40.0 / 90) < 1e-9)
+        #expect(abs((night.driver(.duration)?.weight ?? 0) - 40.0 / 70) < 1e-9)
     }
 
     @Test func anEnteredBedtimeGivesTheTimeToFallAsleep() throws {

@@ -56,13 +56,13 @@ extension SleepNight {
         // Without a recording the time in bed is only a guess, and so is everything it would explain.
         if isAlone, serena.parts[SleepDriver.continuity.rawValue] != nil, !unexplained.contains(.continuity) { unexplained.append(.continuity) }
 
-        // When a part is missing, the others share its points. Another formula has other weights, and nobody here knows them.
-        let sum = graded.reduce(0) { $0 + $1.weight }
-        let total = graded.reduce(0) { $0 + $1.weight * Double(serena.parts[$1.rawValue] ?? 0) } / max(sum, 1)
+        // When a part is missing, the others share its points. A newer formula has other weights, and nobody here knows them.
+        let sum = graded.reduce(0) { $0 + $1.weight(formula: serena.formula) }
+        let total = graded.reduce(0) { $0 + $1.weight(formula: serena.formula) * Double(serena.parts[$1.rawValue] ?? 0) } / max(sum, 1)
         let addsUp = serena.formula <= SerenaFile.knownFormula && sum > 0 && abs(total - Double(serena.score)) < 1.01
         for index in score.drivers.indices {
             guard let part = SleepDriver(rawValue: score.drivers[index].id) else { continue }
-            let grade = serena.parts[part.rawValue], weight = addsUp && grade != nil ? part.weight / sum : 0
+            let grade = serena.parts[part.rawValue], weight = addsUp && grade != nil ? part.weight(formula: serena.formula) / sum : 0
             score.drivers[index].isAvailable = grade != nil
             score.drivers[index].weight = weight
             score.drivers[index].effect = -Double(100 - (grade ?? 100)) * weight
@@ -130,7 +130,10 @@ public extension SleepNight {
     }
 
     /// How many points each part counts. nil when Serena calculates in a way this version of Hera doesn't know.
-    var pointsLine: String? { (serena?.formula ?? 0) > SerenaFile.knownFormula ? nil : SleepAbout.score }
+    var pointsLine: String? {
+        let formula = serena?.formula ?? SerenaFile.knownFormula
+        return formula > SerenaFile.knownFormula ? nil : SleepAbout.score(formula: formula)
+    }
 
     /// For a part whose grade doesn't follow from what Hera shows. nil when her own sentence fits.
     internal func serenasReason(_ part: SleepDriver) -> String? {
