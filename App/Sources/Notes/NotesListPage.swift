@@ -53,7 +53,8 @@ struct NotesListPage: View {
         }
         .alert(tr("Not sent", "Nicht gesendet"), isPresented: Binding { refusal != nil } set: { if !$0 { refusal = nil } }) {} message: { Text(refusal ?? "") }
         .task { sender.look() }
-        .navigationDestination(for: UUID.self) { NoteEditor(id: $0) }
+        // With its own identity: on the Mac ⌥⌘N begins a note while another one is open, and it would go on with that one's text.
+        .navigationDestination(for: UUID.self) { NoteEditor(id: $0).id($0) }
         .toolbar {
             if TestNoteShelf.isAvailable { ToolbarItem(placement: .primaryAction) { NavigationLink(value: next) { Label(tr("New note", "Neue Notiz"), systemImage: "square.and.pencil") } } }
         }
