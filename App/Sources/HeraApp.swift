@@ -7,6 +7,7 @@ import HeraCore
 struct HeraApp: App {
     #if os(macOS)
     @NSApplicationDelegateAdaptor(MainWindowGuard.self) private var windowGuard
+    @State private var notes: NotesDesk
     #endif
     @State private var app: AppModel
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.standard
@@ -29,7 +30,9 @@ struct HeraApp: App {
         let opened = Persistence.open()
         let app = AppModel(container: opened.container, mode: opened.mode)
         _app = State(initialValue: app)
-        #if os(iOS)
+        #if os(macOS)
+        _notes = State(initialValue: NotesDesk(app: app))
+        #else
         // Has to happen before the app has finished launching.
         app.health.listen()
         HealthSync.registerBackgroundTasks { isLong in
@@ -51,6 +54,9 @@ struct HeraApp: App {
                 .modelContainer(app.container)
                 .tint(Palette.accent)
                 .appearanceFromSettings()
+                #if os(macOS)
+                .environment(notes)
+                #endif
         }
         .defaultSize(width: 1_120, height: 800)
         .onChange(of: scenePhase) { _, phase in
@@ -65,9 +71,16 @@ struct HeraApp: App {
         // macOS may otherwise finish launching without the main window (see MainWindowGuard).
         .defaultLaunchBehavior(.presented)
         #endif
-        .commands { HeraCommands(app: app) }
+        .commands {
+            HeraCommands(app: app)
+            #if os(macOS)
+            NotesCommands(desk: notes)
+            #endif
+        }
 
         #if os(macOS)
+        NotesScene(desk: notes, language: language)
+
         Settings {
             NavigationStack { SettingsView() }
                 .scrollEdgeEffectStyle(.soft, for: .top)

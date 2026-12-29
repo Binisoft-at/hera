@@ -2,9 +2,6 @@ import Foundation
 import SwiftUI
 import BinisoftKit
 import HeraCore
-#if os(iOS)
-import UIKit
-#endif
 
 /// An invitation, an answer or somebody's numbers as a file. Always called the same: the name of a file can be read by everybody on the way.
 enum CircleFile {
@@ -38,57 +35,13 @@ enum CircleFile {
 }
 
 extension View {
-    /// Shows the share sheet for a file as soon as there is one. `sent` is called only if it really went somewhere.
+    /// `sent` is called only if the file really went somewhere, because "last sent" has to be true.
     func sharesCircleFile(_ outgoing: Binding<CircleCenter.Outgoing?>, sent: @escaping (CircleCenter.Outgoing) -> Void) -> some View {
         #if os(iOS)
-        background(CircleShareSheet(outgoing: outgoing, sent: sent).accessibilityHidden(true))
+        sharesFile(outgoing, at: \.file, sent: sent)
         #else
         // The Mac reads and never sends.
         self
         #endif
     }
 }
-
-#if os(iOS)
-/// The system's own share sheet. `ShareLink` doesn't say whether something was sent, and "last sent" has to be true.
-private struct CircleShareSheet: UIViewControllerRepresentable {
-    @Binding var outgoing: CircleCenter.Outgoing?
-    let sent: (CircleCenter.Outgoing) -> Void
-
-    final class Coordinator { var shown: UUID? }
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeUIViewController(context: Context) -> UIViewController {
-        let host = UIViewController()
-        host.view.backgroundColor = .clear
-        host.view.isUserInteractionEnabled = false
-        return host
-    }
-
-    func updateUIViewController(_ host: UIViewController, context: Context) {
-        guard let outgoing, context.coordinator.shown != outgoing.id else { return }
-        context.coordinator.shown = outgoing.id
-        let sheet = UIActivityViewController(activityItems: [outgoing.file], applicationActivities: nil)
-        sheet.completionWithItemsHandler = { _, isDone, _, _ in
-            self.outgoing = nil
-            if isDone { sent(outgoing) }
-        }
-        // On the iPad it is a bubble and needs something to point at.
-        sheet.popoverPresentationController?.sourceView = host.view
-        Task { @MainActor in
-            // A question that is still closing would swallow it.
-            for _ in 0..<30 {
-                if host.viewIfLoaded?.window != nil, host.presentedViewController == nil {
-                    sheet.popoverPresentationController?.sourceRect = host.view.bounds
-                    host.present(sheet, animated: true)
-                    return
-                }
-                try? await Task.sleep(for: .milliseconds(100))
-            }
-            AppLog.warning("The share sheet had no place to open", category: "circle")
-            self.outgoing = nil
-        }
-    }
-}
-#endif

@@ -158,6 +158,11 @@ struct SettingsView: View {
                                                   note: tr("With practice data, so nothing of yours changes", "Mit Übungsdaten, deine bleiben unberührt"))) { app.startTour() }
                 .disabled(app.isSandbox)
             SettingsPlaceRow(label: SettingsLabel(title: tr("What the numbers mean", "Was die Zahlen bedeuten"), symbol: "questionmark.circle.fill")) { app.open(.guide) }
+            // Whoever wrote some before a build without the button still gets at them.
+            if !app.isSandbox, TestNoteShelf.isAvailable || !app.testNotes.notes.isEmpty {
+                NavigationLink { NotesListPage() } label: { SettingsLabel(title: tr("Test notes", "Testnotizen"), symbol: "note.text", note: testNotes) }
+                    .task { app.testNotes.load() }
+            }
             NavigationLink { LogView(appName: AppInfo.name, mode: app.mode) } label: {
                 SettingsLabel(title: tr("Log", "Protokoll"), symbol: "doc.text.magnifyingglass", tint: Palette.label,
                               note: tr("What Hera did. Without health values.", "Was Hera getan hat. Ohne Gesundheitswerte."))
@@ -165,6 +170,11 @@ struct SettingsView: View {
         } header: {
             SettingsHeader(tr("Help", "Hilfe"))
         }
+    }
+
+    private var testNotes: String {
+        let count = app.testNotes.open.count
+        return count == 0 ? tr("What you noticed, with pictures", "Was dir aufgefallen ist, mit Bildern") : tr("\(count) not exported yet", "\(count) noch nicht exportiert")
     }
 
     private var about: some View {

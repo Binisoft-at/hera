@@ -103,6 +103,9 @@ struct EraseSettingsView: View {
             VStack(alignment: .leading, spacing: Space.small) {
                 SettingsFooter(healthDetails)
                 SettingsFooter(tr("Your chats stay, and values can stand in them. You can delete them below.", "Deine Chats bleiben, und darin können Werte stehen. Du kannst sie weiter unten löschen."))
+                if !app.testNotes.notes.isEmpty {
+                    SettingsFooter(tr("Your test notes stay too, and their pictures can show values.", "Auch deine Testnotizen bleiben, und ihre Bilder können Werte zeigen."))
+                }
             }
         }
     }
@@ -235,6 +238,7 @@ struct EraseSettingsView: View {
             app.morning.forget()
             #endif
             if !app.store.eraseEverything() { left.append(tr("your entries", "deine Einträge")) }
+            if !app.testNotes.removeAll() { left.append(tr("your test notes", "deine Testnotizen")) }
             OpenedFiles.removeAll()
             // Whoever had Hera before she was made for everybody keeps the texts that name the other apps.
             if InstallAge.isNew { SiblingApps.forget() }

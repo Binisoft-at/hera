@@ -123,6 +123,7 @@ bar says so until it was opened.
 | Sleep numbers from Serena | read from her file in the shared App Group, kept in the device-only database (`local.serena.nights`), excluded from backup, not in the export | Only as part of the finished nights, like the scores |
 | The message about the night | made on the iPhone, a local notification; iOS shows it on the watch too. What is remembered about it (day, time, what gave it away) has no health value | No |
 | Files of the other apps | shared App Group, read only; kept as `FactRow`, because they disappear after 62 days | Not from Hera |
+| Test notes with their pictures and files | `TestNotes/<id>/` in the app's Application Support, excluded from backup. Exported ones go after 30 days | Only as the ZIP file or the text the person hands over |
 | Claude and ElevenLabs keys | iCloud Keychain (shared access group) | Only to the service they belong to |
 
 Apple Health data never goes to iCloud (App Store guideline 5.1.3). The first read goes newest day first, so the last weeks
@@ -224,6 +225,19 @@ last two questions without the answers, because those are full of old values. Bo
 Before anything goes to Claude, `PrivacyFilter` cuts out the person's names, e-mail addresses, phone and insurance numbers, IBANs and keys.
 Claude can ask for more through tools (`HeraBuddy/Claude`), and those only give what the person allowed: health values can be held back.
 
+## Test notes
+
+A button on every page for whoever tries Hera out (`App/Sources/Notes`, texts and names in `HeraCore/Exchange/TestNote.swift`). It takes a
+picture of the page first, then opens a note with it. `TEST_NOTES` in `Config/Base.xcconfig` switches it off for a build that goes to the
+App Store.
+- **iPhone and iPad**: `NotesWindow`, a second window of the scene, one level above the app. An overlay would end below every sheet. It only
+  takes touches on the button, and nothing below closes when a note opens. **Mac**: a button in the bar, ⌥⌘N and a window of its own.
+- `TestNoteShelf` writes with every letter. An untouched note leaves nothing behind.
+- The export is one ZIP file: `Testnotizen.md` (oldest first, with page, day, version, device), the pictures by number, `Protokoll.txt` (the
+  log). Only after it really went somewhere do the notes count as exported.
+- The page is noted with its name in the code (`AppPlace`, "metric:recovery"), never with something typed, such as a question to Hera.
+- Pictures are written anew as JPEG with 2,000 pixels at most, so no place or time of a photo comes along.
+
 ## Changing the synced models
 
 `scripts/hera/schema.py` writes `cloudkit/schema.ckdb` → CloudKit schema workflow → deploy to Production → TestFlight. New fields
@@ -244,4 +258,6 @@ CI's lists are in `Config/ci.env`, the names in `DemoScreens.swift`:
 - **Sharing**: `people person person:<name> invite invite:file accept confirm sharechoice consent`.
 - **The sign in the bar**: `work:<reading|history|calculating|lock|failed|news>`, with `-open` its explanation too.
 - **Widgets**: `widgets widgets:older widgets:empty`.
+- **Test notes**: `testnote` (a new one), `testnotes` (the list), `testnotes:offer` (the button after a screenshot), `testnotes:button` (the
+  button above a sheet). Elsewhere the demo has no button, unless `-DemoNotes YES` is there.
 - **Watch**: `scores about energy health night journal plan faces breathe breathed older older:energy empty`.

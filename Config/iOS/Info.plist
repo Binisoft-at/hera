@@ -96,6 +96,8 @@
 	</array>
 	<key>CircleHost</key>
 	<string>$(CIRCLE_HOST)</string>
+	<key>TestNotes</key>
+	<string>$(TEST_NOTES)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

@@ -150,13 +150,19 @@ struct DataPlacesView: View {
     }
 
     private var leaving: [Fact] {
-        [
+        var facts = [
             Fact(id: "bubble.left.and.text.bubble.right", title: "Claude",
                  text: tr("Off until you switch it on and agree. Then your question, the last ones from the same chat and the numbers needed go to Anthropic, with your own key. Settings show exactly what is sent.",
                           "Aus, bis du es einschaltest und zustimmst. Dann gehen deine Frage, die letzten aus demselben Chat und die dafür nötigen Werte an Anthropic, mit deinem eigenen Schlüssel. In den Einstellungen siehst du genau, was gesendet wird.")),
             Fact(id: "waveform", title: "ElevenLabs", text: tr("Only if you add a key: the spoken text of a session goes there, never your health values.", "Nur wenn du einen Schlüssel einträgst: Der Sprechtext einer Einheit geht dorthin, nie deine Gesundheitswerte.")),
             Fact(id: "person.2.fill", title: tr("People you share with", "Menschen, mit denen du teilst"), text: sharing),
         ]
+        if TestNoteShelf.isAvailable {
+            facts.append(Fact(id: "note.text", title: tr("Test notes", "Testnotizen"),
+                              text: tr("They and their pictures stay on this device and in no backup until you export them yourself. The pictures can show your values.",
+                                       "Sie bleiben mit ihren Bildern auf diesem Gerät und in keinem Backup, bis du sie selbst exportierst. Die Bilder können deine Werte zeigen.")))
+        }
+        return facts
     }
 
     private var sharing: String {

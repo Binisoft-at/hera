@@ -18,6 +18,10 @@ it can't read it:
       account that its data processing terms are part of the contract, also for passing data on to the USA, and keep a copy. Note the relay in
       Binisoft's own list of processing (Art. 28 and 30 GDPR).
 
+**Needed for the App Store:**
+
+- [ ] `TEST_NOTES = NO` in `Config/Base.xcconfig`. It takes away the button for test notes. The paragraphs about it in PRIVACY.md go too.
+
 **Needed for TestFlight or the App Store in any case:**
 
 - [ ] **OPEN: contact for Apple's reviewer**: first name, last name, phone, e-mail. Only typed into App Store Connect, never written here.

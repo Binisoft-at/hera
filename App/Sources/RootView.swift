@@ -12,8 +12,11 @@ struct RootView: View {
         MainPages()
             .modifier(AppChrome(app: app))
             .modifier(TourPresenter(app: app))
+            .testNotesButton(app)
             .onOpenURL { url in app.open(url) }
             .task {
+                // Exported ones go after a while, also when nobody opens the list.
+                app.testNotes.load()
                 // The Welcome once after install, then the tour, and "What's new" after updates.
                 try? await Task.sleep(for: .milliseconds(900))
                 await app.offerIntroduction()
@@ -181,6 +184,7 @@ private struct MacPages: View {
                     ToolbarItem(placement: .primaryAction) {
                         Button(HeraTab.add.title, systemImage: "plus") { app.open(.create) }
                     }
+                    if !app.isSandbox { NotesToolbarButton() }
                 }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)

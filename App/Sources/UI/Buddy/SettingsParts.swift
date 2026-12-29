@@ -231,7 +231,7 @@ struct SettingsPlaceButton<Label: View>: View {
     /// `openWindow` alone would add a second main window next to the open one.
     private func showMainWindow() {
         let settings = NSApp.keyWindow
-        guard let main = NSApp.windows.first(where: { $0 !== settings && $0.canBecomeMain && !$0.isSheet && ($0.isVisible || $0.isMiniaturized) }) else {
+        guard let main = NSApp.windows.first(where: { $0 !== settings && !$0.isForNotes && $0.canBecomeMain && !$0.isSheet && ($0.isVisible || $0.isMiniaturized) }) else {
             return openWindow(id: "main")
         }
         if main.isMiniaturized { main.deminiaturize(nil) }

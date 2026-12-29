@@ -28,6 +28,9 @@ Everything from Apple Health, all scores, lab values, measurements, your profile
 yourself and the chats with Hera Buddy stay in a database on your device. It is **not in iCloud** and **not in the device's backup**. Lab
 reports are read on the device, and the picture isn't uploaded.
 
+Test versions have a button for notes on what you notice. Hera adds a picture of the page, which can show your health values. Notes and
+pictures stay on this device, not in iCloud and not in its backup.
+
 Your iPhone passes results on to your Apple Watch and to Hera's widgets, directly and not through iCloud. If you allow Apple Health on the
 watch as well, the watch reads your night there and works it out itself. For that it gets your last weeks from the iPhone. What it reads and
 works out stays on the watch and on your iPhone, and the watch writes nothing to Apple Health.
@@ -124,7 +127,8 @@ GDPR). We use nothing of this for advertising and sell nothing.
 
 No health data and no entries that we could read. If you share with somebody, the locked parcels described above lie on our relay, and we
 have no key for them. No other health data and no other entries reach us. Hera has no analytics and sends no reports by herself. The log in
-Hera stays on your device until you copy it. It contains no health values.
+Hera stays on your device until you copy it. It contains no health values. Test notes with their pictures only go where you send the file
+yourself. If you send it to us, we see what is in it.
 
 Some things come from Apple: crash reports, if you share them with app developers in the iPhone's settings. While you test Hera through
 TestFlight, Apple also gives Binisoft crash reports, how often you opened the test version and on which device, the feedback you send, and
@@ -136,7 +140,8 @@ your name and e-mail address if you were invited by e-mail.
   Mac or sharing in Hera.
 - **Export:** Settings → Export. You get files you can open anywhere.
 - **Delete:** Settings → Delete removes the health data on this device, or everything, including your entries in iCloud. You delete chats
-  one by one or all at once; deleting the health data leaves them. A chat in the trash is gone after 30 days. Deleting everything also ends
+  one by one or all at once; deleting the health data leaves them. A chat in the trash is gone after 30 days. Test notes stay too when you
+  delete the health data. You delete them in their list, and exported ones go by themselves after 30 days. Deleting everything also ends
   sharing. Be online for that, so that the others learn of it. Apple Health itself stays as it is. If you only delete the app, its database
   on the device goes with it, but your entries in iCloud stay, and so do your keys and the people you share with, in your iCloud Keychain
   and in the keychain of the device. Your last locked parcel then stays on the relay for up to 30 days, and those people can see your last
@@ -159,7 +164,7 @@ Hera isn't meant for people under 16.
 
 When something changes here, the date below changes too. Every earlier version stays visible in the history of this file.
 
-Last changed: 25 December 2026
+Last changed: 29 December 2026
 
 ---
 
@@ -194,6 +199,9 @@ hinein.
 Alles aus Apple Health, alle Scores, Laborwerte, Messwerte, dein Profil mit Name und Foto, der Fragebogen, Nächte, die du selbst einträgst,
 und die Chats mit Hera Buddy bleiben in einer Datenbank auf deinem Gerät. Sie ist **nicht in iCloud** und **nicht im Backup** des Geräts.
 Laborbefunde liest das Gerät selbst, und das Bild wird nicht hochgeladen.
+
+Testversionen haben einen Knopf für Notizen zu dem, was dir auffällt. Hera legt ein Bild der Seite dazu, und darauf können deine
+Gesundheitswerte stehen. Notizen und Bilder bleiben auf diesem Gerät, nicht in iCloud und nicht in seinem Backup.
 
 Dein iPhone gibt Ergebnisse an deine Apple Watch und an Heras Widgets weiter, direkt und nicht über iCloud. Erlaubst du Apple Health auch
 auf der Uhr, liest sie dort deine Nacht und rechnet sie selbst aus. Dafür bekommt sie vom iPhone deine letzten Wochen. Was sie liest und
@@ -301,6 +309,7 @@ es unser Interesse, dass das Relay läuft (Art. 6 Abs. 1 lit. f DSGVO). Wir verw
 Keine Gesundheitsdaten und keine Einträge, die wir lesen könnten. Teilst du mit jemandem, liegen auf unserem Relay die verschlossenen Pakete
 von oben, und wir haben keinen Schlüssel dafür. Andere Gesundheitsdaten oder Einträge kommen nicht zu uns. Hera hat keine Analyse und schickt
 von sich aus keine Berichte. Das Protokoll in Hera bleibt auf deinem Gerät, bis du es kopierst. Gesundheitswerte stehen nicht darin.
+Testnotizen mit ihren Bildern gehen nur dorthin, wohin du die Datei selbst schickst. Schickst du sie uns, sehen wir, was darin steht.
 
 Manches kommt von Apple: Absturzberichte, wenn du sie in den Einstellungen des iPhones mit App-Entwicklern teilst. Testest du Hera über
 TestFlight, gibt Apple außerdem Absturzberichte an Binisoft weiter, wie oft du die Testversion geöffnet hast und auf welchem Gerät, das
@@ -313,6 +322,7 @@ Feedback, das du schickst, und deinen Namen mit E-Mail-Adresse, wenn du per E-Ma
 - **Exportieren:** Einstellungen → Exportieren. Du bekommst Dateien, die du überall öffnen kannst.
 - **Löschen:** Einstellungen → Löschen entfernt die Gesundheitsdaten auf diesem Gerät oder alles, auch deine Einträge in iCloud. Chats
   löschst du einzeln oder alle auf einmal; beim Löschen der Gesundheitsdaten bleiben sie. Ein Chat im Papierkorb ist nach 30 Tagen weg.
+  Auch Testnotizen bleiben dabei. Du löschst sie in ihrer Liste, und exportierte verschwinden nach 30 Tagen von selbst.
   Löschst du alles, endet auch das Teilen. Sei dabei online, damit die anderen es erfahren. Apple Health selbst bleibt, wie es ist. Löschst
   du nur die App, verschwindet ihre Datenbank auf dem Gerät, aber deine Einträge in iCloud bleiben, ebenso deine Schlüssel und die Menschen,
   mit denen du teilst, in deinem iCloud-Schlüsselbund und im Schlüsselbund des Geräts. Dein letztes verschlossenes Paket bleibt dann noch
@@ -336,4 +346,4 @@ Hera ist nicht für Menschen unter 16 gedacht.
 
 Ändert sich hier etwas, ändert sich auch das Datum. Jede frühere Fassung bleibt im Verlauf dieser Datei sichtbar.
 
-Zuletzt geändert: 25. Dezember 2026
+Zuletzt geändert: 29. Dezember 2026
