@@ -1,0 +1,8 @@
+at.binisoft.hera: APP_GROUPS, HEALTHKIT, ICLOUD, IN_APP_PURCHASE, PUSH_NOTIFICATIONS, WEATHERKIT, WEATHER_KIT
+at.binisoft.hera.watchkitapp: APP_GROUPS, HEALTHKIT, ICLOUD, IN_APP_PURCHASE, PUSH_NOTIFICATIONS
+at.binisoft.hera.watchkitapp.widgets: APP_GROUPS, IN_APP_PURCHASE
+at.binisoft.hera.widgets: APP_GROUPS, IN_APP_PURCHASE
+
+HEALTHKIT on at.binisoft.hera: yes
+ASSOCIATED_DOMAINS on at.binisoft.hera: NO
+HEALTHKIT on at.binisoft.hera.watchkitapp: yes
