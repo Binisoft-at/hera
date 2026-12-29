@@ -30,8 +30,11 @@ struct NotesListPage: View {
     @State private var next = UUID()
     @State private var isExporting = false
     @State private var export: TestNoteExport?
+    /// Why something couldn't be sent. It stays until it was read, because it says what to do.
+    @State private var refusal: String?
 
     private var shelf: TestNoteShelf { app.testNotes }
+    private var sender: TestNoteSender { app.noteSender }
     private var toasts: ToastCenter { desk?.toasts ?? app.toasts }
 
     var body: some View {
@@ -46,7 +49,10 @@ struct NotesListPage: View {
             if !shelf.open.isEmpty { handOver }
             if !shelf.exported.isEmpty { exported }
             if TestNoteShelf.isAvailable { button }
+            if sender.isConnected { line }
         }
+        .alert(tr("Not everything was sent", "Nicht alles wurde gesendet"), isPresented: Binding { refusal != nil } set: { if !$0 { refusal = nil } }) {} message: { Text(refusal ?? "") }
+        .task { sender.look() }
         .navigationDestination(for: UUID.self) { NoteEditor(id: $0) }
         .toolbar {
             if TestNoteShelf.isAvailable { ToolbarItem(placement: .primaryAction) { NavigationLink(value: next) { Label(tr("New note", "Neue Notiz"), systemImage: "square.and.pencil") } } }
@@ -80,6 +86,13 @@ struct NotesListPage: View {
         }
     }
 
+    private var line: some View {
+        Section {
+            if let chat = sender.lastChat { Link(destination: chat) { SettingsActionLabel(tr("Open the chat", "Chat öffnen"), symbol: "arrow.up.right.square") } }
+            NavigationLink { NoteLinePage() } label: { SettingsLabel(title: tr("Connection to Claude", "Verbindung zu Claude"), symbol: "link", tint: Palette.label) }
+        }
+    }
+
     private var hint: String {
         PlatformInfo.isMac ? tr("Write down what you notice. Hera adds a picture of the page.", "Schreib auf, was dir auffällt. Hera legt ein Bild der Seite dazu.")
             : tr("Tap the round button on any page. Hera adds a picture of it.", "Tippe auf einer beliebigen Seite auf den runden Knopf. Hera legt ein Bild davon dazu.")
@@ -93,21 +106,56 @@ struct NotesListPage: View {
 
     // MARK: Handing over
 
-    private var handOver: some View {
-        Section {
-            Button(action: makeFile) {
-                HStack(spacing: Space.small) {
-                    SettingsActionLabel(tr("Export everything", "Alles exportieren"), symbol: "square.and.arrow.up")
-                    if isExporting { ProgressView().controlSize(.small) }
+    /// One tap sends the words. Pictures need the file, because the way to Claude takes nothing but text.
+    @ViewBuilder private var handOver: some View {
+        if !shelf.unsent.isEmpty {
+            Section {
+                if sender.isConnected {
+                    Button(action: send) { action(tr("Send to Claude", "An Claude senden"), symbol: "paperplane.fill", isWorking: sender.isSending) }
+                        .disabled(sender.isSending)
+                        .accessibilityIdentifier("testnotes.send")
+                } else {
+                    NavigationLink { NoteLinePage() } label: {
+                        SettingsLabel(title: tr("Send to Claude", "An Claude senden"), symbol: "paperplane.fill", note: tr("Set up once, then one tap is enough", "Einmal einrichten, dann reicht ein Tipp"))
+                    }
+                    .accessibilityIdentifier("testnotes.connect")
+                }
+            } footer: {
+                if sender.isConnected {
+                    SettingsFooter(tr("The text goes to Anthropic, into your own Claude account. Pictures only go with the file.", "Der Text geht an Anthropic, in deinen eigenen Claude-Account. Bilder gehen nur mit der Datei."))
                 }
             }
-            .disabled(isExporting)
-            .accessibilityIdentifier("testnotes.export")
+        }
+        Section {
+            Button(action: makeFile) { action(tr("Export everything as a file", "Alles als Datei exportieren"), symbol: "square.and.arrow.up", isWorking: isExporting) }
+                .disabled(isExporting)
+                .accessibilityIdentifier("testnotes.export")
             Button(action: copyText) { SettingsActionLabel(tr("Copy the text only", "Nur den Text kopieren"), symbol: "doc.on.doc") }
         } footer: {
             VStack(alignment: .leading, spacing: Space.small) {
                 SettingsFooter(tr("One ZIP file with your texts, the pictures and Hera's log.", "Eine ZIP-Datei mit deinen Texten, den Bildern und Heras Protokoll."))
                 SettingsFooter(tr("The pictures can show your health values. Only give the file to people you trust.", "Die Bilder können deine Gesundheitswerte zeigen. Gib die Datei nur Menschen, denen du vertraust."))
+            }
+        }
+    }
+
+    private func action(_ title: String, symbol: String, isWorking: Bool) -> some View {
+        HStack(spacing: Space.small) {
+            SettingsActionLabel(title, symbol: symbol)
+            if isWorking { ProgressView().controlSize(.small) }
+        }
+    }
+
+    private func send() {
+        Task {
+            let result = await sender.send(shelf)
+            let sent = result.count == 1 ? tr("1 note sent", "1 Notiz gesendet") : tr("\(result.count) notes sent", "\(result.count) Notizen gesendet")
+            if let problem = result.problem {
+                refusal = result.count == 0 ? problem : sent + ". " + problem
+            } else if shelf.open.contains(where: { $0.sentAt != nil }) {
+                toasts.show(sent + tr(", pictures are still here", ", Bilder sind noch hier"), symbol: "checkmark.circle.fill")
+            } else {
+                toasts.show(sent, symbol: "checkmark.circle.fill")
             }
         }
     }
@@ -139,9 +187,9 @@ struct NotesListPage: View {
     private var exported: some View {
         Section {
             ForEach(shelf.exported) { row($0) }
-            Button(role: .destructive) { withAnimation(.snappy) { shelf.deleteExported() } } label: { SettingsActionLabel(tr("Delete exported notes", "Exportierte löschen"), symbol: "trash", isDanger: true) }
+            Button(role: .destructive) { withAnimation(.snappy) { shelf.deleteExported() } } label: { SettingsActionLabel(tr("Delete these notes", "Diese Notizen löschen"), symbol: "trash", isDanger: true) }
         } header: {
-            SettingsHeader(tr("Exported", "Exportiert"))
+            SettingsHeader(tr("Handed over", "Weitergegeben"))
         } footer: {
             SettingsFooter(tr("They go by themselves after \(TestNote.daysAfterExport) days.", "Nach \(TestNote.daysAfterExport) Tagen verschwinden sie von selbst."))
         }
@@ -163,7 +211,7 @@ private struct NoteRow: View {
                 let isEmpty = note.text.allSatisfy(\.isWhitespace)
                 Text(isEmpty ? tr("Without words", "Ohne Text") : note.text).foregroundStyle(isEmpty ? Palette.label : Palette.text).lineLimit(3)
                 HStack(spacing: Space.small) {
-                    Text("\(note.place.title) · \(CircleTexts.ago(note.writtenAt, now: Date()))")
+                    Text("\(note.place.title) · \(CircleTexts.ago(note.writtenAt, now: Date()))" + (note.sentAt != nil && note.exportedAt == nil ? tr(" · text sent", " · Text gesendet") : ""))
                     if note.files.count > 1 { Label("\(note.files.count)", systemImage: "paperclip").labelStyle(.titleAndIcon).accessibilityLabel(tr("\(note.files.count) files", "\(note.files.count) Dateien")) }
                 }
                 .font(.footnote)

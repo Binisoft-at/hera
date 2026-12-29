@@ -159,8 +159,8 @@ struct DataPlacesView: View {
         ]
         if TestNoteShelf.isAvailable {
             facts.append(Fact(id: "note.text", title: tr("Test notes", "Testnotizen"),
-                              text: tr("They and their pictures stay on this device and in no backup until you export them yourself. The pictures can show your values.",
-                                       "Sie bleiben mit ihren Bildern auf diesem Gerät und in keinem Backup, bis du sie selbst exportierst. Die Bilder können deine Werte zeigen.")))
+                              text: tr("They stay on this device and in no backup until you hand them over. The file has the pictures, which can show your values. Claude only gets the text, once you have connected it.",
+                                       "Sie bleiben auf diesem Gerät und in keinem Backup, bis du sie weitergibst. In der Datei sind die Bilder, und die können deine Werte zeigen. Claude bekommt nur den Text, sobald du es verbunden hast.")))
         }
         return facts
     }

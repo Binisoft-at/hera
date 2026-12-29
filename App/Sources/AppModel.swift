@@ -35,6 +35,7 @@ final class AppModel {
     let circle: CircleCenter
     /// What somebody writes down while trying Hera out.
     let testNotes: TestNoteShelf
+    let noteSender: TestNoteSender
     /// iPhone ↔ Mac on the local network. nil in demos and on the tour's practice page.
     let macLink: MacLink?
     #if os(iOS)
@@ -85,6 +86,7 @@ final class AppModel {
         buddy = BuddyCenter(isDemo: isDemo, chats: health.realArchive)
         circle = CircleCenter(isDemo: isDemo)
         testNotes = TestNoteShelf(isDemo: isDemo)
+        noteSender = TestNoteSender(isDemo: isDemo)
         macLink = health.realArchive.map { MacLink(archive: $0) }
         #if os(iOS)
         morning = MorningCenter(isDemo: isDemo)

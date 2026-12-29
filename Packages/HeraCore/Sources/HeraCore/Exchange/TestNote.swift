@@ -45,7 +45,10 @@ public struct TestNote: Codable, Equatable, Identifiable, Sendable {
     public var files: [String]
     /// Something was drawn on a picture.
     public var isMarked: Bool
+    /// Handed over with everything that belongs to it.
     public var exportedAt: Date?
+    /// The words went to Claude. Pictures and files can't go that way.
+    public var sentAt: Date?
 
     public init(id: UUID = UUID(), text: String = "", writtenAt: Date, place: Place, device: Device, files: [String] = [], isMarked: Bool = false, exportedAt: Date? = nil) {
         self.id = id
@@ -64,7 +67,22 @@ public struct TestNote: Codable, Equatable, Identifiable, Sendable {
     public static let daysAfterExport = 30
 
     /// Opened and closed again without doing anything leaves nothing behind.
-    public var isWorthKeeping: Bool { !trimmed.isEmpty || isMarked || files.contains { $0 != Self.pageFile } }
+    public var isWorthKeeping: Bool { !trimmed.isEmpty || hasOwnFiles }
+
+    /// More than the picture that Hera takes of every page.
+    public var hasOwnFiles: Bool { isMarked || files.contains { $0 != Self.pageFile } }
+
+    /// The words arrived. A note with pictures of its own still waits for the file.
+    public mutating func wasSent(at date: Date) {
+        sentAt = date
+        if !hasOwnFiles { exportedAt = date }
+    }
+
+    /// Whoever changes a note wants to hand it over again.
+    public mutating func isNewAgain() {
+        sentAt = nil
+        exportedAt = nil
+    }
 
     public func isExpired(at now: Date) -> Bool {
         guard let exportedAt else { return false }
@@ -121,9 +139,37 @@ public struct TestNoteBundle: Equatable, Sendable {
 
     /// - Parameter withFiles: names the files next to it. Without them it says how many there are, for a text that travels alone.
     public func text(withFiles: Bool) -> String {
+        ([title()] + notes.enumerated().map { section($0 + 1, $1, withFiles: withFiles) }).joined(separator: "\n\n") + "\n"
+    }
+
+    /// One text to send, and the notes that are in it.
+    public struct Letter: Equatable, Sendable {
+        public let text: String
+        public let notes: [UUID]
+    }
+
+    /// As many letters as it takes. A note is never torn apart; one that alone is too long loses its end and says so.
+    public func letters(longest: Int = TestNoteLine.longestText) -> [Letter] {
+        let head = 80, cut = tr("\n\n(cut off here, all of it is in the exported file)", "\n\n(hier abgeschnitten, ganz in der exportierten Datei)")
+        var groups: [(text: String, notes: [UUID])] = []
+        for (index, note) in notes.enumerated() {
+            var words = section(index + 1, note, withFiles: false)
+            if words.utf16.count > longest - head { words = String(decoding: Array(words.utf16.prefix(longest - head - cut.utf16.count)), as: UTF16.self) + cut }
+            if let last = groups.last, last.text.utf16.count + 2 + words.utf16.count <= longest - head {
+                groups[groups.count - 1] = (last.text + "\n\n" + words, last.notes + [note.id])
+            } else {
+                groups.append((words, [note.id]))
+            }
+        }
+        return groups.enumerated().map { number, group in
+            let part = groups.count == 1 ? "" : tr(", part \(number + 1) of \(groups.count)", ", Teil \(number + 1) von \(groups.count)")
+            return Letter(text: title(part) + "\n\n" + group.text + "\n", notes: group.notes)
+        }
+    }
+
+    private func title(_ part: String = "") -> String {
         let count = notes.count
-        let title = tr("# \(count) test \(count == 1 ? "note" : "notes") on Hera", "# \(count) \(count == 1 ? "Testnotiz" : "Testnotizen") zu Hera")
-        return ([title] + notes.enumerated().map { section($0 + 1, $1, withFiles: withFiles) }).joined(separator: "\n\n") + "\n"
+        return tr("# \(count) test \(count == 1 ? "note" : "notes") on Hera", "# \(count) \(count == 1 ? "Testnotiz" : "Testnotizen") zu Hera") + part
     }
 
     private func section(_ number: Int, _ note: TestNote, withFiles: Bool) -> String {
@@ -140,6 +186,8 @@ public struct TestNoteBundle: Equatable, Sendable {
         var facts = ["\(written.text) \(ClockTime(note.writtenAt, timeZone: timeZone).text)", tr("page ", "Seite ") + note.place.page]
         if let day = note.place.day { facts.append(tr("showing ", "zeigt ") + day.text) }
         facts += ["Hera \(note.device.version)", note.device.model, note.device.system] + note.device.settings
+        // The same note can come twice: as words, and later in a file with its pictures.
+        facts.append(tr("note ", "Notiz ") + String(note.id.uuidString.prefix(8)))
         lines.append(facts.joined(separator: " · "))
         return lines.joined(separator: "\n")
     }

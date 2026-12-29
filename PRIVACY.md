@@ -61,6 +61,9 @@ reads the folder.
   policy](https://www.anthropic.com/legal/privacy).
 - **ElevenLabs.** If you enter your own key and use one of their voices, the spoken text of a session goes to ElevenLabs. Hera adds no
   health values. A session you wrote yourself is sent the way you wrote it. ElevenLabs' own privacy policy applies there.
+- **Test notes to Claude** (test versions only). If you connect a task in your own Claude account, a tap sends the text of your notes to
+  Anthropic, with the page, the time, your device and the version of Hera. Pictures and files don't go along. The token for it is in your
+  iCloud Keychain and can only start that task.
 - **Your Mac.** If you switch it on, the iPhone sends its results to your Mac, encrypted and over your own Wi-Fi, not over the internet.
 - **Sharing with people you invite.** Off until you use it. Then the numbers you choose go through Binisoft's relay, encrypted for each
   person. What that means is below under [Sharing with people you invite](#sharing-with-people-you-invite).
@@ -127,8 +130,8 @@ GDPR). We use nothing of this for advertising and sell nothing.
 
 No health data and no entries that we could read. If you share with somebody, the locked parcels described above lie on our relay, and we
 have no key for them. No other health data and no other entries reach us. Hera has no analytics and sends no reports by herself. The log in
-Hera stays on your device until you copy it. It contains no health values. Test notes with their pictures only go where you send the file
-yourself. If you send it to us, we see what is in it.
+Hera stays on your device until you copy it. It contains no health values. Test notes with their pictures only go where you send them
+yourself. If you send them to us, we see what is in them.
 
 Some things come from Apple: crash reports, if you share them with app developers in the iPhone's settings. While you test Hera through
 TestFlight, Apple also gives Binisoft crash reports, how often you opened the test version and on which device, the feedback you send, and
@@ -236,6 +239,9 @@ ablegen, in der jeweiligen App. Hast du keine davon, liest nur Hera den Ordner.
 - **ElevenLabs.** Trägst du einen eigenen Schlüssel ein und verwendest eine der Stimmen dort, geht der Sprechtext einer Einheit an
   ElevenLabs. Gesundheitswerte fügt Hera nicht hinzu. Eine selbst geschriebene Einheit geht so hin, wie du sie geschrieben hast. Dort gilt
   die Datenschutzerklärung von ElevenLabs.
+- **Testnotizen an Claude** (nur Testversionen). Verbindest du eine Aufgabe in deinem eigenen Claude-Account, schickt ein Tipp den Text
+  deiner Notizen an Anthropic, mit der Seite, der Zeit, deinem Gerät und der Version von Hera. Bilder und Dateien gehen nicht mit. Der
+  Token dafür liegt in deinem iCloud-Schlüsselbund und kann nur diese Aufgabe starten.
 - **Dein Mac.** Schaltest du es ein, schickt das iPhone seine Ergebnisse verschlüsselt über dein eigenes WLAN an deinen Mac, nicht übers
   Internet.
 - **Teilen mit Menschen, die du einlädst.** Aus, bis du es benutzt. Dann gehen die Werte, die du auswählst, für jede Person verschlüsselt
@@ -309,7 +315,7 @@ es unser Interesse, dass das Relay läuft (Art. 6 Abs. 1 lit. f DSGVO). Wir verw
 Keine Gesundheitsdaten und keine Einträge, die wir lesen könnten. Teilst du mit jemandem, liegen auf unserem Relay die verschlossenen Pakete
 von oben, und wir haben keinen Schlüssel dafür. Andere Gesundheitsdaten oder Einträge kommen nicht zu uns. Hera hat keine Analyse und schickt
 von sich aus keine Berichte. Das Protokoll in Hera bleibt auf deinem Gerät, bis du es kopierst. Gesundheitswerte stehen nicht darin.
-Testnotizen mit ihren Bildern gehen nur dorthin, wohin du die Datei selbst schickst. Schickst du sie uns, sehen wir, was darin steht.
+Testnotizen mit ihren Bildern gehen nur dorthin, wohin du sie selbst schickst. Schickst du sie uns, sehen wir, was darin steht.
 
 Manches kommt von Apple: Absturzberichte, wenn du sie in den Einstellungen des iPhones mit App-Entwicklern teilst. Testest du Hera über
 TestFlight, gibt Apple außerdem Absturzberichte an Binisoft weiter, wie oft du die Testversion geöffnet hast und auf welchem Gerät, das

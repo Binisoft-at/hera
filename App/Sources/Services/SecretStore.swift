@@ -12,9 +12,11 @@ enum SecretStore {
         case elevenLabs = "elevenlabs.apiKey"
         /// What iPhone and Mac encrypt Hera Link with.
         case link = "hera.link-key"
+        /// Address and token of the task in the person's Claude account that takes test notes.
+        case notes = "hera.test-notes"
 
-        /// AI keys are the same for every Binisoft app; the link belongs to Hera alone.
-        var isShared: Bool { self != .link }
+        /// AI keys are the same for every Binisoft app; the others belong to Hera alone.
+        var isShared: Bool { self == .claude || self == .elevenLabs }
 
         /// Where the item is kept. After the first come places of earlier versions, which are only read and cleared.
         fileprivate var places: [Place] {
@@ -22,7 +24,7 @@ enum SecretStore {
             // The first is where BinisoftKit's `AIKeychain` keeps it, so one key works in every Binisoft app.
             case .claude: [Place(service: "at.binisoft.ai.anthropic", account: "api-key"), Place(service: "at.binisoft.shared", account: rawValue)]
             case .elevenLabs: [Place(service: "at.binisoft.shared", account: rawValue)]
-            case .link: [Place(service: "at.binisoft.hera", account: rawValue)]
+            case .link, .notes: [Place(service: "at.binisoft.hera", account: rawValue)]
             }
         }
     }

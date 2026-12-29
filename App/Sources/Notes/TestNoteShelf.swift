@@ -29,6 +29,8 @@ final class TestNoteShelf {
     @ObservationIgnored private var hasCleaned = false
 
     var open: [TestNote] { notes.filter { $0.exportedAt == nil } }
+    /// Open ones whose words haven't gone to Claude yet.
+    var unsent: [TestNote] { open.filter { $0.sentAt == nil } }
     var exported: [TestNote] { notes.filter { $0.exportedAt != nil } }
 
     init(isDemo: Bool) {
@@ -176,6 +178,13 @@ final class TestNoteShelf {
     func wereExported(_ ids: [UUID], at date: Date = Date()) {
         for var note in notes where ids.contains(note.id) {
             note.exportedAt = date
+            save(note)
+        }
+    }
+
+    func wereSent(_ ids: [UUID], at date: Date = Date()) {
+        for var note in notes where ids.contains(note.id) {
+            note.wasSent(at: date)
             save(note)
         }
     }

@@ -238,6 +238,7 @@ struct EraseSettingsView: View {
             app.morning.forget()
             #endif
             if !app.store.eraseEverything() { left.append(tr("your entries", "deine Einträge")) }
+            app.noteSender.disconnect()
             if !app.testNotes.removeAll() { left.append(tr("your test notes", "deine Testnotizen")) }
             OpenedFiles.removeAll()
             // Whoever had Hera before she was made for everybody keeps the texts that name the other apps.
