@@ -150,7 +150,7 @@ final class NotesTests: XCTestCase {
         start("-DemoScreen", "recovery")
         XCTAssertTrue(notes.waitForExistence(timeout: 20))
         let before = notes.frame
-        notes.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.4)))
+        notes.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.4)))
         sleep(2)
         let after = notes.frame
         XCTAssertLessThan(after.midX, 100, "\(before) \(after)")
