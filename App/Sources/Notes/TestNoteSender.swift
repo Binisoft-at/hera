@@ -2,125 +2,110 @@ import Foundation
 import Observation
 import BinisoftKit
 import HeraCore
+#if os(iOS)
+import UIKit
+#endif
 
-/// Sends test notes into the person's own Claude account, once they have connected it. Only the words go: the way takes no pictures.
+/// Sends test notes with their pictures to the private repository that a chat with Claude follows, once the person has connected it.
 @MainActor
 @Observable
 final class TestNoteSender {
-    struct Result {
-        var count = 0
-        var problem: String?
-    }
-
     private(set) var isConnected = false
     private(set) var isSending = false
-    /// Where the last notes went.
-    private(set) var lastChat: URL?
+    /// Where the last notes can be seen.
+    private(set) var lastComment: URL?
 
     @ObservationIgnored private let isDemo: Bool
 
-    private static let chatKey = "hera.testNotes.chat"
-
     private static let session: URLSession = {
         let settings = URLSessionConfiguration.ephemeral
-        settings.timeoutIntervalForRequest = 40
+        // For each request without any progress. A video over a slow line may take longer altogether.
+        settings.timeoutIntervalForRequest = 60
         settings.httpShouldSetCookies = false
         settings.httpCookieStorage = nil
         settings.urlCache = nil
         return URLSession(configuration: settings, delegate: NoRedirects(), delegateQueue: nil)
     }()
 
-    init(isDemo: Bool) { self.isDemo = isDemo }
-
-    private var line: TestNoteLine? { SecretStore.data(.notes).flatMap { try? JSONDecoder().decode(TestNoteLine.self, from: $0) } }
-
-    /// The keychain can also bring the connection from the person's other device.
-    func look() {
-        guard !isDemo else { return }
-        isConnected = line != nil
-        lastChat = UserDefaults.standard.url(forKey: Self.chatKey)
+    private static let carrier: TestNoteInbox.Carrier = { request in
+        let (data, response) = try await session.data(for: request)
+        guard let status = (response as? HTTPURLResponse)?.statusCode else { throw URLError(.badServerResponse) }
+        return (status, data)
     }
 
-    func connect(_ line: TestNoteLine) -> Bool {
+    init(isDemo: Bool) { self.isDemo = isDemo }
+
+    private var inbox: TestNoteInbox? { SecretStore.data(.notes).flatMap { try? JSONDecoder().decode(TestNoteInbox.self, from: $0) } }
+
+    /// What is in the keychain can also come from another device or another Binisoft app.
+    func look() {
+        guard !isDemo else { return }
+        isConnected = inbox != nil
+    }
+
+    /// Asks GitHub first, so what is kept is known to work.
+    /// - Returns: nil when it worked, otherwise what to do about it.
+    func connect(_ inbox: TestNoteInbox) async -> String? {
         if !isDemo {
-            guard let data = try? JSONEncoder().encode(line), SecretStore.save(data, .notes) else { return false }
-            forgetChat()
+            do {
+                _ = try await inbox.inbox(Self.carrier)
+            } catch {
+                return explain(error)
+            }
+            guard let data = try? JSONEncoder().encode(inbox), SecretStore.save(data, .notes) else {
+                return tr("The keychain refused it. Try again.", "Der Schlüsselbund hat ihn nicht angenommen. Versuch es noch einmal.")
+            }
         }
         isConnected = true
-        return true
+        return nil
     }
 
     func disconnect() {
-        if !isDemo {
-            SecretStore.delete(.notes)
-            forgetChat()
-        }
+        if !isDemo { SecretStore.delete(.notes) }
         isConnected = false
+        lastComment = nil
     }
 
-    private func forgetChat() {
-        UserDefaults.standard.removeObject(forKey: Self.chatKey)
-        lastChat = nil
-    }
-
-    // MARK: Sending
-
-    /// What has arrived is noted after each letter. If the next one fails, nothing goes out twice.
-    func send(_ shelf: TestNoteShelf) async -> Result {
-        guard !isSending else { return Result() }
+    /// - Returns: nil when all open notes arrived, otherwise what to do about it.
+    func send(_ shelf: TestNoteShelf, log: String) async -> String? {
+        guard !isSending else { return nil }
         isSending = true
         defer { isSending = false }
-        var result = Result()
-        for letter in TestNoteBundle(shelf.unsent, on: Date()).letters() {
-            result.problem = await send(letter.text)
-            if result.problem != nil { break }
-            shelf.wereSent(letter.notes)
-            result.count += letter.notes.count
-        }
-        return result
-    }
-
-    /// nil when it arrived, otherwise what to do about it.
-    private func send(_ text: String) async -> String? {
-        guard !isDemo else { try? await Task.sleep(for: .milliseconds(600)); return nil }
-        guard let line, let body = try? TestNoteLine.body(text) else { isConnected = false; return tr("The connection is missing. Set it up again.", "Die Verbindung fehlt. Richte sie neu ein.") }
-        var call = URLRequest(url: line.url)
-        call.httpMethod = "POST"
-        call.allHTTPHeaderFields = line.headers
-        call.httpBody = body
-        do {
-            let (data, response) = try await Self.session.data(for: call)
-            guard let response = response as? HTTPURLResponse else { return Self.unclear }
-            AppLog.info("Test notes: \(response.statusCode)", category: "notes")
-            return explain(TestNoteLine.answer(status: response.statusCode, retryAfter: response.value(forHTTPHeaderField: "Retry-After"), body: data))
-        } catch {
-            let code = (error as? URLError)?.code
-            AppLog.info("Test notes didn't get through (\(code?.rawValue ?? 0))", category: "notes")
-            return code == .notConnectedToInternet || code == .cannotFindHost || code == .cannotConnectToHost ? tr("You're offline. The notes stay here.", "Du bist offline. Die Notizen bleiben hier.") : Self.unclear
-        }
-    }
-
-    /// The service has no way to notice that something comes twice, so Hera doesn't try again by herself.
-    private static var unclear: String {
-        tr("No answer came back. Look into the chat first, they may have arrived.", "Es kam keine Antwort. Sieh zuerst im Chat nach, vielleicht sind sie angekommen.")
-    }
-
-    private func explain(_ answer: TestNoteLine.Answer) -> String? {
-        switch answer {
-        case .arrived(let chat):
-            if let chat {
-                lastChat = chat
-                UserDefaults.standard.set(chat, forKey: Self.chatKey)
+        let bundle = TestNoteBundle(shelf.open, on: Date()), files = shelf.files(of: bundle)
+        if isDemo {
+            try? await Task.sleep(for: .milliseconds(600))
+        } else {
+            guard let inbox else { isConnected = false; return tr("The connection is missing. Set it up again.", "Die Verbindung fehlt. Richte sie neu ein.") }
+            #if os(iOS)
+            let time = UIApplication.shared.beginBackgroundTask(withName: "Test notes")
+            defer { UIApplication.shared.endBackgroundTask(time) }
+            #endif
+            do {
+                lastComment = try await inbox.send(bundle, log: log, at: Date(), load: { files[$0].flatMap { try? Data(contentsOf: $0) } }, carrier: Self.carrier)
+            } catch {
+                return explain(error)
             }
-            return nil
-        case .wrongToken: return tr("Claude doesn't accept the token. Generate a new one for the task and paste it here.", "Claude nimmt den Token nicht an. Erzeuge für die Aufgabe einen neuen und füge ihn hier ein.")
-        case .noAccess: return tr("Your Claude account has no access to this. It needs a paid plan with Claude Code on the web.", "Dein Claude-Account hat darauf keinen Zugriff. Er braucht ein bezahltes Abo mit Claude Code im Web.")
-        case .taskIsGone: return tr("The task no longer exists in your Claude account.", "Die Aufgabe gibt es in deinem Claude-Account nicht mehr.")
-        case .taskIsPaused: return tr("The task is paused in your Claude account. Switch it on there.", "Die Aufgabe ist in deinem Claude-Account pausiert. Schalte sie dort ein.")
-        case .tooMany(let minutes?): return tr("That was too often. Try again in \(minutes) min.", "Das war zu oft. Versuch es in \(minutes) Min. noch einmal.")
-        case .tooMany: return tr("That was too often. Try again in an hour.", "Das war zu oft. Versuch es in einer Stunde noch einmal.")
-        case .busy: return tr("Claude is busy right now. Try again in a few minutes.", "Claude ist gerade überlastet. Versuch es in ein paar Minuten noch einmal.")
-        case .refused(let status): return tr("Claude didn't accept it (\(status)).", "Claude hat es nicht angenommen (\(status)).")
+            AppLog.info("Test notes sent (\(bundle.notes.count), files: \(files.count))", category: "notes")
+        }
+        // Something typed in the meantime still has to go.
+        shelf.wereExported(bundle.notes.filter { shelf.note($0.id) == $0 }.map(\.id))
+        return nil
+    }
+
+    private func explain(_ error: Error) -> String {
+        let failure = error as? TestNoteInbox.Failure ?? .busy
+        AppLog.info("Test notes not sent (\(failure))", category: "notes")
+        switch failure {
+        case .wrongToken: return tr("GitHub doesn't accept the token. It may have expired. Make a new one and connect again.", "GitHub nimmt den Token nicht an. Vielleicht ist er abgelaufen. Erstelle einen neuen und verbinde noch einmal.")
+        case .noAccess: return tr("The token doesn't reach the repository. It needs “Contents” and “Pull requests” with “Read and write”.", "Der Token kommt nicht an das Repository. Er braucht „Contents“ und „Pull requests“ mit „Read and write“.")
+        case .isPublic: return tr("This repository isn't private. Your pictures can show health values, so nothing was sent.", "Dieses Repository ist nicht privat. Deine Bilder können Gesundheitswerte zeigen, darum wurde nichts gesendet.")
+        case .noInbox: return tr("Hera has no inbox there yet. Ask Claude in the chat to set it up.", "Hera hat dort noch keinen Eingang. Bitte Claude im Chat, ihn anzulegen.")
+        case .tooLarge: return tr("A file is too large for GitHub. Take it out and try again.", "Eine Datei ist zu groß für GitHub. Nimm sie heraus und versuch es noch einmal.")
+        case .tooMany: return tr("That was too often for GitHub. Try again in an hour.", "Das war GitHub zu oft. Versuch es in einer Stunde noch einmal.")
+        case .offline: return tr("No connection to GitHub. The notes stay here.", "Keine Verbindung zu GitHub. Die Notizen bleiben hier.")
+        case .busy: return tr("GitHub has a problem right now. The notes stay here, try again later.", "GitHub hat gerade ein Problem. Die Notizen bleiben hier, versuch es später noch einmal.")
+        case .refused(let status): return tr("GitHub didn't accept it (\(status)). The notes stay here.", "GitHub hat es nicht angenommen (\(status)). Die Notizen bleiben hier.")
+        case .unclear: return tr("The last answer from GitHub got lost. Look into the chat first, the notes may have arrived.", "Die letzte Antwort von GitHub ging verloren. Sieh zuerst im Chat nach, vielleicht sind die Notizen angekommen.")
         }
     }
 

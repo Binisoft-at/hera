@@ -29,8 +29,6 @@ final class TestNoteShelf {
     @ObservationIgnored private var hasCleaned = false
 
     var open: [TestNote] { notes.filter { $0.exportedAt == nil } }
-    /// Open ones whose words haven't gone to Claude yet.
-    var unsent: [TestNote] { open.filter { $0.sentAt == nil } }
     var exported: [TestNote] { notes.filter { $0.exportedAt != nil } }
 
     init(isDemo: Bool) {
@@ -182,11 +180,9 @@ final class TestNoteShelf {
         }
     }
 
-    func wereSent(_ ids: [UUID], at date: Date = Date()) {
-        for var note in notes where ids.contains(note.id) {
-            note.wasSent(at: date)
-            save(note)
-        }
+    /// For files that are read while the app goes on.
+    func files(of bundle: TestNoteBundle) -> [TestNoteBundle.Copy: URL] {
+        Dictionary(uniqueKeysWithValues: bundle.copies.map { ($0, place(of: $0.note).appending(path: $0.file)) })
     }
 
     /// All open notes as one ZIP file, with Hera's log.

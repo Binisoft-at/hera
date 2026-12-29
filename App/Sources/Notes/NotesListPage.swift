@@ -51,7 +51,7 @@ struct NotesListPage: View {
             if TestNoteShelf.isAvailable { button }
             if sender.isConnected { line }
         }
-        .alert(tr("Not everything was sent", "Nicht alles wurde gesendet"), isPresented: Binding { refusal != nil } set: { if !$0 { refusal = nil } }) {} message: { Text(refusal ?? "") }
+        .alert(tr("Not sent", "Nicht gesendet"), isPresented: Binding { refusal != nil } set: { if !$0 { refusal = nil } }) {} message: { Text(refusal ?? "") }
         .task { sender.look() }
         .navigationDestination(for: UUID.self) { NoteEditor(id: $0) }
         .toolbar {
@@ -88,8 +88,8 @@ struct NotesListPage: View {
 
     private var line: some View {
         Section {
-            if let chat = sender.lastChat { Link(destination: chat) { SettingsActionLabel(tr("Open the chat", "Chat öffnen"), symbol: "arrow.up.right.square") } }
-            NavigationLink { NoteLinePage() } label: { SettingsLabel(title: tr("Connection to Claude", "Verbindung zu Claude"), symbol: "link", tint: Palette.label) }
+            if let inbox = sender.lastComment { Link(destination: inbox) { SettingsActionLabel(tr("Look at it on GitHub", "Auf GitHub ansehen"), symbol: "arrow.up.right.square") } }
+            NavigationLink { NoteInboxPage() } label: { SettingsLabel(title: tr("Connection to Claude", "Verbindung zu Claude"), symbol: "link", tint: Palette.label) }
         }
     }
 
@@ -106,24 +106,21 @@ struct NotesListPage: View {
 
     // MARK: Handing over
 
-    /// One tap sends the words. Pictures need the file, because the way to Claude takes nothing but text.
     @ViewBuilder private var handOver: some View {
-        if !shelf.unsent.isEmpty {
-            Section {
-                if sender.isConnected {
-                    Button(action: send) { action(tr("Send to Claude", "An Claude senden"), symbol: "paperplane.fill", isWorking: sender.isSending) }
-                        .disabled(sender.isSending)
-                        .accessibilityIdentifier("testnotes.send")
-                } else {
-                    NavigationLink { NoteLinePage() } label: {
-                        SettingsLabel(title: tr("Send to Claude", "An Claude senden"), symbol: "paperplane.fill", note: tr("Set up once, then one tap is enough", "Einmal einrichten, dann reicht ein Tipp"))
-                    }
-                    .accessibilityIdentifier("testnotes.connect")
+        Section {
+            if sender.isConnected {
+                Button(action: send) { action(tr("Send to Claude", "An Claude senden"), symbol: "paperplane.fill", isWorking: sender.isSending) }
+                    .disabled(sender.isSending)
+                    .accessibilityIdentifier("testnotes.send")
+            } else {
+                NavigationLink { NoteInboxPage() } label: {
+                    SettingsLabel(title: tr("Send to Claude", "An Claude senden"), symbol: "paperplane.fill", note: tr("Set up once, then one tap is enough", "Einmal einrichten, dann reicht ein Tipp"))
                 }
-            } footer: {
-                if sender.isConnected {
-                    SettingsFooter(tr("The text goes to Anthropic, into your own Claude account. Pictures only go with the file.", "Der Text geht an Anthropic, in deinen eigenen Claude-Account. Bilder gehen nur mit der Datei."))
-                }
+                .accessibilityIdentifier("testnotes.connect")
+            }
+        } footer: {
+            if sender.isConnected {
+                SettingsFooter(tr("Texts, pictures and Hera's log go to your private repository on GitHub. The chat with Claude reads them there.", "Texte, Bilder und Heras Protokoll gehen in dein privates Repository auf GitHub. Dort liest sie der Chat mit Claude."))
             }
         }
         Section {
@@ -146,16 +143,15 @@ struct NotesListPage: View {
         }
     }
 
+    private var log: String { AppLog.exportText(appName: AppInfo.name, mode: app.mode) }
+
     private func send() {
         Task {
-            let result = await sender.send(shelf)
-            let sent = result.count == 1 ? tr("1 note sent", "1 Notiz gesendet") : tr("\(result.count) notes sent", "\(result.count) Notizen gesendet")
-            if let problem = result.problem {
-                refusal = result.count == 0 ? problem : sent + ". " + problem
-            } else if shelf.open.contains(where: { $0.sentAt != nil }) {
-                toasts.show(sent + tr(", pictures are still here", ", Bilder sind noch hier"), symbol: "checkmark.circle.fill")
+            let count = shelf.open.count
+            if let problem = await sender.send(shelf, log: log) {
+                refusal = problem
             } else {
-                toasts.show(sent, symbol: "checkmark.circle.fill")
+                toasts.show(count == 1 ? tr("1 note sent", "1 Notiz gesendet") : tr("\(count) notes sent", "\(count) Notizen gesendet"), symbol: "checkmark.circle.fill")
             }
         }
     }
@@ -164,7 +160,7 @@ struct NotesListPage: View {
         isExporting = true
         Task {
             defer { isExporting = false }
-            do { export = try await shelf.export(log: AppLog.exportText(appName: AppInfo.name, mode: app.mode)) } catch { failed(error) }
+            do { export = try await shelf.export(log: log) } catch { failed(error) }
         }
     }
 
@@ -211,7 +207,7 @@ private struct NoteRow: View {
                 let isEmpty = note.text.allSatisfy(\.isWhitespace)
                 Text(isEmpty ? tr("Without words", "Ohne Text") : note.text).foregroundStyle(isEmpty ? Palette.label : Palette.text).lineLimit(3)
                 HStack(spacing: Space.small) {
-                    Text("\(note.place.title) · \(CircleTexts.ago(note.writtenAt, now: Date()))" + (note.sentAt != nil && note.exportedAt == nil ? tr(" · text sent", " · Text gesendet") : ""))
+                    Text("\(note.place.title) · \(CircleTexts.ago(note.writtenAt, now: Date()))")
                     if note.files.count > 1 { Label("\(note.files.count)", systemImage: "paperclip").labelStyle(.titleAndIcon).accessibilityLabel(tr("\(note.files.count) files", "\(note.files.count) Dateien")) }
                 }
                 .font(.footnote)

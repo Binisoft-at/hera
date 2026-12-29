@@ -61,9 +61,12 @@ reads the folder.
   policy](https://www.anthropic.com/legal/privacy).
 - **ElevenLabs.** If you enter your own key and use one of their voices, the spoken text of a session goes to ElevenLabs. Hera adds no
   health values. A session you wrote yourself is sent the way you wrote it. ElevenLabs' own privacy policy applies there.
-- **Test notes to Claude** (test versions only). If you connect a task in your own Claude account, a tap sends the text of your notes to
-  Anthropic, with the page, the time, your device and the version of Hera. Pictures and files don't go along. The token for it is in your
-  iCloud Keychain and can only start that task.
+- **Test notes to Claude** (test versions only). If you connect a private repository on GitHub, a tap sends your notes there: texts,
+  pictures and files, the page, the time, your device, the version of Hera and her log. The pictures can show your health values. GitHub is a
+  company in the USA with [its own terms](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+  Whoever may open the repository can see everything in it, and a chat with Claude that follows it reads it, so it reaches Anthropic too. It
+  stays there until you delete the repository. Hera doesn't send to a public one. The token is in your iCloud Keychain, only opens what you
+  allowed on GitHub, and your other Binisoft apps use it too.
 - **Your Mac.** If you switch it on, the iPhone sends its results to your Mac, encrypted and over your own Wi-Fi, not over the internet.
 - **Sharing with people you invite.** Off until you use it. Then the numbers you choose go through Binisoft's relay, encrypted for each
   person. What that means is below under [Sharing with people you invite](#sharing-with-people-you-invite).
@@ -239,9 +242,13 @@ ablegen, in der jeweiligen App. Hast du keine davon, liest nur Hera den Ordner.
 - **ElevenLabs.** Trägst du einen eigenen Schlüssel ein und verwendest eine der Stimmen dort, geht der Sprechtext einer Einheit an
   ElevenLabs. Gesundheitswerte fügt Hera nicht hinzu. Eine selbst geschriebene Einheit geht so hin, wie du sie geschrieben hast. Dort gilt
   die Datenschutzerklärung von ElevenLabs.
-- **Testnotizen an Claude** (nur Testversionen). Verbindest du eine Aufgabe in deinem eigenen Claude-Account, schickt ein Tipp den Text
-  deiner Notizen an Anthropic, mit der Seite, der Zeit, deinem Gerät und der Version von Hera. Bilder und Dateien gehen nicht mit. Der
-  Token dafür liegt in deinem iCloud-Schlüsselbund und kann nur diese Aufgabe starten.
+- **Testnotizen an Claude** (nur Testversionen). Verbindest du ein privates Repository auf GitHub, schickt ein Tipp deine Notizen dorthin:
+  Texte, Bilder und Dateien, die Seite, die Zeit, dein Gerät, die Version von Hera und ihr Protokoll. Die Bilder können deine
+  Gesundheitswerte zeigen. GitHub ist eine Firma in den USA mit [eigenen
+  Regeln](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) (Englisch). Wer das Repository öffnen
+  darf, sieht alles darin, und ein Chat mit Claude, der ihm folgt, liest es. So kommt es auch zu Anthropic. Es bleibt dort, bis du das
+  Repository löschst. An ein öffentliches schickt Hera nichts. Der Token liegt in deinem iCloud-Schlüsselbund, öffnet nur, was du auf GitHub
+  erlaubt hast, und deine anderen Apps von Binisoft benutzen ihn mit.
 - **Dein Mac.** Schaltest du es ein, schickt das iPhone seine Ergebnisse verschlüsselt über dein eigenes WLAN an deinen Mac, nicht übers
   Internet.
 - **Teilen mit Menschen, die du einlädst.** Aus, bis du es benutzt. Dann gehen die Werte, die du auswählst, für jede Person verschlüsselt

@@ -124,7 +124,7 @@ bar says so until it was opened.
 | Sleep numbers from Serena | read from her file in the shared App Group, kept in the device-only database (`local.serena.nights`), excluded from backup, not in the export | Only as part of the finished nights, like the scores |
 | The message about the night | made on the iPhone, a local notification; iOS shows it on the watch too. What is remembered about it (day, time, what gave it away) has no health value | No |
 | Files of the other apps | shared App Group, read only; kept as `FactRow`, because they disappear after 62 days | Not from Hera |
-| Test notes with their pictures and files | `TestNotes/<id>/` in the app's Application Support, excluded from backup. Exported ones go after 30 days | As the ZIP file or the text the person hands over. The words alone to a task in the person's own Claude account, once connected |
+| Test notes with their pictures and files | `TestNotes/<id>/` in the app's Application Support, excluded from backup. Exported ones go after 30 days | As the ZIP file or the text the person hands over. Once connected, with one tap to the person's private repository on GitHub |
 | Address and token of that task | iCloud Keychain (`SecretStore.notes`), Hera only | Only to `api.anthropic.com` |
 | Claude and ElevenLabs keys | iCloud Keychain (shared access group) | Only to the service they belong to |
 
@@ -237,10 +237,12 @@ App Store.
 - `TestNoteShelf` writes with every letter. An untouched note leaves nothing behind.
 - The export is one ZIP file: `Testnotizen.md` (oldest first, with page, day, version, device), the pictures by number, `Protokoll.txt` (the
   log). Only after it really went somewhere do the notes count as exported.
-- **Send to Claude** (`TestNoteLine`, `TestNoteSender`): `POST …/routines/<task>/fire` with the token the person made for one scheduled task.
-  It takes text only, 65,536 characters at most (`letters()` splits), 30 times an hour, and nothing notices duplicates. So each letter is
-  ticked off as soon as it arrived, and after a silence Hera doesn't try again by herself. A note with pictures of its own stays open until
-  the file was exported. Whether a new chat begins is up to the task. The service calls itself experimental.
+- **Send to Claude** (`TestNoteInbox`, `TestNoteSender`): the way all Binisoft apps share. One private repository, for each app a branch
+  `inbox-<app>` with an open pull request that the app's chat follows. One tap is one commit (`hera/<yyyy-MM-dd-HHmmss>/` with `notes.md`,
+  the pictures and `log.txt`) and then one comment, first line `<!-- binisoft-test-notes v1 app=hera -->`. Hera asks each time whether the
+  repository is private and sends nothing otherwise. Nobody is told before the comment, so a failed attempt can start again; if the answer to
+  the comment gets lost, she looks whether it is there. Repository and token are one keychain item in the shared group
+  (`at.binisoft.test-notes`, `github`), so they are entered once for all apps.
 - The page is noted with its name in the code (`AppPlace`, "metric:recovery"), never with something typed, such as a question to Hera.
 - Pictures are written anew as JPEG with 2,000 pixels at most, so no place or time of a photo comes along.
 
