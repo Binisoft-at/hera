@@ -46,6 +46,9 @@ enum TestPicture {
     /// In pixels. Enough to read every word of an iPhone's screen.
     static let longest: CGFloat = 2_000
 
+    /// Every picture in a note except one that moves (GIF).
+    static func isJPEG(_ file: String) -> Bool { file.lowercased().hasSuffix(".jpg") }
+
     /// Written anew, so nothing of the original comes along but what can be seen.
     static func jpeg(_ data: Data) -> Data? { CGImageSourceCreateWithData(data as CFData, nil).flatMap { image($0, longest: longest) }.flatMap(jpeg) }
 

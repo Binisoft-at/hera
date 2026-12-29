@@ -220,7 +220,9 @@ extension HeraStore {
     // MARK: Goals, experiments, own sessions
 
     private func plan(_ kind: String, _ key: String) -> PlanRecord? {
-        let known = fetch(#Predicate<PlanRecord> { $0.kindRaw == kind && $0.key == key && $0.deletedAt == nil }, sortBy: [SortDescriptor(\.modifiedAt, order: .reverse)])
+        // In two steps, because in one the compiler needs too long for it on a slow Mac.
+        let same = #Predicate<PlanRecord> { $0.kindRaw == kind && $0.key == key && $0.deletedAt == nil }
+        let known = fetch(same, sortBy: [SortDescriptor(\PlanRecord.modifiedAt, order: .reverse)])
         known.dropFirst().forEach { $0.moveToTrash() }
         return known.first
     }
