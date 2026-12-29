@@ -58,7 +58,10 @@ struct TabPage: View {
                     .titleColour(isInSheet: app.isSandbox)
                     #if os(macOS)
                     // There the bar belongs to the page that is open.
-                    .toolbar { WorkSignItem(isShown: app.workSignal.isShown) }
+                    .toolbar {
+                        WorkSignItem(isShown: app.workSignal.isShown)
+                        if !app.isSandbox { NotesToolbarButton() }
+                    }
                     #endif
             }
             // Only the tour shows these pages in a sheet.

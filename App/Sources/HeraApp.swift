@@ -101,7 +101,7 @@ struct HeraCommands: Commands {
 
     private var target: AppModel { app.commandTarget }
     /// ⌘ with an arrow moves the cursor in a text. A menu command would take it away and turn the page behind the sheet instead.
-    private var isTyping: Bool { target.buddy.isInputOpen || target.sheet != nil }
+    private var isTyping: Bool { target.buddy.isInputOpen || target.sheet != nil || app.testNotes.isOnScreen }
     /// It comes only once, and a command would close it.
     private var isWelcome: Bool { target.sheet == .welcome }
 

@@ -20,6 +20,8 @@ final class TestNoteShelf {
 
     /// The newest first.
     private(set) var notes: [TestNote] = []
+    /// The notes lie on top of the app, or in their window on the Mac.
+    var isOnScreen = false
 
     /// Opened, and nothing in them yet.
     @ObservationIgnored private var begun: [UUID: TestNote] = [:]

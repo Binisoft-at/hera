@@ -77,18 +77,21 @@ struct NotesToolbarButton: ToolbarContent {
     @AppStorage(TestNoteShelf.buttonKey) private var showsButton = true
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            if let desk, showsButton, TestNoteShelf.isShown(desk.app.launch) {
+        // Without a button there must be no item either, because an empty one leaves a hole in the bar.
+        if let desk, showsButton, TestNoteShelf.isShown(desk.app.launch) {
+            ToolbarItem(placement: .primaryAction) {
                 Button(tr("New test note", "Neue Testnotiz"), systemImage: "note.text.badge.plus") { desk.write(openWindow) }
                     .help(tr("Write a test note about this page", "Testnotiz zu dieser Seite schreiben"))
-                    .task {
-                        guard let screen = TestNoteShelf.demoScreen(desk.app.launch), !desk.isOpen else { return }
-                        try? await Task.sleep(for: .seconds(3))
-                        desk.openDemo(screen)
-                        openWindow(id: NotesScene.id)
-                    }
+                    .task { await openDemo(desk) }
             }
         }
+    }
+
+    private func openDemo(_ desk: NotesDesk) async {
+        guard let screen = TestNoteShelf.demoScreen(desk.app.launch), !desk.isOpen else { return }
+        try? await Task.sleep(for: .seconds(3))
+        desk.openDemo(screen)
+        openWindow(id: NotesScene.id)
     }
 }
 

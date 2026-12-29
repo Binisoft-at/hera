@@ -46,12 +46,14 @@ final class NotesDesk {
 
     private func open() {
         app.testNotes.load()
+        app.testNotes.isOnScreen = true
         isOpen = true
         onOpen()
     }
 
     func closed() {
         isOpen = false
+        app.testNotes.isOnScreen = false
         app.testNotes.tidy()
         path = []
         onClose()
