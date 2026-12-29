@@ -69,7 +69,7 @@ final class NotesTests: XCTestCase {
         copy.tap()
         sleep(1)
         picture("exported")
-        XCTAssertTrue(any("Exported", "Exportiert", "EXPORTED", "EXPORTIERT").waitForExistence(timeout: 5), "not marked as exported")
+        XCTAssertTrue(any("Handed over", "Weitergegeben", "HANDED OVER", "WEITERGEGEBEN").waitForExistence(timeout: 5), "not marked as exported")
         sleep(2)
         picture("exported-later")
     }
@@ -188,6 +188,41 @@ final class NotesTests: XCTestCase {
         sleep(2)
         picture("marked")
         XCTAssertTrue(containing("Ohne Text").exists || containing("Without words").exists, "the marked note is gone")
+    }
+
+    /// Connect once, then one tap sends. Notes with a picture of their own wait for the file.
+    func testSend() {
+        start("-DemoScreen", "testnotes")
+        let connect = app.descendants(matching: .any)["testnotes.connect"].firstMatch
+        XCTAssertTrue(connect.waitForExistence(timeout: 20), "no way to connect")
+        picture("before")
+        connect.tap()
+        sleep(2)
+        picture("connect")
+        let address = app.descendants(matching: .any)["testnotes.address"].firstMatch
+        for _ in 0..<4 where !(address.exists && address.isHittable) { app.swipeUp() }
+        address.tap()
+        app.typeText("https://api.anthropic.com/v1/claude_code/routines/trig_01MADEUP99/fire")
+        let save = app.descendants(matching: .any)["testnotes.save"].firstMatch
+        if !save.isHittable { app.swipeUp() }
+        save.tap()
+        sleep(1)
+        picture("token-missing")
+        XCTAssertTrue(containing("Es fehlt der Token").exists || containing("The token is missing").exists, "doesn't say what is missing")
+        let token = app.descendants(matching: .any)["testnotes.token"].firstMatch
+        token.tap()
+        app.typeText("sk-ant-oat01-made-up-for-a-test")
+        if !save.isHittable { app.swipeUp() }
+        save.tap()
+        sleep(2)
+        picture("connected")
+        let send = app.descendants(matching: .any)["testnotes.send"].firstMatch
+        XCTAssertTrue(send.waitForExistence(timeout: 5), "no button to send")
+        send.tap()
+        sleep(2)
+        picture("sent")
+        XCTAssertFalse(send.exists, "still something to send")
+        XCTAssertTrue(any("Handed over", "Weitergegeben", "HANDED OVER", "WEITERGEGEBEN").exists, "not marked")
     }
 
     /// Hidden in the list, still to be reached from the settings.
