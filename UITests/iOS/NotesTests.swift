@@ -66,8 +66,10 @@ final class NotesTests: XCTestCase {
         app.descendants(matching: .any)["testnotes.export"].firstMatch.tap()
         sleep(5)
         picture("share")
-        let copy = any("Copy", "Kopieren")
+        // The symbol in Hera's own list below the share sheet is called "Copy" too.
+        let copy = app.descendants(matching: .any).matching(NSPredicate(format: "label IN {'Copy', 'Kopieren'} AND identifier != 'doc.on.doc'")).firstMatch
         XCTAssertTrue(copy.waitForExistence(timeout: 10), "no share sheet")
+        print("COPY \(copy.debugDescription.prefix(300))")
         copy.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         sleep(2)
         picture("exported")
@@ -200,26 +202,28 @@ final class NotesTests: XCTestCase {
         XCTAssertTrue(text.waitForExistence(timeout: 10), "not to be tapped any more")
         sleep(2)
         button("Picture of the page", "Bild der Seite").tap()
-        let pencil = button("Markup", "Markieren", "markup", "Markierung", "Edit", "Bearbeiten")
-        XCTAssertTrue(pencil.waitForExistence(timeout: 30), "no pencil")
-        picture("preview")
-        if !pencil.exists { print("PREVIEW \(app.debugDescription)") }
-        if pencil.exists {
-            pencil.tap()
-            sleep(2)
-            let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4))
-            middle.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)))
-            sleep(1)
-            picture("drawn")
+        let drawing = app.descendants(matching: .any)["testnotes.drawing"].firstMatch
+        XCTAssertTrue(drawing.waitForExistence(timeout: 10), "no page to draw on")
+        sleep(1)
+        picture("drawing")
+        let bar = app.navigationBars.matching(NSPredicate(format: "identifier IN {'Zeichnen', 'Draw'}")).firstMatch
+        let undo = bar.buttons.matching(NSPredicate(format: "label IN {'Widerrufen', 'Undo'}")).firstMatch
+        XCTAssertFalse(undo.isEnabled, "something to undo before anything was drawn")
+        func draw(_ from: (Double, Double), _ to: (Double, Double)) {
+            drawing.coordinate(withNormalizedOffset: CGVector(dx: from.0, dy: from.1))
+                .press(forDuration: 0.05, thenDragTo: drawing.coordinate(withNormalizedOffset: CGVector(dx: to.0, dy: to.1)))
         }
-        button("Done", "Fertig", "Close", "Schließen").tap()
+        draw((0.1, 0.2), (0.5, 0.3))
+        draw((0.2, 0.6), (0.9, 0.9))
+        XCTAssertTrue(undo.isEnabled, "nothing drawn")
+        picture("drawn")
+        undo.tap()
+        sleep(1)
+        picture("undone")
+        XCTAssertTrue(undo.isEnabled, "one undo takes both lines")
+        bar.buttons.matching(NSPredicate(format: "label IN {'Fertig', 'Done'}")).firstMatch.tap()
         sleep(3)
         picture("after")
-        if !text.isHittable {
-            button("Done", "Fertig", "Close", "Schließen").tap()
-            sleep(3)
-            picture("after-2")
-        }
         XCTAssertTrue(text.exists, "the note is gone")
         // Only drawn on and without words: it stays.
         button("Done", "Fertig").tap()
@@ -262,7 +266,7 @@ final class NotesTests: XCTestCase {
         picture("sent")
         XCTAssertFalse(send.exists, "still something to send")
         XCTAssertTrue(any("Handed over", "Weitergegeben", "HANDED OVER", "WEITERGEGEBEN").exists, "not marked")
-        let line = containing("Verbindung zu Claude").exists ? containing("Verbindung zu Claude") : containing("Connection to Claude")
+        let line = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Verbindung zu Claude' OR label CONTAINS 'Connection to Claude'")).firstMatch
         for _ in 0..<4 where !(line.exists && line.isHittable) { app.swipeUp() }
         line.tap()
         sleep(2)
