@@ -15,6 +15,10 @@ struct NoteEditor: View {
     @State private var picked: [PhotosPickerItem] = []
     @State private var isChoosingFile = false
     @State private var shown: URL?
+    #if os(iOS)
+    private struct Drawing: Identifiable { let id: URL }
+    @State private var drawing: Drawing?
+    #endif
     /// Raised when a picture was drawn on.
     @State private var version = 0
     @FocusState private var isWriting: Bool
@@ -33,10 +37,9 @@ struct NoteEditor: View {
         }
         #if os(iOS)
         .scrollDismissesKeyboard(.interactively)
-        .modifier(PictureMarking(file: $shown) { mark($0) })
-        #else
-        .quickLookPreview($shown)
+        .fullScreenCover(item: $drawing) { picture in PictureMarking(file: picture.id, changed: wasDrawnOn).tint(Palette.accent).appearanceFromSettings() }
         #endif
+        .quickLookPreview($shown)
         .navigationTitle(tr("Test note", "Testnotiz"))
         .inlineNavigationTitle()
         .toolbar {
@@ -108,7 +111,7 @@ struct NoteEditor: View {
             .scrollIndicators(.never)
             .padding(.horizontal, -Space.page)
             #if os(iOS)
-            if note.files.contains(where: TestNote.isPicture) {
+            if note.files.contains(where: TestPicture.isJPEG) {
                 Text(tr("Tap a picture to draw on it.", "Tippe auf ein Bild, um darauf zu zeichnen.")).font(.footnote).foregroundStyle(Palette.label)
             }
             #endif
@@ -117,7 +120,7 @@ struct NoteEditor: View {
 
     private func tile(_ file: String, of note: TestNote) -> some View {
         let url = shelf.url(of: file, in: note), name = file == TestNote.pageFile ? tr("Picture of the page", "Bild der Seite") : file
-        return Button { shown = url } label: {
+        return Button { open(url) } label: {
             if TestNote.isPicture(file) {
                 NotePicture(file: url, size: CGSize(width: 104, height: 150), version: version)
             } else {
@@ -139,6 +142,16 @@ struct NoteEditor: View {
             .buttonStyle(.plain)
             .accessibilityLabel(tr("Remove \(name)", "\(name) entfernen"))
         }
+    }
+
+    private func open(_ file: URL) {
+        #if os(iOS)
+        if TestPicture.isJPEG(file.lastPathComponent) {
+            drawing = Drawing(id: file)
+            return
+        }
+        #endif
+        shown = file
     }
 
     private var adding: some View {
@@ -167,66 +180,10 @@ struct NoteEditor: View {
         }
     }
 
-    private func mark(_ file: URL) {
+    private func wasDrawnOn() {
         version += 1
         note?.isMarked = true
         // A picture that was marked before changes nothing else in the note, and so it would stay among the exported ones.
         note?.exportedAt = nil
     }
 }
-
-#if os(iOS)
-/// The system's own preview, with its pencil for pictures. What is drawn goes straight into the file.
-private struct PictureMarking: ViewModifier {
-    @Binding var file: URL?
-    let changed: (URL) -> Void
-
-    func body(content: Content) -> some View { content.background(MarkingHost(file: $file, changed: changed).accessibilityHidden(true)) }
-}
-
-private struct MarkingHost: UIViewControllerRepresentable {
-    @Binding var file: URL?
-    let changed: (URL) -> Void
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeUIViewController(context: Context) -> UIViewController {
-        let host = UIViewController()
-        host.view.backgroundColor = .clear
-        host.view.isUserInteractionEnabled = false
-        return host
-    }
-
-    func updateUIViewController(_ host: UIViewController, context: Context) {
-        let coordinator = context.coordinator
-        coordinator.changed = changed
-        coordinator.closed = { file = nil }
-        guard let file, coordinator.file != file else { return }
-        coordinator.file = file
-        let preview = QLPreviewController()
-        preview.dataSource = coordinator
-        preview.delegate = coordinator
-        Task { @MainActor in host.present(preview, animated: true) }
-    }
-
-    final class Coordinator: NSObject, QLPreviewControllerDataSource, QLPreviewControllerDelegate {
-        var file: URL?
-        var changed: (URL) -> Void = { _ in }
-        var closed: () -> Void = {}
-
-        func numberOfPreviewItems(in controller: QLPreviewController) -> Int { file == nil ? 0 : 1 }
-        func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> any QLPreviewItem { (file ?? URL(filePath: "/")) as NSURL }
-
-        func previewController(_ controller: QLPreviewController, editingModeFor item: any QLPreviewItem) -> QLPreviewItemEditingMode {
-            TestNote.isPicture(file?.lastPathComponent ?? "") ? .updateContents : .disabled
-        }
-
-        func previewController(_ controller: QLPreviewController, didUpdateContentsOf item: any QLPreviewItem) { if let file { changed(file) } }
-
-        func previewControllerDidDismiss(_ controller: QLPreviewController) {
-            file = nil
-            closed()
-        }
-    }
-}
-#endif

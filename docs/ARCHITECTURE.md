@@ -244,7 +244,8 @@ App Store.
   the comment gets lost, she looks whether it is there. Repository and token are one keychain item in the shared group
   (`at.binisoft.test-notes`, `github`), so they are entered once for all apps.
 - The page is noted with its name in the code (`AppPlace`, "metric:recovery"), never with something typed, such as a question to Hera.
-- Pictures are written anew as JPEG with 2,000 pixels at most, so no place or time of a photo comes along.
+- Pictures are written anew as JPEG with 2,000 pixels at most, so no place or time of a photo comes along. A GIF stays as it is.
+- On the iPhone a tap on a picture opens `PictureMarking`, where a finger draws on it. "Done" writes the lines into the file.
 
 ## Changing the synced models
 

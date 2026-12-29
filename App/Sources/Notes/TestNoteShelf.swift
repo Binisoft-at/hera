@@ -121,9 +121,9 @@ final class TestNoteShelf {
     }
 
     /// A picture from anywhere, made small enough for a chat and without the place where it was taken.
-    func add(picture data: Data, to note: inout TestNote) throws {
+    func add(picture data: Data, called title: String = tr("Picture", "Bild"), to note: inout TestNote) throws {
         guard let small = TestPicture.jpeg(data) else { throw Failure.unreadable }
-        let name = note.name(for: tr("Picture", "Bild") + ".jpg")
+        let name = note.name(for: title + ".jpg")
         try small.write(to: url(of: name, in: note), options: .atomic)
         note.files.append(name)
     }
@@ -132,6 +132,10 @@ final class TestNoteShelf {
         let isBorrowed = source.startAccessingSecurityScopedResource()
         defer { if isBorrowed { source.stopAccessingSecurityScopedResource() } }
         guard try source.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0 <= Self.largestFile else { throw Failure.tooLarge }
+        // A photo knows where it was taken, no matter which way it comes in. A GIF would stop moving.
+        if TestNote.isPicture(source.lastPathComponent), source.pathExtension.lowercased() != "gif" {
+            return try add(picture: Data(contentsOf: source), called: source.deletingPathExtension().lastPathComponent, to: &note)
+        }
         let name = note.name(for: source.lastPathComponent)
         try FileManager.default.copyItem(at: source, to: url(of: name, in: note))
         note.files.append(name)
