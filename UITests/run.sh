@@ -33,5 +33,10 @@ if [ -n "$zip" ]; then
   cp "$work"/zip/*/*.md "$shots/notes-text.txt"; cp "$work"/zip/*/*page.jpg "$shots/"; head -40 "$work"/zip/*/Protokoll.txt > "$shots/notes-log.txt"
 fi
 [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ] || try notes-mac -scheme NotesUIMac -destination "platform=macOS"
+# Why Hera ended, if she did.
+sleep 20
+find ~/Library/Logs/DiagnosticReports "$HOME/Library/Logs/CoreSimulator/$id" -name "Hera*" 2>/dev/null | while read -r file; do head -c 400000 "$file" > "$shots/crash-$(basename "$file").txt"; done
+xcrun simctl spawn "$id" log show --last 60m --style compact --predicate 'process == "Hera" AND (messageType == fault OR messageType == error OR eventMessage CONTAINS "Terminating app" OR eventMessage CONTAINS "Fatal")' 2>/dev/null | cut -c1-600 | grep -vE "CFNetwork|nw_|Metal" | tail -400 > "$shots/notes-faults.txt"
+xcrun simctl spawn "$id" log show --last 60m --style compact --predicate 'eventMessage CONTAINS "at.binisoft.hera" AND (eventMessage CONTAINS "exited" OR eventMessage CONTAINS "crash" OR eventMessage CONTAINS "termination" OR eventMessage CONTAINS "killed")' 2>/dev/null | cut -c1-600 | tail -60 > "$shots/notes-ends.txt"
 find "$shots" -name "ui-*.png" -exec sips -Z 1400 {} \; > /dev/null 2>&1
 ls "$shots"

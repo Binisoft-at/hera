@@ -7,7 +7,9 @@ final class NotesTests: XCTestCase {
     override func setUp() { continueAfterFailure = true }
 
     private func start(_ arguments: String...) {
-        app.launchArguments = ["-Demo", "-DemoNotes", "YES"] + arguments
+        // The test that hides the button must not hide it from the others.
+        let shows = name.contains("testHide") ? [] : ["-hera.testNotes.button", "YES"]
+        app.launchArguments = ["-Demo", "-DemoNotes", "YES"] + shows + arguments
         app.launch()
         sleep(6)
     }
@@ -72,6 +74,44 @@ final class NotesTests: XCTestCase {
         XCTAssertTrue(any("Handed over", "Weitergegeben", "HANDED OVER", "WEITERGEGEBEN").waitForExistence(timeout: 5), "not marked as exported")
         sleep(2)
         picture("exported-later")
+    }
+
+    /// The way everybody goes: write, done.
+    func testACloseWithText() {
+        start("-DemoScreen", "settings")
+        XCTAssertTrue(notes.waitForExistence(timeout: 30), "no button")
+        notes.tap()
+        sleep(3)
+        app.typeText("Mit Text")
+        button("Done", "Fertig").tap()
+        sleep(6)
+        picture("closed")
+        XCTAssertEqual(app.state, .runningForeground, "Hera ended")
+        XCTAssertTrue(notes.exists, "no button afterwards")
+    }
+
+    /// Swiped away with the keyboard up.
+    func testASwipeWithText() {
+        start("-DemoScreen", "settings")
+        XCTAssertTrue(notes.waitForExistence(timeout: 30), "no button")
+        notes.tap()
+        sleep(3)
+        app.typeText("Gewischt")
+        picture("written")
+        let bar = app.navigationBars["Testnotiz"].firstMatch
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        sleep(6)
+        picture("swiped")
+        XCTAssertEqual(app.state, .runningForeground, "Hera ended")
+        XCTAssertTrue(notes.exists, "no button afterwards")
+    }
+
+    /// Nobody touches anything for as long as the other test took when Hera ended.
+    func testAWaiting() {
+        start("-DemoScreen", "home")
+        for _ in 0..<12 where app.state == .runningForeground { sleep(15) }
+        picture("waited")
+        XCTAssertEqual(app.state, .runningForeground, "Hera ended")
     }
 
     /// Touches beside the button reach the app, an empty note leaves nothing, and swiping down keeps what was written.
@@ -208,9 +248,7 @@ final class NotesTests: XCTestCase {
         picture("token-missing")
         XCTAssertTrue(containing("Es fehlt der Token").exists || containing("The token is missing").exists, "doesn't say what is missing")
         token.tap()
-        app.typeText("github_pat_madeUpForATest0000000000")
-        if !save.isHittable { app.swipeUp() }
-        save.tap()
+        app.typeText("github_pat_madeUpForATest0000000000\n")
         sleep(2)
         picture("connected")
         let send = app.descendants(matching: .any)["testnotes.send"].firstMatch
