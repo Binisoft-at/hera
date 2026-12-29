@@ -11,6 +11,7 @@ struct NoteInboxPage: View {
     @State private var token = ""
     @State private var problem: String?
     @State private var isAsking = false
+    @FocusState private var isTyping: Bool
 
     private var sender: TestNoteSender { app.noteSender }
     private var toasts: ToastCenter { desk?.toasts ?? app.toasts }
@@ -34,9 +35,15 @@ struct NoteInboxPage: View {
             Section {
                 TextField("Repository", text: $repository, prompt: Text(verbatim: TestNoteInbox.usualRepository).foregroundStyle(Palette.axis))
                     .plainTyping()
+                    .focused($isTyping)
                     .accessibilityIdentifier("testnotes.repository")
                 SecureField("Token", text: $token, prompt: Text(verbatim: "github_pat_…").foregroundStyle(Palette.axis))
                     .plainTyping()
+                    .focused($isTyping)
+                    .submitLabel(.go)
+                    .onSubmit(connect)
+                    // Pasted, so there is nothing left to type, and the keyboard would only lie on the button.
+                    .onChange(of: token) { old, new in if new.count > old.count + 1, inbox != nil { isTyping = false } }
                     .accessibilityIdentifier("testnotes.token")
                 Button(action: connect) {
                     HStack(spacing: Space.small) {
@@ -67,7 +74,11 @@ struct NoteInboxPage: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var inbox: TestNoteInbox? { try? TestNoteInbox.read(repository: repository, token: token).get() }
+
     private func connect() {
+        guard !isAsking else { return }
+        isTyping = false
         switch TestNoteInbox.read(repository: repository, token: token) {
         case .success(let inbox):
             problem = nil
