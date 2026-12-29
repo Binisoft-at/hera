@@ -21,6 +21,18 @@ struct NotesSheet: View {
     }
 }
 
+private struct NotesPageView: View {
+    let page: NotesPage
+
+    var body: some View {
+        switch page {
+        // With its own identity: on the Mac ⌥⌘N begins a note while another one is open, and it would go on with that one's text.
+        case .note(let id): NoteEditor(id: id).id(id)
+        case .connection: NoteInboxPage()
+        }
+    }
+}
+
 /// All notes, and the way out for them: one file with everything, or the text alone.
 struct NotesListPage: View {
     @Environment(AppModel.self) private var app
@@ -53,10 +65,9 @@ struct NotesListPage: View {
         }
         .alert(tr("Not sent", "Nicht gesendet"), isPresented: Binding { refusal != nil } set: { if !$0 { refusal = nil } }) {} message: { Text(refusal ?? "") }
         .task { sender.look() }
-        // With its own identity: on the Mac ⌥⌘N begins a note while another one is open, and it would go on with that one's text.
-        .navigationDestination(for: UUID.self) { NoteEditor(id: $0).id($0) }
+        .navigationDestination(for: NotesPage.self) { NotesPageView(page: $0) }
         .toolbar {
-            if TestNoteShelf.isAvailable { ToolbarItem(placement: .primaryAction) { NavigationLink(value: next) { Label(tr("New note", "Neue Notiz"), systemImage: "square.and.pencil") } } }
+            if TestNoteShelf.isAvailable { ToolbarItem(placement: .primaryAction) { link(to: .note(next)) { Label(tr("New note", "Neue Notiz"), systemImage: "square.and.pencil") } } }
         }
         .onAppear {
             next = UUID()
@@ -90,7 +101,7 @@ struct NotesListPage: View {
     private var line: some View {
         Section {
             if let inbox = sender.lastComment { Link(destination: inbox) { SettingsActionLabel(tr("Look at it on GitHub", "Auf GitHub ansehen"), symbol: "arrow.up.right.square") } }
-            NavigationLink { NoteInboxPage() } label: { SettingsLabel(title: tr("Connection to Claude", "Verbindung zu Claude"), symbol: "link", tint: Palette.label) }
+            link(to: .connection) { SettingsLabel(title: tr("Connection to Claude", "Verbindung zu Claude"), symbol: "link", tint: Palette.label) }
         }
     }
 
@@ -99,8 +110,14 @@ struct NotesListPage: View {
             : tr("Tap the round button on any page. Hera adds a picture of it.", "Tippe auf einer beliebigen Seite auf den runden Knopf. Hera legt ein Bild davon dazu.")
     }
 
+    /// The settings open their pages with links that hold the page. SwiftUI puts whatever a link with a value opens below those, so there the
+    /// note would lie under this list.
+    @ViewBuilder private func link<Face: View>(to page: NotesPage, @ViewBuilder label: () -> Face) -> some View {
+        if desk == nil { NavigationLink(destination: NotesPageView(page: page), label: label) } else { NavigationLink(value: page, label: label) }
+    }
+
     private func row(_ note: TestNote) -> some View {
-        NavigationLink(value: note.id) { NoteRow(note: note) }
+        link(to: .note(note.id)) { NoteRow(note: note) }
             .swipeActions { Button(tr("Delete", "Löschen"), systemImage: "trash", role: .destructive) { shelf.delete(note, says: toasts) }.tint(Palette.danger) }
             .contextMenu { Button(tr("Delete", "Löschen"), systemImage: "trash", role: .destructive) { shelf.delete(note, says: toasts) } }
     }
@@ -114,7 +131,7 @@ struct NotesListPage: View {
                     .disabled(sender.isSending)
                     .accessibilityIdentifier("testnotes.send")
             } else {
-                NavigationLink { NoteInboxPage() } label: {
+                link(to: .connection) {
                     SettingsLabel(title: tr("Send to Claude", "An Claude senden"), symbol: "paperplane.fill", note: tr("Set up once, then one tap is enough", "Einmal einrichten, dann reicht ein Tipp"))
                 }
                 .accessibilityIdentifier("testnotes.connect")

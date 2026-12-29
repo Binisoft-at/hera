@@ -7,6 +7,11 @@ import UIKit
 import AppKit
 #endif
 
+/// A page that lies on top of the list.
+enum NotesPage: Hashable {
+    case note(UUID), connection
+}
+
 /// One window's way to the test notes: takes a picture of the page, then opens a note on top of whatever is there. Nothing below closes, so
 /// whoever was in the middle of something goes on there afterwards.
 @MainActor
@@ -15,8 +20,8 @@ final class NotesDesk {
     let app: AppModel
     let toasts = ToastCenter()
     var isOpen = false
-    /// The note on top of the list.
-    var path: [UUID] = []
+    /// What lies on top of the list.
+    var path: [NotesPage] = []
     /// The person has just taken a screenshot. For a few seconds the button offers to write something about it.
     private(set) var hasOffer = false
 
@@ -35,7 +40,7 @@ final class NotesDesk {
     func write() {
         let note = app.testNotes.begin(at: app.notePlace, on: .current(screen: screen()), picture: offered ?? takePicture())
         withdrawOffer()
-        path = [note.id]
+        path = [.note(note.id)]
         open()
     }
 
