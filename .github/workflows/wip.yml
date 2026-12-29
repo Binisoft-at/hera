@@ -32,7 +32,8 @@ jobs:
         continue-on-error: true
         run: scripts/hera/check-symbols.sh
       - run: scripts/ci/ensure-watchos.sh
-      - run: scripts/ci/build.sh all
+      - if: ${{ !contains(github.event.head_commit.message, '[uionly]') }}
+        run: scripts/ci/build.sh all
       - name: Release archives, unsigned
         if: contains(github.event.head_commit.message, '[release]')
         run: scripts/hera/release-build.sh
