@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."; . scripts/ci/config.sh
 shots="$LOG_DIR/shots"; work=$(mktemp -d); mkdir -p "$shots"
 id=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
-d=[x for r,i in json.load(sys.stdin)['devices'].items() if 'iOS' in r for x in i if x['name'].startswith('iPhone')]
+d=[x for r,i in json.load(sys.stdin)['devices'].items() if 'iOS-26' in r for x in i if x['name'].startswith('iPhone')]
 d.sort(key=lambda x:('Pro' not in x['name'],'Max' in x['name'])); print(d[0]['udid'])")
 xcrun simctl shutdown all; xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
 xcrun simctl spawn "$id" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
@@ -32,6 +32,6 @@ if [ -n "$zip" ]; then
   unzip -l "$zip" > "$shots/notes-zip.txt"; mkdir -p "$work/zip"; unzip -oq "$zip" -d "$work/zip"
   cp "$work"/zip/*/*.md "$shots/notes-text.txt"; cp "$work"/zip/*/*page.jpg "$shots/"; head -40 "$work"/zip/*/Protokoll.txt > "$shots/notes-log.txt"
 fi
-try notes-mac -scheme NotesUIMac -destination "platform=macOS"
+[ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ] || try notes-mac -scheme NotesUIMac -destination "platform=macOS"
 find "$shots" -name "ui-*.png" -exec sips -Z 1400 {} \; > /dev/null 2>&1
 ls "$shots"
