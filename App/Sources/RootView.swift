@@ -12,7 +12,9 @@ struct RootView: View {
         MainPages()
             .modifier(AppChrome(app: app))
             .modifier(TourPresenter(app: app))
+            #if os(iOS)
             .testNotesButton(app)
+            #endif
             .onOpenURL { url in app.open(url) }
             .task {
                 // Exported ones go after a while, also when nobody opens the list.

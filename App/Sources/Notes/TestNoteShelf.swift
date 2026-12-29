@@ -90,9 +90,8 @@ final class TestNoteShelf {
 
     func note(_ id: UUID) -> TestNote? { notes.first { $0.id == id } ?? begun[id] }
 
-    /// Called with every letter, so nothing that was typed can get lost.
+    /// Called with every letter, so nothing that was typed can get lost, not even when another window has just tidied up.
     func save(_ note: TestNote) {
-        guard self.note(note.id) != nil else { return }
         guard note.isWorthKeeping else {
             // Emptied again. The folder stays until nobody writes any more.
             begun[note.id] = note

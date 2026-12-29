@@ -54,7 +54,7 @@ struct NotesListPage: View {
         .onAppear {
             next = UUID()
             // In a window of its own the notes are tidied when it closes. A note may just be opening on top of the list there.
-            guard desk == nil else { return }
+            guard desk == nil, !shelf.isOnScreen else { return }
             shelf.tidy()
             shelf.load()
         }
