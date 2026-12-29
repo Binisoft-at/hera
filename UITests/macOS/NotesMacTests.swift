@@ -14,6 +14,18 @@ final class NotesMacTests: XCTestCase {
 
     private func button(_ labels: String...) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label IN %@ OR title IN %@", labels, labels)).firstMatch }
 
+    /// Only where it can be: a search through every element of the big window takes minutes on a slow Mac.
+    private var text: XCUIElement {
+        let line = app.textFields.matching(identifier: "testnotes.text").firstMatch
+        return line.exists ? line : app.textViews.matching(identifier: "testnotes.text").firstMatch
+    }
+
+    private func appears(_ element: @autoclosure () -> XCUIElement, within seconds: Double = 20) -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        repeat { if element().exists { return true }; usleep(500_000) } while Date() < end
+        return false
+    }
+
     func testWrite() {
         app.launchArguments = ["-Demo", "-DemoNotes", "YES"]
         app.launch()
@@ -21,9 +33,9 @@ final class NotesMacTests: XCTestCase {
         let new = button("New test note", "Neue Testnotiz")
         XCTAssertTrue(new.waitForExistence(timeout: 30), "no button in the bar")
         new.click()
-        let text = app.descendants(matching: .any)["testnotes.text"].firstMatch
-        XCTAssertTrue(text.waitForExistence(timeout: 10), "no editor")
-        sleep(2)
+        sleep(4)
+        picture("opened")
+        XCTAssertTrue(appears(text), "no editor")
         app.typeText("Vom Mac")
         picture("editor")
         app.typeKey("n", modifierFlags: [.command, .option])
@@ -41,8 +53,8 @@ final class NotesMacTests: XCTestCase {
         if back.exists { back.click() }
         sleep(2)
         picture("list")
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Vom Mac' OR value CONTAINS 'Vom Mac'")).firstMatch.exists, "not in the list")
-        let export = app.descendants(matching: .any)["testnotes.export"].firstMatch
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Vom Mac'")).firstMatch.exists || app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Vom Mac' OR value CONTAINS 'Vom Mac'")).firstMatch.exists, "not in the list")
+        let export = app.buttons.matching(identifier: "testnotes.export").firstMatch
         XCTAssertTrue(export.exists, "no export")
         if export.exists { export.click() }
         sleep(4)
