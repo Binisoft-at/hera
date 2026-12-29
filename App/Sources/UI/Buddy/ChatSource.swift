@@ -93,7 +93,8 @@ struct ChatSourceView: View {
 
     @ViewBuilder private func value(_ fact: BuddyFact) -> some View {
         if let metric = fact.metric {
-            NavigationLink(value: AppPlace.metric(metric)) { line(fact, opens: true) }
+            // Not with a value: the chat opened this page with a destination of its own, and the next one would lie below it.
+            NavigationLink { PlacePage(place: .metric(metric)).sheetTitleColour() } label: { line(fact, opens: true) }
                 .buttonStyle(.plain)
                 .accessibilityHint(tr("Opens the page of this value", "Öffnet die Seite dieses Werts"))
         } else {
