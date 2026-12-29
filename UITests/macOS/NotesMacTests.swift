@@ -53,11 +53,19 @@ final class NotesMacTests: XCTestCase {
         if back.exists { back.click() }
         sleep(2)
         picture("list")
+        XCTAssertTrue(app.staticTexts["Zweite"].firstMatch.exists || app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Zweite'")).firstMatch.exists, "the second note isn't one of its own")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Vom Mac'")).firstMatch.exists || app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Vom Mac' OR value CONTAINS 'Vom Mac'")).firstMatch.exists, "not in the list")
         let export = app.buttons.matching(identifier: "testnotes.export").firstMatch
         XCTAssertTrue(export.exists, "no export")
         if export.exists { export.click() }
         sleep(4)
         picture("save")
+        // Whatever turns in the bar has to stop by itself.
+        let sign = button("Ich vergleiche deine Tage", "I'm comparing your days")
+        print("SIGN at first: \(sign.exists)")
+        var waited = 0
+        while sign.exists, waited < 300 { sleep(10); waited += 10 }
+        print("SIGN gone after \(waited) s: \(!sign.exists)")
+        picture("sign")
     }
 }
