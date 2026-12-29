@@ -12,7 +12,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 sources=(
   # Nights, score, need, debt and bedtime.
   SleepData NightBuilder NightMetrics NightLog NightFlow DayClock SleepScore SleepNeed SleepDebt SleepTrends Regularity
-  Chronotype BedtimeAdvisor DayAnalysis NightVitalsBuilder HealthRecords SerenaSettings SerenaFormat Baselines
+  Chronotype BedtimeAdvisor DayAnalysis NightVitalsBuilder SerenaSettings SerenaFormat Baselines
   # Needed by those.
   BuddyMessage DayFactors EnergyForecast ExchangeFormat InsightPatterns Insights NightRatings NightStory
   # The file Serena writes for Hera.
@@ -20,6 +20,9 @@ sources=(
   # Needed by the tests, the ones here and Hera's own.
   DemoSleep Habits
 )
+# This one stays as it was at that commit. Since then it also describes what Serena sends to her watch and needs her questions, reports and
+# messages for that. How a night is read and rated doesn't depend on it.
+earlier="Packages/SerenaCore/Sources/SerenaCore/HealthRecords.swift" earlierCommit=81fce50e65ce244bd7fd392fc06c42db0466eb6c
 # ScoreMeasuredTests needs her trends and her coach. What it says about the score is in SleepRulesTests of HeraCore.
 tests=(DayAnalysisTests HeraReaderTests HeraTests NightBuilderTests RhythmTests ScoreTimingTests ScoringTests SourceSelectionTests)
 
@@ -31,6 +34,7 @@ for name in "${tests[@]}"; do files+=("Packages/SerenaCore/Tests/SerenaCoreTests
 new="$(mktemp -d)"
 trap 'rm -rf "$new"' EXIT
 git -C "$src" archive "$commit" "${files[@]}" | tar -x -C "$new"
+git -C "$src" archive "$earlierCommit" "$earlier" | tar -x -C "$new"
 echo "$commit" > "$new/Packages/SerenaCore/SOURCE_COMMIT"
 rm -rf "$root/Packages/SerenaCore"
 mv "$new/Packages/SerenaCore" "$root/Packages/SerenaCore"

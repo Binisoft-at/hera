@@ -189,17 +189,17 @@ public struct ScoreGuide: Hashable, Sendable, Identifiable {
         ],
         parts: [
             ScorePart("duration", both("Duration", "Dauer"), weight: 40,
-                      both("Full points from your sleep need up to two hours more. Every tenth that is missing costs 15 points of this part.",
-                           "Volle Punkte ab deinem Schlafbedarf bis zwei Stunden darüber. Jedes fehlende Zehntel kostet 15 Punkte dieses Teils.")),
-            ScorePart("continuity", both("Sleeping through", "Durchschlafen"), weight: 25,
+                      both("Full points from your sleep need up to two hours more. Every tenth that is missing costs 20 points of this part.",
+                           "Volle Punkte ab deinem Schlafbedarf bis zwei Stunden darüber. Jedes fehlende Zehntel kostet 20 Punkte dieses Teils.")),
+            ScorePart("continuity", both("Sleeping through", "Durchschlafen"), weight: 20,
                       both("Efficiency from 85%, up to 20 minutes awake and at most one longer awakening are very good. If nobody recorded your awakenings, only the efficiency counts. If only the sleep itself is known, this part is left out.",
                            "Effizienz ab 85 %, bis 20 Minuten wach und höchstens einmal länger aufgewacht sind sehr gut. Hat niemand dein Aufwachen aufgezeichnet, zählt nur die Effizienz. Ist nur der Schlaf selbst bekannt, bleibt dieser Teil draußen.")),
-            ScorePart("timing", both("Timing", "Zeitpunkt"), weight: 25,
+            ScorePart("timing", both("Timing", "Zeitpunkt"), weight: 10,
                       both("The middle of the night and your wake-up time against your usual ones, and your bedtime against the plan. The middle half an hour off gives 88, an hour 61. Waking up has 15 minutes for free. Earlier to bed costs nothing when you wake up as usual.",
                            "Die Mitte der Nacht und deine Aufwachzeit im Vergleich zu sonst, dazu deine Bettzeit im Vergleich zum Plan. Liegt die Mitte eine halbe Stunde daneben, gibt das 88, eine Stunde 61. Beim Aufwachen sind 15 Minuten frei. Früher ins Bett kostet nichts, wenn du wie sonst aufwachst.")),
-            ScorePart("depth", both("Deep and REM sleep", "Tief- und REM-Schlaf"), weight: 5,
-                      both("Whether their shares are in the healthy range. Only 5 points, because a watch can't measure them exactly.",
-                           "Ob ihre Anteile im gesunden Bereich liegen. Nur 5 Punkte, weil eine Uhr sie nicht genau messen kann.")),
+            ScorePart("depth", both("Deep and REM sleep", "Tief- und REM-Schlaf"), weight: 25,
+                      both("Whether their shares are in the healthy range, deep sleep 60% and REM sleep 40%. Below the range the points fall quickly: at three quarters of it 56 are left, at half 25. A watch only estimates both, so the trend says more than one night.",
+                           "Ob ihre Anteile im gesunden Bereich liegen, Tiefschlaf zu 60 %, REM-Schlaf zu 40 %. Darunter fallen die Punkte schnell: Bei drei Vierteln der Untergrenze bleiben 56, bei der Hälfte 25. Eine Uhr schätzt beide nur, darum sagt der Verlauf mehr als eine Nacht.")),
             ScorePart("latency", both("Falling asleep", "Einschlafen"), weight: 5,
                       both("5 to 20 minutes are ideal. With Apple Watch alone this is often unknown and then left out.",
                            "5 bis 20 Minuten sind ideal. Mit der Apple Watch allein ist das oft unbekannt und bleibt dann draußen.")),
@@ -217,7 +217,7 @@ public struct ScoreGuide: Hashable, Sendable, Identifiable {
         ],
         example: both("7 h 30 min of sleep with a need of 8 h, 15 minutes awake and everything else as it should be give about 95%.",
                       "7 h 30 min Schlaf bei 8 h Bedarf, 15 Minuten wach und alles andere in Ordnung ergeben ungefähr 95 %."),
-        version: "sleep.serena.v3")
+        version: "sleep.serena.v4")
 
     // MARK: Stress
 

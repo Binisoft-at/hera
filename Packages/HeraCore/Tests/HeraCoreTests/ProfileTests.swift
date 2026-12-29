@@ -74,9 +74,9 @@ struct ProfileTests {
         #expect(person.name == nil && person.sleep.weekIsSuggested == nil)
         // Taken from the version before anybody could be "new". They only change with a new version of the sleep engine.
         let own = Self.nights(person)
-        #expect(own.count == 65 && own.compactMap(\.score.rounded).suffix(12) == [64, 48, 36, 43, 36, 75, 67, 54, 88, 54, 35, 56])
-        #expect(Self.fingerprint(own) == 3_932_015_283_914_169_916)
-        #expect(Self.fingerprint(Self.nights(Person(startedOn: Self.last))) == 5_947_583_687_146_612_727)
+        #expect(own.count == 65 && own.compactMap(\.score.rounded).suffix(12) == [75, 56, 35, 49, 32, 61, 70, 41, 79, 66, 20, 44])
+        #expect(Self.fingerprint(own) == 13_083_370_076_664_593_157)
+        #expect(Self.fingerprint(Self.nights(Person(startedOn: Self.last))) == 16_260_488_402_191_478_071)
         // A week that was confirmed counts exactly like one that was always there.
         var confirmed = person
         confirmed.sleep.weekIsSuggested = false

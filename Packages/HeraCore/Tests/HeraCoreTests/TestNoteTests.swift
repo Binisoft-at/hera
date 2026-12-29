@@ -1,11 +1,14 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import Testing
 @testable import HeraCore
 
 @Suite("Test notes")
 struct TestNoteTests {
     private let vienna = TimeZone(identifier: "Europe/Vienna")!
-    private let start = Date(timeIntervalSince1970: 1_798_550_000) // 29 Dec 2026, 14:13 in Vienna
+    private let start = Date(timeIntervalSince1970: 1_798_550_000) // 29 Dec 2026, 14:13:20 in Vienna
 
     private func note(_ text: String = "", files: [String] = [], minutes: Double = 0, page: String = "home", title: String = "Start", day: DayKey? = nil) -> TestNote {
         TestNote(id: UUID(uuidString: "3F2A91BC-0000-4000-8000-00000000000\(Int(minutes) % 10)")!, text: text, writtenAt: start.addingTimeInterval(minutes * 60), place: .init(page: page, title: title, day: day),
@@ -98,64 +101,126 @@ struct TestNoteTests {
         #expect(try JSONDecoder().decode(TestNote.self, from: JSONEncoder().encode(known)) == known)
     }
 
-    @Test("Words alone finish a note, unless it has pictures of its own; changing it starts anew")
-    func sent() {
-        var plain = note("x", files: [TestNote.pageFile]), picture = note("x", files: [TestNote.pageFile, "Bild.jpg"])
-        plain.wasSent(at: start)
-        picture.wasSent(at: start)
-        #expect(plain.exportedAt == start && plain.sentAt == start)
-        #expect(picture.exportedAt == nil && picture.sentAt == start)
-        plain.isNewAgain()
-        #expect(plain.exportedAt == nil && plain.sentAt == nil)
-    }
+    // MARK: To Claude
 
-    @Test("Goes out as one letter, or as several with every note whole and in exactly one of them")
-    func letters() {
-        HeraLanguage.$forced.withValue(true) {
-            let few = TestNoteBundle([note("Eins"), note("Zwei", minutes: 1)], on: start, timeZone: vienna)
-            #expect(few.letters().map(\.text) == [few.text(withFiles: false)])
-            let many = TestNoteBundle((0..<9).map { note("Nummer \($0) " + String(repeating: "ä😀", count: 100), minutes: Double($0)) }, on: start, timeZone: vienna)
-            let letters = many.letters(longest: 1_500)
-            #expect(letters.count > 1)
-            #expect(letters.flatMap(\.notes) == many.notes.map(\.id))
-            #expect(letters.allSatisfy { $0.text.utf16.count <= 1_500 })
-            #expect(letters[1].text.hasPrefix("# 9 Testnotizen zu Hera, Teil 2 von \(letters.count)\n\n## "))
-            for number in 0..<9 { #expect(letters.filter { $0.text.contains("Nummer \(number) ") }.count == 1) }
-            let long = TestNoteBundle([note(String(repeating: "😀", count: 5_000)), note("Kurz", minutes: 1)], on: start, timeZone: vienna).letters(longest: 1_500)
-            #expect(long.count == 2 && long[0].text.utf16.count <= 1_500)
-            #expect(long[0].text.hasSuffix("(hier abgeschnitten, ganz in der exportierten Datei)\n"))
-            #expect(TestNoteBundle([], on: start).letters().isEmpty)
+    private let line = TestNoteInbox(repository: "Binisoft-at/test-notes", token: "github_pat_" + String(repeating: "a", count: 30))
+
+    /// Enough of GitHub to receive a parcel. It remembers what was asked.
+    private actor GitHub {
+        var asked: [String] = [], files: [String: Data] = [:], comment: String?
+        var isPrivate = true, hasInbox = true, status: [String: Int] = [:], isSilent: Set<String> = []
+        private var blobs: [String: Data] = [:]
+
+        func set(isPrivate: Bool = true, hasInbox: Bool = true, status: [String: Int] = [:], isSilent: Set<String> = []) {
+            (self.isPrivate, self.hasInbox, self.status, self.isSilent) = (isPrivate, hasInbox, status, isSilent)
+        }
+
+        func answer(_ request: URLRequest) throws -> (status: Int, body: Data) {
+            let path = request.url!.absoluteString.replacingOccurrences(of: "https://api.github.com/repos/Binisoft-at/test-notes", with: ""), key = "\(request.httpMethod!) \(path)"
+            asked.append(key)
+            let body = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+            if let status = status[key] { return (status, Data(#"{"message":"Resource not accessible"}"#.utf8)) }
+            func json(_ value: Any) throws -> (status: Int, body: Data) { (200, try JSONSerialization.data(withJSONObject: value)) }
+            switch key {
+            case "GET ": return try json(["private": isPrivate])
+            case "GET /pulls?state=open&head=Binisoft-at:inbox-hera": return try json(hasInbox ? [["number": 7]] : [])
+            case "GET /git/ref/heads/inbox-hera": return try json(["object": ["sha": "head"]])
+            case "GET /git/commits/head": return try json(["tree": ["sha": "base"]])
+            case "POST /git/blobs":
+                let sha = "blob\(blobs.count)"
+                blobs[sha] = Data(base64Encoded: body["content"] as! String)
+                return try json(["sha": sha])
+            case "POST /git/trees":
+                #expect(body["base_tree"] as? String == "base")
+                for entry in body["tree"] as! [[String: String]] { files[entry["path"]!] = blobs[entry["sha"]!] }
+                return try json(["sha": "tree"])
+            case "POST /git/commits":
+                #expect(body["parents"] as? [String] == ["head"] && body["tree"] as? String == "tree")
+                return try json(["sha": "commit"])
+            case "PATCH /git/refs/heads/inbox-hera":
+                #expect(body["sha"] as? String == "commit" && body["force"] == nil)
+                return try json([:] as [String: Any])
+            case "POST /issues/7/comments":
+                if !isSilent.contains("lost") { comment = body["body"] as? String }
+                if !isSilent.isEmpty { throw URLError(.timedOut) }
+                return try json(["html_url": "https://github.com/Binisoft-at/test-notes/pull/7#issuecomment-1"])
+            case let list where list.hasPrefix("GET /issues/7/comments?"):
+                if isSilent.contains("all") { throw URLError(.timedOut) }
+                return try json(comment.map { [["body": $0, "html_url": "https://github.com/Binisoft-at/test-notes/pull/7#issuecomment-1"]] } ?? [])
+            default: return (418, Data())
+            }
         }
     }
 
-    @Test("Finds address and token in whatever was copied, and says what is missing")
-    func line() throws {
-        let made = TestNoteLine(task: "trig_01ABCDEFGH", token: "sk-ant-oat01-abc_DEF-123")
-        #expect(TestNoteLine.read("https://api.anthropic.com/v1/claude_code/routines/trig_01ABCDEFGH/fire sk-ant-oat01-abc_DEF-123\n") == .success(made))
-        #expect(TestNoteLine.read(#"curl -X POST https://api.anthropic.com/v1/claude_code/routines/trig_01ABCDEFGH/fire -H "Authorization: Bearer sk-ant-oat01-abc_DEF-123" -d '{}'"#) == .success(made))
-        #expect(TestNoteLine.read("sk-ant-oat01-abc_DEF-123") == .failure(.noAddress))
-        #expect(TestNoteLine.read("trig_01ABCDEFGH") == .failure(.noToken))
-        #expect(TestNoteLine.read("trig_01ABCDEFGH sk-ant-api03-abcdefghijk") == .failure(.isAPIKey))
-        #expect(TestNoteLine.read("") == .failure(.noAddress))
-        #expect(TestNoteLine.read("https://example.com/routines/trig_01ABCDEFGH/fire sk-ant-oat01-abc_DEF-123").map(\.url.host) == .success("api.anthropic.com"))
-        #expect(made.url.absoluteString == "https://api.anthropic.com/v1/claude_code/routines/trig_01ABCDEFGH/fire")
-        #expect(made.headers["Authorization"] == "Bearer sk-ant-oat01-abc_DEF-123")
-        #expect(try JSONDecoder().decode([String: String].self, from: TestNoteLine.body("Zeile \"eins\"\nÄ")) == ["text": "Zeile \"eins\"\nÄ"])
+    private func send(_ notes: [TestNote], to github: GitHub) async throws -> URL? {
+        try await line.send(TestNoteBundle(notes, on: start, timeZone: vienna), log: "Protokoll", at: start,
+                            load: { $0.file == "weg.jpg" ? nil : Data($0.name.utf8) }, carrier: { try await github.answer($0) })
     }
 
-    @Test("Understands every answer of the service, and opens only a chat on claude.ai")
-    func answers() {
-        func body(_ url: String) -> Data { Data(#"{"type":"routine_fire","claude_code_session_id":"session_01","claude_code_session_url":"\#(url)"}"#.utf8) }
-        #expect(TestNoteLine.answer(status: 200, body: body("https://claude.ai/code/session_01")) == .arrived(chat: URL(string: "https://claude.ai/code/session_01")))
-        #expect(TestNoteLine.answer(status: 200, body: body("https://example.com/code")) == .arrived(chat: nil))
-        #expect(TestNoteLine.answer(status: 200, body: Data()) == .arrived(chat: nil))
-        #expect(TestNoteLine.answer(status: 401, body: Data()) == .wrongToken)
-        #expect(TestNoteLine.answer(status: 400, body: Data()) == .taskIsPaused)
-        #expect(TestNoteLine.answer(status: 403, body: Data()) == .noAccess)
-        #expect(TestNoteLine.answer(status: 404, body: Data()) == .taskIsGone)
-        #expect(TestNoteLine.answer(status: 429, retryAfter: "61", body: Data()) == .tooMany(minutes: 2))
-        #expect(TestNoteLine.answer(status: 429, body: Data()) == .tooMany(minutes: nil))
-        #expect(TestNoteLine.answer(status: 503, body: Data()) == .busy)
-        #expect(TestNoteLine.answer(status: 302, body: Data()) == .refused(status: 302))
+    @Test("Everything arrives in one commit, and the comment tells the chat")
+    func arrives() async throws {
+        let github = GitHub()
+        let notes = [note("Frag @bini", files: ["page.jpg", "weg.jpg"]), note("Zwei", files: ["page.jpg"], minutes: 1)]
+        #expect(try await send(notes, to: github)?.host == "github.com")
+        let folder = "hera/2026-12-29-141320"
+        let files = await github.files, comment = try #require(await github.comment)
+        #expect(Set(files.keys) == Set(["notes.md", "log.txt", "1-1 page.jpg", "2-1 page.jpg"].map { folder + "/" + $0 }))
+        #expect(files[folder + "/2-1 page.jpg"] == Data("2-1 page.jpg".utf8))
+        #expect(files[folder + "/notes.md"].map { String(decoding: $0, as: UTF8.self) }?.contains("Frag @bini") == true)
+        #expect(comment.hasPrefix("<!-- binisoft-test-notes v1 app=hera -->\n# 2 ") && comment.contains("`\(folder)/` · commit"))
+        #expect(comment.contains("Frag @\u{2060}bini") && comment.contains("Zwei") && !comment.contains(line.token))
+        #expect(await github.asked.last == "POST /issues/7/comments")
+    }
+
+    @Test("Nothing leaves the device for a public repository, without an inbox or without permission")
+    func refused() async throws {
+        let github = GitHub()
+        await github.set(isPrivate: false)
+        await #expect(throws: TestNoteInbox.Failure.isPublic) { try await send([note("x")], to: github) }
+        await github.set(hasInbox: false)
+        await #expect(throws: TestNoteInbox.Failure.noInbox) { try await send([note("x")], to: github) }
+        #expect(await github.asked.allSatisfy { $0.hasPrefix("GET") })
+        for (status, failure) in [(401, TestNoteInbox.Failure.wrongToken), (404, .noAccess), (403, .noAccess), (429, .tooMany), (502, .busy), (418, .refused(status: 418))] {
+            await github.set(status: ["GET ": status])
+            await #expect(throws: failure) { try await send([note("x")], to: github) }
+        }
+        await github.set(status: ["POST /git/blobs": 413])
+        await #expect(throws: TestNoteInbox.Failure.tooLarge) { try await send([note("x")], to: github) }
+        #expect(await github.comment == nil)
+    }
+
+    @Test("When the last answer gets lost, it looks whether the comment is there")
+    func lostAnswer() async throws {
+        let github = GitHub()
+        await github.set(isSilent: ["answer"])
+        #expect(try await send([note("x")], to: github) != nil)
+        let other = GitHub()
+        await other.set(isSilent: ["lost"])
+        await #expect(throws: TestNoteInbox.Failure.offline) { try await send([note("x")], to: other) }
+        await other.set(isSilent: ["all"])
+        await #expect(throws: TestNoteInbox.Failure.unclear) { try await send([note("x")], to: other) }
+    }
+
+    @Test("A long comment is cut, the file has all of it")
+    func longComment() async throws {
+        let github = GitHub()
+        _ = try await send([note(String(repeating: "😀", count: 40_000))], to: github)
+        let comment = try #require(await github.comment), files = await github.files
+        #expect(comment.utf16.count < 65_536 && comment.contains("notes.md)"))
+        #expect(files["hera/2026-12-29-141320/notes.md"].map { String(decoding: $0, as: UTF8.self).filter { $0 == "😀" }.count } == 40_000)
+    }
+
+    @Test("Takes the repository as a name or an address, and the token out of what was copied")
+    func setUp() throws {
+        let token = "github_pat_" + String(repeating: "Ab1_", count: 10)
+        for name in ["Binisoft-at/test-notes", " https://github.com/Binisoft-at/test-notes/ ", "https://github.com/Binisoft-at/test-notes.git", "github.com/Binisoft-at/test-notes/pull/7"] {
+            #expect(TestNoteInbox.read(repository: name, token: " \(token)\n") == .success(TestNoteInbox(repository: "Binisoft-at/test-notes", token: token)))
+        }
+        for name in ["", "test-notes", "a b/c", "../..", "a/ä"] { #expect(TestNoteInbox.read(repository: name, token: token) == .failure(.noRepository)) }
+        for wrong in ["", "ghp_abcdefghijklmnopqrstuvwxyz", "github_pat_kurz"] { #expect(TestNoteInbox.read(repository: "a/b", token: wrong) == .failure(.noToken)) }
+        let page = TestNoteInbox.tokenPage(for: "Binisoft-at/test-notes").absoluteString
+        #expect(page.hasPrefix("https://github.com/settings/personal-access-tokens/new?") && page.contains("target_name=Binisoft-at&") && page.contains("contents=write") && page.contains("pull_requests=write"))
+        // The other Binisoft apps read the same item in the keychain.
+        #expect(try JSONDecoder().decode([String: String].self, from: JSONEncoder().encode(line)) == ["repository": line.repository, "token": line.token])
     }
 }
