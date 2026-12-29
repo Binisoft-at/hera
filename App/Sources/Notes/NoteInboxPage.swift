@@ -43,7 +43,10 @@ struct NoteInboxPage: View {
                     .submitLabel(.go)
                     .onSubmit(connect)
                     // Pasted, so there is nothing left to type, and the keyboard would only lie on the button.
-                    .onChange(of: token) { old, new in if new.count > old.count + 1, inbox != nil { isTyping = false } }
+                    .onChange(of: token) { old, new in
+                        problem = nil
+                        if new.count > old.count + 1, inbox != nil { isTyping = false }
+                    }
                     .accessibilityIdentifier("testnotes.token")
                 Button(action: connect) {
                     HStack(spacing: Space.small) {

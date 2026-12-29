@@ -60,7 +60,7 @@ final class NotesDesk {
         isOpen = false
         app.testNotes.isOnScreen = false
         app.testNotes.tidy()
-        path = []
+        // The path stays: the sheet is still on its way out, and whoever opens the notes next says where.
         onClose()
     }
 
