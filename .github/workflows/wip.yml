@@ -32,7 +32,12 @@ jobs:
         continue-on-error: true
         run: scripts/hera/check-symbols.sh
       - run: scripts/ci/ensure-watchos.sh
-      - run: scripts/ci/build.sh all
+      - name: Build
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          what=$(printf '%s\n' "$MESSAGE" | sed -n 's/.*\[build \([a-z]*\)\].*/\1/p' | head -n 1)
+          scripts/ci/build.sh "${what:-all}"
       - name: Release archives, unsigned
         if: contains(github.event.head_commit.message, '[release]')
         run: scripts/hera/release-build.sh
@@ -52,6 +57,12 @@ jobs:
           for word in $only; do case "$word" in *:*) screens="$screens $word" ;; *) parts="$parts $word" ;; esac; done
           [ -z "$screens" ] || { export PHONE="$screens"; parts="phone $parts"; }
           scripts/hera/pictures.sh $parts
+      - name: Pictures for the website
+        if: contains(github.event.head_commit.message, '[ref ')
+        continue-on-error: true
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: scripts/hera/reference.sh $(printf '%s\n' "$MESSAGE" | sed -n 's/.*\[ref \([^]]*\)\].*/\1/p' | head -n 1)
       - name: Keep logs and screenshots
         if: always()
         uses: actions/upload-artifact@v4
