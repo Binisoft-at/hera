@@ -131,6 +131,46 @@ let mine = list.filter { $0["kCGWindowOwnerName"] as? String == CommandLine.argu
 func area(_ w: [String: Any]) -> Double { let b = w["kCGWindowBounds"] as? [String: Double] ?? [:]; return (b["Width"] ?? 0) * (b["Height"] ?? 0) }
 if let w = mine.max(by: { area($0) < area($1) }) { print(w["kCGWindowNumber"] as! Int) }
 SWIFT
+  cat > "$tools/sharp.m" <<'OBJC'
+#import <Foundation/Foundation.h>
+#import <CoreGraphics/CoreGraphics.h>
+@interface CGVirtualDisplayDescriptor : NSObject
+@property(retain) dispatch_queue_t queue;
+@property(retain) NSString *name;
+@property unsigned int maxPixelsWide, maxPixelsHigh, productID, vendorID, serialNum;
+@property CGSize sizeInMillimeters;
+@end
+@interface CGVirtualDisplayMode : NSObject
+- (instancetype)initWithWidth:(unsigned int)w height:(unsigned int)h refreshRate:(double)r;
+@end
+@interface CGVirtualDisplaySettings : NSObject
+@property unsigned int hiDPI;
+@property(retain) NSArray *modes;
+@end
+@interface CGVirtualDisplay : NSObject
+@property(readonly) unsigned int displayID;
+- (instancetype)initWithDescriptor:(CGVirtualDisplayDescriptor *)d;
+- (BOOL)applySettings:(CGVirtualDisplaySettings *)s;
+@end
+int main(void) { @autoreleasepool {
+  CGVirtualDisplayDescriptor *d = [NSClassFromString(@"CGVirtualDisplayDescriptor") new];
+  d.queue = dispatch_get_main_queue(); d.name = @"Sharp"; d.maxPixelsWide = 3200; d.maxPixelsHigh = 2000;
+  d.sizeInMillimeters = CGSizeMake(344, 215); d.productID = 0x1234; d.vendorID = 0x3456; d.serialNum = 1;
+  CGVirtualDisplay *v = [[NSClassFromString(@"CGVirtualDisplay") alloc] initWithDescriptor:d];
+  CGVirtualDisplaySettings *s = [NSClassFromString(@"CGVirtualDisplaySettings") new]; s.hiDPI = 1;
+  s.modes = @[[[NSClassFromString(@"CGVirtualDisplayMode") alloc] initWithWidth:1600 height:1000 refreshRate:60]];
+  BOOL ok = v && [v applySettings:s]; printf("virtual %d id %u\n", ok, v.displayID); fflush(stdout);
+  if (!ok) return 1;
+  sleep(3);
+  CGDirectDisplayID all[8]; uint32_t n = 0; CGGetActiveDisplayList(8, all, &n);
+  CGDisplayConfigRef c; CGBeginDisplayConfiguration(&c); CGConfigureDisplayOrigin(c, v.displayID, 0, 0);
+  int x = 1600; for (uint32_t i = 0; i < n; i++) if (all[i] != v.displayID) { CGConfigureDisplayOrigin(c, all[i], x, 0); x += (int)CGDisplayPixelsWide(all[i]); }
+  printf("arranged %d\n", CGCompleteDisplayConfiguration(c, kCGConfigureForSession)); fflush(stdout);
+  dispatch_main();
+} }
+OBJC
+  clang -fobjc-arc -framework Foundation -framework CoreGraphics -o "$tools/sharp" "$tools/sharp.m" && { "$tools/sharp" & sharp=$!; }
+  sleep 10
   swift "$tools/mode.swift"; sleep 4
   swiftc -o "$tools/window" "$tools/window.swift"
   open --env TZ="$TZ" "$app" --args -Demo; sleep 40
@@ -144,17 +184,18 @@ SWIFT
   }
   for word in de en; do
     [ $word = de ] && language=german || language=english
-    for screen in home sleep recovery healthscore biology fitness programs journal charts; do
+    shot warm $(arguments home) -hera.language $language; sleep 40; rm -f "$shots/warm.png"
+    for screen in home strain sleep recovery healthscore bioage biology fitness programs journal; do
       # shellcheck disable=SC2046
       shot "mac-$word-light-$screen" $(arguments "$screen") -hera.language $language
     done
-    for screen in home sleep biology; do
+    for screen in home strain sleep recovery healthscore biology; do
       # shellcheck disable=SC2046
       shot "mac-$word-dark-$screen" $(arguments "$screen") -DemoAppearance dark -hera.language $language
     done
   done
   screencapture -x "$shots/mac-whole.png"
-  pkill -x "$MAC_PRODUCT"
+  pkill -x "$MAC_PRODUCT"; [ -n "${sharp:-}" ] && kill "$sharp"; true
 }
 
 for part in "$@"; do echo "=== $part $(date)"; "$part"; done 2>&1 | tee "$LOG_DIR/reference.log"
