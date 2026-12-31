@@ -70,6 +70,12 @@ phone-de() {
     "home strain recovery sleep stress energy journal fitness biology bioage healthscore nutrition buddy buddy/why biomarkers program widgets insights"
 }
 
+phone-dark() {
+  local id bundle slower; language=german
+  begin iPhone Pro de_AT || return
+  walk iphone-de "" "home strain recovery sleep stress energy journal fitness biology bioage healthscore nutrition buddy buddy/why biomarkers program widgets insights"
+}
+
 phone-en() {
   local id bundle slower; language=english
   begin iPhone Pro en_GB || return
