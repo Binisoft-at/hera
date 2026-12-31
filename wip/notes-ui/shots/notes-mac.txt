@@ -1,0 +1,2 @@
+** TEST SUCCEEDED **
+Test Case '-[NotesUIMac.NotesMacTests testWrite]' passed (56.245 seconds).

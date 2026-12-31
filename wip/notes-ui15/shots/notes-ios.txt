@@ -1,0 +1,3 @@
+** TEST FAILED **
+/Users/runner/work/hera/hera/App/Sources/Store/HeraStore+Journal.swift:180:13: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions
+/Users/runner/work/hera/hera/App/Sources/Store/HeraStore+Plans.swift:223:13: error: the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions

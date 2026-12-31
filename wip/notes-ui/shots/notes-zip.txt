@@ -1,0 +1,8 @@
+Archive:  /Users/runner/Library/Developer/CoreSimulator/Devices/74815C59-F2D8-41E2-BEEC-1E9FF785356A/data/Containers/Data/Application/211C93D0-24C4-4776-A29E-B27BF0B49288/tmp/TestNotesExport/9C196EBA-D4EC-42DD-B237-AA47D8D6A769/Hera Testnotizen 2026-12-29.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+   172302  12-29-2026 22:02   Hera Testnotizen 2026-12-29/1-1 page.jpg
+     2213  12-29-2026 22:02   Hera Testnotizen 2026-12-29/Protokoll.txt
+      211  12-29-2026 22:02   Hera Testnotizen 2026-12-29/Testnotizen.md
+---------                     -------
+   174726                     3 files

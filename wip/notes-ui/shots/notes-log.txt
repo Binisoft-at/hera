@@ -1,0 +1,29 @@
+App: Hera 1.0.0 (1)
+Bundle: at.binisoft.hera
+System: iOS Version 26.4.1 (Build 23E254a)
+Device: arm64
+Storage: Demo data (not saved)
+Exported: 2026-12-29T22:02:50Z
+
+21 entries, oldest first, times in UTC
+2026-12-29 21:48:57.000Z [info] launch: Launch Hera 1.0.0 (1) · Version 26.4.1 (Build 23E254a) · arm64
+2026-12-29 21:48:57.000Z [info] store: Demo launch: sample data in memory, nothing syncs
+2026-12-29 21:50:22.000Z [info] scores: Calculated 121 days in 7.5 s
+2026-12-29 21:51:29.000Z [info] launch: Launch Hera 1.0.0 (1) · Version 26.4.1 (Build 23E254a) · arm64
+2026-12-29 21:51:29.000Z [info] store: Demo launch: sample data in memory, nothing syncs
+2026-12-29 21:52:48.000Z [info] launch: Launch Hera 1.0.0 (1) · Version 26.4.1 (Build 23E254a) · arm64
+2026-12-29 21:52:48.000Z [info] store: Demo launch: sample data in memory, nothing syncs
+2026-12-29 21:56:10.000Z [info] launch: Launch Hera 1.0.0 (1) · Version 26.4.1 (Build 23E254a) · arm64
+2026-12-29 21:56:10.000Z [info] store: Demo launch: sample data in memory, nothing syncs
+2026-12-29 21:57:35.000Z [info] launch: Launch Hera 1.0.0 (1) · Version 26.4.1 (Build 23E254a) · arm64
+2026-12-29 21:57:35.000Z [info] store: Demo launch: sample data in memory, nothing syncs
+2026-12-29 21:58:10.000Z [info] launch: Launch Hera 1.0.0 (1) · Version 26.4.1 (Build 23E254a) · arm64
+2026-12-29 21:58:10.000Z [info] store: Demo launch: sample data in memory, nothing syncs
+2026-12-29 21:59:03.000Z [info] launch: Launch Hera 1.0.0 (1) · Version 26.4.1 (Build 23E254a) · arm64
+2026-12-29 21:59:04.000Z [info] store: Demo launch: sample data in memory, nothing syncs
+2026-12-29 21:59:46.000Z [info] launch: Launch Hera 1.0.0 (1) · Version 26.4.1 (Build 23E254a) · arm64
+2026-12-29 21:59:46.000Z [info] store: Demo launch: sample data in memory, nothing syncs
+2026-12-29 22:00:58.000Z [info] launch: Launch Hera 1.0.0 (1) · Version 26.4.1 (Build 23E254a) · arm64
+2026-12-29 22:00:58.000Z [info] store: Demo launch: sample data in memory, nothing syncs
+2026-12-29 22:02:04.500Z [info] launch: Launch Hera 1.0.0 (1) · Version 26.4.1 (Build 23E254a) · arm64
+2026-12-29 22:02:04.789Z [info] store: Demo launch: sample data in memory, nothing syncs

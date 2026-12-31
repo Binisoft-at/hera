@@ -1,0 +1,3 @@
+** TEST FAILED **
+/Users/runner/work/hera/hera/UITests/macOS/NotesMacTests.swift:25: error: -[NotesUIMac.NotesMacTests testWrite] : Failed to get matching snapshots: Timed out while evaluating UI query.
+Test Case '-[NotesUIMac.NotesMacTests testWrite]' failed (501.626 seconds).

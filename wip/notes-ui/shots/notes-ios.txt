@@ -1,0 +1,10 @@
+** TEST SUCCEEDED **
+Test Case '-[NotesUI.NotesTests testACloseWithText]' passed (123.480 seconds).
+Test Case '-[NotesUI.NotesTests testASwipeWithText]' passed (109.304 seconds).
+Test Case '-[NotesUI.NotesTests testAWaiting]' passed (203.568 seconds).
+Test Case '-[NotesUI.NotesTests testBesideAndSwipe]' passed (85.403 seconds).
+Test Case '-[NotesUI.NotesTests testHide]' passed (89.956 seconds).
+Test Case '-[NotesUI.NotesTests testKeyboards]' passed (42.366 seconds).
+Test Case '-[NotesUI.NotesTests testMoveAndMark]' passed (71.852 seconds).
+Test Case '-[NotesUI.NotesTests testSend]' passed (65.488 seconds).
+Test Case '-[NotesUI.NotesTests testWriteAndExport]' passed (93.902 seconds).

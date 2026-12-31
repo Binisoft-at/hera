@@ -1,0 +1,10 @@
+== build-ios ==
+App/Sources/UI/Start/GuideView.swift:79:9: error: switch must be exhaustive
+** BUILD FAILED **
+The following build commands failed:
+
+== build-mac ==
+App/Sources/UI/Start/GuideView.swift:79:9: error: switch must be exhaustive
+** BUILD FAILED **
+The following build commands failed:
+

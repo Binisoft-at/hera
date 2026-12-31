@@ -1,0 +1,2 @@
+** TEST FAILED **
+/Users/runner/work/hera/hera/UITests/iOS/NotesTests.swift:153:56: error: cannot convert value of type 'XCUICoordinate' to expected argument type 'XCUIElement'

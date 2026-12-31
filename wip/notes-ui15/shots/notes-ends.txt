@@ -1,0 +1,2 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-29 21:27:35.012 Df log[27903:0] [com.apple.log:] log run noninteractively, parent: 1906 (launchd_sim), args: 'log' 'show' '--last' '60m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "at.binisoft.hera" AND (eventMessage CONTAINS "exited" OR eventMessage CONTAINS "crash" OR eventMessage CONTAI

@@ -1,0 +1,5 @@
+Bundle layout of Hera.app:
+Debug-iphonesimulator/Hera.app
+Debug-iphonesimulator/Hera.app/PlugIns/HeraWidgets.appex
+Debug-iphonesimulator/Hera.app/Watch/HeraWatch.app
+Debug-iphonesimulator/Hera.app/Watch/HeraWatch.app/PlugIns/HeraWatchWidgets.appex
